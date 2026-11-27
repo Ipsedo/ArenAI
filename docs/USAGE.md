@@ -275,6 +275,7 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--zoom` | `policy` | `policy`, `on` or `off` |
 | `--features <file>` | none | dump encoder features (binary) |
 | `--frames <file>` | none | dump vision frames (binary) |
+| `--sightings <file>` | none | dump panorama mask probabilities and per-enemy bearing, distance, visibility (binary, ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--oracle` | off | scripted aim and fire |
 | `--oracle_fov` | `360` | oracle field of view, degrees |

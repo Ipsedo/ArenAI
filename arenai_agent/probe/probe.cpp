@@ -59,6 +59,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--deterministic").default_value(false).implicit_value(true);
     parser.add_argument("--features").default_value(std::string());
     parser.add_argument("--frames").default_value(std::string());
+    parser.add_argument("--sightings").default_value(std::string());
     parser.add_argument("--frames_every").scan<'i', int>().default_value(5);
     parser.add_argument("--zoom")
         .default_value(std::string("policy"))
@@ -120,6 +121,8 @@ int main(const int argc, char **argv) {
         torch::Tensor features, vision_features;
         // [N, 1] critic state value in scaled-return units, empty without a state-value critic
         torch::Tensor value;
+        // [N, columns] panorama mask probabilities, empty outside ppo_liquid
+        torch::Tensor panorama;
     };
     std::function<ProbeActorOutput(
         const torch::Tensor &, const torch::Tensor &, const torch::Tensor &)>
@@ -223,10 +226,11 @@ int main(const int argc, char **argv) {
                 .cpu();
         };
     } else {
+        const auto panorama_encoder = make_panorama_encoder();
         const auto actor = std::make_shared<LiquidActor>(
             model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
             model::ENEMY_NB_DISCRETE_ACTION, agent_config.at("hidden_size_sensors").get<int>(),
-            vision_channels, group_norm_nums, make_panorama_encoder(),
+            vision_channels, group_norm_nums, panorama_encoder,
             agent_config.at("neuron_number").get<int>(),
             agent_config.at("unfolding_steps").get<int>(), agent_config.at("delta_t").get<float>(),
             agent_config.at("initial_sigma").get<float>(), initial_discrete_probas);
@@ -249,7 +253,7 @@ int main(const int argc, char **argv) {
             hidden_state->reset();
             *critic_x = torch::Tensor();
         };
-        act = [actor, hidden_state, critic, critic_x](
+        act = [actor, hidden_state, critic, critic_x, panorama_encoder](
                   const torch::Tensor &vision, const torch::Tensor &panorama,
                   const torch::Tensor &sensors) {
             const auto x_t = hidden_state->get(vision.size(0));
@@ -261,8 +265,14 @@ int main(const int argc, char **argv) {
             const auto [value, next_critic_x] = critic->value(vision, panorama, sensors, *critic_x);
             *critic_x = next_critic_x;
 
-            return ProbeActorOutput{out.mu,       out.sigma,           out.discrete,
-                                    out.features, out.vision_features, value};
+            return ProbeActorOutput{
+                out.mu,
+                out.sigma,
+                out.discrete,
+                out.features,
+                out.vision_features,
+                value,
+                panorama_encoder->forward(panorama)};
         };
     }
 
@@ -297,6 +307,10 @@ int main(const int argc, char **argv) {
     std::ofstream features_out;
     if (!features_path.empty()) features_out.open(features_path, std::ios::binary);
 
+    const auto sightings_path = parser.get<std::string>("--sightings");
+    std::ofstream sightings_out;
+    if (!sightings_path.empty()) sightings_out.open(sightings_path, std::ios::binary);
+
     const auto frames_path = parser.get<std::string>("--frames");
     const int frames_every = parser.get<int>("--frames_every");
     std::ofstream frames_out;
@@ -325,7 +339,7 @@ int main(const int argc, char **argv) {
 
         while (!is_done) {
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features, value;
+                vision_features, value, panorama_probabilities;
             {
                 torch::NoGradGuard guard;
 
@@ -337,6 +351,8 @@ int main(const int argc, char **argv) {
                 sigma = out.sigma.cpu();
                 discrete = out.discrete.cpu();
                 if (out.value.defined()) value = out.value.cpu().reshape({-1});
+                if (out.panorama.defined())
+                    panorama_probabilities = out.panorama.cpu().contiguous();
                 if (out.features.defined()) {
                     features = out.features.cpu().contiguous();
                     vision_features = out.vision_features.cpu().contiguous();
@@ -367,6 +383,8 @@ int main(const int argc, char **argv) {
 
             const auto geometry = env->aim_geometry(oracle_half_yaw);
             const auto wrecks = env->wreck_sightings();
+            const auto sightings = sightings_out.is_open() ? env->enemy_sightings()
+                                                           : decltype(env->enemy_sightings())();
             const bool write_frames = frames_out.is_open() && step % frames_every == 0;
             const auto frame_geometry =
                 write_frames ? env->aim_geometry(frames_half_yaw) : std::vector<AimGeometry>();
@@ -461,6 +479,28 @@ int main(const int argc, char **argv) {
                     features_out.write(
                         reinterpret_cast<const char *>(vision_features[i].data_ptr<float>()),
                         vision_features.size(1) * sizeof(float));
+                }
+
+                // sightings: header, panorama probabilities, (bearing rad, distance m, visible) per slot
+                if (sightings_out.is_open() && panorama_probabilities.defined()) {
+                    const float header[3] = {
+                        static_cast<float>(episode), static_cast<float>(step),
+                        static_cast<float>(i)};
+                    sightings_out.write(reinterpret_cast<const char *>(header), sizeof(header));
+                    sightings_out.write(
+                        reinterpret_cast<const char *>(panorama_probabilities[i].data_ptr<float>()),
+                        panorama_probabilities.size(1) * sizeof(float));
+                    std::vector slots(3 * (nb_tanks - 1), 0.f);
+                    for (int s = 0; s < nb_tanks - 1; s++) slots[3 * s + 1] = -1.f;
+                    if (sightings[i])
+                        for (int s = 0; s < static_cast<int>(sightings[i]->size()); s++) {
+                            const auto &sighting = (*sightings[i])[s];
+                            slots[3 * s] = sighting.bearing;
+                            slots[3 * s + 1] = sighting.distance;
+                            slots[3 * s + 2] = sighting.visible ? 1.f : 0.f;
+                        }
+                    sightings_out.write(
+                        reinterpret_cast<const char *>(slots.data()), slots.size() * sizeof(float));
                 }
 
                 if (write_frames) {

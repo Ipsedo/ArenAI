@@ -1,4 +1,5 @@
 #include <arenai_agent_tests/tests_agents/tests_ppg_training.h>
+#include <arenai_agent_tests/tests_core/empty_aim_mask.h>
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -82,6 +83,7 @@ void PpgTrainingTest::run_env_loop(
                 torch::zeros({nb_tanks, 1}));
 
         triad.agent->act(state, true);
+        triad.collector->on_aim_mask(empty_aim_mask(nb_tanks, 1));
         triad.collector->on_transition(
             torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         triad.trainer->step();
@@ -123,6 +125,7 @@ TEST_F(PpgTrainingTest, FactoryTrainingRunsWithoutError) {
         constexpr int nb_tanks = 2;
 
         factory->get_agent()->act(make_state(cfg, nb_tanks), true);
+        factory->get_collector()->on_aim_mask(empty_aim_mask(nb_tanks, 1));
         factory->get_collector()->on_transition(
             torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         ASSERT_NO_THROW(factory->get_trainer()->step());

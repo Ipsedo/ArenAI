@@ -53,6 +53,16 @@ namespace arenai::agent {
         bool visible;
     };
 
+    struct ViewSighting {
+        // NDC footprint of the enemy in the vision
+        float left;
+        float right;
+        float bottom;
+        float top;
+        // clear line of sight from the vision camera
+        bool in_sight;
+    };
+
     struct WreckSighting {
         // rad off the canon axis
         float angle;
@@ -81,6 +91,9 @@ namespace arenai::agent {
 
         // one list per tank, nullopt for a dead tank
         std::vector<std::optional<std::vector<EnemySighting>>> enemy_sightings();
+
+        // one list per tank, nullopt for a dead tank
+        std::vector<std::optional<std::vector<ViewSighting>>> view_sightings();
 
         // best-aligned dead tank of each tank, nullopt when none
         std::vector<std::optional<WreckSighting>> wreck_sightings();

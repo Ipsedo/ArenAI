@@ -173,6 +173,7 @@ classDiagram
         +draw(model_matrices)
         +make_current()
         +release_current()
+        +last_view_projection() mat4
     }
     class AbstractOffscreenRenderer {
         <<interface>>
@@ -181,7 +182,6 @@ classDiagram
     class AbstractPlayerRenderer {
         <<interface>>
         +set_window_size(width, height)
-        +last_view_projection() mat4
     }
     class AbstractDrawableFactory {
         <<interface>>
@@ -405,6 +405,7 @@ classDiagram
         #render_frame(with_visions)
         #tick_frame()
         #read_states() State[]
+        #read_view_projections() mat4[]
         #respawn_tank(index)
         #on_draw(model_matrices)*
         #on_reset_physics(engine)*
@@ -417,6 +418,7 @@ classDiagram
         +loop_wait()
         +read_vision(index) image
         +read_panorama(index) image
+        +read_view_projection(index) mat4
         +kill_threads()
     }
     class State {
@@ -663,6 +665,7 @@ classDiagram
     }
     class AbstractStepCollector {
         <<interface>>
+        +on_aim_mask(labels)
         +on_transition(rewards, done, truncated)
         +on_episode_end(final_state)
     }
@@ -689,7 +692,9 @@ classDiagram
 ```
 
 - the **agent** chooses actions (and, while training, records what it did);
-- the **collector** completes each transition with its reward and termination flags;
+- the **collector** completes each transition with its reward and termination flags, and the
+  aim mask labels of the state it was acted on (which cells of the vision show an enemy in
+  sight, from the view-projection the frame was rendered with; training only);
 - the **trainer** decides by itself when enough data is stored, then updates the networks;
 - the **panorama mask learner** trains the panorama encoder shared by the actor and the critic,
   on labels the simulator gives at training time only (which bearing columns hold a visible
@@ -725,6 +730,9 @@ sequenceDiagram
             Main->>Env: enemy_sightings()
             Env-->>Main: per tank, the enemies and whether each is in sight
             Main->>Mask: observe(panorama, sightings)
+            Main->>Env: view_sightings()
+            Env-->>Main: per tank, each enemy's footprint in the vision and whether it is in sight
+            Main->>Collector: on_aim_mask(aim_mask_labels(sightings))
             Main->>Agent: act(state, sample = true)
             Agent-->>Main: one action per tank
             Main->>Env: step(dt, actions)

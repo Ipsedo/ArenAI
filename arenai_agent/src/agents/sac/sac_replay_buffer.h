@@ -16,6 +16,9 @@ namespace arenai::agent {
         torch::Tensor done;
         // segment end that is not a death: cuts the value target like a done
         torch::Tensor truncated;
+        // [nb_tanks, rows, columns] mask of the enemies in sight of the state, and its weights
+        torch::Tensor aim_mask_labels;
+        torch::Tensor aim_mask_weights;
     };
 
     // a random batch, every tensor [B, ...] on the requested device
@@ -27,6 +30,9 @@ namespace arenai::agent {
         // [B, 1] weight of the value of next_states: gamma^steps, 0 when cut
         torch::Tensor bootstrap_discounts;
         TorchState next_states;
+        // [B, rows, columns] mask of states
+        torch::Tensor aim_mask_labels;
+        torch::Tensor aim_mask_weights;
     };
 
     class SacReplayBuffer {
@@ -62,6 +68,8 @@ namespace arenai::agent {
         torch::Tensor discrete_actions;
         torch::Tensor rewards;
         torch::Tensor cuts;
+        torch::Tensor aim_mask_labels;
+        torch::Tensor aim_mask_weights;
         // [nb_tanks, slots_per_tank] whether the slot holds a live transition
         torch::Tensor valids;
         // [nb_tanks, slots_per_tank] whether the tank had shells left in the slot's state

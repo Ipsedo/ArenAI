@@ -67,7 +67,7 @@ TEST_F(PpgAgentTest, MetricsNotEmpty) {
     // one alpha per action, CSV only
     ASSERT_EQ(
         factory->get_trainer()->get_csv_only_metrics().size(),
-        cfg.nb_continuous_actions + cfg.nb_discrete_actions);
+        cfg.nb_continuous_actions + cfg.nb_discrete_actions + 2);
 }
 
 TEST_F(PpgAgentTest, DistillationValueShape) {
@@ -83,7 +83,8 @@ TEST_F(PpgAgentTest, DistillationValueShape) {
 
     constexpr int batch = 4;
     const auto state = make_state(cfg, batch);
-    const auto value = actor.value(state.get_vision(), state.get_panorama(), state.get_state());
+    const auto value =
+        actor.value(state.get_vision(), state.get_panorama(), state.get_state()).value;
 
     ASSERT_EQ(value.sizes().vec(), (std::vector<int64_t>{batch, 1}));
     ASSERT_TRUE(torch::all(torch::isfinite(value)).item<bool>());

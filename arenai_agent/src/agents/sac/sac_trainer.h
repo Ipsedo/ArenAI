@@ -58,6 +58,8 @@ namespace arenai::agent {
 
         std::shared_ptr<AbstractMetric> critic_loss_metric;
         std::shared_ptr<AbstractMetric> actor_loss_metric;
+        // BCE of the aim mask of the shared encoder (CSV-only metric)
+        std::shared_ptr<AbstractMetric> critic_aim_mask_loss_metric;
         // Q of the taken actions, per critic block
         std::shared_ptr<AbstractMetric> q_value_metric;
         std::shared_ptr<AbstractMetric> continuous_entropy_metric;

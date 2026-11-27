@@ -19,6 +19,8 @@ namespace arenai::agent {
             const torch::Tensor &continuous_pre_tanh, const torch::Tensor &continuous_log_prob,
             const torch::Tensor &discrete_log_prob);
 
+        void on_aim_mask(const AimMaskLabels &labels) override;
+
         void on_transition(
             const torch::Tensor &rewards, const torch::Tensor &done,
             const torch::Tensor &truncated) override;
@@ -30,6 +32,7 @@ namespace arenai::agent {
 
         TorchState last_state;
         TorchAction last_action;
+        AimMaskLabels last_aim_mask;
         torch::Tensor last_continuous_pre_tanh;
         torch::Tensor last_continuous_log_prob;
         torch::Tensor last_discrete_log_prob;

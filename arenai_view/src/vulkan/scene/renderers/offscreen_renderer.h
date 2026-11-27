@@ -22,6 +22,8 @@ namespace arenai::view {
         int get_width() const override;
         int get_height() const override;
 
+        glm::mat4 last_view_projection() const override;
+
         ~VulkanOffscreenRenderer() override;
 
     protected:

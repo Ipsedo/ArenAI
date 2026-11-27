@@ -75,6 +75,10 @@ namespace arenai::agent {
         std::shared_ptr<AbstractMetric> actor_mean_loss_metric;
         std::shared_ptr<AbstractMetric> critic_mean_loss_metric;
 
+        // BCE of the aim mask of each network (CSV-only metrics)
+        std::shared_ptr<AbstractMetric> actor_aim_mask_loss_metric;
+        std::shared_ptr<AbstractMetric> critic_aim_mask_loss_metric;
+
         // share of the return variance the critic explains, per critic minibatch
         std::shared_ptr<AbstractMetric> explained_variance_metric;
 
@@ -126,6 +130,8 @@ namespace arenai::agent {
             torch::Tensor old_discrete_log_probs;
             torch::Tensor advantages;
             torch::Tensor returns;
+            torch::Tensor aim_mask_labels;
+            torch::Tensor aim_mask_weights;
 
             FlatRows select(const torch::Tensor &idx) const;
         };

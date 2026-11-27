@@ -79,6 +79,12 @@ namespace arenai::core {
         for (int i = 0; i < num_tanks_; i++)
             enemy_panoramas_.push_back(std::make_unique<PanoramaDoubleBuffer>());
 
+        enemy_view_projections_.clear();
+        enemy_view_projections_.reserve(num_tanks_);
+        for (int i = 0; i < num_tanks_; i++)
+            enemy_view_projections_.push_back(
+                std::make_unique<utils::DoubleBuffer<glm::mat4>>(glm::mat4(1.f)));
+
         const auto drawable_factory = graphics_backend->drawable_factory();
 
         SharedScene scene{.sky = drawable_factory->make_cube_texture(file_reader, "cubemap/1")};
@@ -198,6 +204,7 @@ namespace arenai::core {
 
             renderer->make_current();
             enemy_visions_[index]->write(renderer->draw_and_get_frame(matrices));
+            enemy_view_projections_[index]->write(renderer->last_view_projection());
 
             std::vector<std::tuple<std::string, glm::mat4>> seen_matrices;
             seen_matrices.reserve(matrices.size());
@@ -250,6 +257,10 @@ namespace arenai::core {
 
     view::image<uint8_t> EnemyVisionThreadPool::read_panorama(const int index) const {
         return enemy_panoramas_[index]->read_copy();
+    }
+
+    glm::mat4 EnemyVisionThreadPool::read_view_projection(const int index) const {
+        return enemy_view_projections_[index]->read_copy();
     }
 
     void EnemyVisionThreadPool::begin_frame() const { (void) start_barrier_->arrive(); }

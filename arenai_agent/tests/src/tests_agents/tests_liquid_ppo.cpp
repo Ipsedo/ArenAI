@@ -67,7 +67,7 @@ TEST_F(LiquidPpoAgentTest, MetricsNotEmpty) {
     // one alpha per action, CSV only
     ASSERT_EQ(
         factory->get_trainer()->get_csv_only_metrics().size(),
-        cfg.nb_continuous_actions + cfg.nb_discrete_actions);
+        cfg.nb_continuous_actions + cfg.nb_discrete_actions + 2);
 }
 
 TEST_P(LiquidPpoActShapeParamTest, ActOutputShapes) {

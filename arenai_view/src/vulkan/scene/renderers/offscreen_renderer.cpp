@@ -191,6 +191,10 @@ namespace arenai::view {
 
     int VulkanOffscreenRenderer::get_height() const { return height_; }
 
+    glm::mat4 VulkanOffscreenRenderer::last_view_projection() const {
+        return last_view_proj_matrix();
+    }
+
     VulkanOffscreenRenderer::~VulkanOffscreenRenderer() {
         for (auto &slot: slots_)
             if (slot.submitted)

@@ -31,7 +31,7 @@ TEST_P(ActorTestParam, TestActorAct) {
         torch::TensorOptions().dtype(torch::kUInt8));
     const auto sensors = torch::randn({batch_size, sensors_nb});
 
-    const auto [mu, sigma, discrete] = actor.act(image, panorama, sensors);
+    const auto [mu, sigma, discrete, aim_mask_logits] = actor.act(image, panorama, sensors);
 
     ASSERT_EQ(mu.ndimension(), 2);
     ASSERT_EQ(mu.size(0), batch_size);

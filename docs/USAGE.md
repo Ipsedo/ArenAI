@@ -150,8 +150,8 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--hidden_size_sensors` | `64` | proprioception encoder width |
 | `--actor_hidden_sizes` | `[256,128]` | actor MLP (`ppo`, `ppg`) |
 | `--critic_hidden_sizes` | `[256,128]` | critic MLP (`ppo`, `ppg`) |
-| `--vision_channels` | 7 conv layers | vision CNN `[in,out]` pairs |
-| `--group_norm_nums` | `[2,4,8,16,16,16,16]` | groups per vision layer |
+| `--vision_channels` | `[[3,16],[16,32],[32,64],[64,128]]` | vision CNN `[in,out]` pairs; the aim mask grid is the vision halved once per layer |
+| `--group_norm_nums` | `[2,4,8,16]` | groups per vision layer |
 | `--panorama_channels` | `[[3,16],[16,32],[32,64]]` | panorama CNN `[in,out]` pairs |
 | `--panorama_group_norm_nums` | `[2,4,8]` | groups per panorama layer |
 | `--panorama_output_channels` | `4` | panorama channels kept per bearing column before its logit |
@@ -276,6 +276,7 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--features <file>` | none | dump encoder features (binary) |
 | `--frames <file>` | none | dump vision frames (binary) |
 | `--sightings <file>` | none | dump panorama mask probabilities and per-enemy bearing, distance, visibility (binary, ppo_liquid) |
+| `--aim_mask <file>` | none | dump, per live tank, the nearest enemy distance in the main field, the actor's aim mask logits, labels and weights (binary) |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--oracle` | off | scripted aim and fire |
 | `--oracle_fov` | `360` | oracle field of view, degrees |

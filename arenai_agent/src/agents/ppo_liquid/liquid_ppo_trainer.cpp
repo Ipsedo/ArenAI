@@ -66,6 +66,10 @@ namespace arenai::agent {
           return_scaler(std::make_shared<ReturnScaler>(gamma)),
           actor_mean_loss_metric(std::make_shared<MeanMetric>("π", metric_window_size)),
           critic_mean_loss_metric(std::make_shared<MeanMetric>("v", metric_window_size)),
+          actor_aim_mask_loss_metric(
+              std::make_shared<MeanMetric>("aim_mask_loss_actor", metric_window_size)),
+          critic_aim_mask_loss_metric(
+              std::make_shared<MeanMetric>("aim_mask_loss_critic", metric_window_size)),
           explained_variance_metric(std::make_shared<MeanMetric>("ev", metric_window_size)),
           continuous_entropy_metric(std::make_shared<MeanMetric>("Hc", metric_window_size)),
           discrete_entropy_metric(std::make_shared<MeanMetric>("Hd", metric_window_size)),
@@ -109,6 +113,8 @@ namespace arenai::agent {
             .old_discrete_log_probs = chunked(old_discrete_log_probs),
             .advantages = chunked(advantages),
             .returns = chunked(returns),
+            .aim_mask_labels = chunked(aim_mask_labels),
+            .aim_mask_weights = chunked(aim_mask_weights),
             .valids = chunked(valids),
             .actor_hiddens = actor_hiddens.index_select(0, start_rows),
             .critic_hiddens = critic_hiddens.index_select(0, start_rows)};
@@ -197,6 +203,8 @@ namespace arenai::agent {
             .old_discrete_log_probs = flat(rollout.discrete_log_probs),
             .advantages = flat(gae.advantages),
             .returns = flat(gae.returns),
+            .aim_mask_labels = flat(rollout.aim_mask_labels),
+            .aim_mask_weights = flat(rollout.aim_mask_weights),
             .valids = flat(rollout.valids),
             .actor_hiddens = flat(rollout.actor_hiddens),
             .critic_hiddens = flat(critic_pass.critic_hiddens)};
@@ -506,7 +514,10 @@ namespace arenai::agent {
             .discrete_entropy = discrete_entropy,
             .surrogate = surrogate,
             .continuous_bonus = alphas->continuous().detach() * continuous_entropy,
-            .discrete_bonus = alphas->discrete().detach() * discrete_entropy};
+            .discrete_bonus = alphas->discrete().detach() * discrete_entropy,
+            .aim_mask = aim_mask_loss(
+                rows(out.aim_mask_logits), rows(block.aim_mask_labels),
+                rows(block.aim_mask_weights))};
     }
 
     torch::Tensor
@@ -519,12 +530,13 @@ namespace arenai::agent {
         const auto actor_loss = -torch::mean(terms.surrogate + entropy_bonus);
 
         // weighted so that the accumulated gradient is the one of the whole rollout's mean
-        (actor_loss * batch_fraction).backward();
+        ((actor_loss + AIM_MASK_COEFFICIENT * terms.aim_mask) * batch_fraction).backward();
         alphas->backward(
             terms.continuous_entropy, terms.discrete_entropy, terms.discrete_mask, batch_fraction);
 
         // metrics
         actor_mean_loss_metric->add(actor_loss.cpu().item<float>());
+        actor_aim_mask_loss_metric->add(terms.aim_mask.item<float>());
         continuous_entropy_metric->add(terms.continuous_entropy.mean().item<float>());
         // mean over the discrete actions that had an effect
         discrete_entropy_metric->add(
@@ -539,7 +551,7 @@ namespace arenai::agent {
 
     LiquidPpoTrainer::CriticBlock
     LiquidPpoTrainer::backward_critic(const FlatRows &block, const float batch_fraction) const {
-        const auto [value, next_x] = critic->value_sequence(
+        const auto [value, aim_mask_logits, next_x] = critic->value_sequence(
             block.vision, block.panorama, block.proprioception, block.critic_hiddens);
 
         // recurrence done: fold time into rows and keep the live transitions only
@@ -548,10 +560,16 @@ namespace arenai::agent {
         const auto valid_returns = block.returns.flatten(0, 1).index_select(0, valid_idx);
 
         const auto critic_loss = torch::mse_loss(values, valid_returns, at::Reduction::Mean);
+        const auto rows = [&](const torch::Tensor &tensor) {
+            return tensor.flatten(0, 1).index_select(0, valid_idx);
+        };
+        const auto aim_mask = aim_mask_loss(
+            rows(aim_mask_logits), rows(block.aim_mask_labels), rows(block.aim_mask_weights));
 
-        (critic_loss * batch_fraction).backward();
+        ((critic_loss + AIM_MASK_COEFFICIENT * aim_mask) * batch_fraction).backward();
 
         critic_mean_loss_metric->add(critic_loss.cpu().item<float>());
+        critic_aim_mask_loss_metric->add(aim_mask.item<float>());
 
         return {.returns = valid_returns.detach(), .values = values.detach()};
     }
@@ -580,7 +598,7 @@ namespace arenai::agent {
 
             hidden_list.push_back(critic_carry.cpu());
 
-            const auto [value, next_x] = critic->value(
+            const auto [value, aim_mask_logits, next_x] = critic->value(
                 rollout.states.get_vision()[t].to(device),
                 rollout.states.get_panorama()[t].to(device),
                 rollout.states.get_state()[t].to(device), critic_carry);
@@ -645,7 +663,10 @@ namespace arenai::agent {
     }
 
     std::vector<std::shared_ptr<AbstractMetric>> LiquidPpoTrainer::get_csv_only_metrics() {
-        return alphas->get_metrics();
+        auto metrics = alphas->get_metrics();
+        metrics.push_back(actor_aim_mask_loss_metric);
+        metrics.push_back(critic_aim_mask_loss_metric);
+        return metrics;
     }
 
     void LiquidPpoTrainer::save(const std::filesystem::path &output_folder) {

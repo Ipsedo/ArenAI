@@ -46,6 +46,8 @@ namespace arenai::agent {
             torch::zeros(shape(step.action.discrete_action), CPU.dtype(torch::kFloat));
         rewards = torch::zeros({nb_tanks, slots_per_tank, 1}, CPU.dtype(torch::kFloat));
         cuts = torch::zeros({nb_tanks, slots_per_tank, 1}, CPU.dtype(torch::kFloat));
+        aim_mask_labels = torch::zeros(shape(step.aim_mask_labels), CPU.dtype(torch::kFloat));
+        aim_mask_weights = torch::zeros(shape(step.aim_mask_weights), CPU.dtype(torch::kFloat));
         valids = torch::zeros({nb_tanks, slots_per_tank}, CPU.dtype(torch::kBool));
         armed = torch::zeros({nb_tanks, slots_per_tank}, CPU.dtype(torch::kBool));
 
@@ -81,6 +83,8 @@ namespace arenai::agent {
         rewards.select(1, write_index).copy_(to_cpu(step.reward).reshape({nb_tanks, 1}));
         cuts.select(1, write_index)
             .copy_(done.logical_or(truncated).to(torch::kFloat).reshape({nb_tanks, 1}));
+        aim_mask_labels.select(1, write_index).copy_(to_cpu(step.aim_mask_labels));
+        aim_mask_weights.select(1, write_index).copy_(to_cpu(step.aim_mask_weights));
 
         write_observation(step.state, valid);
     }
@@ -88,6 +92,7 @@ namespace arenai::agent {
     void SacReplayBuffer::finish_episode(const TorchState &final_state) {
         if (nb_tanks == 0) return;
 
+        aim_mask_weights.select(1, write_index).zero_();
         write_observation(final_state, torch::zeros({nb_tanks}, CPU.dtype(torch::kBool)));
         already_terminated.fill_(false);
     }
@@ -179,7 +184,9 @@ namespace arenai::agent {
                 torch::where(cut, torch::zeros_like(discounts), discounts).unsqueeze(-1).to(device),
             .next_states = TorchState(
                 gather(visions, next_flat), gather(panoramas, next_flat), gather(states, next_flat),
-                gather(fire_masks, next_flat))};
+                gather(fire_masks, next_flat)),
+            .aim_mask_labels = gather(aim_mask_labels, flat),
+            .aim_mask_weights = gather(aim_mask_weights, flat)};
     }
 
 }// namespace arenai::agent

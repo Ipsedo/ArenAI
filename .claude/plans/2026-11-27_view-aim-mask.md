@@ -105,6 +105,14 @@ The liquid cell input (and each other agent's trunk input) grows by 3; the criti
   torch::Tensor spatial; /* [B, 3] */ }`, `class AimMaskNetwork { AimMaskNetwork(channels, group_norm_nums);
   AimMaskOutput forward(const torch::Tensor &vision); }`, free `std::tuple<int, int> aim_mask_grid(int nb_blocks)`;
   replaces `ConvolutionNetwork` (deleted); actor / critic output structs gain `aim_mask_logits`.
+- Loss (G1, 2026-11-27, « Fonction pure »): `torch::Tensor aim_mask_loss(const torch::Tensor &logits, const torch::Tensor &labels,
+  const torch::Tensor &weights)` in `networks/aim_mask.h`, $\sum w\,\mathrm{BCE}/\sum w$; callers pass weights × their validity mask.
+- Size (G1, 2026-11-27, « get_output_size() »): `int AimMaskNetwork::get_output_size() const` (3).
+- Outputs (G1, 2026-11-27, « Structs de sortie »): `struct ValueOutput { value; aim_mask_logits; }` returned by
+  `ValueFunction::value` and `DistillationActor::value`; `struct StateEncoding { encoding; aim_mask_logits; }` returned by
+  `StateEncoder::forward` and `TwinQNetwork::encode`; `ActorRawOutput` gains `aim_mask_logits`.
+- SAC / PPG (2026-11-27, « Partout où le CNN apprend »): SAC one mask head on the shared `StateEncoder`, BCE ×1 in the
+  critic loss; PPG BCE in the policy, value and auxiliary losses.
 - Coefficient (G2, 2026-11-27, « Constante 1 »): `constexpr float AIM_MASK_COEFFICIENT = 1.f;` in `networks/constants.h`.
 
 ## Open pieces
@@ -116,17 +124,12 @@ The liquid cell input (and each other agent's trunk input) grows by 3; the criti
 
 ## Steps
 
-1. Labels: pure function projecting the sightings into the 8×16 grid of the frame's camera; unit tests on synthetic
-   enemies (centre, border, behind, occluded, zoomed fov).
-2. Vision CNN cut to 4 blocks with the mask head and the spatial softmax (replaces the flattened 7-block output);
-   labels carried with each transition (per design-gate); mask BCE × 1 added to the actor and critic losses of the four
-   trainers; `aim_mask_loss` CSV-only.
-3. Actor/critic: add $s$ to the cell input (per the sharing answer); checkpoint save/load; game loads `actor.pt` unchanged
-   path.
-4. Probe: `--features`/`seen_vs_stop.py` read the new input size; export $s$ for stage 2.
-5. Docs: `docs/neural_architecture.md` (aim-mask section + formulas), `docs/ARCHITECTURE.md` (training diagram:
-   learner), `docs/USAGE.md` (new options), `docs/decisions.md` row.
-6. `final-check`; disposable smoke run in the scratchpad (no NaN, save loads, probe reads it).
+Steps 1-6 done 2026-11-27 (code, tests, docs, `final-check` green; smoke run: no NaN, `aim_mask_loss_*`
+in the CSV, labels drawn on frames land on the visible enemies, save loads in the probe). Probe export
+`--aim_mask` + `.claude/skills/rl-hypothesis/scripts/aim_mask_auc.py` give the stage-1 evaluator.
+
+7. G4 run (Samuel launches): `train_558_ppo_liquid`, defaults (twin of 557 but for this Feature).
+8. Evaluators below on its saves; record in the knowledge base; delete this plan with the last commit.
 
 ## Evaluators
 

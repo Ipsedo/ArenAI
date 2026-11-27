@@ -32,7 +32,9 @@ namespace arenai::agent {
                   .discrete_log_prob = step.discrete_log_prob.detach().cpu(),
                   .reward = step.reward.detach().cpu(),
                   .done = step.done.detach().cpu(),
-                  .truncated = step.truncated.detach().cpu()},
+                  .truncated = step.truncated.detach().cpu(),
+                  .aim_mask_labels = step.aim_mask_labels.detach().cpu(),
+                  .aim_mask_weights = step.aim_mask_weights.detach().cpu()},
              .valid = valid,
              .closing_state = std::nullopt,
              .episode_start = next_step_starts_episode_});
@@ -96,6 +98,8 @@ namespace arenai::agent {
             .rewards = stack([](const StoredStep &s) { return s.step.reward; }),
             .dones = stack([](const StoredStep &s) { return s.step.done; }),
             .truncateds = stack([](const StoredStep &s) { return s.step.truncated; }),
+            .aim_mask_labels = stack([](const StoredStep &s) { return s.step.aim_mask_labels; }),
+            .aim_mask_weights = stack([](const StoredStep &s) { return s.step.aim_mask_weights; }),
             .bootstrap_state = bootstrap_state,
             .valids = stack([](const StoredStep &s) { return s.valid; }).unsqueeze(-1)};
 

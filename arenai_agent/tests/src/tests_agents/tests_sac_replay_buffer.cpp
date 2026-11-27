@@ -4,6 +4,7 @@
 #include <agents/sac/sac_replay_buffer.h>
 #include <gtest/gtest.h>
 
+#include <arenai_agent_tests/tests_core/empty_aim_mask.h>
 #include <arenai_model/constants.h>
 
 using namespace arenai;
@@ -36,7 +37,9 @@ namespace {
                  .discrete_action = torch::ones({NB_TANKS, D})},
             .reward = torch::full({NB_TANKS, 1}, static_cast<float>(step)),
             .done = done,
-            .truncated = truncated};
+            .truncated = truncated,
+            .aim_mask_labels = empty_aim_mask(NB_TANKS, 1).labels,
+            .aim_mask_weights = empty_aim_mask(NB_TANKS, 1).weights};
     }
 
     // every sampled transition reads its next observation one step later

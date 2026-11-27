@@ -14,8 +14,7 @@ namespace arenai::agent {
         const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder, const int &neuron_number,
         const int &unfolding_steps, const float &delta_t)
         : vision_encoder(register_module(
-            "vision_encoder",
-            std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
+            "vision_encoder", std::make_shared<AimMaskNetwork>(vision_channels, group_norm_nums))),
           panorama_encoder(register_module("panorama_encoder", panorama_encoder)),
           sensors_encoder(register_module(
               "sensors_encoder",
@@ -33,26 +32,30 @@ namespace arenai::agent {
                             delta_t))),
           to_value(register_module("to_value", torch::nn::Linear(neuron_number, 1))) {
 
-        vision_encoder->apply(init_hidden_weights);
         sensors_encoder->apply(init_hidden_weights);
 
         to_value->apply(init_value_output_weights);
     }
 
-    torch::Tensor LiquidCritic::encode(
+    std::tuple<torch::Tensor, torch::Tensor> LiquidCritic::encode(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        return torch::cat(
-            {vision_encoder->forward(vision), panorama_encoder->forward(panorama),
-             sensors_encoder->forward(sensors)},
-            1);
+        const auto [aim_mask_logits, spatial] = vision_encoder->forward(vision);
+        return {
+            torch::cat(
+                {spatial, panorama_encoder->forward(panorama), sensors_encoder->forward(sensors)},
+                1),
+            aim_mask_logits};
     }
 
     LiquidCriticOutput LiquidCritic::value(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors,
         const torch::Tensor &x_t) {
-        const auto encoded = encode(vision, panorama, sensors);
+        const auto [encoded, aim_mask_logits] = encode(vision, panorama, sensors);
         const auto [output, next_x] = liquid->forward_step(x_t, encoded);
-        return {.value = to_value->forward(output), .next_x = next_x};
+        return {
+            .value = to_value->forward(output),
+            .aim_mask_logits = aim_mask_logits,
+            .next_x = next_x};
     }
 
     LiquidCriticOutput LiquidCritic::value_sequence(
@@ -62,9 +65,9 @@ namespace arenai::agent {
         const auto nb_steps = vision.size(1);
 
         // the encoders are step-wise: fold time into the row dimension
-        const auto encoded =
-            encode(vision.flatten(0, 1), panorama.flatten(0, 1), sensors.flatten(0, 1))
-                .reshape({batch_size, nb_steps, -1});
+        const auto [flat_encoded, aim_mask_logits] =
+            encode(vision.flatten(0, 1), panorama.flatten(0, 1), sensors.flatten(0, 1));
+        const auto encoded = flat_encoded.reshape({batch_size, nb_steps, -1});
 
         auto x = x_t;
 
@@ -79,7 +82,10 @@ namespace arenai::agent {
             outputs.push_back(output);
         }
 
-        return {.value = to_value->forward(torch::stack(outputs, 1)), .next_x = x};
+        return {
+            .value = to_value->forward(torch::stack(outputs, 1)),
+            .aim_mask_logits = aim_mask_logits.unflatten(0, {batch_size, nb_steps}),
+            .next_x = x};
     }
 
     torch::Tensor LiquidCritic::initial_state(const int batch_size) const {

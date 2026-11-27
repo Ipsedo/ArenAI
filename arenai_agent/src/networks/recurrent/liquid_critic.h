@@ -5,14 +5,16 @@
 
 #include <torch/torch.h>
 
+#include "../aim_mask.h"
 #include "../panorama_mask.h"
-#include "../vision.h"
 #include "./liquid_cell.h"
 
 namespace arenai::agent {
 
     struct LiquidCriticOutput {
         torch::Tensor value;
+        // [B, (T,) rows, columns]
+        torch::Tensor aim_mask_logits;
         // liquid state after the last processed step
         torch::Tensor next_x;
     };
@@ -39,7 +41,7 @@ namespace arenai::agent {
         torch::Tensor initial_state(int batch_size) const;
 
     private:
-        std::shared_ptr<ConvolutionNetwork> vision_encoder;
+        std::shared_ptr<AimMaskNetwork> vision_encoder;
         std::shared_ptr<PanoramaMaskNetwork> panorama_encoder;
         torch::nn::Sequential sensors_encoder;
 
@@ -47,8 +49,8 @@ namespace arenai::agent {
 
         torch::nn::Linear to_value;
 
-        // [rows, features] recurrent input: encoded vision and sensors, concatenated
-        torch::Tensor encode(
+        // [rows, features] recurrent input: spatial softmax, panorama and sensors; mask logits
+        std::tuple<torch::Tensor, torch::Tensor> encode(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
     };

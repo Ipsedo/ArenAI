@@ -1,4 +1,5 @@
 #include <arenai_agent_tests/tests_agents/tests_liquid_ppo_rollout_buffer.h>
+#include <arenai_agent_tests/tests_core/empty_aim_mask.h>
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -28,6 +29,8 @@ LiquidPpoInputStep LiquidPpoRolloutBufferTest::make_step(
         .reward = torch::randn({NB_TANKS, 1}),
         .done = done,
         .truncated = torch::zeros({NB_TANKS, 1}),
+        .aim_mask_labels = empty_aim_mask(NB_TANKS, 1).labels,
+        .aim_mask_weights = empty_aim_mask(NB_TANKS, 1).weights,
         .actor_hidden = torch::randn({NB_TANKS, NEURON_NUMBER}),
         .episode_start = episode_start};
 }

@@ -19,8 +19,7 @@ namespace arenai::agent {
         const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder, const float &initial_sigma,
         const std::vector<float> &initial_discrete_probas)
         : vision_encoder(register_module(
-            "vision_encoder",
-            std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
+            "vision_encoder", std::make_shared<AimMaskNetwork>(vision_channels, group_norm_nums))),
           panorama_encoder(register_module("panorama_encoder", panorama_encoder)),
           sensors_encoder(register_module(
               "sensors_encoder",
@@ -58,7 +57,6 @@ namespace arenai::agent {
             head->push_back(torch::nn::SiLU());
         }
 
-        vision_encoder->apply(init_hidden_weights);
         sensors_encoder->apply(init_hidden_weights);
         head->apply(init_hidden_weights);
 
@@ -72,23 +70,26 @@ namespace arenai::agent {
         });
     }
 
-    torch::Tensor Actor::trunc_forward(
+    std::tuple<torch::Tensor, torch::Tensor> Actor::trunc_forward(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        auto vision_encoded = vision_encoder->forward(vision);
-        auto panorama_encoded = panorama_encoder->forward(panorama);
-        auto sensors_encoded = sensors_encoder->forward(sensors);
+        const auto [aim_mask_logits, spatial] = vision_encoder->forward(vision);
+        const auto panorama_encoded = panorama_encoder->forward(panorama);
+        const auto sensors_encoded = sensors_encoder->forward(sensors);
 
-        return head->forward(torch::cat({vision_encoded, panorama_encoded, sensors_encoded}, 1));
+        return {
+            head->forward(torch::cat({spatial, panorama_encoded, sensors_encoded}, 1)),
+            aim_mask_logits};
     }
 
     ActorRawOutput Actor::act(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        const auto encoded = trunc_forward(vision, panorama, sensors);
+        const auto [encoded, aim_mask_logits] = trunc_forward(vision, panorama, sensors);
 
         return {
             .mu = mu->forward(encoded),
             .sigma = sigma->forward(encoded),
-            .discrete = discrete->forward(encoded)};
+            .discrete = discrete->forward(encoded),
+            .aim_mask_logits = aim_mask_logits};
     }
 
     DistillationActor::DistillationActor(
@@ -107,11 +108,11 @@ namespace arenai::agent {
         to_value->apply(init_value_output_weights);
     }
 
-    torch::Tensor DistillationActor::value(
+    ValueOutput DistillationActor::value(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        const auto encoded = trunc_forward(vision, panorama, sensors);
+        const auto [encoded, aim_mask_logits] = trunc_forward(vision, panorama, sensors);
 
-        return to_value->forward(encoded);
+        return {.value = to_value->forward(encoded), .aim_mask_logits = aim_mask_logits};
     }
 
     SacActor::SacActor(
@@ -157,13 +158,14 @@ namespace arenai::agent {
         return act_from_encoding(encoder->forward(vision, panorama, sensors));
     }
 
-    ActorRawOutput SacActor::act_from_encoding(const torch::Tensor &encoding) {
-        const auto encoded = head->forward(encoding);
+    ActorRawOutput SacActor::act_from_encoding(const StateEncoding &encoding) {
+        const auto encoded = head->forward(encoding.encoding);
 
         return {
             .mu = mu->forward(encoded),
             .sigma = sigma->forward(encoded),
-            .discrete = discrete->forward(encoded)};
+            .discrete = discrete->forward(encoded),
+            .aim_mask_logits = encoding.aim_mask_logits};
     }
 
     std::vector<torch::Tensor> SacActor::head_parameters() const {

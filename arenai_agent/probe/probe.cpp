@@ -20,6 +20,7 @@
 #include "./agents/ppo_liquid/liquid_hidden_state.h"
 #include "./agents/sac/sac_discrete.h"
 #include "./agents/torch_types.h"
+#include "./core/aim_mask_labels.h"
 #include "./core/train_environment.h"
 #include "./distributions/bernoulli.h"
 #include "./distributions/gaussian_tanh.h"
@@ -60,6 +61,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--features").default_value(std::string());
     parser.add_argument("--frames").default_value(std::string());
     parser.add_argument("--sightings").default_value(std::string());
+    parser.add_argument("--aim_mask").default_value(std::string());
     parser.add_argument("--frames_every").scan<'i', int>().default_value(5);
     parser.add_argument("--zoom")
         .default_value(std::string("policy"))
@@ -123,6 +125,8 @@ int main(const int argc, char **argv) {
         torch::Tensor value;
         // [N, columns] panorama mask probabilities, empty outside ppo_liquid
         torch::Tensor panorama;
+        // [N, rows, columns] aim mask logits of the actor's vision
+        torch::Tensor aim_mask;
     };
     std::function<ProbeActorOutput(
         const torch::Tensor &, const torch::Tensor &, const torch::Tensor &)>
@@ -169,7 +173,11 @@ int main(const int argc, char **argv) {
                   const torch::Tensor &vision, const torch::Tensor &panorama,
                   const torch::Tensor &sensors) {
             auto out = actor->act(vision, panorama, sensors);
-            return ProbeActorOutput{out.mu, out.sigma, out.discrete};
+            return ProbeActorOutput{
+                .mu = out.mu,
+                .sigma = out.sigma,
+                .discrete = out.discrete,
+                .aim_mask = out.aim_mask_logits};
         };
     } else if (is_sac) {
         const auto make_encoder = [&] {
@@ -199,8 +207,12 @@ int main(const int argc, char **argv) {
             auto out = actor->act(vision, panorama, sensors);
             // features: encoding saved with the actor, vision_features: saved with the critic
             return ProbeActorOutput{
-                out.mu, out.sigma, out.discrete, actor_encoder->forward(vision, panorama, sensors),
-                critic->encode(vision, panorama, sensors)};
+                .mu = out.mu,
+                .sigma = out.sigma,
+                .discrete = out.discrete,
+                .features = actor_encoder->forward(vision, panorama, sensors).encoding,
+                .vision_features = critic->encode(vision, panorama, sensors).encoding,
+                .aim_mask = out.aim_mask_logits};
         };
 
         canon_q_gradient = [critic, device](
@@ -262,17 +274,19 @@ int main(const int argc, char **argv) {
 
             if (!critic_x->defined())
                 *critic_x = critic->initial_state(static_cast<int>(vision.size(0)));
-            const auto [value, next_critic_x] = critic->value(vision, panorama, sensors, *critic_x);
+            const auto [value, aim_mask_logits, next_critic_x] =
+                critic->value(vision, panorama, sensors, *critic_x);
             *critic_x = next_critic_x;
 
             return ProbeActorOutput{
-                out.mu,
-                out.sigma,
-                out.discrete,
-                out.features,
-                out.vision_features,
-                value,
-                panorama_encoder->forward(panorama)};
+                .mu = out.mu,
+                .sigma = out.sigma,
+                .discrete = out.discrete,
+                .features = out.features,
+                .vision_features = out.vision_features,
+                .value = value,
+                .panorama = panorama_encoder->forward(panorama),
+                .aim_mask = out.aim_mask_logits};
         };
     }
 
@@ -311,6 +325,12 @@ int main(const int argc, char **argv) {
     std::ofstream sightings_out;
     if (!sightings_path.empty()) sightings_out.open(sightings_path, std::ios::binary);
 
+    const auto aim_mask_path = parser.get<std::string>("--aim_mask");
+    std::ofstream aim_mask_out;
+    if (!aim_mask_path.empty()) aim_mask_out.open(aim_mask_path, std::ios::binary);
+    const auto [aim_mask_rows, aim_mask_columns] =
+        aim_mask_grid(static_cast<int>(vision_channels.size()));
+
     const auto frames_path = parser.get<std::string>("--frames");
     const int frames_every = parser.get<int>("--frames_every");
     std::ofstream frames_out;
@@ -339,7 +359,7 @@ int main(const int argc, char **argv) {
 
         while (!is_done) {
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features, value, panorama_probabilities;
+                vision_features, value, panorama_probabilities, aim_mask_logits;
             {
                 torch::NoGradGuard guard;
 
@@ -353,6 +373,7 @@ int main(const int argc, char **argv) {
                 if (out.value.defined()) value = out.value.cpu().reshape({-1});
                 if (out.panorama.defined())
                     panorama_probabilities = out.panorama.cpu().contiguous();
+                aim_mask_logits = out.aim_mask.cpu().contiguous();
                 if (out.features.defined()) {
                     features = out.features.cpu().contiguous();
                     vision_features = out.vision_features.cpu().contiguous();
@@ -385,6 +406,12 @@ int main(const int argc, char **argv) {
             const auto wrecks = env->wreck_sightings();
             const auto sightings = sightings_out.is_open() ? env->enemy_sightings()
                                                            : decltype(env->enemy_sightings())();
+            const auto aim_mask =
+                aim_mask_out.is_open()
+                    ? aim_mask_labels(env->view_sightings(), aim_mask_rows, aim_mask_columns)
+                    : AimMaskLabels();
+            const auto field_geometry = aim_mask_out.is_open() ? env->aim_geometry(frames_half_yaw)
+                                                               : std::vector<AimGeometry>();
             const bool write_frames = frames_out.is_open() && step % frames_every == 0;
             const auto frame_geometry =
                 write_frames ? env->aim_geometry(frames_half_yaw) : std::vector<AimGeometry>();
@@ -479,6 +506,20 @@ int main(const int argc, char **argv) {
                     features_out.write(
                         reinterpret_cast<const char *>(vision_features[i].data_ptr<float>()),
                         vision_features.size(1) * sizeof(float));
+                }
+
+                // aim mask: header, nearest enemy in the main field (m, -1 none), logits, labels, weights
+                if (aim_mask_out.is_open()) {
+                    const float header[4] = {
+                        static_cast<float>(episode), static_cast<float>(step),
+                        static_cast<float>(i), field_geometry[i].view_distance};
+                    aim_mask_out.write(reinterpret_cast<const char *>(header), sizeof(header));
+                    for (const auto &cells:
+                         {aim_mask_logits[i], aim_mask.labels[i].contiguous(),
+                          aim_mask.weights[i].contiguous()})
+                        aim_mask_out.write(
+                            reinterpret_cast<const char *>(cells.data_ptr<float>()),
+                            cells.numel() * sizeof(float));
                 }
 
                 // sightings: header, panorama probabilities, (bearing rad, distance m, visible) per slot

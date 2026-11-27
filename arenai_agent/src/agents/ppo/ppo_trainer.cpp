@@ -72,6 +72,10 @@ namespace arenai::agent {
           return_scaler(std::make_shared<ReturnScaler>(gamma)),
           actor_mean_loss_metric(std::make_shared<MeanMetric>("π", metric_window_size)),
           critic_mean_loss_metric(std::make_shared<MeanMetric>("v", metric_window_size)),
+          actor_aim_mask_loss_metric(
+              std::make_shared<MeanMetric>("aim_mask_loss_actor", metric_window_size)),
+          critic_aim_mask_loss_metric(
+              std::make_shared<MeanMetric>("aim_mask_loss_critic", metric_window_size)),
           explained_variance_metric(std::make_shared<MeanMetric>("ev", metric_window_size)),
           continuous_entropy_metric(std::make_shared<MeanMetric>("Hc", metric_window_size)),
           discrete_entropy_metric(std::make_shared<MeanMetric>("Hd", metric_window_size)),
@@ -108,6 +112,8 @@ namespace arenai::agent {
             .old_discrete_log_probs = rows(old_discrete_log_probs),
             .advantages = rows(advantages),
             .returns = rows(returns),
+            .aim_mask_labels = rows(aim_mask_labels),
+            .aim_mask_weights = rows(aim_mask_weights),
         };
     }
 
@@ -137,6 +143,8 @@ namespace arenai::agent {
             .old_discrete_log_probs = flat(rollout.discrete_log_probs),
             .advantages = flat(gae.advantages),
             .returns = flat(gae.returns),
+            .aim_mask_labels = flat(rollout.aim_mask_labels),
+            .aim_mask_weights = flat(rollout.aim_mask_weights),
         };
 
         // live (step, tank) pairs; the optimizer batches split these rows only
@@ -215,7 +223,7 @@ namespace arenai::agent {
 
     torch::Tensor
     PpoTrainer::backward_actor(const FlatRows &block, const float batch_fraction) const {
-        const auto [mu, sigma, discrete_proba] =
+        const auto [mu, sigma, discrete_proba, aim_mask_logits] =
             actor->act(block.vision, block.panorama, block.proprioception);
         const auto discrete_mask =
             TorchState::discrete_action_mask(block.fire_masks, discrete_proba.size(-1));
@@ -239,13 +247,16 @@ namespace arenai::agent {
             + (alphas->discrete().detach() * discrete_entropy).sum(-1, true);
 
         const auto actor_loss = -torch::mean(surrogate + entropy_bonus);
+        const auto aim_mask =
+            aim_mask_loss(aim_mask_logits, block.aim_mask_labels, block.aim_mask_weights);
 
         // weighted so that the accumulated gradient is the one of the whole rollout's mean
-        (actor_loss * batch_fraction).backward();
+        ((actor_loss + AIM_MASK_COEFFICIENT * aim_mask) * batch_fraction).backward();
         alphas->backward(continuous_entropy, discrete_entropy, discrete_mask, batch_fraction);
 
         // metrics
         actor_mean_loss_metric->add(actor_loss.cpu().item<float>());
+        actor_aim_mask_loss_metric->add(aim_mask.item<float>());
         continuous_entropy_metric->add(continuous_entropy.mean().item<float>());
         // mean over the discrete actions that had an effect
         discrete_entropy_metric->add(
@@ -259,12 +270,16 @@ namespace arenai::agent {
 
     PpoTrainer::CriticBlock
     PpoTrainer::backward_critic(const FlatRows &block, const float batch_fraction) const {
-        const auto values = critic->value(block.vision, block.panorama, block.proprioception);
+        const auto [values, aim_mask_logits] =
+            critic->value(block.vision, block.panorama, block.proprioception);
         const auto critic_loss = torch::mse_loss(values, block.returns, at::Reduction::Mean);
+        const auto aim_mask =
+            aim_mask_loss(aim_mask_logits, block.aim_mask_labels, block.aim_mask_weights);
 
-        (critic_loss * batch_fraction).backward();
+        ((critic_loss + AIM_MASK_COEFFICIENT * aim_mask) * batch_fraction).backward();
 
         critic_mean_loss_metric->add(critic_loss.cpu().item<float>());
+        critic_aim_mask_loss_metric->add(aim_mask.item<float>());
 
         return {.returns = block.returns.detach(), .values = values.detach()};
     }
@@ -289,7 +304,7 @@ namespace arenai::agent {
                                          vision.slice(0, i, end).to(device),
                                          panorama.slice(0, i, end).to(device),
                                          proprioception.slice(0, i, end).to(device))
-                                     .cpu());
+                                     .value.cpu());
             }
             return torch::cat(values, 0);
         };
@@ -345,7 +360,10 @@ namespace arenai::agent {
     }
 
     std::vector<std::shared_ptr<AbstractMetric>> PpoTrainer::get_csv_only_metrics() {
-        return alphas->get_metrics();
+        auto metrics = alphas->get_metrics();
+        metrics.push_back(actor_aim_mask_loss_metric);
+        metrics.push_back(critic_aim_mask_loss_metric);
+        return metrics;
     }
 
     void PpoTrainer::save(const std::filesystem::path &output_folder) {

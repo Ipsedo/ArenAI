@@ -33,7 +33,7 @@ namespace arenai::agent {
             const std::shared_ptr<StateEncoder> &encoder, int nb_continuous_actions,
             int nb_discrete_actions, const std::vector<int> &hidden_sizes);
 
-        torch::Tensor encode(
+        StateEncoding encode(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
 

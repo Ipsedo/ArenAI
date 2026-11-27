@@ -1,4 +1,5 @@
 #include <arenai_agent_tests/tests_agents/tests_liquid_ppo_training.h>
+#include <arenai_agent_tests/tests_core/empty_aim_mask.h>
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -96,15 +97,18 @@ TEST_F(LiquidPpoTrainingTest, HiddenStateAdvancesAndResetsAcrossEpisodes) {
 
     // first episode: two steps
     agent->act(make_state(cfg, nb_tanks), true);
+    collector->on_aim_mask(empty_aim_mask(nb_tanks, 1));
     collector->on_transition(
         torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
     agent->act(make_state(cfg, nb_tanks), true);
+    collector->on_aim_mask(empty_aim_mask(nb_tanks, 1));
     collector->on_transition(
         torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
     collector->on_episode_end(make_state(cfg, nb_tanks));
 
     // second episode: one step
     agent->act(make_state(cfg, nb_tanks), true);
+    collector->on_aim_mask(empty_aim_mask(nb_tanks, 1));
     collector->on_transition(
         torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
     collector->on_episode_end(make_state(cfg, nb_tanks));
@@ -157,6 +161,7 @@ TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
         constexpr int nb_tanks = 2;
 
         agent->act(make_state(cfg, nb_tanks), true);
+        collector->on_aim_mask(empty_aim_mask(nb_tanks, 1));
         collector->on_transition(
             torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         trainer->step();
@@ -222,6 +227,7 @@ TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
             torch::zeros({nb_tanks, 1}));
 
         agent->act(state, true);
+        collector->on_aim_mask(empty_aim_mask(nb_tanks, 1));
         collector->on_transition(
             torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         trainer->step();
@@ -271,6 +277,7 @@ TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
         constexpr int nb_tanks = 2;
 
         agent->act(make_state(cfg, nb_tanks), true);
+        collector->on_aim_mask(empty_aim_mask(nb_tanks, 1));
         collector->on_transition(
             torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         trainer->step();

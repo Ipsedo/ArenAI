@@ -3,10 +3,16 @@
 
 #include <torch/torch.h>
 
+#include "./aim_mask.h"
 #include "./panorama_mask.h"
-#include "./vision.h"
 
 namespace arenai::agent {
+    struct ValueOutput {
+        torch::Tensor value;
+        // [B, rows, columns]
+        torch::Tensor aim_mask_logits;
+    };
+
     class ValueFunction final : public torch::nn::Module {
     public:
         ValueFunction(
@@ -15,12 +21,12 @@ namespace arenai::agent {
             const std::vector<std::tuple<int, int>> &vision_channels,
             const std::vector<int> &group_norm_nums,
             const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder);
-        torch::Tensor value(
+        ValueOutput value(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
 
     private:
-        std::shared_ptr<ConvolutionNetwork> vision_encoder;
+        std::shared_ptr<AimMaskNetwork> vision_encoder;
         std::shared_ptr<PanoramaMaskNetwork> panorama_encoder;
         torch::nn::Sequential sensors_encoder;
         torch::nn::Sequential head;

@@ -13,10 +13,12 @@
 #include <arenai_model/constants.h>
 
 #include "./agents/torch_types.h"
+#include "./core/aim_mask_labels.h"
 #include "./core/curriculum.h"
 #include "./core/train_environment.h"
 #include "./metrics/last_metric.h"
 #include "./metrics/metric_saver.h"
+#include "./networks/aim_mask.h"
 #include "./networks_utils/torch_saver.h"
 
 using namespace arenai;
@@ -161,6 +163,9 @@ namespace arenai::agent {
 
         indicators::show_console_cursor(false);
 
+        const auto [aim_mask_rows, aim_mask_columns] = aim_mask_grid(
+            static_cast<int>(agent_factory->get_config().at("vision_channels").size()));
+
         const int print_tqdm_bar_every =
             static_cast<int>(1.f / environment_options.wanted_frequency);
         int print_counter = 0;
@@ -191,6 +196,8 @@ namespace arenai::agent {
                 std::vector<core::Action> actions_for_env;
 
                 mask_learner->observe(state.get_panorama(), env->enemy_sightings());
+                collector->on_aim_mask(
+                    aim_mask_labels(env->view_sightings(), aim_mask_rows, aim_mask_columns));
 
                 actions_for_env = agent->act(state.to(torch_device), true).to_actions();
 

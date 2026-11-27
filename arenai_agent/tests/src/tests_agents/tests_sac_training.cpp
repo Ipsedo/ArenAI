@@ -1,6 +1,7 @@
 #include <cmath>
 
 #include <arenai_agent_tests/tests_agents/tests_sac_training.h>
+#include <arenai_agent_tests/tests_core/empty_aim_mask.h>
 #include <arenai_model/constants.h>
 
 using namespace arenai;
@@ -57,6 +58,7 @@ TEST_F(SacTrainingTest, NoUpdateBeforeLearningStarts) {
     // 2 steps -> 2 sampleable transitions, under the threshold
     for (int t = 0; t < 2; t++) {
         triad.agent->act(make_state(cfg, NB_TANKS), true);
+        triad.collector->on_aim_mask(empty_aim_mask(NB_TANKS, 1));
         triad.collector->on_transition(
             torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
         triad.trainer->step();
@@ -80,6 +82,7 @@ TEST_F(SacTrainingTest, TrainingUpdatesActorParameters) {
 
     for (int t = 0; t < 6; t++) {
         triad.agent->act(make_state(cfg, NB_TANKS), true);
+        triad.collector->on_aim_mask(empty_aim_mask(NB_TANKS, 1));
         triad.collector->on_transition(
             torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
         triad.trainer->step();
@@ -123,6 +126,7 @@ TEST_F(SacTrainingTest, MaskedFireReceivesNoUpdate) {
             torch::zeros({NB_TANKS, 1}));
 
         triad.agent->act(state, true);
+        triad.collector->on_aim_mask(empty_aim_mask(NB_TANKS, 1));
         triad.collector->on_transition(
             torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
         triad.trainer->step();
@@ -146,6 +150,7 @@ TEST_F(SacTrainingTest, EpisodeEndKeepsTraining) {
             triad.agent->act(make_state(cfg, NB_TANKS), true);
             // the last step kills one tank
             const auto done = t == 3 ? torch::tensor({{1.f}, {0.f}}) : torch::zeros({NB_TANKS, 1});
+            triad.collector->on_aim_mask(empty_aim_mask(NB_TANKS, 1));
             triad.collector->on_transition(
                 torch::randn({NB_TANKS, 1}), done, torch::zeros({NB_TANKS, 1}));
             triad.trainer->step();
@@ -193,6 +198,7 @@ TEST_F(SacTrainingTest, CriticLossTrainsTheSharedEncoder) {
 
     for (int t = 0; t < 6; t++) {
         triad.agent->act(make_state(cfg, NB_TANKS), true);
+        triad.collector->on_aim_mask(empty_aim_mask(NB_TANKS, 1));
         triad.collector->on_transition(
             torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
         triad.trainer->step();

@@ -13,6 +13,7 @@
 #include <arenai_view/camera.h>
 
 #include "../metrics/mean_metric.h"
+#include "./aim_mask_labels.h"
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -427,6 +428,46 @@ namespace arenai::agent {
                              .angular_half_width = std::atan(TANK_HALF_LENGTH / distance),
                              .distance = distance,
                              .visible = in_sight && std::abs(pitch) <= half_pitch});
+                    }
+                }
+
+                return result;
+            });
+    }
+
+    std::vector<std::optional<std::vector<ViewSighting>>> TrainTankEnvironment::view_sightings() {
+        const auto view_projections = read_view_projections();
+
+        return apply_on_enemies<std::vector<std::optional<std::vector<ViewSighting>>>>(
+            [this, &view_projections](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
+                constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
+
+                std::vector<glm::vec3> positions;
+                positions.reserve(tanks.size());
+                for (const auto &tank: tanks)
+                    positions.emplace_back(tank->get_chassis()->get_model_matrix() * origin);
+
+                std::vector<std::optional<std::vector<ViewSighting>>> result(tanks.size());
+
+                for (int i = 0; i < tanks.size(); i++) {
+                    if (tanks[i]->is_dead()) continue;
+
+                    // NDC depth 0 is the near plane: the eye, one metre forward
+                    const auto eye_clip = glm::inverse(view_projections[i]) * origin;
+                    const auto eye = glm::vec3(eye_clip) / eye_clip.w;
+
+                    auto &sightings = result[i].emplace();
+
+                    for (int j = 0; j < tanks.size(); j++) {
+                        if (j == i || tanks[j]->is_dead()) continue;
+
+                        const auto hit = physic_engine->ray_cast(eye, positions[j]);
+                        const bool in_sight =
+                            !hit || glm::length(*hit - positions[j]) < SIGHT_TOLERANCE;
+
+                        if (const auto sighting =
+                                view_sighting(view_projections[i], positions[j], in_sight))
+                            sightings.push_back(*sighting);
                     }
                 }
 

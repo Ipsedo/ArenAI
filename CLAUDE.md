@@ -133,9 +133,11 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   collaboration, causal chain, timeline. A design question shows the collaboration; a
   formulation proposal shows where the piece plugs in and where gradients stop.
 - **Compute time announced at launch** (developer, 2026-11-26: « dès que t'en lances il faut que tu
-  m'indiques le temps de calcul »): the chat message that launches matches, a probe, a script or a
-  build expected to exceed 1 min states its estimated duration and end time, from a measured
-  figure (the skill's, or the previous launch's log mtimes), not a guess.
+  m'indiques le temps de calcul »; 2026-11-27: « pour les benchs aussi »): **every** launch of
+  compute expected to exceed 1 min — match, probe, offline bench, analysis script, build, background or
+  not — is preceded by one chat line with its duration and its clock end time (« ~8 min, fin vers
+  20:13 », from `date`). Source: a measured figure (skill's, previous launch's log/`date` lines);
+  a first-ever script ⟹ time a short slice first (one epoch, one episode), then announce.
 - Quantitative claims carry their index and D. Report failures and skipped steps as such.
 - **Comparison tables**: per measure row, bold the best cell among the compared items; a row
   without an obvious "better" direction stays unbolded.

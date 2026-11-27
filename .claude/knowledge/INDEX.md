@@ -144,7 +144,7 @@ fact: reward, economy, observation and defaults are read in the code at the rele
 - [PPO liquid train 554 (ElMatador)](runs/2026-11-25-21-06-10_ElMatador_train_554_ppo_liquid/run.md) — 550 + 360° panorama (max agg.): D 950 at 404 k, s17 ≡ 550 s26 in game, no approach; panorama encoder ≡ untrained
 - [PPO liquid train 555 (ElMatador)](runs/2026-11-26-08-31-22_ElMatador_train_555_ppo_liquid/run.md) — 554 with mean aggregation: s17 ≡ 554 s17, 552 s41 level; out-of-field bearing not in trunk
 - [PPO liquid train 556 (ElMatador)](runs/2026-11-27-02-00-15_ElMatador_train_556_ppo_liquid/run.md) — panorama encoder supervised by visibility mask: D 1000 at 461 k, training kill 21, but in game s17/s21 below 554/555 s17 (dry at 10 s 0.27/0.48, hit/shell 0.18-0.26, gun low); 553 profile
-- [PPO liquid train 557 (ElMatador)](runs/2026-11-27-13-44-18_ElMatador_train_557_ppo_liquid/run.md) — 556 twin with hatched wrecks (P4): s11 vs 556 s11 in game holds its reserve better (time dry 0.23 vs 0.47) but aligns 3× less (0.04 vs 0.14) with the gun low; P4 point 648 k pending
+- [PPO liquid train 557 (ElMatador)](runs/2026-11-27-13-44-18_ElMatador_train_557_ppo_liquid/run.md) — 556 twin with hatched wrecks (P4): s11 vs 556 s11 in game holds its reserve better (time dry 0.23 vs 0.47) but aligns 3× less (0.04 vs 0.14) with the gun low; s14 (Samuel: gun low, close only): far targets >100 m off-axis 85 %, elevation +4-7° low, elevation oracle +9-31 % hits; time dry 0.51 vs 0.23 at s11; P4 point 648 k pending
 
 ## Comparisons and cross-run studies
 

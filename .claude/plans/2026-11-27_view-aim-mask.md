@@ -2,7 +2,7 @@
 
 ## Status
 
-`validated`, 2026-11-27 (committed; execution in a new session). Samuel: « Oui, plan A » (direction: supervised presence map of the main view, added as
+`in progress`, 2026-11-27 (validated and committed; execution started 2026-11-27, open G1/G2 pieces answered). Samuel: « Oui, plan A » (direction: supervised presence map of the main view, added as
 an input next to the CNN); bench requested by Samuel: « CNN 4 blocks qui va en aim mask (pour le supervised) et en
 spatial softmax vers les actions (pour le RL) »; injection chosen: « Softmax du logit masque ».
 Not decided: the pieces listed under **Open pieces**.
@@ -89,18 +89,29 @@ The liquid cell input (and each other agent's trunk input) grows by 3; the criti
   rollout / replay buffer.
 - Metric (2026-11-27, « Oui, CSV seulement »): `aim_mask_loss` for actor and critic, CSV only (`get_csv_only_metrics`).
 - Scope: all four agents, ppo, ppo_liquid, ppg, sac (2026-11-27, « Quatre agents »).
+- Projection source (G1, 2026-11-27, « VP du rendu »): the exact view-projection of the rendered vision frame.
+  `view::AbstractRenderer` gains `virtual glm::mat4 last_view_projection() const = 0;` (moved up from
+  `AbstractPlayerRenderer`); `EnemyVisionThreadPool::read_view_projection(int index) const` (a
+  `utils::DoubleBuffer<glm::mat4>` per tank written with the vision frame); protected
+  `std::vector<glm::mat4> BaseTanksEnvironment::read_view_projections() const`;
+  `struct ViewSighting { float left, right, bottom, top; bool in_sight; }` (NDC footprint) and
+  `std::vector<std::optional<std::vector<ViewSighting>>> TrainTankEnvironment::view_sightings()`.
+- Label storage (G1, 2026-11-27, « on_aim_mask »): `struct AimMaskLabels { torch::Tensor labels; torch::Tensor weights; }`
+  ([N, rows, columns]) and pure `AimMaskLabels aim_mask_labels(const std::vector<std::optional<std::vector<ViewSighting>>> &,
+  int rows, int columns)` (dead tank: zero weights) in `core/aim_mask_labels.h`;
+  `virtual void AbstractStepCollector::on_aim_mask(const AimMaskLabels &labels) = 0;` called by `train.cpp` before
+  `act`; `aim_mask_labels` / `aim_mask_weights` tensors in each `*InputStep` / `*Rollout` / SAC replay batch.
+- Network (G1, 2026-11-27, « AimMaskNetwork »): `networks/aim_mask.h`, `struct AimMaskOutput { torch::Tensor logits; /* [B, rows, columns] */
+  torch::Tensor spatial; /* [B, 3] */ }`, `class AimMaskNetwork { AimMaskNetwork(channels, group_norm_nums);
+  AimMaskOutput forward(const torch::Tensor &vision); }`, free `std::tuple<int, int> aim_mask_grid(int nb_blocks)`;
+  replaces `ConvolutionNetwork` (deleted); actor / critic output structs gain `aim_mask_logits`.
+- Coefficient (G2, 2026-11-27, « Constante 1 »): `constexpr float AIM_MASK_COEFFICIENT = 1.f;` in `networks/constants.h`.
 
 ## Open pieces
 
 - Evidence for the gradient piece (bench A''', `probes/seen_vs_stop.md`): detached and RL-through-$s$ equal (0.87 / 0.83
   vs 0.89 / 0.82 at 100-200 / 200-400 m, ρ 0.02, max logit bounded), mask unchanged; bounding the max logit
   ($\tanh(\max\ell/4)$) removes a ρ 0.02 drop; 1 of 2 seeds locks its jointly trained head on the inverted sign.
-- G1 label storage: labels [8, 16] per transition in each agent's buffer (rollout for ppo/ppo_liquid/ppg, replay for
-  sac) and in `TorchState` or beside it. `design-gate` with exact signatures before step 2.
-- G2 coefficient: constant 1 in code vs CLI option `--aim_mask_coefficient` default 1.
-- G1 label projection source: the vision camera is `CanonItem` (pos `(0, 4, -20)` in the canon frame, look at
-  `CANON_AIM_DISTANCE`, vertical fov `CanonItem::get_fov()` = fov of the last render, zoom transition); `get_fov` is not
-  on the public `Tank`/`Item` surface. Needs `design-gate` with exact signatures before code.
 - G4 run: twin of 557 differing by this Feature only; hypothesis, decision rule, stopping point, cost; Samuel launches.
 
 ## Steps

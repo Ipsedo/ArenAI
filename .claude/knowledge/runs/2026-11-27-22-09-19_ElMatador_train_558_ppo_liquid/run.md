@@ -25,3 +25,5 @@
 - Fire-PG bucket split s14/s15 (cut 3c): only ≥ 200 m buckets push the trigger down, close aligned up — direction of Samuel's far-shot hypothesis, but ≤ 2 se and the cut-3b total not reproduced at s14: undecided.
 - Cut 3d (72 rollouts/save): far-shot hypothesis confirmed — fire samples with target ≥ 200 m pull the aligned trigger down through the cell (−3.8/−4.3 se at s14/s15), close aligned pull up (+3.4/+3.0); fire PG total not significant, drive PG also down at s15 (−2.6 se).
 - Cut 4 (counterfactual dense impact reward c·exp(−miss/10 m)): lifts the aligned trigger push monotonically (paired +2.8 to +4.6 se) but lifts the off-axis far trigger as much (+4.9 se at s14): restores level, not selectivity; total still < 2 se at c = 1. Not a remedy alone.
+- Cut 5 (range decoding): cell output decodes target ≥ 200 m vs < 100 m on aligned rows at AUC 0.94 / 0.90 (s14 / s21), $s$ alone 0.88 / 0.79: range-aliasing hypothesis refuted.
+- Cut 6 (557 twin, same gradient probe ported): same far-shot leak at 557 s14 (−3.3 se), gone at s15; far leak not specific to 558. Distinctive: 558 drive PG through the cell ≈ 10× its fire PG (557 ≈ 1×).

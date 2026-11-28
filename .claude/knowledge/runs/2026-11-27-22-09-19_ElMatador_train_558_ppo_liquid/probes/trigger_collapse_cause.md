@@ -156,3 +156,38 @@ flip; (2) it lifts the off-axis far trigger by the same amount as the aligned on
 moves one common offset, so the remedy restores the level, not the selectivity — first-order risk of spraying far
 off-axis (hit 0.02) and emptying the reserve, the failure the 2026-11-06 removal and the dump history record.
 Limits: first-order on the current policy and critic, side 1000, one $\sigma$ = 10 m.
+
+## Cut 5 — range aliasing in the cell? (2026-11-28 23:05)
+
+Hypothesis: the cell reads the view only through $s$ (3 values), so $h_{far}\approx h_{near}$ and far-miss fire credit
+leaks onto close aligned states. Rule written before: true if 5-fold grouped linear AUC of « best target ≥ 200 m vs
+< 100 m » on aligned (< 5°) rows is ≲ 0.65 from $h$ and ≳ 0.85 from the mask logits. Probe side 1000, 4 episodes,
+`--features --aim_mask`, script `rl-hypothesis/scripts/range_aliasing.py`, raw data `outputs/train_558_ppo_liquid/probes/range/`.
+
+| AUC far vs near, aligned (armed) | h (cell) | s (spatial softmax) | mask logits | mask mass | h, shuffled labels |
+|---|---|---|---|---|---|
+| s14 (far 19100 / near 3141) | 0.937 (0.946) | 0.883 (0.894) | 0.953 (0.957) | 0.881 | 0.504 |
+| s21 (far 40171 / near 3790) | 0.895 (0.897) | 0.785 (0.787) | 0.940 (0.952) | 0.792 | 0.489 |
+
+Verdict: **refuted**. The cell separates far from near linearly (0.94 / 0.90); $s$ alone carries range ($\tanh(\max\ell/4)$
+tracks apparent size). Distinct representations do not exclude shared Jacobians, but « the cell lacks range » is out.
+
+## Cut 6 — same far-shot leak in twin 557? (2026-11-28 23:57)
+
+`arenai_agent_trigger_gradients` ported to 557's code (`617269ca` + probe file, aim-mask lines removed; worktree
+`../arenai_wt_557`), 12 episodes = 72 rollouts per save, side 1000, $\bar z$ aligned. Rule written before: piste 1 true if
+557 shows no significant ≥ 200 m down push at s14 / s15.
+
+| (mean ± se, t) | 557 s14 | 557 s15 | 558 s14 (3d) | 558 s15 (3d) |
+|---|---|---|---|---|
+| fire PG, cells < 100 m | +63 ± 31 (+2.0) | +95 ± 44 (+2.2) | +487 ± 160 (+3.0) | +145 ± 108 (+1.3) |
+| fire PG, cells ≥ 200 m | −126 ± 38 (−3.3) | −20 ± 28 (−0.7) | −714 ± 190 (−3.8) | −518 ± 121 (−4.3) |
+| fire PG total | −88 ± 57 (−1.5) | +73 ± 50 (+1.5) | −217 ± 251 (−0.9) | −341 ± 207 (−1.6) |
+| drive PG | +85 ± 165 (+0.5) | +64 ± 115 (+0.6) | +2427 ± 1007 (+2.4) | −2750 ± 1057 (−2.6) |
+| \|drive PG\| / \|fire PG total\| | ≈ 1 | ≈ 1 | ≈ 11 | ≈ 8 |
+
+Verdict: **refuted** — 557 has the same far-shot leak at s14 (−3.3 se, far/near ratio ≈ −2 vs −1.5 in 558); it fades at
+s15 and the total turns positive, where 558's stays down. Absolute values are not comparable across runs (Adam
+preconditioner, gradient scale); within-run ratios are. Distinctive 558 feature at equal index: the drive PG through
+the cell is ≈ 10× the fire PG with a sign that swings (±2.5 se), vs ≈ 1× and null in 557 — points to piste 2
+(drive interference through the shared cell), not yet tested as cause.

@@ -313,6 +313,29 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 
+### Trigger gradients — `ppo_liquid` only
+
+Projects the liquid-cell gradient of each actor objective term (policy gradient and entropy bonus of drive, canon, fire, zoom; fire PG also split by angle × distance) on the gradient of the mean fire logit (armed, aligned, off-axis ≥ 200 m), plain and Adam-preconditioned (the run's `actor_optim.pt`). Writes JSON.
+
+```bash
+./build/arenai_agent/arenai_agent_trigger_gradients \
+    --run_folder outputs/train_001_ppo_liquid \
+    --save save_10 \
+    --resources_folder resources \
+    --output outputs/train_001_ppo_liquid/probes/save_10_trigger_gradients.json \
+    --cuda
+```
+
+| option | default | meaning |
+|---|---|---|
+| `--nb_episodes` | `2` | episodes to play |
+| `--spawn_side` | `1000` | spawn square side, metres |
+| `--tanks_per_block` | `8` | tanks per GPU block of chunks |
+| `--impact_scales <c…>` | `0` | counterfactual impact reward scales; the first is the reference, each other adds fire terms suffixed `@c` |
+| `--impact_sigma` | `10` | impact reward length scale, metres: `c · exp(−miss / sigma)` per landed shell |
+| `--vision_num_threads` | CPU threads | vision rendering threads |
+| `--cuda` | off | agent on GPU |
+
 ### Render bench
 
 ```bash

@@ -1,0 +1,158 @@
+# 558 trigger collapse s14 → s21: where it lives (2026-11-28)
+
+Side 1000 probes of s14 / s21 (`save_21.md`), same binary, stochastic, 4 episodes, training on the GPU.
+
+1. Shape: fire logit falls ≈ 1.7 at every distance bucket of aligned (< 5°) states, gap to off-axis (≥ 20°) kept
+   ≈ 4.5 (< 40 m: logit 0.23 → −1.53 while aligned hit/shell 0.76 → 0.92). Common offset shift.
+2. Credit (`rl-hypothesis/scripts/fire_bias_gradient.py`, GAE γ 0.998 λ 0.95 from the probe critic and rewards):
+   net $\sum_t A_t(a_t-p_t)$ on the fire logit, normalised by $\sum|\cdot|$: s14 +0.024 / +0.043, s21 +0.096 / +0.059
+   (side 1000 / 550); $A$ when firing > $A$ when holding in nearly every aligned bucket. Under probe conditions the
+   policy gradient pushes the trigger up. Caveat: fixed side, no curriculum mix.
+3. Head: fire bias flat −0.033 / −0.044 / −0.056 / −0.046 / −0.043 at s11 / 14 / 17 / 21 / 48; $\|w_{fire}\|$
+   0.73 → 2.11 (sharper readout).
+4. Hybrids (fire row of `discrete.0` swapped, everything else kept):
+
+| side 1000 | p_al (< 5°, < 40 m) | p_al < 5° | p_off ≥ 20° | det aligned |
+|---|---|---|---|---|
+| s14 | 0.556 (n 140) | 0.155 | 0.010 | 0.165 |
+| s14 trunk + s21 fire row | **0.750** (n 146) | 0.157 | 0.009 | **0.815** |
+| s21 trunk + s14 fire row | 0.211 (n 430) | 0.038 | 0.002 | 0.144 |
+| s21 | 0.178 (n 545) | 0.046 | 0.002 | 0.025 |
+
+Verdict: the collapse is in the trunk features $h$ (encoders + liquid cell), not in the fire head; s21's head on
+s14's features fires as much or more. Since the fire PG pushes up (2), $h$ drifts along $-w_{fire}$ under other
+gradients (continuous-action PG, aim-mask BCE through the CNN and $s$, panorama mask). Not yet isolated. Next cut:
+swap the vision encoder (`vision_encoder.*`) and separately the liquid cell between s14 and s21.
+
+## Cut 2 — vision encoder vs liquid cell (2026-11-28 19:20)
+
+`vision_encoder.*` (CNN + mask 1×1) or `liquid.*` (cell `f`, recurrent weights, `to_output`) swapped, heads kept.
+
+| side 1000 | p_al (< 5°, < 40 m) | p_al < 5° | p_off | det aligned |
+|---|---|---|---|---|
+| s14 + s21 vision | 0.683 (n 213) | 0.321 | 0.032 | 0.808 |
+| s21 + s14 vision | 0.124 (n 453) | 0.025 | 0.002 | 0.084 |
+| s14 + s21 liquid cell | 0.097 (n 250) | 0.032 | 0.004 | 0.048 |
+| s21 + s14 liquid cell | **0.797** (n 229) | 0.309 | 0.028 | 0.865 |
+
+Verdict: double dissociation — the collapse is in the liquid cell weights; the aim-mask vision encoder is exonerated
+(s21's vision under s14's cell fires more than s14). Mixed checkpoints fire more off-axis (p_off ≈ 0.03 vs 0.002-0.010):
+out-of-distribution, read only the direction. Gradients reaching the cell: actor PG of drive/canon (μ, σ), fire and
+zoom heads, continuous entropy; not the aim-mask nor the panorama BCE (CNN / panorama only, $p$ detached). Lead, not
+tested: zoom row anti-aligns with fire row as the collapse starts — cos(w_fire, w_zoom) +0.17 / +0.08 / −0.15 / −0.29 at
+s14 / 17 / 21 / 30, p_zoom 0.67 → 0.84, so raising $z_{zoom}$ along $h$ lowers $z_{fire}$. Next evaluator: per-head
+gradient attribution on the cell, $\langle \nabla_{\theta_{cell}} \bar z_{fire}, -\nabla_{\theta_{cell}} \mathcal{L}_k \rangle$ for
+k ∈ {fire, zoom, μ/σ drive, μ/σ canon, entropy}, on probe rollouts at s14 → s21.
+
+## Cut 3 — per-term gradient attribution on the liquid cell (2026-11-28 19:51)
+
+`arenai_agent_trigger_gradients` (new probe, `5f3a41fe` + probe file): stochastic play, side 1000, 3 episodes = 18
+rollouts of 300 steps; advantages as `compute_gae` (critic, return scaler, normalisation); chunks of 30 from the
+stored actor hiddens; per term $J_k$ (row mean) ascent $d_k=\nabla_{\theta_{cell}}J_k$, projected as
+$\langle \nabla_{\theta_{cell}}\bar z_{fire},\, d_k/\sqrt{v}\rangle$ with $v$ the run's Adam second moment; $\bar z_{fire}$ = mean
+fire logit on armed rows with a target < 5°. Known-answer check: fire entropy ascent raises $z$ (18/18, cos +0.99).
+
+| term (mean ± se, positive rollouts / 18) | s14 | s17 | s21 |
+|---|---|---|---|
+| entropy canon | −257 ± 3 (0) | −219 ± 2 (0) | −34 ± 1 (0) |
+| entropy drive | −20 ± 1 (0) | −47 ± 0 (0) | −3 ± 2 (4) |
+| PG drive | +2009 ± 1109 (13) | +7750 ± 3831 (13) | **−1787 ± 476 (2)** |
+| PG canon | +2815 ± 2356 (10) | +1781 ± 2894 (11) | −413 ± 1179 (8) |
+| PG fire | −801 ± 481 (6) | +467 ± 317 (11) | +1108 ± 512 (14) |
+| PG zoom | +527 ± 281 (12) | +520 ± 235 (12) | −11 ± 53 (8) |
+| total | +4274 ± 2551 (11) | +10250 ± 5736 (12) | −1139 ± 1355 (8) |
+
+Verdict: entropy refuted as the growing cause (prediction « projection grows at s21 » false: −270 → −36). At s21 the
+drive policy gradient is the only significant downward term (−3.8 se, 16/18 rollouts) while the fire PG pushes up:
+the drive head's credit, through the shared cell, holds the trigger down. At s14 / s17 no term pushes down beyond
+noise (drive PG +1.8 / +2.0 se): the onset (430-460 k, s15-s16) is not explained yet. Limits: fixed side 1000 (training
+mixes D), single-term linearisation of a joint Adam step, 1-step chunks start from stored hiddens as the trainer.
+Next: same probe on s15, s16, s18 to time the drive-PG sign flip against the collapse.
+
+## Cut 3b — timeline s14-s21 (2026-11-28 20:12)
+
+Same probe, $\bar z$ on aligned armed rows, Adam projection, mean ± se (positive rollouts / 18); CSV fire / kill at the save.
+
+| save (index) | CSV fire / kill | PG drive | PG canon | PG fire | PG zoom | entropy canon |
+|---|---|---|---|---|---|---|
+| s14 (378 k) | 0.63 / 23.1 | +2009 ± 1109 (13) | +2815 ± 2356 (10) | −801 ± 481 (6) | +527 ± 281 (12) | −257 ± 3 (0) |
+| s15 (405 k) | 1.75 / 21.4 | −1774 ± 1824 (8) | +2345 ± 2174 (11) | **−1048 ± 424 (5)** | +274 ± 151 (13) | −215 ± 2 (0) |
+| s16 (432 k) | 1.42 / 18.3 | +433 ± 2000 (11) | +1054 ± 1849 (9) | +732 ± 554 (12) | +216 ± 166 (11) | −278 ± 2 (0) |
+| s17 (459 k) | 0.09 / 15.4 | +7750 ± 3831 (13) | +1781 ± 2894 (11) | +467 ± 317 (11) | +520 ± 235 (12) | −219 ± 2 (0) |
+| s18 (486 k) | 0.52 / 12.2 | +394 ± 684 (10) | +1293 ± 1257 (9) | +1626 ± 426 (15) | +72 ± 78 (12) | −51 ± 2 (0) |
+| s21 (567 k) | 0.04 / 15.2 | −1787 ± 476 (2) | −413 ± 1179 (8) | +1108 ± 512 (14) | −11 ± 53 (8) | −34 ± 1 (0) |
+
+Reading: drive PG does not precede the collapse (noise at s14-s16, +2 se at s17): it is not the onset, only the
+late holder at s21. The only downward term before the collapse is the fire PG itself through the cell at s14-s15
+(−1.7 / −2.5 se), when D reaches 900 (404 k); from s16 on it pushes up (+3.8 se at s18). Head-level push on the fire
+bias was positive at s14 (cut 1): the down push travels through the cell Jacobians, consistent with the common-offset
+signature (fire samples of bad states leaking onto aligned states). Moderate evidence (one save at −2.5 se). Next
+evaluator: split the fire PG by state bucket (angle × distance) at s14-s15 — prediction if true: far / off-axis
+buckets carry the negative projection, close aligned positive.
+
+## Cut 3c — fire PG split by state bucket, s14 / s15 (2026-11-28 20:40)
+
+Samuel's hypothesis (2026-11-28): far shots, missing more on average, pull the trigger down. Decision rule written
+before: confirmed if the negative projection comes from ≥ 100 m buckets and aligned < 100 m pushes up; refuted if it
+comes from close shots or is unrelated to distance. Fresh episodes (3 per save); buckets sum to `pg_fire` (max diff 4e-4).
+
+| bucket (angle, m) — $\bar z$ aligned, mean ± se, t | s14 | s15 |
+|---|---|---|
+| aligned 0-100 | +352 ± 272 (+1.3) | +89 ± 124 (+0.7) |
+| aligned 100-200 | +71 ± 153 (+0.5) | +188 ± 101 (+1.9) |
+| aligned ≥ 200 | −227 ± 314 (−0.7) | −491 ± 244 (−2.0) |
+| off-axis 0-100 | +242 ± 190 (+1.3) | −222 ± 235 (−0.9) |
+| off-axis 100-200 | +133 ± 156 (+0.9) | −100 ± 121 (−0.8) |
+| off-axis ≥ 200 | −660 ± 399 (−1.7) | +8 ± 170 (0.0) |
+| total fire PG | −90 ± 555 | −528 ± 452 |
+
+Verdict: **undecided**. Direction as predicted (only ≥ 200 m buckets negative, close / mid aligned positive) but no
+bucket beyond 2 se; the total fire-PG down push of cut 3b (−801 / −1048) is not reproduced at s14 (−90 ± 555) with
+new episodes, so the onset evidence is weaker than stated in 3b. Needed: ≈ 3× the rollouts (9 episodes per save,
+≈ 20 min each) for a 3 se reading.
+
+## Cut 3d — fire PG by bucket, 9 more episodes (pooled 72 rollouts per save, 2026-11-28 21:30)
+
+Pooled = 3-episode + 9-episode runs (each run projects on its own $\nabla\bar z$; same checkpoint). $\bar z$ aligned.
+
+| (mean ± se, t) | s14 | s15 |
+|---|---|---|
+| fire PG, cells < 100 m | **+487 ± 160 (+3.0)** | +145 ± 108 (+1.3) |
+| fire PG, cells ≥ 100 m | **−705 ± 222 (−3.2)** | **−486 ± 161 (−3.0)** |
+| fire PG, cells ≥ 200 m | **−714 ± 190 (−3.8)** | **−518 ± 121 (−4.3)** |
+| aligned 0-100 | +412 ± 123 (+3.4) | +167 ± 55 (+3.0) |
+| off-axis ≥ 200 | −695 ± 142 (−4.9) | −286 ± 90 (−3.2) |
+| fire PG total | −217 ± 251 (−0.9) | −341 ± 207 (−1.6) |
+| drive PG | +2427 ± 1007 (+2.4) | −2750 ± 1057 (−2.6) |
+
+Verdict on Samuel's hypothesis (rule of 3c): **confirmed** — through the liquid cell, fire samples of states with
+the best target ≥ 200 m pull the aligned fire logit down (−3.8 / −4.3 se), close aligned ones pull it up (+3.4 /
++3.0 se). Not established: that this is the net driver — the fire PG total is not significant (far and near cancel)
+and at s15 the drive PG pushes down too (−2.6 se, larger magnitude). Open cause of the leak: the cell reads the main
+view only through $s=(\bar x,\bar y,\tanh(\max\ell/4))$, which carries no explicit range; untested.
+
+## Cut 4 — counterfactual dense impact reward (2026-11-28 22:21)
+
+Samuel's proposal (2026-11-28): a dense reward at every shell impact, computed against the target. Fast evaluator:
+same probe, same rollouts, advantages recomputed with $r + c\,e^{-d/10\,\mathrm{m}}$ per landed shell ($d$ = shell to the
+target tracked at fire, `sum_miss_distance`), scaled by the run's return-scaler factor, critic unchanged; $c \in
+\{0, 0.1, 0.3, 1\}$ (hit reward today: 3 × damage fraction). Control $c=0$ ≡ reference (exact). 4 episodes = 24 rollouts
+per save; paired Δ = variant − reference per rollout. New target $\bar z$ off-axis ≥ 200 m (spraying risk).
+Rule written before: solves if far ≥ 200 m push becomes ≥ 0 and total fire PG > 0 at ≥ 2 se; risk if $\bar z$ off-axis
+far rises.
+
+| fire PG on $\bar z$ aligned (mean ± se, t) | s14 | s15 |
+|---|---|---|
+| total, c = 0 | −707 ± 475 (−1.5) | −405 ± 325 (−1.2) |
+| total, c = 1 | +581 ± 533 (+1.1) | +588 ± 467 (+1.3) |
+| paired Δ total, c = 0.1 / 0.3 / 1 | +230 (+3.7) / +599 (+4.1) / +1288 (+4.6) | +173 (+2.8) / +460 (+2.8) / +993 (+2.9) |
+| far ≥ 200 m, c = 1 | −221 ± 376 (−0.6) | +461 ± 264 (+1.7) |
+| paired Δ far ≥ 200 m, c = 1 | +288 (+1.3) | +537 (+3.5) |
+| **paired Δ total on $\bar z$ off-axis ≥ 200 m, c = 1** | **+1206 (+4.9)** | **+846 (+2.9)** |
+
+Verdict: **does not solve it alone**. The dense reward lifts the trigger significantly and monotonically in $c$
+(paired +2.8 to +4.6 se), but (1) at c = 1 the total is still not > 0 at 2 se and the far push at s14 does not
+flip; (2) it lifts the off-axis far trigger by the same amount as the aligned one (+1206 vs +1288 at s14): the cell
+moves one common offset, so the remedy restores the level, not the selectivity — first-order risk of spraying far
+off-axis (hit 0.02) and emptying the reserve, the failure the 2026-11-06 removal and the dump history record.
+Limits: first-order on the current policy and critic, side 1000, one $\sigma$ = 10 m.

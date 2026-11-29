@@ -518,3 +518,51 @@ Same probe, 558 s16, 8 episodes = 48 rollouts (`canon_gradients/save_16_rep.json
 differ from cut 20's 24 (all 48 if the probe is not deterministic, else the last 24). Rule written before reading:
 **D replicated** if `pg_drive` ≥ +2 se on `log_sigma_x_on` and ≤ −2 se on `mu_toward`; **not replicated** if both
 |t| < 1 or a sign reverses; else undecided.
+
+### Cut 21 — result (2026-11-30 00:00)
+
+39 min. The probe is not deterministic (per-rollout values differ from cut 20's from the first rollout): all 48
+rollouts are independent of cut 20. Within-episode clustering absent (variance of episode means / expected ≈ 1), so
+rollout-level se hold.
+
+| 558 s16, push on $\sum\log\sigma_x$ on target | cut 20 (24 rollouts) | cut 21 (48 rollouts) |
+|---|---|---|
+| `pg_drive` | +1505 (+4.3, 18/24) | +33 (+0.1, 27/48) |
+| `pg_canon` | +272 (+0.3) | −1191 (−2.3, 20/48; 0/8 episodes > 0) |
+| `pg_canon_near_0_100` | +617 (+0.6) | −937 (−2.1) |
+| `pg_fire_off_200_inf` | +18 (+0.3) | +18 (+0.6) |
+| `h_canon` | +67 (24/24) | +66 (48/48) |
+
+`mu_toward`: `pg_drive` −232 (−3.6) → +11 (+0.2); `pg_canon` +51 → +330 (+1.4).
+
+Verdict by the rule: **D (drive head) not replicated** — cut 20's +4.3 se was a draw; a single |t| ≈ 4 on 24
+rollouts of this instrument is not evidence. Far off-axis fire credit on the canon σ: absent at s16 in both samples
+(+18), the save before the break; its s14 reading (+290, 4/4 episodes) has one independent episode (+4, 6 rollouts):
+unreplicated.
+Established at s16 (independent sample): no measured term raises the on-target canon σ except the entropy bonus
+(+66 + 8), and the canon head's own PG pulls it down (−1191); the first-order sum of the measured terms predicts σ
+shrinking, yet log σ_x goes −3.50 → −2.00 by s17. The force that breaks the hold is not among the terms measured
+at the saved checkpoints. Not measured: (1) the supervised aim-mask loss — `(actor_loss + AIM_MASK_COEFFICIENT ·
+aim_mask).backward()` with coefficient 1 steps the actor's vision CNN, whose soft-argmax is the trunk's view input;
+absent in 557, absent from the attribution; (2) the 27 k steps between s16 and s17; (3) the training data
+distribution (curriculum D 900, emptied-reserve penalty) vs the probe's (side 1000).
+
+## Cut 22 — does the supervised aim-mask loss move the canon? (2026-11-30 00:00, rule)
+
+Named force **E**: the descent of `AIM_MASK_COEFFICIENT · aim_mask_loss` (coefficient 1, same backward as the actor
+loss) changes the vision CNN, hence the trunk's view input $s$, hence the canon σ and lay point on unchanged
+situations. Specific to the aim-mask lineage (558, 559), absent in 557. Probe term `aim_mask` =
+$-\,n_{valid}\cdot\mathrm{loss}$ per block, same per-row scale as the PG and entropy terms. 558 s15 and s16, 8
+episodes = 48 rollouts each, `--scope actor`, side 1000 (`canon_gradients/save_1{5,6}_mask.json`).
+Known answer: the term's gradient is zero outside the vision CNN and the mask head.
+Rule written before reading (cut 21's lesson: one |t| ≈ 4 on 24 rollouts is not evidence — both halves required):
+**E supported** if `aim_mask` is ≥ +2 se on `log_sigma_x_on` in each half of the 48 rollouts at s16 and the sum of
+the base terms (PG and entropy of the four heads + `aim_mask`) is > 0; **E present but too small** if significant in
+both halves with |mean| below the canon PG's pull of the same sample; **E refuted** if |t| < 1 on the 48 rollouts or
+the sign is negative. `mu_toward` reported with the same halves.
+
+### Cut 22 — not run (2026-11-30)
+
+The probe term `aim_mask` was coded uncommitted and dropped before any run: the developer decided to remove the
+aim-mask supervision from the four agents (plan `.claude/plans/2026-11-30_aim-potential-reward-no-mask.md`), « on
+vire comme va plus y avoir de aim mask ». Force E stays unmeasured; the question lapses with the supervision.

@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-04 07:08:46 |
 | commit at launch | `12e06985` — more shells in reserve + more shells added at hit + no more out of sells death |
 | commits ≤ 90 min after | `324d21a9` |

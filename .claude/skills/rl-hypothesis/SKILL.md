@@ -22,7 +22,7 @@ M1–M6. This skill is the operational sequence.
 `docs/decisions.md` (refused / lifted levers) + `.claude/knowledge/INDEX.md` + the notes of the run lineage. Extract
 three lists and keep them in view: **refused levers**, **causes ruled out**, **intended designs**.
 None of them is re-proposed without new evidence, and the evidence is then stated first.
-Samuel says « on tourne en rond » ⟹ before any new proposal, name the circle: what was removed
+The developer says « on tourne en rond » ⟹ before any new proposal, name the circle: what was removed
 and never restored, and which runs varied only what was left.
 
 ## 3. Candidate causes and the discriminating measurement
@@ -68,7 +68,7 @@ Then the gates, each one explicit:
 | remedy changes a default, an option, a hyperparameter default | `AskUserQuestion` |
 | remedy changes a shared surface | `design-gate` |
 | only a training can decide | `AskUserQuestion` with hypothesis, variable under test, reference run, decision rule (metric @ D/index ⟹ confirmed / refuted / undecided), stopping point, cost |
-| the test is not measurable (several changes at once, no clean reference, metric redefined, binary mismatch) | **no button**: explain in chat what is confounded and what cannot be concluded, give the isolating alternative and its cost, ask Samuel to *type* that he imposes it; proceed only on that typed imposition and record it in the run's `analysis.md` |
+| the test is not measurable (several changes at once, no clean reference, metric redefined, binary mismatch) | **no button**: explain in chat what is confounded and what cannot be concluded, give the isolating alternative and its cost, ask the developer to *type* that they impose it; proceed only on that typed imposition and record it in the run's `analysis.md` |
 
 ## 6. After the answer
 

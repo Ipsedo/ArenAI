@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-10 23:58:03 |
 | commit at launch | `39ae97f9` — update probe for actor (no liquid) |
 | commits ≤ 90 min after | `50a5e256`, `ff5fc4ab`, `40a6f467`, `11779aaf`, `3de97377` |
@@ -41,7 +40,7 @@ fact: corr(μ, error) ≈ 0 in the 3 runs, settings move hit only by ±0.02.
 
 **How to apply:** stop attributing a gap between single SAC runs to a hyperparameter. Proposed check
 (minutes, no run): on probe states, corr(∂Q/∂a_canon, yaw/pitch error) → does the critic
-see the value of aiming? (requires extending the probe, to validate with Samuel).
+see the value of aiming? (requires extending the probe, to validate with the developer).
 See run 415, run 416, sac-agent-2026-11.
 
 2026-11-11, critic gradient (extended probe: columns `dq_canon_x/y` = ∂E[min Q]/∂a_canon at the mode,

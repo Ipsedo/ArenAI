@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-08 14:35:02 |
 | commit at launch | `b74e338a` — add trained model for ppo liquid |
 | commits ≤ 90 min after | none |
@@ -12,7 +11,7 @@
 
 ## Established facts
 
-- 2026-11-08: Launched by Samuel 08/11 14:35 from `cmake-build-release` (binary rebuilt 14:35), ~83 k/h, saves ~27 k. Only config difference vs 494: `continuous_entropy_factor` 0.001 → 0.01 (3rd option from 494's summary, against the σ↔skip loop). Change in `liquid_ppo_hyperparams.h` in working tree, not committed.
+- 2026-11-08: Launched by the developer 08/11 14:35 from `cmake-build-release` (binary rebuilt 14:35), ~83 k/h, saves ~27 k. Only config difference vs 494: `continuous_entropy_factor` 0.001 → 0.01 (3rd option from 494's summary, against the σ↔skip loop). Change in `liquid_ppo_hyperparams.h` in working tree, not committed.
 - 2026-11-08: CSV at 174 k vs 494 at equal index (494 / 495):
 
 | index | D | kill | hit | fire | Hc | kl | skip | clip |

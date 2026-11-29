@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-10-30 12:47:30 |
 | commit at launch | `82a49d00` — terminal state with penalty when no shells remain in reserve |
 | commits ≤ 90 min after | none |

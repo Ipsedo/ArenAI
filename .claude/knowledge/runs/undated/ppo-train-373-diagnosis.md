@@ -10,4 +10,4 @@ Run 373 (2026-10-29, ~194k decisions/tank, binary rebuilt after A3+B2): r_aim ×
 - Hd 0.69 → 0.55-0.6, no effect.
 Reading: the reward gap between a good and a bad shot (≈ 0.03) remains ≈ 10× smaller than the random ±0.3 events (hit received, death); normalised advantage ≈ 0.1 σ, diluted over ~20 shell-flight decisions. Options: hit_reward_scale 0.1 → ~1, control run ppo/ppo_liquid (independent σ) at identical config. See [ppo-train-372-diagnosis](ppo-train-372-diagnosis.md).
 
-2026-10-29: verified in code — ppo, ppo_liquid, ppo_liquid_impala all have a state-dependent σ (Linear + SigmaOutput). Samuel switched ppo_impala alone to a free `log_sigma` parameter per action (clamped [1e-4, 1]) to test the collapse hypothesis.
+2026-10-29: verified in code — ppo, ppo_liquid, ppo_liquid_impala all have a state-dependent σ (Linear + SigmaOutput). The developer switched ppo_impala alone to a free `log_sigma` parameter per action (clamped [1e-4, 1]) to test the collapse hypothesis.

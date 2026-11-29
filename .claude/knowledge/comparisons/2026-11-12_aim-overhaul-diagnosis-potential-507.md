@@ -43,7 +43,7 @@ Beyond 100 m, even a shot aligned to 5° misses 8 times out of 10: a tank spans 
 
 **Overall reading.** The bulk of possible hits (< 50 m, 40-60 % per shell) is out of view 2 times out of 3. What is visible is mostly far and hit at 7-10 %. The ~100 tuning runs (entropy, σ, critic, economy, shaping) acted on none of these three factors: information, geometry, elevation. The common ceiling of 10-20 % hit/shell follows.
 
-## 3. Proposals (proposed 2026-11-12, for Samuel to decide)
+## 3. Proposals (proposed 2026-11-12, for the developer to decide)
 
 ### P0 — Measure the game's ceiling before any overhaul (probe, no training change)
 

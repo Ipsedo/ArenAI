@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-11 14:21:42 |
 | commit at launch | `f9342001` — returns for SAC computed on multiple steps (10 nexts for the moment) |
 | commits ≤ 90 min after | `f9df436a`, `aed53757` |
@@ -14,7 +13,7 @@
 
 _SAC run 420 (folder outputs/train_20_sac, wrong name) = 419 + shared state encoder (aed53757): slow start then hit 0.077 at 41k (D=250); probe save_1: ∂Q/∂a_canon still without direction (0.50–0.52) but selective trigger (ratio 2.2/2.4); Hc < target by direction-μ saturation_
 
-Run 420 launched 2026-11-11 14:21 in `outputs/train_20_sac` (Samuel mistyped the name; do not rename
+Run 420 launched 2026-11-11 14:21 in `outputs/train_20_sac` (the developer mistyped the name; do not rename
 while it runs). Config identical to 419; code = aed53757 (StateEncoder shared by the twins,
 actor on detached encoding), confirmed by the checkpoint reprs.
 

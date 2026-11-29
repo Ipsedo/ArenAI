@@ -31,7 +31,6 @@ def create(run, host, imported):
     candidates = [c for c in context["commits_during_run"] if c["maybe_run_code"]]
     rows = [
         ("machine", host),
-        ("user", UNKNOWN if imported else run.path.owner()),
         ("launch", run.launch.isoformat(sep=" ", timespec="seconds")),
         ("commit at launch", describe(context["commit_at_launch"])),
         ("commits ≤ 90 min after", ", ".join(f"`{c['hash']}`" for c in candidates) or "none"),

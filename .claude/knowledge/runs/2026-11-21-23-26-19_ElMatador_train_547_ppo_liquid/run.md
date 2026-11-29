@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-21 23:26:19 |
 | commit at launch | `10211f76` — add trained model with new phi |
 | commits ≤ 90 min after | none |

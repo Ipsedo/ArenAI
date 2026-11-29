@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-12 21:36:21 |
 | commit at launch | `1e171bbf` — * gun laying : real enhancement for the policy => stabilize the canon regarding the movements * continuous action (canon_x, canon_y) optimized separately : compute advantage with phi(s_t) in potential reward fashion (so without critic). other actions remain the same advantage (with critic advantage) * new phi(s_t) : based on theoretic shell trajectory, compute a reward representing the alignment of canon regarding the vision * fix : player controller with new gun laying |
 | commits ≤ 90 min after | none |

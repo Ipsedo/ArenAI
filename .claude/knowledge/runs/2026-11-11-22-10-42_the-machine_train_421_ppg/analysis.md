@@ -75,7 +75,7 @@ D milestones: 250 @ 1k, 300 @ 21k, 350 @ 114k, **400 @ 145k**, then stuck at 400
 vision sees from the turret; to aim, the actor must add the current turret angle
 (proprioception) to the offset seen in the image. In delta, the image offset sufficed.
 
-## Options (Samuel's decision)
+## Options (the developer's decision)
 
 1. Probe save_5 (≈ 135k, hit peak at D=350) and save_19 (≈ 513k): corr(μ_yaw/pitch, error),
    hit per shell by alignment, p(fire | angle), empty reserve. Settles whether absolute aim follows

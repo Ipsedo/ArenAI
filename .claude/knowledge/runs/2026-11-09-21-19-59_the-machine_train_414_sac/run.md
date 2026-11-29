@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-09 21:19:59 |
 | commit at launch | `2e594069` — clamp alpha to 0.001 |
 | commits ≤ 90 min after | none |
@@ -33,7 +32,7 @@ Three phases:
 updates), not an exploration problem; the later regression resembles the classic
 SAC drift without entropy (near-deterministic policy exploiting critic errors).
 
-**How to apply:** options to validate with Samuel, not decided: α₀ ≈ 5e-4 or lr α ×10 to
+**How to apply:** options to validate with the developer, not decided: α₀ ≈ 5e-4 or lr α ×10 to
 skip the dead phase; separate regression and curriculum (D fixed at 300); regularise the critic
 (target_sigma 0.2, gradient_steps 4, Q clip); test save_3 in game. See
 [sac-train-412-diagnosis](../undated/sac-train-412-diagnosis.md), sac-agent-2026-11.

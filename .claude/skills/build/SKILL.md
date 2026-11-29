@@ -17,14 +17,14 @@ Equivalent to `cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O3" 
 
 - **LibTorch** expected in `/opt/libtorch`; elsewhere: configure by hand with
   `-DLIBTORCH_PATH=/path/to/libtorch`.
-- `cmake-build-release/` is Samuel's CLion/ninja tree, usually the freshest binaries:
+- `cmake-build-release/` is the developer's CLion/ninja tree, usually the freshest binaries:
   `cmake --build cmake-build-release --target <t>` builds one target there.
 - Probe binary for an older run: `git worktree add <scratch>/<hash> <hash>`, run
   `build_linux.sh` there, pass the resulting `arenai_agent_probe` with `--binary`. Remove the
   worktree afterwards.
 - Clean build only when incremental state is proven wrong: `rm -rf build`.
 - Configure fails and `/var/log/pacman.log` shows a recent cuda / nvidia / libtorch update ⟹ stop,
-  touch nothing in `build/`, report « validation not done, reboot needed »: Samuel reboots.
+  touch nothing in `build/`, report « validation not done, reboot needed »: The developer reboots.
 - Windows: `.\build_windows.ps1` (`-Config Debug`, `-LibtorchPath …`).
 - Cold build takes several minutes: Bash timeout ≥ 10 min or `run_in_background`.
 - Report faithfully: on failure quote the first compiler/linker error; claim success only when

@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-15 00:01:45 |
 | commit at launch | `0e5093a1` — backtrack higher resolution : real problem is in discrete target entropy value |
 | commits ≤ 90 min after | none |

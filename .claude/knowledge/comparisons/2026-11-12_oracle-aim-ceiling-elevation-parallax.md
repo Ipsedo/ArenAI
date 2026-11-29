@@ -6,7 +6,7 @@ Runs: 507 (save_12)
 
 On 507 save_12, hits/tank/min side 550 / 1000: policy 5.4 / 1.9; oracle 80° (current camera) 11.0 / 8.5; 120° 12.3 / 10.3; 360° 14.7 / 11.5; 360° + policy elevation 8.3 / 5.0 (hit/shell 25 / 16 %); centring the target in the image instead of the axis: < 50 m 61-70 % instead of 93-99 %. Perfect shot > 200 m: 9-15 %.
 
-**Why:** Samuel dislikes the radar (« ça substitue la vision ») and P2; he seeks a vision lever. The oracle shows out-of-field is not the bulk of the gap: it is precision, especially in elevation, and the visual reference distorted by the camera (0, 4, −20) aiming at the point at 100 m (+ CollisionCamera bringing it closer).
+**Why:** the developer dislikes the radar (« ça substitue la vision ») and P2; they seek a vision lever. The oracle shows out-of-field is not the bulk of the gap: it is precision, especially in elevation, and the visual reference distorted by the camera (0, 4, −20) aiming at the point at 100 m (+ CollisionCamera bringing it closer).
 
 **Lever proposed:** aiming camera on the canon axis (image centre = firing line), possibly wider default FOV + zoom to aim. Resolution would only pay > 200 m. Report: outputs/oracle/oracle.md. The hinge position motor has ~2 decisions of delay (servo gain 0.3 in the oracle). Linked to comparisons/2026-11-12_aim-diagnosis-range-and-out-of-field.md.
 

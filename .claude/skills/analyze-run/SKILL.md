@@ -12,7 +12,7 @@ Output: `<kdir>/analysis.md` (`<kdir>` = the run folder of the knowledge base, C
 **Train rules only** (`docs/rl_method.md` M7): nothing read here supports « bon / meilleur en jeu »;
 a verdict on the run needs skill `game-match`.
 
-Role: establish facts, expose options. Deciding is Samuel's (`CLAUDE.md` gates). Reading
+Role: establish facts, expose options. Deciding is the developer's (`CLAUDE.md` gates). Reading
 discipline, noise floor and vocabulary: `docs/rl_method.md`.
 
 ## 1. Numeric summary
@@ -31,7 +31,7 @@ not verdicts.
 
 ## 2. Establish the exact code of the run
 
-1. **Effective commit.** Samuel often launches before committing: the script flags commits ≤ 90
+1. **Effective commit.** the developer often launches before committing: the script flags commits ≤ 90
    min after launch (and before the next run) as "may contain the run's code" and derives an
    estimated effective commit. Confirm it:
    - `config.json` values must equal the defaults of
@@ -103,7 +103,7 @@ English (Claude's wording), no filler, LaTeX for any formula:
 1. **Header**: run, agent, launch → last row, running/finished, final index, throughput,
    effective commit (with confidence).
 2. **What this run tests**: config + code diff vs the previous run, hypothesis (run notes),
-   confounded changes, any typed imposition by Samuel.
+   confounded changes, any typed imposition by the developer.
 3. **CSV reading**: D milestones, trajectory by phase, key numbers at equal D against the
    reference runs known in the run notes.
 4. **Diagnosis**: mechanisms with their evidence; separate established / within noise /

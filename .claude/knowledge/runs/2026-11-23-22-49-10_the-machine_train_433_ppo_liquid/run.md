@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-23 22:49:10 |
 | commit at launch | `f7435cc2` — update harness |
 | commits ≤ 90 min after | none |

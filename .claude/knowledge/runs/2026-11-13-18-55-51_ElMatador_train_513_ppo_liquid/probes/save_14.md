@@ -27,7 +27,7 @@ Aligned & <40 m counts: 409-904. Deterministic (p > 0.5), 513 save_14 fires on 3
 
 - Established: at 378 k, both runs have resolved the dump. 513 holds its reserve, but with 2× more frequent fire and 30 % less precision per shell.
 - Probable: this regime is the optimum of the 5/30 economy, not a lag. At 5 shells per hit, a shot is profitable from 20 % hit chance (vs 50 % at 2/20). Shots at <5° toward a distant target (≈ 30 % hits) are thus profitable at 5/30 and losing at 2/20. 513 takes them and 510 discards them. CSV: kill 22-24 vs 20-22 in 510, reward r identical at equal D.
-- Consequence to settle (Samuel): game stays at 2/20. With this model, in game, a tank at 19 % hits loses about 0.6 shell per shot and ends dry faster than with 510.
+- Consequence to settle (the developer): game stays at 2/20. With this model, in game, a tank at 19 % hits loses about 0.6 shell per shot and ends dry faster than with 510.
 
 ## Next
 

@@ -9,7 +9,7 @@ metadata:
 ---
 
 Run `outputs/train_389_ppo` (launched 2026-11-01 10h15, read at 202k steps) = [ppo-train-388-diagnosis](ppo-train-388-diagnosis.md)
-with `shells_recharged_per_hit` 5 → 10. Samuel decided to let it continue.
+with `shells_recharged_per_hit` 5 → 10. The developer decided to let it continue.
 
 - Per D (389 / 388): kill 1.88/1.29 at D=300, 2.06/1.63 at 350, 1.78/1.68 at 400, 1.79/0.74 at 450,
   1.52/0.78 at 500. 388 is averaged over its first 300k steps, 237k dip included at 450-500.

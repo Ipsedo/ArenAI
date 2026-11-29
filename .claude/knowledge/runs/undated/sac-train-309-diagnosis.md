@@ -17,4 +17,4 @@ Diagnosis 2026-08-21 on `outputs/train_309_sac` (~295k env steps × 32 tanks, 33
 - Reward hacking: r stays positive with hit=0 — the aim gaussian (0.5×exp, ~18 shells/episode) + winner bonus offset the −1 starvation penalty → « spray without hitting then die » is a stable local optimum.
 - γ=0.99 @30 Hz → effective horizon ~3 s, starvation (30 s) invisible to Q except at end of life.
 
-**Proposed (none validated by Samuel at this stage)**: much larger buffer, α min clamp/lr to slow the collapse, curriculum to densify hits, rebalance gaussian vs starvation, higher γ. Note: gaussian φ and shell reserve already validated (ppo-reward-redesign-2026-08), entropy annealing already refused.
+**Proposed (none validated by the developer at this stage)**: much larger buffer, α min clamp/lr to slow the collapse, curriculum to densify hits, rebalance gaussian vs starvation, higher γ. Note: gaussian φ and shell reserve already validated (ppo-reward-redesign-2026-08), entropy annealing already refused.

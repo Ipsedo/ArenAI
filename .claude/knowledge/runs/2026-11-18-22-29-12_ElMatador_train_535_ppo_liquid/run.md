@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-18 22:29:12 |
 | commit at launch | `cc4ee96b` — add new graphic parameters to GUI |
 | commits ≤ 90 min after | none |

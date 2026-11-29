@@ -1,6 +1,6 @@
 ---
 name: design-gate
-description: Mandatory design procedure before writing C++ that adds, removes or changes any non-private element (method, constructor, parameter, field, free function, default argument) of a type or function referenced by two or more other classes/files, or that creates a new type meant to be shared — in include/ or src/. Also use on any doubt about whether a change is right in OOP, functional or modular-architecture terms, when tempted to add a getter, a setter, a flag or an extra parameter, and when Samuel asks for a design, a refactor or an API (« ajoute une méthode », « passe-lui X », « refactor », « comment exposer », « où mettre ça »).
+description: Mandatory design procedure before writing C++ that adds, removes or changes any non-private element (method, constructor, parameter, field, free function, default argument) of a type or function referenced by two or more other classes/files, or that creates a new type meant to be shared — in include/ or src/. Also use on any doubt about whether a change is right in OOP, functional or modular-architecture terms, when tempted to add a getter, a setter, a flag or an extra parameter, and when the developer asks for a design, a refactor or an API (« ajoute une méthode », « passe-lui X », « refactor », « comment exposer », « où mettre ça »).
 ---
 
 # Design gate
@@ -60,7 +60,7 @@ Not shared, no doubt, no contract or behaviour change ⟹ no question; proceed.
 
 ## 5. Self-review before declaring done
 
-Re-read the diff as Samuel would:
+Re-read the diff as the developer would:
 
 - any `get_*`/`set_*` introduced? any accessor whose caller computes on the result? (I1)
 - any parameter that every call site passes identically, or that is threaded through? (I2)

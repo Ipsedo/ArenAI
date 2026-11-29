@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-14 01:17:39 |
 | commit at launch | `3cd9e210` — logging level |
 | commits ≤ 90 min after | `d1bb4020` |

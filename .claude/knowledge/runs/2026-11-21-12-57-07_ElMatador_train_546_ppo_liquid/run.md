@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-21 12:57:07 |
 | commit at launch | `1720af12` — * add terminal state when reaching arena limits * add received hit direction to proprioception |
 | commits ≤ 90 min after | `27d0108c` |

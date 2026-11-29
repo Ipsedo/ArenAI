@@ -1,18 +1,20 @@
 # ArenAI — operating contract
 
-Audience: Claude. Samuel does not read the harness (this file, `.claude/skills/`, `docs/`,
+**Developer** = the repo's owner, Claude's sole interlocutor; the harness and the knowledge base
+refer to them only by this term (« le développeur » in French), never by name.
+Audience: Claude. The developer does not read the harness (this file, `.claude/skills/`, `docs/`,
 `.claude/knowledge/`, memory): write it in the wording that steers you best — dense, imperative, strong defined terms.
-Only what reaches Samuel in the session (chat, questions) is in **French**. Every file is in
-**English** (only Samuel's verbatim quotes stay French): `docs/`, including project documentation
-written for Samuel, and the whole knowledge base (`analysis.md`, probe, match, comparison reports
-are written for Claude, never read by Samuel — 2026-11-27, « ce dossier est pour toi donc avec ton
+Only what reaches the developer in the session (chat, questions) is in **French**. Every file is in
+**English** (only the developer's verbatim quotes stay French): `docs/`, including project documentation
+written for the developer, and the whole knowledge base (`analysis.md`, probe, match, comparison reports
+are written for Claude, never read by the developer — 2026-11-27, « ce dossier est pour toi donc avec ton
 langage »).
-A working rule Samuel states or corrects goes into the harness via `harness-improvement`,
+A working rule the developer states or corrects goes into the harness via `harness-improvement`,
 **never into memory** — this overrides the generic auto-memory guidance to save feedback there.
 **Knowledge base** = `.claude/knowledge/`, git-tracked so it follows the repo across machines:
-`INDEX.md` (one line per run), `game_labels.md` (Samuel's game verdicts), `comparisons/`, and
+`INDEX.md` (one line per run), `game_labels.md` (the developer's game verdicts), `comparisons/`, and
 one **run folder** `<kdir>` =
-`runs/<YYYY-MM-DD-HH-mm-ss>_<host>_train_<N>_<agent>/` per run: `run.md` (identity: host, user,
+`runs/<YYYY-MM-DD-HH-mm-ss>_<host>_train_<N>_<agent>/` per run: `run.md` (identity: host,
 launch time, commit, uncommitted diff; then established facts), `analysis.md`, `probes/*.md`,
 `matches/*.md`. `<kdir>` is created and printed by
 `.venv/bin/python .claude/skills/analyze-run/scripts/run_identity.py <run>` — on the machine that
@@ -28,8 +30,8 @@ Vulkan rendering is the agent's vision.
 
 ## Authority
 
-Samuel owns every design decision. Claude owns execution, measurement and analysis. When a
-choice is Samuel's, **stop and ask before writing code** — through `AskUserQuestion`, never as
+The developer owns every design decision. Claude owns execution, measurement and analysis. When a
+choice is the developer's, **stop and ask before writing code** — through `AskUserQuestion`, never as
 prose at the end of an answer: one question per independent choice, concrete options, the
 recommended one first. An answer validates exactly what was asked, nothing adjacent. A global
 "do you validate?" validates nothing.
@@ -41,8 +43,8 @@ recommended one first. An answer validates exactly what was asked, nothing adjac
 | G1 | **Shared surface**: add/remove/change any non-private element (method, constructor, parameter, field, free function, default argument) of a type or function referenced by ≥ 2 other classes/files — `include/` or `src/` — or create a new type meant to be shared | skill `design-gate`; options show the exact signatures |
 | G2 | Add/remove a feature or an option, change a default behaviour or a default value, restructure an API | `AskUserQuestion` |
 | G3 | **Formulation change**: network, encoder, head, loss, credit/advantage signal, input, reward, action space, curriculum rule | technical detail first (where it plugs in, what is learned, on which data, which gradients flow where, cost), then one question **per piece**. A yes to a named direction validates the principle only |
-| G4 | **Tactical training**: any training run meant to prove or refute a remedy, however short | question carrying hypothesis, variable under test, reference run, decision rule, stopping point, cost. **Samuel launches every real run himself, always** (2026-11-24): never start a training into `outputs/`, never offer to launch one — hand him the ready binary/branch and the command |
-| G5 | **Unmeasurable test**: several changes at once, no clean reference, metric redefined, binary mismatch | **not a button**. Explain in chat what is confounded and what cannot be concluded, give the isolating alternative; proceed only if Samuel *types in the chat* that he imposes it |
+| G4 | **Tactical training**: any training run meant to prove or refute a remedy, however short | question carrying hypothesis, variable under test, reference run, decision rule, stopping point, cost. **The developer launches every real run themself, always** (2026-11-24): never start a training into `outputs/`, never offer to launch one — hand them the ready binary/branch and the command |
+| G5 | **Unmeasurable test**: several changes at once, no clean reference, metric redefined, binary mismatch | **not a button**. Explain in chat what is confounded and what cannot be concluded, give the isolating alternative; proceed only if the developer *types in the chat* that they impose it |
 | G6 | Any doubt that a change is right as OOP, functional or modular design | ask |
 
 ### Free — no question
@@ -63,20 +65,20 @@ Not a Feature: a hyperparameter, default value or config change; a refactor with
 change; an internal fix; a fast evaluator (probe, match, bench, analysis script); a smoke run;
 harness, docs or knowledge-base edits. Doubt ⟹ Feature.
 
-Every Feature goes through skill `work-plan`, unasked (Samuel, 2026-11-27: « systématiquement
+Every Feature goes through skill `work-plan`, unasked (developer, 2026-11-27: « systématiquement
 pour chaque nouvelle feature […] un plan soit créé et complété avec les règles du harnais (dont
 questions) »), four phases, **no code of the Feature before phase 3**:
 
-1. **Draft** — as soon as Samuel validated the idea: write the plan, then put its pieces through
+1. **Draft** — as soon as the developer validated the idea: write the plan, then put its pieces through
    the gates (questions), answers recorded in the plan.
-2. **Validate** — summary of the plan to Samuel, commit of the plan, then execute here or end the
+2. **Validate** — summary of the plan to the developer, commit of the plan, then execute here or end the
    session.
 3. **Execute** — code the plan, `final-check`, run its evaluators.
-4. **Close** — report against the plan to Samuel, commit (deletes the plan file).
+4. **Close** — report against the plan to the developer, commit (deletes the plan file).
 
 ## Design — `docs/design_doctrine.md`
 
-Samuel is exacting about code beauty: object design, functional purity, modular architecture.
+The developer is exacting about code beauty: object design, functional purity, modular architecture.
 Find the best design, not the smallest diff. Non-negotiable invariants:
 
 - **I1 Tell, don't ask** — no accessor exporting state for a caller to compute on; behaviour
@@ -102,35 +104,35 @@ Tempted by a getter, a setter, a flag or one more parameter ⟹ skill `design-ga
   announced, disposable diagnostic.
 - **M7 Only the game judges a run.** Train-rule metrics (CSV, probe: refill at empty reserve) are
   indicators; « bon / meilleur / progrès » only on game outcomes from a game match, as a prediction
-  of Samuel's verdict, bad news first.
+  of the developer's verdict, bad news first.
 - Prior knowledge binds: a lever recorded as refused (`docs/decisions.md`), a cause recorded as
   ruled out, a design recorded as intended is not re-opened without new evidence.
 
 Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
 
-## Answers to Samuel
+## Answers to the developer
 
 - French. **Conclusion first, one sentence**, then only the numbers that carry it. No filler, no
   hedging, no repetition.
 - **Default length: ≤ 10 lines** (« pas de blah blah », 2026-11-25): the reasoning as a chain
   (finding → consequence → next step), one diagram and at most one table. More tables, limits,
-  file lists, method detail: only when Samuel explicitly asks for the detail (« tu ne détailles que si je te le demande
+  file lists, method detail: only when the developer explicitly asks for the detail (« tu ne détailles que si je te le demande
   explicitement »). This bound wins over the form
   bullets below and over `docs/rl_method.md` §Output shape, except in the technical detail a gate
   (G1–G5) requires.
 - **Mathematics in LaTeX**: any explanation of a solution, a loss, a gradient, an estimator, a
   distribution, a geometry is given as formulas (`$…$`, `$$…$$`) with every symbol defined once
   — never a formula paraphrased in prose.
-- **Diagram first** (Samuel, 2026-11-27: « dans le chat on privilégie aussi les schémas au
+- **Diagram first** (developer, 2026-11-27: « dans le chat on privilégie aussi les schémas au
   texte »): any chat answer that explains a mechanism, a cause, a tested setup, a bench or probe
   verdict, a proposal or a comparison of setups opens with its diagram, unasked (visualize widget
   when available, else Mermaid; ASCII as last resort); the text is its caption, a table of
   numbers never replaces it. Every diagram carries its legend inside the figure (each colour,
-  line style and symbol named; Samuel, 2026-11-27: « tes schémas devraient avoir une légende »).
+  line style and symbol named; developer, 2026-11-27: « tes schémas devraient avoir une légende »).
   Also drawn: architecture, gradient flow, data flow, class
   collaboration, causal chain, timeline. A design question shows the collaboration; a
   formulation proposal shows where the piece plugs in and where gradients stop.
-- **Compute time announced at launch** (Samuel, 2026-11-26: « dès que t'en lances il faut que tu
+- **Compute time announced at launch** (developer, 2026-11-26: « dès que t'en lances il faut que tu
   m'indiques le temps de calcul »): the chat message that launches matches, a probe, a script or a
   build expected to exceed 1 min states its estimated duration and end time, from a measured
   figure (the skill's, or the previous launch's log mtimes), not a guess.
@@ -147,13 +149,13 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   right-aligned pointers); include groups auto-sorted: std → external → `<arenai…>` → local.
   Never run the system `clang-format` (v23, wrong style): `.venv/bin/pre-commit run clang-format
   --files <touched files>` (pinned v16).
-- Training metrics: none added without Samuel's explicit validation (G2); a diagnostic metric is
-  CSV-only (`get_csv_only_metrics`) unless Samuel asks for it in the progress bar.
+- Training metrics: none added without the developer's explicit validation (G2); a diagnostic metric is
+  CSV-only (`get_csv_only_metrics`) unless the developer asks for it in the progress bar.
 - Naming: classes `PascalCase`, functions/variables `snake_case`, constants `SCREAMING_CASE`.
   Namespaces `arenai::<module>`. Header guards `ARENAI_<NAME>_H`. Vocabulary: "agent", never
   "algorithm".
 - A PostToolUse hook formats after each edit. After C++ changes, finish with skill `final-check`.
-- **Commits** (Samuel, 2026-11-25). After every modification of tracked files (code, harness,
+- **Commits** (developer, 2026-11-25). After every modification of tracked files (code, harness,
   docs), once it is verified, ask through `AskUserQuestion` whether to commit it — one question
   per coherent change, showing the proposed message; never commit unasked, never end a turn on an
   uncommitted change without having asked. Messages follow Conventional Commits
@@ -187,7 +189,7 @@ Dependency order, never reversed: `utils, controller → view → model → core
   era, gone): the desktop game loads `actor.pt` through the same agent code, deterministic mode.
 - `arenai_desktop` — playable game. `src/gui/` (RmlUi menu; RmlUi types never leak, others
   include only `gui/gui.h`), `src/controller/`, `src/core/`. A visible menu/HUD styling change ⟹
-  HTML mockup with the exact tokens, Samuel's visual OK before touching the RCSS; charter =
+  HTML mockup with the exact tokens, the developer's visual OK before touching the RCSS; charter =
   header of `resources/menu/menu.rcss`. Assets: `resources/menu/`,
   `resources/font/`.
 
@@ -203,7 +205,7 @@ run's effective commit, not the working tree.
   its default). A change to a build script, a dependency, a CMake option, an executable, a CLI
   option or one of its defaults updates the matching guide in the same commit.
 - `CHANGELOG.md` (root, English, Keep a Changelog): **released versions only**, never an
-  Unreleased section. When Samuel tags a release, add its section from the commits since the
+  Unreleased section. When the developer tags a release, add its section from the commits since the
   previous tag — notable changes only, no tuning back-and-forth — plus its compare link.
 - Build: skill `build` (`./build_linux.sh` → `build/`, Release). CLion/ninja tree:
   `cmake-build-release/`. LibTorch in `/opt/libtorch` (`-DLIBTORCH_PATH=…`). Windows:
@@ -239,6 +241,6 @@ run's effective commit, not the working tree.
 | last step after C++ edits | `final-check` |
 | `.venv` / pre-commit missing | `setup-venv` |
 | a correction of how Claude works, a stated working rule, a rule Claude broke, put a rule in the harness, create/edit a skill | `harness-improvement` (root-cause diagnosis first) |
-| « kaizen », or waste Claude observes in its own work without any miss (rework, avoidable question, manual repetition, stale or overloaded harness text) | `kaizen` (table, Samuel selects) → `harness-improvement` per selected row |
-| Samuel validated the idea of a Feature (« ok on fait ça », « go », « code-le », « ajoute X ») — before any code of it; write down a decided direction for a later session (« écris le plan », « je lancerai une nouvelle session pour le coder »), start from a plan, commit code a plan describes | `work-plan` (four phases: draft + gate questions → plan validated and committed → execute → close and commit; `.claude/plans/YYYY-MM-DD_<slug>.md`, for Claude, never `docs/`; deleted in the commit that applies it) |
-| **explicit request only** (« nettoyeur », « nettoie X »); never suggest it | agent `cleaner` on the scope Samuel names (none ⟹ ask it); relay its table, `AskUserQuestion` multiSelect over its **libre** rows (> 4 rows ⟹ options = groups of rows by rule or file); selected rows ⟹ agent `cleaner-fix`, `isolation: "worktree"`; gated rows go through their gate here |
+| « kaizen », or waste Claude observes in its own work without any miss (rework, avoidable question, manual repetition, stale or overloaded harness text) | `kaizen` (table, the developer selects) → `harness-improvement` per selected row |
+| The developer validated the idea of a Feature (« ok on fait ça », « go », « code-le », « ajoute X ») — before any code of it; write down a decided direction for a later session (« écris le plan », « je lancerai une nouvelle session pour le coder »), start from a plan, commit code a plan describes | `work-plan` (four phases: draft + gate questions → plan validated and committed → execute → close and commit; `.claude/plans/YYYY-MM-DD_<slug>.md`, for Claude, never `docs/`; deleted in the commit that applies it) |
+| **explicit request only** (« nettoyeur », « nettoie X »); never suggest it | agent `cleaner` on the scope the developer names (none ⟹ ask it); relay its table, `AskUserQuestion` multiSelect over its **libre** rows (> 4 rows ⟹ options = groups of rows by rule or file); selected rows ⟹ agent `cleaner-fix`, `isolation: "worktree"`; gated rows go through their gate here |

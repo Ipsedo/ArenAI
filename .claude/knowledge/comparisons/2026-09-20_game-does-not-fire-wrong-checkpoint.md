@@ -14,7 +14,7 @@ Reusable quick diagnosis: load the actor alone (LiquidActor ctor + load_torch) a
 
 **Caution (2026-09-24): « p(fire) ≈ init » no longer proves « bad checkpoint ».** Run 413 gives p(fire) = 0.391 after 3 M steps, with well-learned modes — the discrete head drifts too slowly to cross 0.5 before ~6 M steps. Check both: the checkpoint index *and* the run's step count. See comparisons/2026-09-24_dead-trigger-deterministic-threshold.md and comparisons/2026-08-17_ppo-entropy-regulation-known-gaps.md.
 
-Additional pitfalls confirmed (2026-09-20, not fixed — design to validate by Samuel):
+Additional pitfalls confirmed (2026-09-20, not fixed — design to validate by the developer):
 - No checkpoint compatibility guard: a pre-Bernoulli save (≤ run 401, e.g. embedded resources/trained_models/ppo_liquid_400) loads without error in the current build (same Linear(128,2) shapes) but the discrete head is reinterpreted (softmax [fire, no-fire] → sigmoid [fire, zoom]): save_96 gives p(fire)≈0.41 < 0.5 → never fires in deterministic.
 - AI menu: "select_folder" does not reset agent_config, and resolve_agent_config prioritises agent_config if non-empty → an old config.json selected once sticks to any future folder selection.
 - Typo in arenai_desktop/src/main.cpp: default config = trained_models/ppo_train_400/config.json (the folder is named ppo_liquid_400).

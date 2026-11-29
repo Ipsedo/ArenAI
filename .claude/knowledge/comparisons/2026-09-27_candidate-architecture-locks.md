@@ -4,7 +4,7 @@ Runs: 391, 392, 405_zoom, 407, 409, 414
 
 2026-09-27 — liquid cell = low-pass τ≈0.6 s, CNN squashed to 1×2; but common hit ceiling ~8-9 % for vanilla/liquid and CNN 1×2/2×4 ⟹ none demonstrated.
 
-Samuel's question: « il n'y a pas des verrous dans l'architecture ? ». Reliable measurements (parameters and geometry, no assumed state distribution — cf. the error of comparisons/2026-09-24_dead-trigger-deterministic-threshold.md).
+The developer's question: « il n'y a pas des verrous dans l'architecture ? ». Reliable measurements (parameters and geometry, no assumed state distribution — cf. the error of comparisons/2026-09-24_dead-trigger-deterministic-threshold.md).
 
 **Liquid cell = low-pass filter.** `liquid_cell.cpp`: semi-implicit Euler LTC, 6 sub-steps of 1/180 s, `x ← (x + h·f·a)/(1 + h(1/τ + f))`, and the heads see **only** x (no direct input → output path). Effective constant `τ_eff = 1/(1/τ + f)`, fraction updated per frame `1 − exp(−(1/τ+f)/30)`: 5 % at f=0, 8 % at f=1, 29 % at f=10. τ measured 414 save_155: **0.45-0.77 s (median 0.60)**, barely moved from init `softplus(0)` = 0.69. Input weights ×8 (row norm 0.196 → 1.62). Real f unknown without real observations.
 

@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-12 15:25:35 |
 | commit at launch | `25a75a34` — backtrack to velocity turret move, and add aim potential reward |
 | commits ≤ 90 min after | none |

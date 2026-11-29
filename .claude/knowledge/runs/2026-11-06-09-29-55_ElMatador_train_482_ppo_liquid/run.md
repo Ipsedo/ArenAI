@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-06 09:29:55 |
 | commit at launch | `a8ac681f` — reward at fire : predict trajectory with ray test, still hit and kill rewards |
 | commits ≤ 90 min after | none |

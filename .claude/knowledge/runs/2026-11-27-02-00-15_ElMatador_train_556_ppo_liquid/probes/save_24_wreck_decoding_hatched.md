@@ -27,7 +27,7 @@ wreck 0.53 / 0.66 / 0.28 / 0.06.
 The information is now in the input under 200 m, where 556 s24 fires at wrecks most (0.37 / 0.47 / 0.17 of
 decisions before). The trigger of this untrained checkpoint still fires at wrecks as often as at living tanks.
 
-## P4 — training with hatched wrecks (G4, validated 2026-11-27, Samuel launches it)
+## P4 — training with hatched wrecks (G4, validated 2026-11-27, the developer launches it)
 
 Hypothesis: with wrecks visible, the agent stops firing at them. Reference 556, same config, binary ≥ `c6177f2a`.
 Decision rule at the index of 556 s24 (648 k): `save_K_wrecks` probe, side 1000, deterministic — firing with a wreck

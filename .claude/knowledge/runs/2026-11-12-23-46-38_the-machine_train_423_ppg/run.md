@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-12 23:46:38 |
 | commit at launch | `7422d098` — skip separately between policy action groups (canon skip and prevent fire action to learn) |
 | commits ≤ 90 min after | none |

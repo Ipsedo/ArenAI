@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-01 20:59:17 |
 | commit at launch | `7ea94d83` — * fire cost * initial fire/zoom proba at 0.1 |
 | commits ≤ 90 min after | none |

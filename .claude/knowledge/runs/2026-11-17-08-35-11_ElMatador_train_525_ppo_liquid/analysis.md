@@ -45,5 +45,5 @@ No training bug identified. What the run learns is coherent with what the advant
 ## 5. Options (no decision)
 
 - Hyperparameters alone, not touching credit: reduce per-optimizer-step noise (larger actor minibatch, fewer epochs, lower actor lr) to leave the clip 0.3 / kl 0.05 regime. Reservation: 503 (batch = rollout, lr 5e-4) did not conclude, and 480 (epochs 2) was under 478; expected gain a factor 2-4 on SNR, for a threshold needing ~5.
-- Auxiliary head on actor (reopened by Samuel 2026-11-17): acts on point 7, not point 2.
+- Auxiliary head on actor (reopened by the developer 2026-11-17): acts on point 7, not point 2.
 - Separate aim credit: the only measured mechanism that makes target holding work (control, 510-522), rejected 2026-11-16/17.

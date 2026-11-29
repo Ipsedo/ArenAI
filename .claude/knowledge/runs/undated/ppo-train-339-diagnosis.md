@@ -5,7 +5,7 @@ metadata:
   type: project
 ---
 
-Run analysed 2026-09-30 (Samuel's other PC, 31 steps/s, 49 h). Config = train_337 identical
+Run analysed 2026-09-30 (the developer's other PC, 31 steps/s, 49 h). Config = train_337 identical
 except `epochs 2` (train_338 = same config, stopped at 578k). Hc targets
 `{-0.2,-0.2,-0.88,-0.88}` (aim as delta), discrete factors 0.4.
 

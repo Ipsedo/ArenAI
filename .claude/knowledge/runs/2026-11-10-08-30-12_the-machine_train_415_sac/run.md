@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-10 08:30:12 |
 | commit at launch | `a15ee8f1` — sac : follow develop (log-sigma constants, alphas written to the CSV only) |
 | commits ≤ 90 min after | `15b32ece` |
@@ -43,6 +42,6 @@ like the PPOs (see ppo-actor-audit-2026-10-29). The `arenai_agent/probe` now als
 the SAC actor (`is_sac` branch = absence of `neuron_number` in config.json; change uncommitted
 as of 2026-11-10).
 
-**How to apply:** options to validate with Samuel, not decided: check Q's sign (MC return vs
+**How to apply:** options to validate with the developer, not decided: check Q's sign (MC return vs
 Q in the probe), understand why p(fire) rises back to 0.8 despite growing α_d0, test save_2 in
 game. See run 414, sac-agent-2026-11.

@@ -58,7 +58,7 @@ Plant simulation, fixed target:
 Established by measure: holding pays (§1 table) and is not reached; runs separate on two quantities only, canon σ and sweep; correction gain is the same; at σ 0.5 stopping the sweep earns ~10× less than at σ 0.2; entropy target 0 corresponds to σ ≈ 0.5 for canon, and the regulator has been active on canon_x since ~300 k.
 Not established: causality. All correlational (run comparison + simulation). The ideal controller holds 0.96 s even at σ 0.5: noise does not forbid holding, it divides its gain. The sweep may stay the optimum even at low σ (it serves to find out-of-field targets). Old low-σ runs without aim (498: σ 0.15; 433/439: collapsed σ): all with the spatial softmax, laterally blind, hence not transposable but not reassuring either.
 
-## 5. Options (Samuel)
+## 5. Options (the developer)
 
 1. Canon-specific σ ceiling for the two canon actions (≈ 0.25, level of 520/522/control), canon entropy target lowered accordingly so α does not push against the ceiling. Reward, CNN, single advantage unchanged. Internal code (`networks/constants.h`, `SoftClamp`, default of `continuous_target_entropy`). Direct causal test of the hypothesis.
 2. Minimal variant: only canon entropy target at −1 (`continuous_target_entropy` = [0, 0, −1, −1]). Lifts the regulator's opposition after 300 k but leaves the initial rise; weaker test.

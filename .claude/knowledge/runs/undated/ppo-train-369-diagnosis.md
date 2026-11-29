@@ -12,6 +12,6 @@ Run train_369_ppo-impala (2026-10-28, 100k decisions in 3h36, commit aad2ab41): 
 
 Key comparison (final ev): 364 (true minibatches 128, 224 steps/rollout, lr 1e-4) **0.69**; 365 full-batch lr 1e-3 −0.37; 367 critic 16 epochs −0.06; 368 0.000; 369 < 0. At 100k decisions: 364 ≈ 25k critic steps, 369 ≈ 2.7k (≈10× fewer).
 
-Retained cause: full-batch (ppo-full-batch-update) gives too few optimiser steps for the critic to learn; without a critic, advantages = MC noise → policy that does not move (369) or runs away (368). Proposed to Samuel: decouple optimisation batch size (e.g. 1024 rows, accumulated in blocks of 128) from memory size.
+Retained cause: full-batch (ppo-full-batch-update) gives too few optimiser steps for the critic to learn; without a critic, advantages = MC noise → policy that does not move (369) or runs away (368). Proposed to the developer: decouple optimisation batch size (e.g. 1024 rows, accumulated in blocks of 128) from memory size.
 
 See [ppo-train-368-diagnosis](ppo-train-368-diagnosis.md), [ppo-train-364-diagnosis](ppo-train-364-diagnosis.md).

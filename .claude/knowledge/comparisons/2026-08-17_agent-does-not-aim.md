@@ -2,7 +2,7 @@
 
 Runs: 344, 345, 346
 
-Observation by Samuel in game after `train_344`: « il ne tire même pas vers moi ». Not a bug: the agent correctly maximises the reward as written.
+Observation by the developer in game after `train_344`: « il ne tire même pas vers moi ». Not a bug: the agent correctly maximises the reward as written.
 
 **Measured behaviour.** Continuous μ stuck at the bounds (Hc measured −0.456 at σ = 0.326, below the theoretical value at |μ| = 1, −0.395). The turret is under **velocity control** (`enemy_handler.cpp`, `ENEMY_TURRET_RADIAL_VELOCITY = π` rad/s): saturated μ ⇒ **turret spins continuously, one revolution per 2 s**. Trigger: Hd = 0.363 ⇒ requested fire probability ≈ 0.88, `fire` = 1.47/s, limited by shell reserve not by policy. Precision `hit/fire` ≈ 2.3 %. The ~6-7 kills come from 32 tanks spraying simultaneously.
 
@@ -16,7 +16,7 @@ Observation by Samuel in game after `train_344`: « il ne tire même pas vers mo
 
 **Retained fix (`train_346`)**: `ratio = 1.5 * miss / sqrt(distance)` instead of `10 * miss / distance`. Tolerance was proportional to range (15 m at 150 m, three tank widths), making long-range crowd fire the cheapest income. The sqrt version keeps 4.4 m at typical engagement distance (44 m — 500×500 arena, 32 tanks) and drops to 8 m at 150 m. Gain vs 344: unchanged at 44 m, ÷8.7 at 100 m, ÷58 at 150 m; a real hit still pays 0.90.
 
-**Next lead if `hit/fire` stays flat**: the only aim signal is paid at shell death, never during. A dense immediate signal (canon angle / nearest enemy, paid every frame) would give the turret a direct gradient. Not validated by Samuel.
+**Next lead if `hit/fire` stays flat**: the only aim signal is paid at shell death, never during. A dense immediate signal (canon angle / nearest enemy, paid every frame) would give the turret a direct gradient. Not validated by the developer.
 
 (see docs/decisions.md: dense shaping removed 2026-07, fire cost removed 2026-11-07 / refused 2026-11-09, shell reserve validated 2026-08-06)
 

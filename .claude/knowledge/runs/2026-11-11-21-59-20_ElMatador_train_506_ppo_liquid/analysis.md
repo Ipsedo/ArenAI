@@ -33,7 +33,7 @@ D milestones (k):
 - **Established — trigger selectivity but persistent dump.** Ratio 4.2-4.9 from save_13 to save_22, but reserve empties in 3.5-3.9 s in 95-98 % of tanks at every save. hit/shell below 504 at same D (8.7 vs 16.1 % at D 600).
 - **Undecided:** cause of the 405-460 k trough. Trigger at its lowest at save_17 (p_arm 0.08) with alpha_fire reacting: partial extinction caught by discrete α, plausible but unproven.
 
-## Options (for Samuel to decide)
+## Options (for the developer to decide)
 
 1. Let run to D 1000 to compare probes with 504 save_16/18 at same D.
 2. Consider that the absolute setpoint (505/506) brings no aim: turret <5° flat over 594 k and hit/shell below. Would be the 3rd failure of absolute after 411/413, this time with cos/sin and per-dim target.

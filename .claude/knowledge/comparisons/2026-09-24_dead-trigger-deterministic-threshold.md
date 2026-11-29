@@ -4,7 +4,7 @@ Runs: 409, 412, 413, 414, 415
 
 2026-09-24: run 413 — p(fire) stays at initial_fire_proba after 3 M steps; in deterministic mode the 0.5 threshold is never crossed, so the game never fires.
 
-Samuel's symptom in game on `train_413_ppo_liquid_normal`: « il se déplace bien mais ne tire presque jamais ». Neither a bad checkpoint (see comparisons/2026-09-20_game-does-not-fire-wrong-checkpoint.md) nor a bug: **the discrete head never learned**.
+The developer's symptom in game on `train_413_ppo_liquid_normal`: « il se déplace bien mais ne tire presque jamais ». Neither a bad checkpoint (see comparisons/2026-09-20_game-does-not-fire-wrong-checkpoint.md) nor a bug: **the discrete head never learned**.
 
 **Measured** (head `discrete.0` extracted from checkpoints, recipe below):
 
@@ -55,5 +55,5 @@ for head in ('mu', 'sigma', 'discrete'):
 ```
 The mean gives typical behaviour, the std the truly state-dependent part (on 414 save_155: μ_turret = +0.160 ± 0.229 ⟹ positive command in ~76 % of states, i.e. ~29°/s permanent sweep — the drift of comparisons/2026-08-17_agent-does-not-aim.md is still there).
 
-**⚠ Recipe NOT reliable (found 2026-09-27, run 415).** Even LayerNorm-corrected, it assumes each `to_output` feature is N(0,1) *across states*; LayerNorm only normalises *across the features of one state*, so per-feature means and correlations are unknown without real states. Proof: on 415 save_7 it gives σ ≈ 0.10 on the 4 dims while the trainer measures `Hc` ≈ 0 (⟺ σ ≈ 0.25). All p(fire)/σ values drawn from weights alone (413 and 414) are indicative at best. For 413, « never fires » stays valid because Samuel **observed it in game**; for 414, « it will fire » is not established. Reliable sources: `Hc`/`Hd` of metrics.csv, and the in-game test.
+**⚠ Recipe NOT reliable (found 2026-09-27, run 415).** Even LayerNorm-corrected, it assumes each `to_output` feature is N(0,1) *across states*; LayerNorm only normalises *across the features of one state*, so per-feature means and correlations are unknown without real states. Proof: on 415 save_7 it gives σ ≈ 0.10 on the 4 dims while the trainer measures `Hc` ≈ 0 (⟺ σ ≈ 0.25). All p(fire)/σ values drawn from weights alone (413 and 414) are indicative at best. For 413, « never fires » stays valid because the developer **observed it in game**; for 414, « it will fire » is not established. Reliable sources: `Hc`/`Hd` of metrics.csv, and the in-game test.
 (pitfall candidate for a skill/doc: weight-only probing recipe unreliable; deterministic threshold 0.5)

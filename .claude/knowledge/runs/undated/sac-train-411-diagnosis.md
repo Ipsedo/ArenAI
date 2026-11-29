@@ -22,7 +22,7 @@ Findings:
 - α speed: ÷e every ~33k steps (Adam, lr 3e-5); for α·H ≈ reward scale (α ~ 3e-4) ~190k steps (~7 h) are needed.
 - UTD = 1 update / 32 transitions (gradient_steps 1 for 32 tanks); buffer already wrapped.
 
-**Why:** Samuel wants to judge whether SAC unlocks aim after the PPO plateaus; here the lock is the
+**Why:** the developer wants to judge whether SAC unlocks aim after the PPO plateaus; here the lock is the
 entropy/reward scale, not perception.
 
 **How to apply:** α₀ set to 0.01 on 2026-11-08 (validated). Refused: bootstrap on empty reserve (PPO cuts too, `ppo_trainer.cpp` cuts = dones + truncateds). Validated 2026-11-08 evening:

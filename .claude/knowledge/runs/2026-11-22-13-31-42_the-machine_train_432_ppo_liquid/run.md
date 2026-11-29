@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-22 13:31:42 |
 | commit at launch | `dcca274e` — bootstrap the value on the last state at the episode time limit (GAE and return scaler no longer run into the next episode), continuous target entropy -1 on the four actions, shells_per_hit default read from GAME_SHELL_ECONOMY, critic value and per-step rewards in probe exports |
 | commits ≤ 90 min after | `7bccaa04` |

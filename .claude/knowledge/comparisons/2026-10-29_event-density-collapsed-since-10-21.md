@@ -13,4 +13,4 @@ Figures (metrics.csv, blocks 0-100 k / 100-300 k):
 
 **Why:** the reward is purely event-based; the aim gradient is carried by hits (0.4 per life today, ~4 in 419). Death at empty reserve is a −1 identical for all, without gradient (cf. comparisons/2026-10-27_ammo-economy-break-even-threshold.md, run 437). Halving the tanks halved the random hit.
 
-**Rule:** before touching the optimiser, compare event density (hit at 0 k, kill/episode) with 419's; levers = tank density / arena size, empty-reserve rule, hit vs death scale. Decisions for Samuel.
+**Rule:** before touching the optimiser, compare event density (hit at 0 k, kill/episode) with 419's; levers = tank density / arena size, empty-reserve rule, hit vs death scale. Decisions for the developer.

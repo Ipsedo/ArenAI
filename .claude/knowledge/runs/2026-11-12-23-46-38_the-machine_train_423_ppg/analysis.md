@@ -75,7 +75,7 @@ D milestones identical to the log point (300 @ 21k … 500 @ 145k), hit identica
 - Throughput loss −8 % vs 422: consistent with the double gradient pass when a group is stopped,
   but at this level it may also be machine noise.
 
-## Options (Samuel's decision)
+## Options (the developer's decision)
 
 1. **Probe a checkpoint at D=1000** (save_18–21): trigger selectivity (angle at fire vs off-fire,
    armed p(fire)), corr(μ canon, error), hit/shell — the question the CSV does not settle,

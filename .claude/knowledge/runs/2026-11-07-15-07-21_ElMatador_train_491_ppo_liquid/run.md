@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-07 15:07:21 |
 | commit at launch | `b5309399` — reward redesign : damage fractions, aim potential, fire cost, no starvation |
 | commits ≤ 90 min after | none |
@@ -12,7 +11,7 @@
 
 ## Established facts
 
-- 2026-11-07: Change vs 490 (option A, decided by Samuel after 490's failed gate; B = 20 s episodes refused « j'aime pas B », C = reserve 40-60 judged weak; Samuel clarified he never refused the uniform fire cost: it was Claude's finding (465/471/479) that it creates no selectivity): a living tank with empty reserve and no shell in flight is truncated and respawns in place (full health, initial reserve, position drawn in the current spawn box). Config otherwise identical to 490. Code not committed at coding time (`build/` ok, model tests 83, core 28 excl. goldens, agent ok):
+- 2026-11-07: Change vs 490 (option A, decided by the developer after 490's failed gate; B = 20 s episodes refused « j'aime pas B », C = reserve 40-60 judged weak; the developer clarified they never refused the uniform fire cost: it was Claude's finding (465/471/479) that it creates no selectivity): a living tank with empty reserve and no shell in flight is truncated and respawns in place (full health, initial reserve, position drawn in the current spawn box). Config otherwise identical to 490. Code not committed at coding time (`build/` ok, model tests 83, core 28 excl. goldens, agent ok):
   - `arenai_model`: `LifeItem::restore()`; `EnemyTank::is_out_of_shells()`, `has_shells_in_flight()`, `respawn(pos)`; `JoltTank::teleport()` (bodies rigidly re-placed around the new chassis pose, upright, zero velocities) + `restore_life_items()`; `JoltEnemyTank::respawn` resets reserve, cooldown, flipped counter, clears tracked shells.
   - `arenai_core`: `BaseTanksEnvironment` remembers the spawn box of the last reset, `ground_height()` factored out, `respawn_tank(i)` protected.
   - `TrainTankEnvironment::step`: after frames, living tank + empty reserve + no shell in flight ⟹ `truncated[i] = true` and respawn before render (returned observation = respawn's). `done` stays false. Potential shaping needs no special case (γΦ(s′) − Φ(s) with s′ = respawn is right since the trainer bootstraps on V(s′)).

@@ -41,7 +41,7 @@ build).
   references and may fail on the local GPU for that reason alone. Distinguish: a failure that
   exists without your change is environmental — say so; a render change you made requires
   `./scripts/goldens_docker.sh` (and `--regenerate` only if the change is intended, which is
-  Samuel's call). Never use `-DARENAI_REGENERATE_GOLDEN_IMAGES=ON` to get green.
+  the developer's call). Never use `-DARENAI_REGENERATE_GOLDEN_IMAGES=ON` to get green.
 
 ## 3. Done criterion
 

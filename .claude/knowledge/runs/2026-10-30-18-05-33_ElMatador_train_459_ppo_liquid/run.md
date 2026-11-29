@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-10-30 18:05:33 |
 | commit at launch | `fa3f7850` — remove aim reward |
 | commits ≤ 90 min after | none |

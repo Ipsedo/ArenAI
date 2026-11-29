@@ -18,7 +18,7 @@ Binary `build/arenai_agent_probe` (23:58). Sides 550 / 1000, 4 episodes, stochas
 ## What this plan does not separate
 
 - b's trigger ignores the site ⟹ confounds "agent site" and "trigger blind to site".
-- Clean separation needs a 2×2×2 plan (each link agent or oracle). Two probe options were missing: agent trigger under oracle, and agent yaw with oracle site (`probe.cpp` change, Samuel to validate).
+- Clean separation needs a 2×2×2 plan (each link agent or oracle). Two probe options were missing: agent trigger under oracle, and agent yaw with oracle site (`probe.cpp` change, the developer to validate).
 - The site error of column `fire_pitch` is geometric, without ballistic drop (≈ 0.3-0.7° at 70-170 m): do not compare its slices across variants with different distances.
 
 ## Proposed step 2: why the site?
@@ -53,7 +53,7 @@ Touches/tank-s (550 / 1000):
 - H1 (parallax): camera at (0, 4, −20) aims at the point at 100 m. Oracle aligns the cannon axis, not the image center, while the trigger learned a visual cue. Test: OOA with `--oracle_camera_center`; if p_fire at alignment rises toward 0.4, the trigger reads an image cue distorted by parallax.
 - H2 (gesture memory): the trigger fires at the end of its own correction sequence (liquid state, proprioception), not on what it sees. Test: if H1 insufficient, decode alignment from features (`--features`) and compare p_fire depending on whether the turret was just commanded by the agent.
 
-## Decision implied (Samuel)
+## Decision implied (the developer)
 
 A local optimum of coordination is not left by tuning a single link (entropy, target, canon credit): what runs 510-520 did. Must change what makes precision profitable for the trigger, or what links the trigger to real alignment. E.g.: an observation or camera where real alignment is legible (camera on cannon axis proposed 2026-11-12); training with assisted then weaned aim so the trigger learns to exploit precise aim; trigger-only fine-tune under oracle aim (tool `arenai_agent_aim_finetune`) to check it can learn to exploit precision.
 

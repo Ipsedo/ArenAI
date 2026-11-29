@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-10 17:23:50 |
 | commit at launch | `39ae97f9` — update probe for actor (no liquid) |
 | commits ≤ 90 min after | none |

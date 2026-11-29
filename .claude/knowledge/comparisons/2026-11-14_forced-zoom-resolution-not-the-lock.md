@@ -10,6 +10,6 @@ Result: forced zoom on ⟹ hit of aligned shots by distance equal or lower than 
 
 Code facts: `CanonItem::fov()` advances 2.9° per renderer call ⟹ transition 0.75 s in training/probe (1 render per decision) vs 0.25 s in game; the current FOV is not in the observation. 514 abandons zoom between 720 k and 1 M (p_zoom 0.33 → 0.09), 510 does not.
 
-**Why:** Samuel proposed 512×256 + one CNN block as a fine-precision lever; comparisons/2026-11-12_oracle-aim-ceiling-elevation-parallax.md already said « useful resolution > 200 m only ».
+**Why:** the developer proposed 512×256 + one CNN block as a fine-precision lever; comparisons/2026-11-12_oracle-aim-ceiling-elevation-parallax.md already said « useful resolution > 200 m only ».
 
 **Rule:** do not present resolution as a lever of aligned-shot precision < 100 m; the lock is in the command (μ, delay, elevation), cf. comparisons/2026-11-12_aim-diagnosis-mu-white-noise.md. Analysis: outputs/comparisons/2026-11-14_zoom.md. (see docs/decisions.md 2026-11-14: 512×256 vision removed)

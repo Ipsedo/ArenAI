@@ -4,7 +4,7 @@ Runs: 465, 467, 471, 473, 476, 477
 
 2026-11-04 — per-shell reward centred on its sliding mean (ShotBaseline, window 4096 shells) + Cauchy 2.5 m + 3° × 0.1 restored, kill left raw (hit 0.3 per hit, kill +1.7); ammo curriculum removed, fixed economy 10 / +10 / max 30; run 477 to compare to 476.
 
-2026-11-04, after the failure of all « fixed cost / economy / ADR » variants (465-476), Samuel first rejected the p_fire clamp, the asymmetric critic and the teacher-student (« béquilles », « je veux de vrais leviers sur le reward »), then validated the reward lever alone:
+2026-11-04, after the failure of all « fixed cost / economy / ADR » variants (465-476), the developer first rejected the p_fire clamp, the asymmetric critic and the teacher-student (« béquilles », « je veux de vrais leviers sur le reward »), then validated the reward lever alone:
 
 - **Diagnosis**: expected value of a shot negative (465, 471) ⟹ trigger absorbed to 0; positive (467, 473, 476) ⟹ dump. Only stable value: zero, which no fixed cost holds since the mean gain moves with the policy (8 % spam → 50 % aligned). Credit delay not at fault (flight ~0.15 s at 250 m/s, 1-2 steps).
 - **Coded**: `ShotBaseline` (arenai_agent/src/core) = exact mean up to `window` shells then EMA; in `TrainTankEnvironment::step`, `rewards[i] -= b × nb_landed_shells`, centred channel g = aim + hit (kill raw). `RewardDetail` now has `aim`, `hit` (0.3 per hit, kills included), `kill` (1.7 more ⟹ 2.0 total unchanged). Constants `HIT_REWARD`/`KILL_REWARD` in constants.h. Cauchy taken from 3c2d540c: tol 2.5 m + 3°, scale 0.1 (turret gradient on every shell, not only the 8 % of hits).

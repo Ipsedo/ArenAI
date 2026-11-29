@@ -4,7 +4,7 @@ Runs: 500, 501, 502, 503 (first with SoftClamp), 504
 
 2026-11-11 — hard σ ceiling (torch::clamp, zero gradient, 80-98 % of states at σ = 0.700) replaced by SoftClamp = lower + (upper − lower)·sigmoid(z) in misc.h/.cpp, wired on the σ head of both actors (actor.cpp, liquid_actor.cpp) with inverse init (SoftClamp::inverse) to start from initial_sigma; same bounds LOG_SIGMA_MIN/MAX; action noise σ 0.7 ≈ ±11°/decision vs tolerance 3°; **503 already runs with SoftClamp** (binary linked 02:40:58 after sources 02:36, actor_repr.txt confirms); saves ≤ 502 probed with the new binary give a wrong σ.
 
-Option 1 of the 2026-11-11 discussion (peak-does-not-hold note, comparisons/2026-11-11_peak-does-not-hold-critic-leads-actor-follows.md), requested by Samuel: « fais le un dans une nouvelle classe SoftClamp ». Uncommitted.
+Option 1 of the 2026-11-11 discussion (peak-does-not-hold note, comparisons/2026-11-11_peak-does-not-hold-critic-leads-actor-follows.md), requested by the developer: « fais le un dans une nouvelle classe SoftClamp ». Uncommitted.
 
 **Code:** `SoftClamp(lower, upper)` in networks/misc.h/.cpp (same scheme as ConcentrationOutput), forward = lower + (upper − lower)·sigmoid(x), `SoftClamp::inverse(value, lower, upper)` = logit bounded at 1e-4; `init_log_sigma_output_weights` sets the bias to inverse(ln σ0, LOG_SIGMA_MIN, LOG_SIGMA_MAX); σ head = Linear → SoftClamp → Exp in Actor and LiquidActor. Tests: SoftClampModuleParamTest (strict bounds, 0 → middle, gradient > 0 everywhere, round-trip inverse). Class Clamp stays (tests).
 

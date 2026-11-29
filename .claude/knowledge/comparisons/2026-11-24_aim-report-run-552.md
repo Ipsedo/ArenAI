@@ -64,7 +64,7 @@ $$\rho\approx\frac{|\partial e/\partial\varepsilon|\;|\partial V/\partial e|}{\o
 
 (sweep: median |μ| 0.97, tanh′ ≈ 0.44, one noise step moves the target 0.4-0.6°; slope of V 0.05 per 10°, six times under the geometric value).
 
-### 2.4 Credit remedies refused by Samuel (do not re-propose)
+### 2.4 Credit remedies refused by the developer (do not re-propose)
 
 - **A — separate cannon credit on Φ (Φ₂)**: refused on principle (Φ freezes the target in place of the event reward; an invariant shaping $r+\gamma\Phi'-\Phi$ gives $A'=A$, hence no extra information). Measured anyway: ρ 0.03-0.06 (`credit_phi.py`).
 - **B — gradient through an action value $Q(s,a)$ (or SVG through latent dynamics)**: set aside. Stein lemma: $\mathbb E[\nabla\mu\,\partial Q/\partial a]=\mathbb E[\nabla\mu\,A\varepsilon/\sigma]$, same information as PPO. Measured: ∂Q/∂a toward target 76-79 % but identical when Q sees only μ (inter-state correlation); with noise alone, null even on the standard (`banc_q.py`, `banc_svg.py`).

@@ -29,7 +29,7 @@ Run `outputs/train_388_ppo` (launched 2026-11-01 00h07, read at 502k steps, stil
 **Why:** flat kill does not prove absence of learning, but the gain at fixed D is not measured.
 
 **How to apply:** judge on a control run at fixed D (final_spawn = initial_spawn disables the
-curriculum) rather than on `kill` at moving D. Any HP/curriculum change: to be validated by Samuel.
+curriculum) rather than on `kill` at moving D. Any HP/curriculum change: to be validated by the developer.
 
 ## From ElMatador memory
 

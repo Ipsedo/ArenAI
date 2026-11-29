@@ -1,6 +1,6 @@
 # 556 save_24 — trigger on wrecks vs living tanks (2026-11-27)
 
-Samuel saw the agent fire at wrecks in game (2026-11-27). Question: does the trigger tell a wreck from a
+The developer saw the agent fire at wrecks in game (2026-11-27). Question: does the trigger tell a wreck from a
 living tank? Probe side 1000, 4 episodes, 32 tanks, **deterministic**, train rules, binary = `5367a45e` + the
 wreck export (`TrainTankEnvironment::wreck_sightings`, columns `wreck_angle`, `wreck_distance`: best-aligned
 dead tank off the gun axis). Armed decisions, step ≥ 10 (112 021); a wreck exists for 97 % of them.

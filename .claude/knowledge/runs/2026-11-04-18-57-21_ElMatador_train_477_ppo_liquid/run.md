@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-04 18:57:21 |
 | commit at launch | `324d21a9` — curriculum on shells economy |
 | commits ≤ 90 min after | `5c4d1114` |

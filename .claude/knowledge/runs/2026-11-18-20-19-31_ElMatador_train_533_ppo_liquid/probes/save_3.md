@@ -1,6 +1,6 @@
 # Probe 533 save_3: first sign of aim
 
-Run `train_533_ppo_liquid` (coloured AR(1) noise ρ 0.9 **and** short value head γ 0.9: two confounded levers), uncommitted on 68c41e20. save_3, index 81 k, D 350. Run stopped at 88 k (2026-11-18 21:13) at Samuel's request. Binary `build/arenai_agent/arenai_agent_probe` (2026-11-18 20:04), same commit, no inference diff. Sides 250 and 550, 4 episodes, stochastic. Controls at same age and side 250: 529 s3 and 532 s3 (sigma_gradients exports), 528 s1; 533 s0/s1.
+Run `train_533_ppo_liquid` (coloured AR(1) noise ρ 0.9 **and** short value head γ 0.9: two confounded levers), uncommitted on 68c41e20. save_3, index 81 k, D 350. Run stopped at 88 k (2026-11-18 21:13) at the developer's request. Binary `build/arenai_agent/arenai_agent_probe` (2026-11-18 20:04), same commit, no inference diff. Sides 250 and 550, 4 episodes, stochastic. Controls at same age and side 250: 529 s3 and 532 s3 (sigma_gradients exports), 528 s1; 533 s0/s1.
 
 | side | ratio | p_al | p_off | hit/sh | h<5° | shots<5° | empty_s | %disarmed | shots/s | tour<5° | σx | \|μ\|cx |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|

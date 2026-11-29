@@ -2,18 +2,18 @@
 
 Runs: 522, 523-542, 538, 539, 541, 542, 543
 
-2026-11-20: H calms the turret but does not learn aim; empty-reserve penalty = 40-70 % of the hit reward at D 800; no run holds D 1000. Requested by Samuel 2026-11-20 (« récap et challenger les changements depuis la dernière release », « on peut revoir totalement l'économie / reward »). Report: `outputs/comparisons/2026-11-20_bilan_depuis_v1.3.2.md`.
+2026-11-20: H calms the turret but does not learn aim; empty-reserve penalty = 40-70 % of the hit reward at D 800; no run holds D 1000. Requested by the developer 2026-11-20 (« récap et challenger les changements depuis la dernière release », « on peut revoir totalement l'économie / reward »). Report: `outputs/comparisons/2026-11-20_bilan_depuis_v1.3.2.md`.
 
 - Last release = tag v1.3.2 (0c678b42, 2026-11-16), state of run 522 (penalty at empty): kill 19.2, hit 0.38 at D 1000 over 1 M steps. `gh` not installed: read tags with `git ls-remote --tags origin`.
 - 14 changes since: real gains = flattened CNN, up-to-date image; hygiene = batch 2400, kills curriculum, 5 shells/hit; the rest neutral or negative.
 - **H (runs 541, 542)**: gain μ/yaw −0.002 to −0.011 and corrector 0.51-0.59, never above 539 s3 without credit; corr(ΔH, gesture) ≤ 0.06; reproduced effect = calmed turret (command 0.5-0.6 °/decision), no sweep, dwell 0.7-1.3 s; hits/tank-s 0.05-0.09 at side 550. Reading (Claude's, untested): H ≈ taking the canon out of GAE.
 - **Trigger**: `reste` = r − r_hit − r_rcv = empty-reserve penalties; at D 800 they are 23-24 % of r_hit (522, 539), 39 % (541), 68 % (542, one dump / 21 s per tank, `r` < 0 from 210 to 345 k). Shell break-even: 6 % at D 800, 2.4 % at D 250; aligned shot +0.35 to +0.42 per shell but its trigger closes with the common level (fixed logit gap 3.4-4.1). Drops at D 750-850 in 538, 539, 541, 542. Cause via indexing on D: inferred, not tested.
 
-Choices posed to Samuel, not decided: « canon without credit » control, constant empty penalty, economy overhaul. Nothing coded before his answers, one question per piece.
+Choices posed to the developer, not decided: « canon without credit » control, constant empty penalty, economy overhaul. Nothing coded before their answers, one question per piece.
 
-**Decided and coded 2026-11-20 (« okay pour 0.5 en constante et on enlève le code qui sert plus », plan validated before code):** `EMPTY_RESERVE_PENALTY` 1 → 0.5 constant in `train_environment.cpp`, D indexing removed (constructor parameters `curriculum` / `initial_spawn_side` / `final_spawn_side` of `TrainTankEnvironment`, member `empty_reserve_penalty`). Penalty now 0.5 also in probe and `sigma_gradients` (before: 0 without curriculum). Uncommitted, `build/` only, 2 459 agent tests ok; `cmake-build-release` to be rebuilt by Samuel. Run markers: fire cadence before 100 k (risk: run 479 dead trigger via death at empty), dump resolved or not at s9-s13, trigger holding at D 800 → 950.
+**Decided and coded 2026-11-20 (« okay pour 0.5 en constante et on enlève le code qui sert plus », plan validated before code):** `EMPTY_RESERVE_PENALTY` 1 → 0.5 constant in `train_environment.cpp`, D indexing removed (constructor parameters `curriculum` / `initial_spawn_side` / `final_spawn_side` of `TrainTankEnvironment`, member `empty_reserve_penalty`). Penalty now 0.5 also in probe and `sigma_gradients` (before: 0 without curriculum). Uncommitted, `build/` only, 2 459 agent tests ok; `cmake-build-release` to be rebuilt by the developer. Run markers: fire cadence before 100 k (risk: run 479 dead trigger via death at empty), dump resolved or not at s9-s13, trigger holding at D 800 → 950.
 
-Same turn 2026-11-20: `discrete_target_proba` back to 0.01 in `liquid_ppo_hyperparams.h` at Samuel's request ⟹ next run = 541 + constant empty penalty 0.5, only difference.
+Same turn 2026-11-20: `discrete_target_proba` back to 0.01 in `liquid_ppo_hyperparams.h` at the developer's request ⟹ next run = 541 + constant empty penalty 0.5, only difference.
 
 **Run 543 (= 541 + constant penalty 0.5), at 176 k / D 450, 2026-11-20 21:00** (`outputs/train_543_ppo_liquid/analysis.md`): trigger not extinguished (fire 0.7-1.1, kill 20-23), but dump frequency unchanged vs 541 (one dump / 14-17 s per tank) despite penalty ×2 at D 250 ⟹ `reste` = 60-90 % of r_hit, `r` ≈ 0. kill/hit ≡ 541 up to D 400. Intended effect not readable before D 750-950. D milestones identical to the thousand in 539/541/542/543 (kills curriculum at max cadence): they separate nothing before D ~700.
 

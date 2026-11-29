@@ -140,7 +140,7 @@ fact: reward, economy, observation and defaults are read in the code at the rele
 - [PPO liquid train 550 (ElMatador)](runs/2026-11-22-21-49-23_ElMatador_train_550_ppo_liquid/run.md) — single advantage without Φ, penalty 0.25: KL and dump fixed, trigger closed > 100 m, sweep = search; D 900 blocked
 - [PPO liquid train 551 (ElMatador)](runs/2026-11-23-07-11-46_ElMatador_train_551_ppo_liquid/run.md) — 550 twin with direct cell branch (later removed): ≡ 550 at D 900 (kill 17-18, fire 0.39, hit 0.25-0.28)
 - [PPO liquid train 552 (ElMatador)](runs/2026-11-23-19-27-46_ElMatador_train_552_ppo_liquid/run.md) — 550 + presence head: map learned, 60-100 m engagement 0.57 vs 0.37, no kill gain; head removed; game reference s41
-- [PPO liquid train 553 (ElMatador)](runs/2026-11-24-20-00-09_ElMatador_train_553_ppo_liquid/run.md) — 552 + spatial aim: training metrics misleading; game-rules s36 dry at 10 s 0.30/0.48 vs 0.06/0.08; Samuel: bad; code removed
+- [PPO liquid train 553 (ElMatador)](runs/2026-11-24-20-00-09_ElMatador_train_553_ppo_liquid/run.md) — 552 + spatial aim: training metrics misleading; game-rules s36 dry at 10 s 0.30/0.48 vs 0.06/0.08; the developer: bad; code removed
 - [PPO liquid train 554 (ElMatador)](runs/2026-11-25-21-06-10_ElMatador_train_554_ppo_liquid/run.md) — 550 + 360° panorama (max agg.): D 950 at 404 k, s17 ≡ 550 s26 in game, no approach; panorama encoder ≡ untrained
 - [PPO liquid train 555 (ElMatador)](runs/2026-11-26-08-31-22_ElMatador_train_555_ppo_liquid/run.md) — 554 with mean aggregation: s17 ≡ 554 s17, 552 s41 level; out-of-field bearing not in trunk
 - [PPO liquid train 556 (ElMatador)](runs/2026-11-27-02-00-15_ElMatador_train_556_ppo_liquid/run.md) — panorama encoder supervised by visibility mask: D 1000 at 461 k, training kill 21, but in game s17/s21 below 554/555 s17 (dry at 10 s 0.27/0.48, hit/shell 0.18-0.26, gun low); 553 profile
@@ -161,7 +161,7 @@ fact: reward, economy, observation and defaults are read in the code at the rele
 - [Per-episode efficiency levers](comparisons/2026-10-29_per-episode-efficiency-levers.md) — 32 tanks + aim tolerance 10 m+6° (gradient ×6) applied for run 453; λ/epochs/critic not levers
 - [Ammo dump = reward optimum](comparisons/2026-11-02_ammo-dump-is-the-reward-optimum.md) — Run 467: shot +0.06 expectation, −0.5 at empty cheaper than disarmed, γ 0.99 ⟹ no fire cost can ration
 - [Aim potential shaping](comparisons/2026-11-03_aim-potential-shaping.md) — γΦ(s′)−Φ(s), Φ=Cauchy of a theoretical shell; implemented 11-03, removed same evening
-- [Bearing not decodable (470)](comparisons/2026-11-03_perception-lock-bearing-not-decodable.md) — 470 s6 yaw RMSE 20°=std, AUC 0.5 ≡ untrained CNN; Samuel: consequence of event absence, not a CNN lock
+- [Bearing not decodable (470)](comparisons/2026-11-03_perception-lock-bearing-not-decodable.md) — 470 s6 yaw RMSE 20°=std, AUC 0.5 ≡ untrained CNN; the developer: consequence of event absence, not a CNN lock
 - [Potential removed, economy to design](comparisons/2026-11-03_potential-removed-shell-economy-to-design.md) — 088ff389 removes Φ code; reserve 30/+20/60, no death at empty; constraints on any economy proposal
 - [Scarcity tied to competence](comparisons/2026-11-03_scarcity-economy-tied-to-competence.md) — Run 475: ADR-driven 30/20/60→8/5/16, γ 0.995, no shot cost; refund 20 = free spam (p·k≥1)
 - [Centred shot reward](comparisons/2026-11-04_centred-shot-reward-baseline.md) — Run 477: per-shell reward − ShotBaseline EMA (4096), Cauchy 2.5 m+3°, economy 10/+10/30; zero-expectation shot
@@ -211,6 +211,6 @@ fact: reward, economy, observation and defaults are read in the code at the rele
 - [Turret bimodal per pass](comparisons/2026-11-23_turret-bimodal-per-pass-engagement.md) — 550 s21/551 s20: reaction 40/19/11 % at <60/60-100/100-200 m; CNN extraction AUC 0.945 vs 0.745
 - [Aim report run 552](comparisons/2026-11-24_aim-report-run-552.md) — margin = fine aim of visible targets >100 m; fine position at block 4 (0.77-1.34°) blurred by blocks 5-7; oracle yaw+elevation ×1.9-3.1; gesture credit ρ≈0
 - [Game funnel, no approach](comparisons/2026-11-25_game-funnel-no-approach.md) — Side 1000 loses at contact (>100 m 88-97 %); cos≈0; oracles: approach hits 5.2→7.7
-- [Game matches 546/552/553](comparisons/2026-11-25_game-matches-546-552-553.md) — no checkpoint good (47-77 % tanks no hit at side 1000); 552 s41 best; 553 s36 bad (Samuel); 546 s20 below 552 s41
+- [Game matches 546/552/553](comparisons/2026-11-25_game-matches-546-552-553.md) — no checkpoint good (47-77 % tanks no hit at side 1000); 552 s41 best; 553 s36 bad (the developer); 546 s20 below 552 s41
 - [Game matches 550/551/552](comparisons/2026-11-25_game-matches-550-551-552.md) — low cannon specific to 552; 552 s41 ≈ 550 s28; 551 direct branch adds nothing; 550 s10 ≥ 546 s20
 - [Game-verdict benchmarks](comparisons/2026-11-25_game-verdict-benchmarks.md) — 553 s35/36 bad; 552 s41 reference (dry@10s 0.06/0.08); 554 s17 ≡ 550 s26; 555 s17 ≡ 554 s17

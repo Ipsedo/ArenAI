@@ -2,7 +2,7 @@
 
 Runs: 510, 511 (save_5/9), 491, 481
 
-2026-11-13 — scheme validated by Samuel, awaiting the verdict of 511 save_9: at empty reserve, 10 s disarmed and vulnerable without cut, then respawn with 10 shells as truncated + V cut; D (episode end at 0 armed) judged insufficient.
+2026-11-13 — scheme validated by the developer, awaiting the verdict of 511 save_9: at empty reserve, 10 s disarmed and vulnerable without cut, then respawn with 10 shells as truncated + V cut; D (episode end at 0 armed) judged insufficient.
 
 Validated scheme (not coded): empty reserve and no shell in flight ⟹ the tank stays in place 10 s (fixed duration), disarmed and vulnerable, trajectory not cut (`r_rcv`/death in the return); then respawn with 10 shells, `truncated` + V cut at respawn; death before ⟹ normal `done`. Open point: respawn in place or at a new spawn.
 

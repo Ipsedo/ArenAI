@@ -17,7 +17,7 @@ no fire cost, out_of_shells -0.5, γ 0.99 / λ 0.95). Same config as 393/394.
 - r decomposition: r_aim, r_hit **and** r_rcv drop together, deaths less frequent, s 15 → 20 s,
   fire 0.8 → 0.45, miss constant 20 m, **total r rises**. The agent optimises well: the population
   converges to the calm arena, through cadence/precision (392 did it through fire → 0).
-- **Cauchy is not the cause** (first reading wrong, corrected by Samuel): ppo_liquid
+- **Cauchy is not the cause** (first reading wrong, corrected by the developer): ppo_liquid
   on the other PC runs with Cauchy and reaches D=400. Cauchy keeps a slope far from the target
   (useful to learn aim) and pays a bit more for missing shells: it makes the
   problem comfortable, it does not create it.
@@ -29,10 +29,10 @@ no fire cost, out_of_shells -0.5, γ 0.99 / λ 0.95). Same config as 393/394.
 - PPG hyper-parameters ruled out: Hc 0.21 → 0.10 = σ 0.30 → 0.27; clip 0.2-0.25, kl
   0.013-0.016 < 0.05, skip 0, identical to 393/394. Note: aux distils on the last
   rollout only, not the accumulated n_pi.
-- **Decision 2026-11-02 (Samuel)**: positive exchange for the pair, hit +0.3 / received -0.2
+- **Decision 2026-11-02 (the developer)**: positive exchange for the pair, hit +0.3 / received -0.2
   (jolt_enemy_tank.cpp, tests aligned: death + received = -1.2).
 
-**Why:** Samuel overruled the Cauchy reading with the liquid counter-example; do not conclude
+**Why:** the developer overruled the Cauchy reading with the liquid counter-example; do not conclude
 from a comparison to one run per variant.
 **How to apply:** judge on hit/fire + r_rcv/death/s decomposition, not on r. See
 fire-cost-per-shell, [ppg-train-392-diagnosis](ppg-train-392-diagnosis.md), out-of-shells-termination,

@@ -1,12 +1,12 @@
 ---
 name: ppo-train-385-diagnosis
-description: "Run 385 (384 + dense aim reward re-enabled by Samuel, commit a185f109) — at 133k steps identical to 384: r_aim flat at 0.005/step (= random baseline, decreases with D), miss 22 → 24 m, hit 0.06, μ uniform on the 4 axes; the 0.1/shell-scale oracle does not stand out of the advantage noise"
+description: "Run 385 (384 + dense aim reward re-enabled by the developer, commit a185f109) — at 133k steps identical to 384: r_aim flat at 0.005/step (= random baseline, decreases with D), miss 22 → 24 m, hit 0.06, μ uniform on the 4 axes; the 0.1/shell-scale oracle does not stand out of the advantage noise"
 metadata:
   type: project
 ---
 
 Run `outputs/train_385_ppo` (2026-10-31 19h37) = 384 + `detail.aim` put back in the return of
-`get_reward` (Samuel's commit a185f109, which also committed free σ / lr 1e-4 / σ₀ 0.05 /
+`get_reward` (the developer's commit a185f109, which also committed free σ / lr 1e-4 / σ₀ 0.05 /
 entropy 0.001 / empty reserve −0.1). Aim reward = 0.1 · exp(−miss / (10 m + 6°·distance)),
 credited at each shell's impact (≈ 0.054 per shell at 22 m miss at 250 m).
 
@@ -25,4 +25,4 @@ variance of returns. Two hypotheses remain: advantage signal-to-noise ratio, or 
 
 **How to apply:** to decide, a diagnostic run where the aim signal dominates everything (aim ×10
 and death/received neutralised) or a perception probe (fixed D 100 m without curriculum). Design
-choice to be validated by Samuel.
+choice to be validated by the developer.

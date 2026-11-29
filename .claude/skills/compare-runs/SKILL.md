@@ -12,7 +12,7 @@ Output: `.claude/knowledge/comparisons/<YYYY-MM-DD>_<n1>_vs_<n2>[_vs_…].md` + 
 **Train rules only** (`docs/rl_method.md` M7): nothing read here supports « bon / meilleur en jeu »;
 a verdict on the run needs skill `game-match`.
 
-Role: establish facts, expose options; Samuel decides. Vocabulary (confound, noise floor,
+Role: establish facts, expose options; the developer decides. Vocabulary (confound, noise floor,
 structural effect): `docs/rl_method.md`.
 
 ## 1. One up-to-date analysis per run
@@ -46,7 +46,7 @@ A comparison is worth exactly what is known about what differs. For each pair:
 - **metrics**: a column whose definition changed between the commits
   (`git log -S'"<name>"' <a>..<b>`) is not comparable as is — say it.
 
-More than one difference ⟹ **confounded**: attribute the gap to none of them. If Samuel needs
+More than one difference ⟹ **confounded**: attribute the gap to none of them. If the developer needs
 the attribution, the isolating control run is a tactical training (gate G4).
 
 ## 4. Compare honestly

@@ -1,11 +1,11 @@
 ---
 name: game-match
-description: Judge an ArenAI checkpoint under the desktop game's rules — play matches with arenai_agent_match (no refill of a dry tank, deterministic agent, 16 tanks, idle player tank, game shell economy), read the game outcomes and write <kdir>/matches/save_K.md. The only instrument allowed to support « bon / meilleur en jeu » (docs/rl_method.md M7). Use whenever a run or checkpoint must be judged, ranked or declared improved, before telling Samuel which save to play, and for « est-ce que ce run est bon », « bon en jeu », « lequel est le meilleur », « ça donne quoi en jeu », « évalue le run ».
+description: Judge an ArenAI checkpoint under the desktop game's rules — play matches with arenai_agent_match (no refill of a dry tank, deterministic agent, 16 tanks, idle player tank, game shell economy), read the game outcomes and write <kdir>/matches/save_K.md. The only instrument allowed to support « bon / meilleur en jeu » (docs/rl_method.md M7). Use whenever a run or checkpoint must be judged, ranked or declared improved, before telling the developer which save to play, and for « est-ce que ce run est bon », « bon en jeu », « lequel est le meilleur », « ça donne quoi en jeu », « évalue le run ».
 ---
 
 # Game match — the verdict instrument
 
-Read `docs/rl_method.md` M7 first. A game-match result is a **prediction** of Samuel's verdict;
+Read `docs/rl_method.md` M7 first. A game-match result is a **prediction** of the developer's verdict;
 the verdict is his (game labels: `.claude/knowledge/game_labels.md`).
 
 What the executable does (`arenai_agent/probe/match.cpp`): `MatchEnvironment` replays
@@ -35,7 +35,7 @@ compiles unchanged back to `db9a825a` (552).
 
 Sides **1000 and 500**, 8 matches each, seeds 0–7 (default) so two checkpoints face the same
 spawns. Measured 2026-11-25 with a training on the same GPU: ~65 s per match, **~9 min per side
-of 8 matches, ~18 min per checkpoint**; announce it at launch (`CLAUDE.md` « Answers to Samuel »).
+of 8 matches, ~18 min per checkpoint**; announce it at launch (`CLAUDE.md` « Answers to the developer »).
 Free (fast evaluator).
 
 ## 3. Read
@@ -44,7 +44,7 @@ Free (fast evaluator).
 python3 .claude/skills/game-match/scripts/match_metrics.py <name>=<prefix> [<ref>=<prefix> …] [--json out.json]
 ```
 
-Mean ± sd over matches, per criterion, in Samuel's order (2026-11-25):
+Mean ± sd over matches, per criterion, in the developer's order (2026-11-25):
 
 | criterion | metrics |
 |---|---|
@@ -62,11 +62,11 @@ Mean ± sd over matches, per criterion, in Samuel's order (2026-11-25):
   write « une graine » next to any attribution to a code change.
 - Open with what is worse than the reference. A checkpoint with more living tanks dry at 10 s or
   30 s than the reference is reported as worse on « reste dangereux », whatever its hits.
-- Check every game label: the reading must rank labelled checkpoints as Samuel did. If not, stop
+- Check every game label: the reading must rank labelled checkpoints as the developer did. If not, stop
   and report the instrument as wrong.
 - Trajectory: a run is judged on ≥ 3 saves, not on its last one.
-- Before Samuel plays a save: give him the game-match table of that save and the prediction;
-  after he plays, append his words verbatim to `.claude/knowledge/game_labels.md` the same day.
+- Before the developer plays a save: give them the game-match table of that save and the prediction;
+  after they play, append their words verbatim to `.claude/knowledge/game_labels.md` the same day.
 
 ## 5. Write `<kdir>/matches/save_K.md`
 

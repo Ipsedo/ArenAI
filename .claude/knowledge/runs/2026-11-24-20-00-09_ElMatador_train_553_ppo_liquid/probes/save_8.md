@@ -1,4 +1,4 @@
-> Correction of 2026-11-25: the conclusions "better aim", "low canon gone", "dual active, not a pathology" come from the training environment, which respawns tanks at empty reserve. In game Samuel judges s36 bad (reserve empty very fast, canon pointing down). Deterministic, s36 empties its reserve in 5.9/6.2 s. The link between H_offset and α is not established (inconsistency on s36).
+> Correction of 2026-11-25: the conclusions "better aim", "low canon gone", "dual active, not a pathology" come from the training environment, which respawns tanks at empty reserve. In game the developer judges s36 bad (reserve empty very fast, canon pointing down). Deterministic, s36 empties its reserve in 5.9/6.2 s. The link between H_offset and α is not established (inconsistency on s36).
 
 # Probe 553 save_8 — entropy of the vertical aim offset
 

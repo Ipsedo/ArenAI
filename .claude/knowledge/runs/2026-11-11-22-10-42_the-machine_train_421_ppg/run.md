@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-11 22:10:42 |
 | commit at launch | `c02137c6` — absolute angle for turret |
 | commits ≤ 90 min after | none |

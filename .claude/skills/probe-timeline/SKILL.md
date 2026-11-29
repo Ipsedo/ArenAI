@@ -8,7 +8,7 @@ description: Analyse the chronology of the probes of one ArenAI training (<run>/
 Input: a run (folder or number), optionally a subset of saves.
 Output: `<kdir>/probes/timeline.md` (`<kdir>` = the run folder of the knowledge base, CLAUDE.md) + a chat summary.
 
-Role: establish facts, expose options; Samuel decides. Vocabulary: `docs/rl_method.md`.
+Role: establish facts, expose options; the developer decides. Vocabulary: `docs/rl_method.md`.
 
 ## 1. Prerequisites
 

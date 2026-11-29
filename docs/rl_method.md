@@ -37,10 +37,10 @@ that can refute it, at the lowest cost that can refute it.
   tank in the arena, `GAME_SHELL_ECONOMY`. Any count that includes actions after a refill does
   not exist in game.
 - **Game match**: the measurement under game rules — `arenai_agent_match` (skill `game-match`).
-- **Game outcome**: a game-match metric of Samuel's criteria (2026-11-25, his order): « trouve les
+- **Game outcome**: a game-match metric of the developer's criteria (2026-11-25, their order): « trouve les
   ennemis », « reste dangereux longtemps », « touche le joueur », « touche et tue les autres
   tanks », « tenue visible ».
-- **Game label**: Samuel's own verdict after playing a checkpoint. The only ground truth. Recorded
+- **Game label**: The developer's own verdict after playing a checkpoint. The only ground truth. Recorded
   in `.claude/knowledge/game_labels.md` (checkpoint, date, his words).
 - **Random floor**: the metric value of an untrained or random policy at the same D. Always the
   reference for "has it learned".
@@ -69,7 +69,7 @@ the binary a probe needs. No question needed. Limits:
 
 Present the hypothesis *with* the evaluator's verdict whenever it can be obtained first.
 
-### M3 — Tactical training is Samuel's decision
+### M3 — Tactical training is the developer's decision
 
 Any training run, however short, is asked through `AskUserQuestion` before launch. The question
 carries: the hypothesis, what the fast evaluators already established, the single variable under
@@ -82,7 +82,7 @@ A test must isolate one variable against a reference that differs by that variab
 planned change is not measurable — several changes at once, no valid reference, metric
 redefined, binary mismatch — do not proceed and do not ask through a button. Write in the chat:
 what will be confounded, what conclusion becomes impossible, the isolating alternative and its
-cost; then ask Samuel to **type in the chat that he imposes it**. Only a typed, explicit
+cost; then ask the developer to **type in the chat that they impose it**. Only a typed, explicit
 imposition unlocks it. Record the imposition and the lost attribution in the run's analysis.
 
 ### M5 — Formulation changes are validated piece by piece
@@ -100,16 +100,16 @@ Floors, ceilings, thresholds, coefficients and special cases added to compensate
 
 ### M7 — Only the game judges a run (2026-11-25)
 
-Trigger: Samuel judged 553 s36 « pourri en jeu » after Claude called it the best aim of three
+Trigger: The developer judged 553 s36 « pourri en jeu » after Claude called it the best aim of three
 runs from train-rule kill and `tour<5°`; over half of its hits came after a free refill.
 
 - The words good / better / best / improved / « meilleur », « bon », « progrès » about a run or a
   checkpoint are allowed only on game outcomes measured by a game match, against a reference
   checkpoint measured the same way, beyond the match-to-match noise. Otherwise write
   « indicateur (règles d'entraînement), effet en jeu non mesuré ».
-- A game-match result is a **prediction** of Samuel's verdict, stated as such. The verdict is his.
+- A game-match result is a **prediction** of the developer's verdict, stated as such. The verdict is theirs.
 - Every game label is recorded the day it is given; the game-match reading must rank all labelled
-  checkpoints as Samuel did. A label it misranks ⟹ the instrument is wrong: say so, fix the
+  checkpoints as the developer did. A label it misranks ⟹ the instrument is wrong: say so, fix the
   instrument before any further verdict.
 - Bad news first: any game outcome worse than the reference (reserve emptied, disarmed share,
   player never hit) opens the analysis, before any favourable indicator.

@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-13 09:13:54 |
 | commit at launch | `deca02d4` — no respawn at empty shells reserve |
 | commits ≤ 90 min after | `3fa18b07`, `c43516da` |

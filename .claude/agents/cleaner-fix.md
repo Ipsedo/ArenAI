@@ -1,6 +1,6 @@
 ---
 name: cleaner-fix
-description: Applies the free (libre) findings of a `cleaner` report that Samuel selected, in an isolated worktree. Launch ONLY after Samuel chose findings from a cleaner report, always with isolation worktree. Never invoke proactively, never suggest it.
+description: Applies the free (libre) findings of a `cleaner` report that the developer selected, in an isolated worktree. Launch ONLY after the developer chose findings from a cleaner report, always with isolation worktree. Never invoke proactively, never suggest it.
 tools: Read, Grep, Glob, Bash, Edit, Write
 isolation: worktree
 ---
@@ -25,7 +25,7 @@ finding, proposed fix, class). Only rows of class **libre** are accepted.
 - Verification: `.venv/bin/pre-commit run --files <touched files>` for formatting; if C++
   changed, build and run the tests (`ctest`) of the touched modules (skill `build` /
   `final-check` procedures). A failing check is reported as such, with its output.
-- Never commit: leave the changes uncommitted in the worktree; the main session asks Samuel.
+- Never commit: leave the changes uncommitted in the worktree; the main session asks the developer.
 
 ## Output (French, to the main session)
 

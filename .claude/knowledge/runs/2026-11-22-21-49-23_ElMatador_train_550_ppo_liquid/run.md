@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-22 21:49:23 |
 | commit at launch | `93798c7d` — update golden image |
 | commits ≤ 90 min after | `65899e8a` |

@@ -48,7 +48,7 @@ These figures are correlations. p_zoom follows the states where the target is ea
 ## What would settle it
 
 - **Forced-zoom probe** (`--zoom on|off`, to add) on one checkpoint (514 save_23, 515 save_9): aligned hit/shell at fixed FOV 45° versus fixed 23°. That is the causal effect of ×2 resolution at equal policy, hence what to expect from 512×256.
-- Design decisions for Samuel, nothing coded:
+- Design decisions for the developer, nothing coded:
   - zoom transition per frame rather than per render (training/game alignment);
   - current FOV in the observation;
   - or zoom removed in favour of a higher fixed resolution.

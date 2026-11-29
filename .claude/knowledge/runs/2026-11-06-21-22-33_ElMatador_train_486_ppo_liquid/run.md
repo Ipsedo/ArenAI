@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-06 21:22:33 |
 | commit at launch | `b5309399` — reward redesign : damage fractions, aim potential, fire cost, no starvation |
 | commits ≤ 90 min after | none |

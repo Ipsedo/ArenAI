@@ -1,12 +1,12 @@
 ---
 name: kaizen
-description: Continuous improvement of the harness (改善) — find waste in how Claude works in this repo, without waiting for a miss, and propose small improvement steps Samuel selects; the selected steps go to `harness-improvement`. Use whenever Samuel says « kaizen » (with or without a scope — « kaizen sur les sondes », « kaizen sur ce qu'on vient de faire »), « amélioration continue », « qu'est-ce qu'on peut améliorer dans ta façon de travailler », and on Claude's own initiative as soon as it observes waste in its own work (step redone, avoidable question, repeated manual command, rule loaded for nothing, stale or duplicate harness text). Not for a correction from Samuel, a stated working rule or a broken rule — that is a miss, go straight to `harness-improvement`. Not for the code or the agent.
+description: Continuous improvement of the harness (改善) — find waste in how Claude works in this repo, without waiting for a miss, and propose small improvement steps the developer selects; the selected steps go to `harness-improvement`. Use whenever the developer says « kaizen » (with or without a scope — « kaizen sur les sondes », « kaizen sur ce qu'on vient de faire »), « amélioration continue », « qu'est-ce qu'on peut améliorer dans ta façon de travailler », and on Claude's own initiative as soon as it observes waste in its own work (step redone, avoidable question, repeated manual command, rule loaded for nothing, stale or duplicate harness text). Not for a correction from the developer, a stated working rule or a broken rule — that is a miss, go straight to `harness-improvement`. Not for the code or the agent.
 ---
 
 # Kaizen — continuous improvement of the harness
 
 A miss is not required: the current standard works and can still be made better. A miss
-(correction from Samuel, stated rule, broken rule) is not a kaizen ⟹ `harness-improvement`.
+(correction from the developer, stated rule, broken rule) is not a kaizen ⟹ `harness-improvement`.
 
 Terms:
 - **Harness**: everything that steers Claude in this repo — `CLAUDE.md`, `.claude/skills/*`
@@ -14,10 +14,10 @@ Terms:
   `.claude/`, `.claude/knowledge/`, memory. The only scope of a kaizen: never the game, the agent or the tooling code.
 - **Standard**: the harness text or hook that currently governs a situation. Every improvement
   starts from the standard and ends as a new standard; no standard ⟹ writing one is the step.
-- **Waste** (muda) — work that brought Samuel nothing:
+- **Waste** (muda) — work that brought the developer nothing:
   - `W1 rework` — a step redone, an artefact rewritten, a build or probe relaunched for a
     reason the harness could have stated upfront;
-  - `W2 avoidable question` — a question to Samuel whose answer was already in the harness, the
+  - `W2 avoidable question` — a question to the developer whose answer was already in the harness, the
     code or a previous answer; or a missing question that cost a round trip;
   - `W3 manual repetition` — the same commands or checks typed by hand across tasks, that a
     script, a hook or a skill step would carry;
@@ -26,7 +26,7 @@ Terms:
   - `W5 stale standard` — a rule, path, command, default or memory note that no longer matches
     the repo; a duplicated rule; two rules that drifted apart;
   - `W6 detour` — a correct result reached by a longer path than the harness could have
-    pointed to (wrong skill first, search for a known location, output Samuel had to trim).
+    pointed to (wrong skill first, search for a known location, output the developer had to trim).
 - **Gemba**: the place where the work happened — this transcript, the files, the git log, the
   run folders. A waste is recorded only with evidence from there (turn, `path:line`, command);
   a waste imagined from the armchair is not a row.
@@ -35,7 +35,7 @@ Terms:
 
 ## Scope of one kaizen
 
-- Samuel names a scope (« kaizen sur X ») ⟹ that scope: the skill, doc, procedure or stretch of
+- the developer names a scope (« kaizen sur X ») ⟹ that scope: the skill, doc, procedure or stretch of
   work he names.
 - « kaizen » alone ⟹ the work of this session.
 - Own initiative ⟹ the single waste just observed. Finish the atomic step in progress (never
@@ -51,15 +51,15 @@ Terms:
    (`path:line` or « none »). Drop any without evidence.
 3. **Plan**: for each waste, one small step, and the gain expected at the next occurrence,
    stated so that it can be checked (« the probe binary check runs before the build », not
-   « smoother »). No step that touches a gate G1–G6, Samuel's authority or what counts as free
+   « smoother »). No step that touches a gate G1–G6, the developer's authority or what counts as free
    work without saying so in the row.
-4. **Report to Samuel** (French, conclusion first), one table, most valuable row first:
+4. **Report to the developer** (French, conclusion first), one table, most valuable row first:
 
    | # | gaspillage | preuve | standard actuel | petit pas | gain vérifiable |
    |---|---|---|---|---|---|
 
    No waste found ⟹ say so in one line; never pad the table.
-5. **Samuel selects**: `AskUserQuestion`, multiSelect over the rows (> 4 rows ⟹ options =
+5. **The developer selects**: `AskUserQuestion`, multiSelect over the rows (> 4 rows ⟹ options =
    groups of rows by harness file). Nothing is changed before his answer.
 6. **Do**: invoke `harness-improvement` once per selected row, passing the row as its input.
 7. **Check**: that skill's replay check is the immediate check. The real one is the next

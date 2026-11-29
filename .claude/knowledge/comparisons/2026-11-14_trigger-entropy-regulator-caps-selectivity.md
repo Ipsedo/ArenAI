@@ -13,6 +13,6 @@ Probes 510 save_9/16/20/24/28/32 at the run's binary (worktree `/home/samuel/CLi
 
 **Why:** explains « 510's peak does not hold »; follows run 510 (per-group KL stop) and the Stooke PID (run 497).
 
-**Test plan:** temporal causality only; test = 515 with lower `discrete_target_proba` (common fire + zoom target) or per-head target (code). Samuel's decision.
+**Test plan:** temporal causality only; test = 515 with lower `discrete_target_proba` (common fire + zoom target) or per-head target (code). The developer's decision.
 
-**Samuel's choice (2026-11-14):** lower common target, `discrete_target_proba` 0.05 → 0.01 (H 0.056) as default in ppo/ppo_liquid/ppg, config 515 otherwise ⟹ run 520 (uncommitted). Read α_fire and p_off at 400-600 k vs 510/514.
+**The developer's choice (2026-11-14):** lower common target, `discrete_target_proba` 0.05 → 0.01 (H 0.056) as default in ppo/ppo_liquid/ppg, config 515 otherwise ⟹ run 520 (uncommitted). Read α_fire and p_off at 400-600 k vs 510/514.

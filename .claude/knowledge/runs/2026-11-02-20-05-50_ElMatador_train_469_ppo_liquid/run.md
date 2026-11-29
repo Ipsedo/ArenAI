@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-02 20:05:50 |
 | commit at launch | `ec0cd93e` — * add probe main => CNN is working (targeting enemies) * renew aim reward * remove fire cost |
 | commits ≤ 90 min after | `ef514d06`, `3541098f` |

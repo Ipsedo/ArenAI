@@ -1,7 +1,7 @@
 # Design doctrine
 
 Audience: Claude. Normative. Loaded by the `design-gate` skill and whenever a design choice is in
-play. Samuel judges code on its beauty: object design, functional purity, modular architecture.
+play. The developer judges code on its beauty: object design, functional purity, modular architecture.
 A change that works but degrades the design is a rejected change.
 
 ## Vocabulary
@@ -18,7 +18,7 @@ A change that works but degrades the design is a rejected change.
 - **Patch**: an ad hoc element (flag, default, special case, extra accessor) whose only
   justification is avoiding a redesign.
 
-## Invariants (non-negotiable, validated by Samuel 2026-11-23)
+## Invariants (non-negotiable, validated by the developer 2026-11-23)
 
 A proposal that violates one of these is not an option to present. Redesign until none is
 violated, or state explicitly that no compliant design was found and ask.
@@ -61,7 +61,7 @@ function over the existing surface.
 ### Frozen contracts and no backward compatibility
 
 - `TorchAction`, `TorchState`, `TorchStep` (`agents/torch_types.h`) are shared with code outside
-  this repo (Samuel's SAC on another machine): never add a field. Only Samuel re-opens it: he
+  this repo (the developer's SAC on another machine): never add a field. Only the developer re-opens it: they
   added `TorchState::panorama` on 2026-11-25 (« on ne mélange pas deux sémantiques »). Algorithm-specific data
   (pre-tanh sample, log-probs, hidden states) goes in the buffers' `*InputStep` / `*Rollout` and
   the collector's `on_act`.
@@ -121,7 +121,7 @@ existing signature.
   Ask through `AskUserQuestion`: one question per independent choice, 2–3 concrete designs, the
   recommended one first, each with its exact proposed diff in the option preview — file,
   signature added / changed / removed, who implements it, who calls it — and its cost. A
-  one-sentence description (« on expose la matrice ») is not a proposal. Samuel's answer validates that signature only, not the neighbouring choices.
+  one-sentence description (« on expose la matrice ») is not a proposal. The developer's answer validates that signature only, not the neighbouring choices.
 - Change stays inside one class's private part or one `.cpp` and alters neither contract nor
   intended behaviour ⟹ free.
 - **Any doubt** about whether a change is right under this doctrine — even on a non-shared

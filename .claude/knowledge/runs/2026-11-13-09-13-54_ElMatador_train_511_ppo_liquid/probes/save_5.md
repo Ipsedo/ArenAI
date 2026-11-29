@@ -34,4 +34,4 @@ CSV at 135 k: 511 hit 25 % (510: 15 %), skip_canon 0.19 (0.13), kl 0.038 (0.045)
 ## Next
 
 - save_9 (243 k, around 13:30-13:40) vs 510 save_9 (ratio 6.4/10.8, reserve 9.1 s with respawn): does 511 take off late or not at all?
-- Decision for Samuel if save_9 stays flat: fallback « respawn delayed by N s », validated in principle 13/11.
+- Decision for the developer if save_9 stays flat: fallback « respawn delayed by N s », validated in principle 13/11.

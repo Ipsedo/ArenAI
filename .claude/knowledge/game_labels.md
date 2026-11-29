@@ -1,7 +1,7 @@
 # Game labels
 
-Samuel's verdicts after playing a checkpoint in the desktop game: the only ground truth
-(`docs/rl_method.md` M7). One row per verdict, appended the day it is given, his words verbatim,
+The developer's verdicts after playing a checkpoint in the desktop game: the only ground truth
+(`docs/rl_method.md` M7). One row per verdict, appended the day it is given, their words verbatim,
 never reworded, never deleted. A game-match reading must rank these checkpoints as he did.
 
 | date | checkpoint | commit | verdict (verbatim) | context |

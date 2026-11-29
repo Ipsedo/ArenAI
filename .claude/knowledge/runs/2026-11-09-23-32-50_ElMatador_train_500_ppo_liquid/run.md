@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-09 23:32:50 |
 | commit at launch | `2e594069` — clamp alpha to 0.001 |
 | commits ≤ 90 min after | none |
@@ -12,8 +11,8 @@
 
 ## Established facts
 
-- 2026-11-09: Change (diagnosis from run 499, see its facts; Samuel: « fais juste le premier point » = received ×1, inflicted ×3; coded 09/11, commit `34d2928d`): `HIT_REWARD_SCALE = 3` / `RECEIVED_REWARD_SCALE = 1` replace `DAMAGE_REWARD_SCALE` in `arenai_agent/src/core/train_environment.cpp` (reward and metrics r_hit / r_rcv). Build ok, 2311 tests ok. Rejected option: no more respawn at empty (starves the fire head of data). Refused: cadence constraint (see docs/decisions.md). Why: at ×1 the received flow falls to −0.015/s: waiting 10 s costs −0.15 vs +0.41 gain from aligning, restraint becomes rational without touching exploration nor shell economy. Caution: CSV r_rcv changes scale (÷3), do not compare r / r_rcv of 500 vs 499 raw.
-- 2026-11-10: Run (launched 09/11 23:32 by Samuel, `outputs/train_500_ppo_liquid/`, config.json ≡ 499 bit for bit; only change commit `34d2928d`). ~27 k per save, ~80 k/h. Probes side 550 (4 episodes, `arenai_agent_probe` + `analyze_probe.py`) on save_13/16/20/23, save_23 also side 1000.
+- 2026-11-09: Change (diagnosis from run 499, see its facts; the developer: « fais juste le premier point » = received ×1, inflicted ×3; coded 09/11, commit `34d2928d`): `HIT_REWARD_SCALE = 3` / `RECEIVED_REWARD_SCALE = 1` replace `DAMAGE_REWARD_SCALE` in `arenai_agent/src/core/train_environment.cpp` (reward and metrics r_hit / r_rcv). Build ok, 2311 tests ok. Rejected option: no more respawn at empty (starves the fire head of data). Refused: cadence constraint (see docs/decisions.md). Why: at ×1 the received flow falls to −0.015/s: waiting 10 s costs −0.15 vs +0.41 gain from aligning, restraint becomes rational without touching exploration nor shell economy. Caution: CSV r_rcv changes scale (÷3), do not compare r / r_rcv of 500 vs 499 raw.
+- 2026-11-10: Run (launched 09/11 23:32 by the developer, `outputs/train_500_ppo_liquid/`, config.json ≡ 499 bit for bit; only change commit `34d2928d`). ~27 k per save, ~80 k/h. Probes side 550 (4 episodes, `arenai_agent_probe` + `analyze_probe.py`) on save_13/16/20/23, save_23 also side 1000.
 - 2026-11-10: CSV at 636 k (10/11 07:34, run live). Curriculum: D 500 at 181 k, 700 at 281 k, **plateau 700 from 281 to 429 k**, then 750 → 1000 from 429 k to 595 k (494: 900 at 566 k, never 1000; 499: stuck 500 from 281 k). At equal D (fire / hit / kill):
 
 | D | 494 | 499 | 500 |
@@ -37,7 +36,7 @@
 
   References: 499 save_16 ratio 1.94, σ 0.29/0.25, empty 3.0 s, hit/shell 6.8 %; 494 record ratio 3.1, hit/shell 18.5 %, empty 9-11 s. Aligned-shot enrichment 1.6-2.4 (494: 1.3-1.6).
 - 2026-11-10: Reading: (a) received ×1 validated: with received flow ÷3, keeping a shell is rational again: reserve emptied at 7-27 s instead of 3 s, aligned/off-axis ratio 2.5 → 4.7, record hit/shell. Dump returns (3.5 s) at save_16 when level p rises to 0.24, then leaves. (b) **Hc waves are not σ collapse but the opposite**: pre-tanh σ explodes per state (p10 0.12 / p90 4.5: large σ when no enemy on axis), tanh makes the law bimodal at ±1, squashed entropy (`gaussian_tanh_entropy`, 1 sample, log-det included) falls. 48 % saturated canon actions at save_13 = bang-bang turret: <5° 15 → 11 %, median angle 13 → 17°, hit/shell 13.6 vs 22 %. KL (Gaussian on pre-tanh u) small when σ large ⟹ skip → 0: system oscillates between two attractors, small σ/KL regime (500-540 k, best perf) and large σ/bang-bang (waves). `LOG_SIGMA_MAX = 2` (σ ≤ 7.4) leaves all room. (c) Clamp/auto α is blind: Hc above target −1 during waves (except trough −1.35), so α stays at floor; same Hc value describes σ → 0 and σ → ∞. (d) Untested hypothesis: with shell restraint, sweeping the turret fully to find a target has positive value, hence large σ off-axis; 499 (σ 0.25-0.32) never showed it. Judge the run at D = 1000 on save_20-like (hit/shell, reserve, ratio), not CSV during a wave; if CSV Hc < −0.5, probe pre-tanh σ before saying collapse.
-- 2026-11-10: Decision by Samuel 10/11: « on laisse tourner si c'est le meilleur run jamais fait »: no change, read rest of 500 (wave 2, D 1000). σ ceiling exists: `LOG_SIGMA_MAX = 2` in `arenai_agent/src/networks/constants.h`, shared by `actor.cpp` and `liquid_actor.cpp` (log-σ clamp before exp); lowering it = lever (led to 501).
+- 2026-11-10: Decision by the developer 10/11: « on laisse tourner si c'est le meilleur run jamais fait »: no change, read rest of 500 (wave 2, D 1000). σ ceiling exists: `LOG_SIGMA_MAX = 2` in `arenai_agent/src/networks/constants.h`, shared by `actor.cpp` and `liquid_actor.cpp` (log-σ clamp before exp); lowering it = lever (led to 501).
 - 2026-11-10: Reading 09:10, CSV at 749 k, probe save_27 (≈ 729 k), cruise metrics:
 
 | | save_20 (540 k) | save_23 (621 k) | save_27 (729 k) |

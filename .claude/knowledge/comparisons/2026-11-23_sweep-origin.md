@@ -108,7 +108,7 @@ Limits: one checkpoint, one run, target = nearest enemy only, camera frame recon
 
 ## 9. Offline bench: is the presence map learnable? (`banc_carte.py`)
 
-Validated by Samuel on 2026-11-23 before any training code. Probe 551 save_20, side 900, forced zoom, 3 episodes, all decisions: 127 549 images (`data/banc_551_s20_zoom.*`, 11.6 GB) and, per image, the projection of each living enemy through the render camera (`--sightings`, `TrainTankEnvironment::enemy_sightings`) plus line of sight. Labels checked by eye (`data/banc_551_s20_zoom_etiquettes.png`). 0.77 visible enemy per image, at least one in 41 %.
+Validated by the developer on 2026-11-23 before any training code. Probe 551 save_20, side 900, forced zoom, 3 episodes, all decisions: 127 549 images (`data/banc_551_s20_zoom.*`, 11.6 GB) and, per image, the projection of each living enemy through the render camera (`--sightings`, `TrainTankEnvironment::enemy_sightings`) plus line of sight. Labels checked by eye (`data/banc_551_s20_zoom_etiquettes.png`). 0.77 visible enemy per image, at least one in 41 %.
 
 Network: first blocks of the agent's CNN (same convolutions, GroupNorm, SiLU), fresh weights, then a 1×1 convolution → one logit per cell. Loss: weighted binary cross-entropy. Adam 3e-4, 6 passes on episodes 0-1 (85 587 images), test on episode 2.
 
@@ -134,7 +134,7 @@ Limits: forced zoom (constant field), a single collection policy, fresh weights 
 
 ## 10. Offline bench: three CNN readings (`banc_lectures.py`)
 
-Requested by Samuel on 2026-11-23, without touching code. Same images as §9 (85 587 to learn, episode 2 to test), 5 passes, Adam 3e-4. Each network has the presence head (footprint, 8×16 map after block 4) and a reading output (Linear → LayerNorm → SiLU → Linear) that must give the horizontal position of the nearest visible enemy (< 200 m). Spatial softmax = pre-`cfb76a2e` implementation, taken as is (x, y, max per channel, one learned temperature).
+Requested by the developer on 2026-11-23, without touching code. Same images as §9 (85 587 to learn, episode 2 to test), 5 passes, Adam 3e-4. Each network has the presence head (footprint, 8×16 map after block 4) and a reading output (Linear → LayerNorm → SiLU → Linear) that must give the horizontal position of the nearest visible enemy (< 200 m). Spatial softmax = pre-`cfb76a2e` implementation, taken as is (x, y, max per channel, one learned temperature).
 
 Left/right correct (target more than 2° off axis) / median yaw error, unseen episode:
 

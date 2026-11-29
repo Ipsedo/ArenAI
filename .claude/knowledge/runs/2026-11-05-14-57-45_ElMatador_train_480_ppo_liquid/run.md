@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-05 14:57:45 |
 | commit at launch | `fc5b0444` — add trained ppo liquid |
 | commits ≤ 90 min after | none |

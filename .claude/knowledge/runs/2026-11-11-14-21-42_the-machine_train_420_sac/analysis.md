@@ -61,7 +61,7 @@ In the noise / undecided:
 - Hc under target: effect of the shared encoder (the actor follows features that move under it)
   or mere slowness of α; not attributable.
 
-## Options (Samuel's decision)
+## Options (the developer's decision)
 
 1. Probe 419 save_1 with the same script (side 250) to know whether the selective trigger is due to
    the shared encoder or was already there (≈ 7 min with training in parallel).

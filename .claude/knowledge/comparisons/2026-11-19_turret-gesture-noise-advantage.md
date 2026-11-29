@@ -182,7 +182,7 @@ Real images: `outputs/comparisons/2026-11-19_bruit_avantage_visee/data/frames_53
 
 ## 9. Image lag fixed: measurement of B redone (538 s12, same protocol and volumes)
 
-Fix (validated by Samuel): `draw_and_get_frame` reads the slot just submitted. Three view tests expected a first black image, assertions removed; view 58, core 28, agent 2 442 tests passed in `build/`. New exports `data/hfix_538_s12_*`, outputs `data/hhead_538_s12_fix.txt`, `data/hwhy_lag_fix.txt`. The policy is 538's, trained with the lag, replayed without.
+Fix (validated by the developer): `draw_and_get_frame` reads the slot just submitted. Three view tests expected a first black image, assertions removed; view 58, core 28, agent 2 442 tests passed in `build/`. New exports `data/hfix_538_s12_*`, outputs `data/hhead_538_s12_fix.txt`, `data/hwhy_lag_fix.txt`. The policy is 538's, trained with the lag, replayed without.
 
 | | lagged image (§7) | up-to-date image |
 |---|---|---|

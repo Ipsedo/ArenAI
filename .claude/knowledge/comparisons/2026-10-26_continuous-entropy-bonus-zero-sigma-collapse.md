@@ -15,7 +15,7 @@ Pair 430 / 433 (only differences: cont_entropy 0.001 → 0, epochs 2 → 6, p_fi
 
 Mechanism: the PPO surrogate pulls σ down (cf. run 343); without bonus σ sharpens early (fast gain 0-300 k), then falls below ~0.3 (Hc < 0.2): aim no longer explored, hit plateaus under the 6 % threshold, then drifts (μ random walk, kl at the stop). More epochs = faster collapse (433 epochs 6: Hc → 0 in 400 k; 435/439 epochs 4: in 1 M).
 
-Samuel had already found this on 2026-10-21 (commit 10392476: « 0.0 converges to broken policy »), then the bonus was removed again 2026-10-24 (9fe8ddf9) and the factor code removed in d01d5432 (2026-10-26). The 7 following runs all have the same profile.
+The developer had already found this on 2026-10-21 (commit 10392476: « 0.0 converges to broken policy »), then the bonus was removed again 2026-10-24 (9fe8ddf9) and the factor code removed in d01d5432 (2026-10-26). The 7 following runs all have the same profile.
 
 **Why:** the variable separating runs that leave D = 250 from those that do not, at same env (reserve 20, no regen). Ammo economy (430 vs 429) slows but does not block.
 

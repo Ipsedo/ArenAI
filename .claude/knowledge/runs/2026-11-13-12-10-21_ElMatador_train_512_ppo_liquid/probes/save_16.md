@@ -47,4 +47,4 @@ Aligned & <40 m counts: 510 376/330, 512 475/168. 512's ratio at 1000 is therefo
 ## Next
 
 - Comparison at save_28 no longer needed to settle delayed respawn. It would only show whether 512's σ canon drop resolves or degrades aim.
-- Training-rule choice for Samuel: return to 510's rule (immediate respawn, cut at empty), or keep 512 for train/game gap despite lagging metrics.
+- Training-rule choice for the developer: return to 510's rule (immediate respawn, cut at empty), or keep 512 for train/game gap despite lagging metrics.

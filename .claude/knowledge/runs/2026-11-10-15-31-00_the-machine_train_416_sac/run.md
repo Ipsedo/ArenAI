@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-10 15:31:00 |
 | commit at launch | `39ae97f9` — update probe for actor (no liquid) |
 | commits ≤ 90 min after | none |
@@ -47,7 +46,7 @@ target therefore leaves a much larger pre-tanh noise than intended.
 **Why:** 416 does not improve on 415; the dominant factor is `target_sigma` 0.3 (via σ saturating at
 the ceiling), not stratification, whose effect remains unisolated.
 
-**How to apply:** options not decided, to validate with Samuel: return to `target_sigma` 0.1
+**How to apply:** options not decided, to validate with the developer: return to `target_sigma` 0.1
 keeping the stratified replay (isolates stratification); or define the entropy target pre-tanh
 (gaussian alone) so it can no longer be bypassed by saturation. The probe
 `arenai_agent/probe/main.cpp` was repaired (SacActor → Actor, uncommitted) and compiled in

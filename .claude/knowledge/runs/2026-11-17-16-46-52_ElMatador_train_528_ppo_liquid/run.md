@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-17 16:46:52 |
 | commit at launch | `68c41e20` — fix test tanks above ground |
 | commits ≤ 90 min after | none |

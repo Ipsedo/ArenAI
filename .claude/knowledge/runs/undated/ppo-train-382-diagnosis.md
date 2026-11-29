@@ -25,7 +25,7 @@ probe_window 24, boundary 0.2). Tested in game (save_4): no aim, no kill.
   The mean μ receives no usable signal → in game (action = mean) no aim.
 - kill 0.2-1.4 / episode for 32 tanks ≈ nothing.
 
-**Why:** Samuel asked whether the Bernoulli init at 0.5 was the cause; it is not the lever
+**Why:** the developer asked whether the Bernoulli init at 0.5 was the cause; it is not the lever
 (bias stays at 0.5, logits are driven by state). The real blockers: curriculum thresholds below the
 random floor, and frozen σ.
 
@@ -33,4 +33,4 @@ random floor, and frozen σ.
 and set ratio_low/high above it. Read head biases with a small LibTorch tool
 (torch::jit::load on actor.pt, no python torch in the venv).
 
-**Follow-up (2026-10-31, validated by Samuel)**: noise lever = initial_sigma 0.5 → 0.05 (noise ≈ 0.9° yaw / 0.36° pitch per decision, below the size of a tank at 250 m: 1.5°×0.7°) + continuous_entropy_factor 0.01 → 0.001, for the 3 agents (ppo, ppo_liquid, ppg); out_of_shells -0.3 → -0.1. Perception lever (spawn 100 m / zoom) refused: « déjà convergé avec le même CNN ». Marker to read next run: miss < 15 m within the first 200k steps.
+**Follow-up (2026-10-31, validated by the developer)**: noise lever = initial_sigma 0.5 → 0.05 (noise ≈ 0.9° yaw / 0.36° pitch per decision, below the size of a tank at 250 m: 1.5°×0.7°) + continuous_entropy_factor 0.01 → 0.001, for the 3 agents (ppo, ppo_liquid, ppg); out_of_shells -0.3 → -0.1. Perception lever (spawn 100 m / zoom) refused: « déjà convergé avec le même CNN ». Marker to read next run: miss < 15 m within the first 200k steps.

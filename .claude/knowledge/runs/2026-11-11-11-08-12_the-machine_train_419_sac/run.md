@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | the-machine |
-| user | samuel |
 | launch | 2026-11-11 11:08:12 |
 | commit at launch | `f9342001` — returns for SAC computed on multiple steps (10 nexts for the moment) |
 | commits ≤ 90 min after | none |

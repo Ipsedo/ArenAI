@@ -19,6 +19,6 @@ The liquid that reached D=900 (run 345, 2026-09) had neither fire cost nor empty
 and entropy 0.01: the 392 vs 345 comparison is confounded by the reward, not by the algorithm.
 
 **How to apply:** judge a fire-cost run first on `fire`; if fire → 0 it is the fire economy,
-not exploration. Options to propose to Samuel: cost < expected gain (≈ 0.01),
+not exploration. Options to propose to the developer: cost < expected gain (≈ 0.01),
 or a starvation penalty symmetric to out_of_shells. See fire-cost-per-shell,
 out-of-shells-termination, [ppo-train-382-diagnosis](ppo-train-382-diagnosis.md) (curriculum threshold < random floor).

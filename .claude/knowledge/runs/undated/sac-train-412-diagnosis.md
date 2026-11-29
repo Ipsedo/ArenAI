@@ -29,7 +29,7 @@ Q 10.0 → 0.80; Hc 2.73 → 2.51; fire 0.30 → 0.46 shots/s; hit 0.039 → 0.0
 **How to apply:** let it run; re-read around 100k steps (α ~1e-4): expect Hc → 0.51 and hit > 0.06.
 `gradient_steps` > 1 remains the next option to propose (UTD 1/32).
 
-**Follow-up (2026-11-08 evening):** 412 stopped by Samuel at 45k (Hc 2.43, hit 0.046, miss 22.8 m: nothing converged, ≈445 steps/min).
+**Follow-up (2026-11-08 evening):** 412 stopped by the developer at 45k (Hc 2.43, hit 0.046, miss 22.8 m: nothing converged, ≈445 steps/min).
 Run 413 launched 20:30: reduced network (CNN 16/32/64, MLP 128/64), **batch 8192, gpu_batch 1024**, gradient_steps still 1
 → **43 steps/min, 10× slower** (GPU 100 %), same number of updates per env step, same α decay (÷e / 33k steps ≈ 13 h).
 Diagnosis: the update budget is the lock (UTD 1/32, 33k updates in 75 min), not gradient variance;

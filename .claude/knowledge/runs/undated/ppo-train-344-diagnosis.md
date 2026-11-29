@@ -23,7 +23,7 @@ Config: ppo_liquid, truncated normal, fixed `continuous/discrete_entropy_factor 
 
 Reading: fixed factors = worse than the PID floor (uncontrolled Hc). See ppo-beta-entropy-init.
 
-Follow-up validated by Samuel (2026-10-16), **ppo_liquid only**: state-independent σ
+Follow-up validated by the developer (2026-10-16), **ppo_liquid only**: state-independent σ
 (parameter `sigma_logit` [nb_continuous] → `SigmaOutput` log-sigmoid [SIGMA_MIN, SIGMA_MAX],
 init = `initial_sigma` 0.5, orthogonal μ head ×0.01 unchanged) CleanRL/Andrychowicz 2021 style,
 and fixed entropy factors 0.01 (Atari/Procgen standard, advantages normalised per rollout).

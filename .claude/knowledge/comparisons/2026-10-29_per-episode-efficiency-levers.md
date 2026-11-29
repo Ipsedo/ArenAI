@@ -11,4 +11,4 @@ Signal per episode = ~22 shells (reserve 20, +15/hit at 2 % hit) × informativen
 
 **Why:** 452 showed the optimiser healthy (skip 0, Hc 0.62) and the game unchanged at 64 k; what is missing is the per-episode signal, not the number of steps (see comparisons/2026-10-29_event-density-collapsed-since-10-21.md).
 
-**Decision 2026-10-29 (Samuel):** all three applied for run 453 — default nb_tanks 32 (main.cpp), tolerance 10 m + 6°, reserve 40 / max 50 (jolt_enemy_tank.cpp), model tests adapted. Comparison reference: 452 (config 447 + empty-reserve truncation, 16 tanks, 2°, reserve 20). Proposal to Samuel at first; he decided.
+**Decision 2026-10-29 (the developer):** all three applied for run 453 — default nb_tanks 32 (main.cpp), tolerance 10 m + 6°, reserve 40 / max 50 (jolt_enemy_tank.cpp), model tests adapted. Comparison reference: 452 (config 447 + empty-reserve truncation, 16 tanks, 2°, reserve 20). Proposal to the developer at first; they decided.

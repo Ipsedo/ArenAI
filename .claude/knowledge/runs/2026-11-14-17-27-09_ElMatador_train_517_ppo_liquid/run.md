@@ -3,7 +3,6 @@
 | | |
 |---|---|
 | machine | ElMatador |
-| user | samuel |
 | launch | 2026-11-14 17:27:09 |
 | commit at launch | `e554371e` — update readme |
 | commits ≤ 90 min after | none |

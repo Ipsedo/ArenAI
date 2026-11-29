@@ -98,6 +98,18 @@ the architectural pieces it implies. A global "do you validate?" does not count.
 Before any remedy: name the cause, say how the remedy removes it, and if it does not, say so.
 Floors, ceilings, thresholds, coefficients and special cases added to compensate are patches.
 
+- **Problem before solutions** (developer, 2026-11-29: « Cherche vraiment la vraie problématique
+  avant, et après on réfléchira aux solutions »). While no cause is named as a causal chain with
+  every link measured, a report proposes no remedy and nothing that modifies the agent; its next
+  step is a measurement of the problem: what the policy reads, what the learning signal says,
+  what differs from the reference run that does not show the symptom. A correlation is a lead,
+  never a cause.
+- **Intervention on the agent at inference** (reset, clamp, ablation, oracle substitution, weight
+  swap): a patch whenever it is offered to make the symptom move. It is an evaluator only when
+  it separates two causes named beforehand; then announce it as « diagnostic jetable, pas un
+  remède », with the named cause each outcome supports. Never the closing next step of a report
+  whose cause is still open.
+
 ### M7 — Only the game judges a run (2026-11-25)
 
 Trigger: The developer judged 553 s36 « pourri en jeu » after Claude called it the best aim of three

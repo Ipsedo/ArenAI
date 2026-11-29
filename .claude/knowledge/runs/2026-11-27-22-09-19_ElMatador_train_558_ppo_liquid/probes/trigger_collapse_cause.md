@@ -184,10 +184,53 @@ tracks apparent size). Distinct representations do not exclude shared Jacobians,
 | fire PG, cells ≥ 200 m | −126 ± 38 (−3.3) | −20 ± 28 (−0.7) | −714 ± 190 (−3.8) | −518 ± 121 (−4.3) |
 | fire PG total | −88 ± 57 (−1.5) | +73 ± 50 (+1.5) | −217 ± 251 (−0.9) | −341 ± 207 (−1.6) |
 | drive PG | +85 ± 165 (+0.5) | +64 ± 115 (+0.6) | +2427 ± 1007 (+2.4) | −2750 ± 1057 (−2.6) |
-| \|drive PG\| / \|fire PG total\| | ≈ 1 | ≈ 1 | ≈ 11 | ≈ 8 |
+| RMS per rollout drive / fire | 2.8 | 2.3 | 4.5 | 5.3 |
 
 Verdict: **refuted** — 557 has the same far-shot leak at s14 (−3.3 se, far/near ratio ≈ −2 vs −1.5 in 558); it fades at
 s15 and the total turns positive, where 558's stays down. Absolute values are not comparable across runs (Adam
 preconditioner, gradient scale); within-run ratios are. Distinctive 558 feature at equal index: the drive PG through
-the cell is ≈ 10× the fire PG with a sign that swings (±2.5 se), vs ≈ 1× and null in 557 — points to piste 2
-(drive interference through the shared cell), not yet tested as cause.
+the cell has ≈ 2× the per-rollout RMS of the fire PG relative to 557 (4.5 / 5.3 vs 2.8 / 2.3; a first ratio of means,
+≈ 10×, was inflated by a fire mean near 0 — corrected in cut 7) with a sign that swings (±2.5 se), null in 557 —
+points to piste 2 (drive interference through the shared cell), tested in cut 7.
+
+## Cut 7 — piste 2 timeline: drive vs fire PG through the cell, 557 vs 558 (2026-11-29 02:00)
+
+Same ported probe on 557 s11 / s16 / s17 / s21 (3 episodes, 18 rollouts; s14 / s15 from cut 6), 558 from cuts 3b / 3c /
+3d. Measure: per-rollout RMS ratio of the drive and fire PG projections on $\bar z$ aligned (scale-free within a run).
+Rule written before: piste 2 true if 558's ratio rises above 557's before / during s15-s17 and the drive push is
+downward there.
+
+| save | 557 RMS drive/fire | 557 drive PG (t) | 558 RMS drive/fire | 558 drive PG (t) |
+|---|---|---|---|---|
+| s11 | 3.2 | +1.0 | — | — |
+| s14 | 2.8 | +0.5 | 2.3-4.5 | +1.1 to +2.1 |
+| s15 | 2.3 | +0.6 | 3.8-5.3 | −1.0 to −2.7 |
+| s16 | 2.8 | −2.0 | 3.4 | +0.2 |
+| s17 | 1.5 | −0.7 | 12.7 | +2.0 |
+| s18 | — | — | 1.2 | +0.6 |
+| s21 | 1.8 | +0.8 | 1.1 | −3.8 |
+
+Verdict: **undecided, weak**. 558's drive share is ≈ 1.5-2× 557's at s14-s16 and ×8 at s17 (collapse window,
+CSV fire 1.4 → 0.1 at 432-459 k), then below 557 at s18 / s21. But its sign swings (up at s14 / s17, down at s15 /
+s21): a growing random-sign push, not a directional cause of the drop. First-order projections per save cannot settle
+it; the causal test is a counterfactual replay (K Adam steps from s14 with / without the drive term in the cell).
+
+## Cut 8 — drive σ: throttle collapse in 558 (2026-11-29 01:44)
+
+Probe CSV now exports `drive_sigma_dir_x/y` (appended columns); 2 episodes, side 1000, stochastic, each save.
+$H_y$ = tanh-Gaussian entropy estimate of `dir_y` (joystick y), target −1 (automatic α per action).
+
+| save | 557 σ dir_x / dir_y (p50) | 557 μ dir_y p50, $H_y$ | 558 σ dir_x / dir_y (p50) | 558 μ dir_y p50, $H_y$ |
+|---|---|---|---|---|
+| s11 | 0.149 / 0.168 | −0.02, −0.32 | 0.366 / 0.094 | −0.05, −0.98 |
+| s14 | 0.137 / 0.267 | +0.08, +0.08 | 0.386 / 0.048 | −0.02, −1.60 |
+| s15 | 0.136 / 0.259 | +0.17, +0.04 | 0.407 / 0.034 | −0.01, −1.96 |
+| s17 | 0.158 / 0.250 | +0.17, 0.00 | 0.433 / 0.025 | 0.00, −2.27 |
+| s21 | 0.183 / 0.198 | +0.40, −0.31 | 0.279 / 0.026 | −0.04, −2.19 |
+
+CSV: 558 `alpha_dir_y` 0.0001 (250 k) → 0.0003 (405 k) → 0.0008 (486 k) → 0.0018 (567 k), every other α ≈ 0.0001;
+557 `alpha_dir_y` 0.0001 throughout. Verdict: **established** — 558's throttle collapses to a deterministic zero
+($\mu_y\approx0$, $\sigma_y$ 0.094 → 0.025, $H_y$ below its target from s14) while 557 drives forward ($\mu_y$ +0.17 to +0.40);
+the α regulator rises ×18 but does not hold the target. Consequences: (1) $\nabla_\mu\log\pi_y\propto 1/\sigma_y$ grows ≈ 4×
+s11 → s17, consistent with cut 7's growing drive variance; (2) a tank that does not move does not approach — the
+game funnel failure. Cause of the throttle collapse open.

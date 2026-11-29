@@ -307,7 +307,9 @@ int main(const int argc, char **argv) {
     for (const auto &prefix: {";sigma_", ";act_", ";dq_", ";dq1_", ";dq2_"})
         for (const auto &name: aim_names) csv << prefix << name;
     csv << ";turret_yaw;canon_elevation;canon_relative_elevation;chassis_pitch;chassis_roll;"
-           "value;wreck_angle;wreck_distance\n";
+           "value;wreck_angle;wreck_distance";
+    for (int a = 0; a < NB_DIRECTION_ACTIONS; a++) csv << ";drive_sigma_" << action_names[a];
+    csv << '\n';
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -493,7 +495,9 @@ int main(const int argc, char **argv) {
                     << geometry[i].chassis_roll * to_degrees << ';'
                     << (value.defined() ? value[i].item<float>() : 0.f) << ';'
                     << (wrecks[i] ? wrecks[i]->angle * to_degrees : 180.f) << ';'
-                    << (wrecks[i] ? wrecks[i]->distance : -1.f) << '\n';
+                    << (wrecks[i] ? wrecks[i]->distance : -1.f);
+                for (int a = 0; a < NB_DIRECTION_ACTIONS; a++) csv << ';' << sigma_acc[i][a];
+                csv << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {

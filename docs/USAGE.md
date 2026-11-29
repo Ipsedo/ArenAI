@@ -46,7 +46,7 @@ camera; the spawn area grows from 250 m to 1000 m as they learn to hit each othe
     ppo
 ```
 
-`ppo_liquid` — PPO with two recurrent liquid cells of 128 neurons as memory (drive: `dir_x`, `dir_y`; aim: canon, fire, zoom), trained by truncated
+`ppo_liquid` — PPO with a recurrent liquid cell of 128 neurons as memory, trained by truncated
 backpropagation through time on chunks of 30 steps:
 
 ```bash
@@ -164,7 +164,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 
 | option | default | meaning |
 |---|---|---|
-| `--neuron_number` | `128` | neurons per actor liquid cell (drive and aim), and of the critic cell |
+| `--neuron_number` | `128` | liquid cell neurons |
 | `--unfolding_steps` | `6` | ODE unfolding steps |
 | `--delta_t` | `0.1` | liquid cell time step |
 | `--chunk_size` | `30` | TBPTT chunk length |
@@ -315,7 +315,7 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 
 ### Trigger gradients — `ppo_liquid` only
 
-Projects the liquid-cell gradient (aim cell, `liquid.*`) of each actor objective term (policy gradient and entropy bonus of drive, canon, fire, zoom; fire PG also split by angle × distance) on the gradient of the mean fire logit (armed, aligned, off-axis ≥ 200 m), plain and Adam-preconditioned (the run's `actor_optim.pt`). Writes JSON.
+Projects the liquid-cell gradient of each actor objective term (policy gradient and entropy bonus of drive, canon, fire, zoom; fire PG also split by angle × distance) on the gradient of the mean fire logit (armed, aligned, off-axis ≥ 200 m), plain and Adam-preconditioned (the run's `actor_optim.pt`). Writes JSON.
 
 ```bash
 ./build/arenai_agent/arenai_agent_trigger_gradients \
@@ -338,7 +338,7 @@ Projects the liquid-cell gradient (aim cell, `liquid.*`) of each actor objective
 
 ### Drive-cut replay — `ppo_liquid` only
 
-Replays the actor update of the run from a save on rollouts played by that save, in two copies with the save's Adam state: the full loss, and the same loss with the drive outputs' gradient kept out of the trunk (liquid cells and encoders; on a split actor this also cuts the drive cell). Before training on each rollout, records per copy the fire probability of armed rows with a target within 5° (all, < 40 m), off-axis ≥ 20°, and the `dir_y` σ. Critic and entropy temperatures fixed at the save. Writes JSON.
+Replays the actor update of the run from a save on rollouts played by that save, in two copies with the save's Adam state: the full loss, and the same loss with the drive outputs' gradient kept out of the trunk (liquid cell and encoders). Before training on each rollout, records per copy the fire probability of armed rows with a target within 5° (all, < 40 m), off-axis ≥ 20°, and the `dir_y` σ. Critic and entropy temperatures fixed at the save. Writes JSON.
 
 ```bash
 ./build/arenai_agent/arenai_agent_drive_cut_replay \

@@ -94,7 +94,7 @@ TEST(PanoramaMaskLearnerTest, ActorAndCriticLossesSendNoGradientToTheSharedEncod
     const std::vector group_norm_nums{2};
 
     LiquidActor actor(
-        3, 4, 2, 8, vision_channels, group_norm_nums, encoder, 8, 2, 0.1f, 0.1f,
+        3, 2, 2, 8, vision_channels, group_norm_nums, encoder, 8, 2, 0.1f, 0.1f,
         std::vector(2, 0.2f));
     LiquidCritic critic(3, 8, vision_channels, group_norm_nums, encoder, 8, 2, 0.1f);
 
@@ -116,7 +116,7 @@ TEST(PanoramaMaskLearnerTest, ActorAndCriticReadTheSameEncoderWeights) {
     const std::vector group_norm_nums{2};
 
     LiquidActor actor(
-        3, 4, 2, 8, vision_channels, group_norm_nums, encoder, 8, 2, 0.1f, 0.1f,
+        3, 2, 2, 8, vision_channels, group_norm_nums, encoder, 8, 2, 0.1f, 0.1f,
         std::vector(2, 0.2f));
     LiquidCritic critic(3, 8, vision_channels, group_norm_nums, encoder, 8, 2, 0.1f);
 

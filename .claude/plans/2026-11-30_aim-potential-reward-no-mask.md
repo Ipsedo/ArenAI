@@ -1,0 +1,169 @@
+# Plan — hit-probability potential in the reward, aim-mask supervision removed
+
+## Status
+
+`validated`, 2026-11-30 (plan committed; execution left to a later session). The developer: « Le CNN panoramique et le aim mask ça résoud quelques trucs mais ça cache un
+problème de modélisation dans le reward […] avec juste le panoramique et limite sans le aim mask ça devrait converger
+si le reward était plus informatif. Diagnostique le reward, propose moi des solutions, et selon ça on les testera en
+virant le aim mask ». Answers of 2026-11-30 (`AskUserQuestion`, principle only): reward family = « A. Potentiel P »;
+network of the test = « 4 blocs + softmax, sans supervision ».
+Not decided: every line of **Open pieces**. `.claude/plans/2026-11-27_view-aim-mask.md` is still tracked
+`in progress`; this plan removes what it added as supervision — its fate is asked in phase 2.
+
+## Why
+
+Note: `.claude/knowledge/comparisons/2026-11-30_reward-landscape-557-558.md`; script
+`.claude/skills/rl-hypothesis/scripts/reward_landscape.py <probe prefix>`; exports
+`outputs/train_557_ppo_liquid/probes/save_{14,21}_side1000*`, `outputs/train_558_ppo_liquid/probes/save_{14,21}_side1000*`
+(train rules, 32 tanks, 4 episodes, side 1000).
+
+- Reward (tree `18b477e0`): +0.3 per hit (3 × damage fraction), +1 kill, −0.1 per hit received, −1 death, −0.25 at
+  empty reserve (curriculum only). Nonzero on 0.7-2.2 % of decisions.
+- Return over 5 s by cell (gun-axis error × range): contrast ≈ 2.5 (std ≈ 2.3) below 100 m, flat within se
+  (+0.00 to +0.04 ± 0.02) on 46-72 % of armed decisions (enemy ≥ 100 m and ≥ 10° off). Enemy < 100 m: 5-8 % of armed
+  decisions at side 1000, 15 % at side 550.
+- One-step credit of closing the angle (corr of −Δangle with γV′−V): 0.13-0.35 below 100 m, 0.00-0.03 beyond, in
+  557 s21 (no aim mask) and 558 s14 (aim mask) alike ⟹ the aim mask changes perception, not the credit.
+- Far shots sit at the shell-price break-even: p* = π / (r_hit + 2π) ≈ 0.07-0.12 (π 0.035-0.075, r_hit ≈ 0.45), far
+  hit/shell 0.02-0.14 (557), 0.08-0.22 (558 s14), 0.08-0.12 (558 s21).
+- Refuted as causes: reward delay (hits land in 1-11 decisions, (γλ)^k ≥ 0.52); variance of suffered damage and
+  death (≤ 24 % of E[r²]).
+- Prior measurement, `.claude/knowledge/comparisons/2026-11-21_hit-probability-potential-offline.md` (541 / 543):
+  one-step ρ of a hit-probability potential with the corrective yaw gesture 0.05-0.18, events 0.00-0.01; summed with
+  the event GAE at weight 1: 0.03-0.085; elevation needs its own term (0.11-0.15 alone, 0.06 when multiplied with
+  yaw); a wider dispersion carries further (100-300 m: σ 10° 0.05-0.18, σ 1.6° 0.02-0.07); no signal toward an
+  out-of-field enemy (that is the panorama's job).
+- Prior decisions binding this plan (`docs/decisions.md`): aim potential Φ removed 2026-11-22; separate aim credit on
+  Φ refused 2026-11-24 (not re-opened here: single advantage, one ratio, one KL stop); dense shaping removed 2026-07;
+  training-only signal in `arenai_model` refused 2026-08-17. Re-opening evidence stated to the developer: the three
+  in-reward potential trials (472, 473, 507) predate the image-lag fix (2026-11-19) and the gun laying; the credit
+  beyond 100 m is null with the aim mask too. Counter-evidence stated: in game, 546 s20 (Φ₂ credit) was not above
+  550 / 552.
+
+## Design
+
+```mermaid
+flowchart LR
+    subgraph env [TrainTankEnvironment.step]
+        G[tank and enemy poses] --> P0["P(s_t)"]
+        G --> P1["P(s_t+1)"]
+        E[events: hit, kill, received, death, empty] --> R
+        P0 --> R["r' = r + γ P(s_t+1)(1 − end) − P(s_t)"]
+        P1 --> R
+    end
+    R --> B[rollout buffer]
+    B --> C[critic: learns V − P]
+    B --> A[single GAE advantage]
+    A --> PI[actor: one ratio, one KL stop]
+    V[main view] --> CNN[4-block CNN + 1×1 logits]
+    CNN --> SS[spatial softmax, 3 values]
+    SS --> PI
+    SS --> C
+    L[aim-mask BCE loss and labels]:::removed -.-x CNN
+    classDef removed stroke-dasharray: 5 5
+```
+
+Legend: solid boxes and arrows = data flow kept or added; dashed box and crossed dashed arrow = the supervision
+removed by this plan; no gradient flows through the reward path (P is a number computed from simulator poses).
+
+- Shaped reward: $r'_t = r_t + \gamma\,P(s_{t+1})\,(1-e_t) - P(s_t)$, with $r_t$ the event reward, $\gamma$ the agent
+  discount (0.998), $e_t = 1$ when the step ends a life (death, empty-reserve truncation, time limit), $P$ the
+  potential. Invariance: $\sum_{t=0}^{T}\gamma^t(r'_t - r_t) = -P(s_0)$, independent of the policy.
+- Potential (P1-P4 validated): $P(s) = c\,\big[1-\prod_i\big(1-p_i^{yaw}\,p_i^{elev}\big)\big]$ over the living
+  enemies $i$ whose theoretical trajectory is not cut by the terrain ($p_i = 0$ otherwise), $c = 0.3$,
+  $p_i^{yaw} = \Phi_N\big(\tfrac{w-m_i^{lat}}{\sigma d_i}\big)-\Phi_N\big(\tfrac{-w-m_i^{lat}}{\sigma d_i}\big)$,
+  $p_i^{elev}$ the same with $h$ and $m_i^{vert}$; $\Phi_N$ the standard normal distribution function,
+  $\sigma = 10°$ (radians in the formula), $d_i$ the range, $m_i^{lat}$ / $m_i^{vert}$ the lateral / vertical miss of
+  the theoretical shell at its closest approach to enemy $i$, $w$ / $h$ the half-width / half-height of a tank
+  (values read in the model at coding time, e.g. `TANK_HALF_LENGTH` 4 m in `train_environment.cpp`).
+- Aim mask: `AimMaskNetwork` keeps its 4-block CNN, its 1×1 `to_logits` and its spatial softmax; the BCE
+  (`aim_mask_loss`), the label pipeline (`core/aim_mask_labels.*`, `view_sightings` use in `train.cpp`, the
+  `aim_mask_labels` / `aim_mask_weights` tensors of collectors, buffers and trainers) and the two CSV metrics
+  `aim_mask_loss_actor` / `aim_mask_loss_critic` leave.
+- Shared surfaces touched: the P5 signatures under **Validated pieces**; collectors (`on_aim_mask`), `*InputStep` /
+  `*Rollout` structs and trainers of the four agents losing the aim-mask label and weight tensors (removal only).
+
+## Validated pieces
+
+- 2026-11-30, G3 principle: reward family = potential on the hit probability of the theoretical shell, in the single
+  advantage (« A. Potentiel P »).
+- 2026-11-30, G2 principle: test network = 4-block CNN + spatial softmax without supervision
+  (« 4 blocs + softmax, sans supervision »).
+
+- 2026-11-30, P1 (G3) axes: « Produit (vraie probabilité) » — per enemy $p_i = p_i^{yaw} p_i^{elev}$. Chosen against
+  the recommended sum, knowing the 2026-11-21 measurement (product: yaw ρ ≤ 0.03 below 100 m, elevation 0.06 vs
+  0.11-0.15 alone) ⟹ E2 reads each axis separately.
+- 2026-11-30, P2 (G3) dispersion: « σ fixe large, 10° ».
+- 2026-11-30, P3 (G3) enemies: « Trajectoire dégagée seulement » — cost of the trajectory test measured at the smoke.
+- 2026-11-30, P4 (G3) scale: « c = 0,3, le reward d'un touché ».
+- 2026-11-30, P5 (G1, `design-gate`): « Collaborateur de fabrique ». Signatures, verbatim:
+  ```cpp
+  // core/aim_potential_shaping.h
+  class AimPotentialShaping {
+  public:
+      explicit AimPotentialShaping(float gamma);
+
+      // [N] potentials of the episode's first state
+      void reset(const torch::Tensor &potentials);
+
+      // [N] each; returns rewards + gamma * next * (1 - end) - previous
+      torch::Tensor shape(
+          const torch::Tensor &rewards, const torch::Tensor &life_ends,
+          const torch::Tensor &next_potentials);
+  };
+
+  // core/train_environment.h
+  // hit probability of each tank's theoretical shell, 0 for a dead tank
+  std::vector<float> aim_potentials();
+
+  // agents/torch_factory.h
+  virtual std::shared_ptr<AimPotentialShaping> get_aim_potential_shaping() = 0;
+  ```
+  Mirror of `PanoramaMaskLearner` (factory builds it with its γ, `train.cpp` hands it a product of the environment).
+  Probes keep event rewards; CSV `r` stays the event reward. Discarded: environment decorator (forwarding layer),
+  shaping inside the four collectors / buffers (`TorchStep` frozen, four siblings for one computation), γ in the
+  environment constructor (6 construction sites, γ accessor on the factories, probe rewards shaped).
+- 2026-11-30, P6 (G2): « Les quatre agents » — BCE, labels and `aim_mask_loss_*` metrics leave ppo, ppo_liquid, ppg, sac.
+- 2026-11-30, P8 (G2): « CSV + barre de progression » — metric `aim_p` = mean P(s) per decision, in `metrics.csv`
+  and in the progress bar.
+
+## Open pieces
+
+- P7 (G4/G5) tactical training: the test differs from 558 by two variables (no mask loss, + P) and from 557 by the
+  network too. Isolating design = two runs on the new tree (control: no mask loss, event reward; test: + P), or a
+  typed imposition of the single confounded run. Asked when the binary is ready; the developer launches.
+
+## Steps
+
+1. Potential: new unit in `arenai_agent/src/core/` (no `arenai_model` change), tests in `arenai_agent/tests`
+   (value on synthetic poses; telescoping sum = −P(s₀)).
+2. `AimPotentialShaping`, `TrainTankEnvironment::aim_potentials()`, `get_aim_potential_shaping()` on the base and
+   the four factories, wiring in the `train.cpp` loop (reset after `env->reset`, shape before `on_transition`);
+   metric `aim_p` (CSV and progress bar).
+3. Remove the aim-mask supervision per P6: loss, labels, tensors, metrics, tests of `aim_mask_labels`; keep
+   `AimMaskNetwork` forward and its tests of the spatial softmax.
+4. Probe export of P per decision (`arenai_agent/probe/probe.cpp`, column) for the evaluators.
+5. Docs in the same commit: `docs/neural_architecture.md` (no supervision), `docs/ARCHITECTURE.md` if a class or flow
+   changes, `docs/USAGE.md` (CSV columns), `docs/decisions.md` rows (potential re-opened in the reward; aim-mask
+   supervision removed).
+6. `final-check`; smoke run in the scratchpad (no NaN, save loads in probe and match).
+
+## Evaluators
+
+- E1 unit: $\sum_t\gamma^t(r'_t-r_t) = -P(s_0)$ on a synthetic episode with a death, a truncation and a time limit;
+  exact to 1e-5.
+- E2 gesture credit: probe export on 557 s21 and 558 s14 actors is impossible (network changed) ⟹ on the smoke
+  checkpoint and on the first saves of the run: corr of the corrective gesture with the one-step shaping term and
+  with the shaped GAE, by range band. True: ≥ 0.05 at 100-200 m and ≥ event level below 100 m; false: ≤ 0.03 (event
+  level, noise ±0.01).
+- E3 landscape: `reward_landscape.py` on a probe export with the shaped reward: share of armed decisions on a flat
+  return (≥ 100 m, ≥ 10° off) must fall below the event value of the same checkpoint.
+- E4 game: `game-match` at s11, s14, s21 against the control run and 557 / 558 at equal saves (M7); decision rule
+  written in the G4 question (P7).
+
+## Out of scope
+
+- Out-of-field acquisition and approach (no potential term toward an enemy outside the field: measured null).
+- Shell economy, empty-reserve rule, curriculum rule.
+- Separate aim credit, per-group KL stop, any privileged critic input.
+- The panorama encoder and its mask loss (kept).

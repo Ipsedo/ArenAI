@@ -444,3 +444,77 @@ from s11 in 559, ≤ 2e-4 and falling in 557; `Hc` jumps −0.92 → −0.55 at 
 Symptom restated: in the aim-mask lineage the canon policy lets go of close enemies when D reaches 900 (σ canon ×9,
 gun parked beside the target), then the trigger closes. Open: what raises the canon σ / moves the parking point
 at 405-459 k. The far-shot leak on the fire logit (cut 3d) is not the first event.
+
+## Cut 20 — which force undoes the gun hold? Per-term gradient attribution on the canon (2026-11-29 21:30, rule)
+
+Regression to explain (cut 19): hold acquired s12-s15, lost s16-s17. Named forces: **A** the policy gradient of
+close-enemy rows stops paying the hold; **B** the policy gradient of mid / far rows moves the close-range canon
+through the shared weights; **C** the entropy bonus raises σ.
+Instrument: `arenai_agent_trigger_gradients --scope actor` extended (canon PG per axis and per nearest-enemy
+distance, entropy per axis; projected parameters = every actor parameter stepped by the run's Adam), targets
+$\overline{\log\sigma_x}$ and $\overline{\log\sigma_y}$ on rows « nearest enemy < 100 m within 5° of the gun », and
+`mu_toward` = mean canon_x μ toward a nearest enemy < 100 m at 2.5-20°. Adam-preconditioned projection, mean ± se
+over rollouts. 558 and twin 557 (ported, `../arenai_wt_557`), s14-s17, 4 episodes = 24 rollouts each, side 1000.
+Known answer (558 s14, 6 rollouts): `h_canon` raises both σ targets 6 / 6 (+54 ± 1); `mu_toward` mean +0.037.
+
+Rule written before reading: **A** if `pg_canon_near_0_100` turns ≥ +2 se on log σ (or ≤ −2 se on `mu_toward`) at
+s15-s16 after being negative at s14; **B** if `pg_canon_near_100_200` or `_200_inf` is ≥ +2 se on log σ (or ≤ −2 se
+on `mu_toward`) at s15-s16 while the near term still holds, and 557 does not show it or its near term outweighs it;
+**C** if `h_canon` + `h_drive` reach the size of the net `pg_canon` and grow s14 → s16; undecided if nothing passes
+2 se.
+
+### Cut 20 — result (2026-11-29 23:20)
+
+Raw: `outputs/train_55{7,8}_ppo_liquid/probes/canon_gradients/save_1{4,5,6,7}.json`, read with
+`rl-hypothesis/scripts/read_term_gradients.py`. Cost 26 min per save per run (4 episodes, `--scope actor`, cuda).
+Target $\sum\log\sigma_x$ on on-target rows, Adam-preconditioned push, mean over 24 rollouts (t = mean / se, rollouts
+> 0); > 0 = the term raises σ. Entropy terms carry their α. `log_sigma_y_on` reads the same.
+
+| term | 558 s14 | 558 s15 | 558 s16 | 558 s17 | 557 s14 | 557 s15 | 557 s16 | 557 s17 |
+|---|---|---|---|---|---|---|---|---|
+| mean log σ_x on target | −3.46 | −3.47 | −3.50 | −2.00 | −3.42 | −3.00 | −2.96 | −3.02 |
+| `h_canon` (entropy x + y) | +74 (24/24) | +59 | +67 | +165 | +11 (24/24) | +13 | +11 | +8 |
+| `pg_canon` | −201 (−0.3) | −694 (−1.0) | +272 (+0.3) | −4048 (−2.5) | −636 (−0.7) | +603 (+0.5) | +1505 (+1.4) | −175 (−0.2) |
+| `pg_canon_near_0_100` | −5 (−0.0) | −346 (−0.6) | +617 (+0.6) | −3958 (−3.0) | −621 (−0.7) | +1086 (+0.9) | +1907 (+2.0) | −219 (−0.2) |
+| `pg_canon_near_100_200` | −360 (−1.0) | −213 (−0.6) | −384 (−1.2) | −65 (−0.1) | +57 (+0.3) | −386 (−1.3) | −389 (−1.3) | −72 (−0.2) |
+| `pg_canon_near_200_inf` | +165 (+1.1) | −136 (−0.9) | +39 (+0.9) | −25 (−0.4) | −72 (−1.1) | −98 (−0.9) | −13 (−0.2) | +116 (+0.8) |
+| `pg_drive` | −577 (−1.7) | −570 (−1.3) | **+1505 (+4.3, 18/24)** | −8040 (−2.0) | +44 (+0.3) | +56 (+0.2) | +174 (+0.7) | +147 (+0.6) |
+| `pg_fire_off_200_inf` | **+290 (+4.7, 21/24)** | +133 (+2.3) | +18 (+0.3) | +193 (+2.7) | +7 (+0.2) | +19 (+0.3) | +115 (+1.9) | −1 (−0.0) |
+
+`mu_toward` (558): `pg_drive` +25 (+0.7) / +20 (+0.4) / **−232 (−3.6)** / +263 (+2.2); `pg_fire_off_200_inf`
+−37 (−4.5) / −19 (−2.1) / −2 / −14 (−2.4); `pg_canon_near_0_100` −0 / +40 / +10 / +470 (+2.5). 557: no term beyond
+2.1 se.
+
+Verdict by the rule: **undecided on A and B**. The canon head's own policy gradient is not resolved (|t| ≤ 1.2 at
+s14-s16, per-rollout sd ≈ 3000-4500 against a standing entropy push of 60-80); the 557 control itself passes the A
+threshold at s16 (+2.0 se) while holding its gun, so that threshold does not discriminate at 24 rollouts. B: the mid
+/ far canon terms never raise σ beyond 1.1 se and are mostly negative. **C not met as written**: the entropy push
+does not grow s14 → s16 (74 / 59 / 67); it grows ×2.5 only at s17, after the break (α unchanged, σ already up).
+
+Established beside the rule:
+- Entropy push on the on-target canon σ = 6-7× 557's from s14 on (24/24 rollouts both runs). Decomposition (CSV α):
+  558 s14 α_canon_x 3.3e-4, α_canon_y 7.3e-4 (rising 5.7e-4 → 8.0e-4, s12 → s16); 557 1.7e-4, 1.4e-4 (falling to
+  the 1e-4 floor at s17). Push / α: 558 ≈ 7e4 per axis, 557 ≈ 3-4e4. In 558 the pitch bonus is 2/3 of the push on
+  the yaw σ (49 of 74).
+- This probe's on-target mean log σ_x is flat s14-s16 (−3.46 / −3.47 / −3.50) and jumps at s17 (−2.00): the σ break
+  sits between 432 k and 459 k; what moves at s16 is the share of rows on target (cut 19).
+- At s17 the close-row canon PG pulls σ back down (−3.0 se) and pays the lay (+2.5 se): the restoring signal exists
+  once σ is large.
+
+Post hoc leads (outside the rule, to be replicated before any reading as a cause):
+- **D — another head's policy gradient moves the canon through the shared weights.** `pg_drive` flips to raising
+  the on-target canon σ at s16 (+1505, +4.3 se, 20× the entropy push) and lowering `mu_toward` (−3.6 se), after
+  −577 / −570 at s14 / s15; 557 ≤ 0.7 se at every save. The sum of all terms on log σ_x changes sign at s16
+  (≈ −560, −1200, +2000), carried by `pg_drive`. Prior: cut 9 (drive gradient cut from the trunk s16 → s17 did not
+  reproduce the trigger collapse) and 559 (split cells, same collapse) — D through the cell alone is not
+  sufficient; the aim-mask CNN (soft-argmax not detached) and the trunk stay shared in 559.
+- Far off-axis fire credit (`pg_fire_off_200_inf`) raises the on-target canon σ at s14 / s15 / s17 (+4.7 / +2.3 /
+  +2.7 se, 4× the entropy push at s14) and lowers `mu_toward` (−4.5 / −2.1 / −2.4 se); 557 ≤ 1.9 se.
+Multiple comparisons: ≈ 23 terms × 2 independent targets × 8 saves; |t| > 4.3 expected ≈ 0.1 times by chance.
+
+## Cut 21 — replication of lead D at 558 s16 (2026-11-29 23:25, rule)
+
+Same probe, 558 s16, 8 episodes = 48 rollouts (`canon_gradients/save_16_rep.json`). Population: the rollouts that
+differ from cut 20's 24 (all 48 if the probe is not deterministic, else the last 24). Rule written before reading:
+**D replicated** if `pg_drive` ≥ +2 se on `log_sigma_x_on` and ≤ −2 se on `mu_toward`; **not replicated** if both
+|t| < 1 or a sign reverses; else undecided.

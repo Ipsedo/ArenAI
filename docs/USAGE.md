@@ -316,7 +316,7 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 
 ### Trigger gradients — `ppo_liquid` only
 
-Projects the liquid-cell gradient of each actor objective term (policy gradient and entropy bonus of drive, canon, fire, zoom; fire PG also split by angle × distance) on the gradient of the mean fire logit (armed, aligned, off-axis ≥ 200 m), plain and Adam-preconditioned (the run's `actor_optim.pt`). Writes JSON.
+Projects the gradient of each actor objective term (policy gradient and entropy bonus of drive, canon, fire, zoom; fire PG also split by angle × distance; canon PG per axis and by nearest-enemy distance; entropy bonus per continuous axis) on the gradient of a target mean: the fire logit (armed, aligned, off-axis ≥ 200 m), the canon log σ per axis with the nearest enemy < 100 m within 5° of the gun, and the canon yaw μ toward a nearest enemy < 100 m at 2.5–20°. Plain and Adam-preconditioned (the run's `actor_optim.pt`). Writes JSON.
 
 ```bash
 ./build/arenai_agent/arenai_agent_trigger_gradients \
@@ -334,6 +334,7 @@ Projects the liquid-cell gradient of each actor objective term (policy gradient 
 | `--tanks_per_block` | `8` | tanks per GPU block of chunks |
 | `--impact_scales <c…>` | `0` | counterfactual impact reward scales; the first is the reference, each other adds fire terms suffixed `@c` |
 | `--impact_sigma` | `10` | impact reward length scale, metres: `c · exp(−miss / sigma)` per landed shell |
+| `--scope` | `cell` | projected parameters: `cell` (liquid cell) or `actor` (every actor parameter the run's Adam has stepped) |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 

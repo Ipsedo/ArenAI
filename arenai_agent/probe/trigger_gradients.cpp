@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <filesystem>
 #include <fstream>
@@ -43,8 +44,22 @@ namespace {
         // fire PG split by best-target angle (< 5°) x distance (m)
         "pg_fire_al_0_100", "pg_fire_al_100_200", "pg_fire_al_200_inf", "pg_fire_off_0_100",
         "pg_fire_off_100_200", "pg_fire_off_200_inf"};
-    // targets: mean fire logit over armed rows, over armed rows with a target within 5°
-    const std::vector<std::string> TARGETS{"z_armed", "z_aligned", "z_off_far"};
+    // canon terms: PG per axis, PG by nearest-enemy distance (m), entropy bonus per axis
+    const std::vector<std::string> CANON_TERMS{
+        "pg_canon_x",
+        "pg_canon_y",
+        "pg_canon_near_0_100",
+        "pg_canon_near_100_200",
+        "pg_canon_near_200_inf",
+        "h_canon_x",
+        "h_canon_y",
+        "h_dir_x",
+        "h_dir_y"};
+    // targets: mean fire logit over armed rows, over armed rows with a target within 5°, off-axis far;
+    // mean log sigma of canon x / y with the nearest enemy < 100 m within 5° of the gun;
+    // mean canon_x mu toward the nearest enemy < 100 m at 2.5-20° from the gun
+    const std::vector<std::string> TARGETS{"z_armed",        "z_aligned",      "z_off_far",
+                                           "log_sigma_x_on", "log_sigma_y_on", "mu_toward"};
 
     LiquidPpoHyperParams read_params(const nlohmann::json &agent_config) {
         LiquidPpoHyperParams params{};
@@ -149,6 +164,7 @@ int main(const int argc, char **argv) {
         .scan<'g', float>()
         .default_value(std::vector<float>{0.f});
     parser.add_argument("--impact_sigma").scan<'g', float>().default_value(10.f);
+    parser.add_argument("--scope").default_value(std::string("cell")).choices("cell", "actor");
     parser.add_argument("--cuda").default_value(false).implicit_value(true);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
@@ -170,6 +186,8 @@ int main(const int argc, char **argv) {
         for (size_t k = 2; k < TERMS.size(); k++)
             if (k == 2 || k >= 8)
                 names.push_back(TERMS[k] + "@" + std::to_string(impact_scales[v]));
+    names.insert(names.end(), CANON_TERMS.begin(), CANON_TERMS.end());
+    const bool whole_actor = parser.get<std::string>("--scope") == "actor";
     const torch::Device device =
         parser.get<bool>("--cuda") ? torch::Device(torch::kCUDA) : torch::Device(torch::kCPU);
 
@@ -209,14 +227,17 @@ int main(const int argc, char **argv) {
     torch::optim::Adam actor_optim(actor->parameters(), params.actor_learning_rate);
     torch::load(actor_optim, (save_folder / "actor_optim.pt").string());
 
+    // projected parameters: the liquid cell, or every actor parameter the run's Adam has stepped
     std::vector<torch::Tensor> cell_params;
+    std::vector<std::string> projected;
     std::vector<torch::Tensor> preconditioners;
     for (const auto &item: actor->named_parameters()) {
         const auto &param = item.value();
-        if (item.key().rfind("liquid.", 0) != 0) continue;
-        cell_params.push_back(param);
-        const auto &state = static_cast<torch::optim::AdamParamState &>(
-            *actor_optim.state().at(param.unsafeGetTensorImpl()));
+        if (!whole_actor && item.key().rfind("liquid.", 0) != 0) continue;
+        const auto found = actor_optim.state().find(param.unsafeGetTensorImpl());
+        if (found == actor_optim.state().end()) continue;
+        projected.push_back(item.key());
+        const auto &state = static_cast<torch::optim::AdamParamState &>(*found->second);
         preconditioners.push_back((1.f / (state.exp_avg_sq().sqrt() + 1e-8f)).flatten());
     }
     const auto preconditioner = torch::cat(preconditioners).to(device);
@@ -225,9 +246,9 @@ int main(const int argc, char **argv) {
     critic->to(device);
     alphas.to(device);
     critic->eval();
-    cell_params.clear();
     for (const auto &item: actor->named_parameters())
-        if (item.key().rfind("liquid.", 0) == 0) cell_params.push_back(item.value());
+        if (std::ranges::find(projected, item.key()) != projected.end())
+            cell_params.push_back(item.value());
 
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
@@ -243,6 +264,8 @@ int main(const int argc, char **argv) {
         parser.get<int>("--vision_num_threads"), env_config.at("action_repeat").get<int>());
 
     constexpr float aligned_radians = 5.f * std::numbers::pi_v<float> / 180.f;
+    constexpr float toward_min_radians = 2.5f * std::numbers::pi_v<float> / 180.f;
+    constexpr float toward_max_radians = 20.f * std::numbers::pi_v<float> / 180.f;
     const int64_t chunk = params.chunk_size;
     const auto nb_params = preconditioner.size(0);
 
@@ -252,7 +275,9 @@ int main(const int argc, char **argv) {
         term_sums.push_back(torch::zeros({nb_params}, device));
     for (size_t k = 0; k < TARGETS.size(); k++)
         target_sums.push_back(torch::zeros({nb_params}, device));
-    double nb_rows = 0., nb_armed = 0., nb_aligned = 0., nb_off_far = 0.;
+    double nb_rows = 0., nb_armed = 0., nb_aligned = 0., nb_off_far = 0., nb_on = 0.,
+           nb_toward = 0.;
+    std::vector<double> target_values(TARGETS.size(), 0.);
     // per rollout: row-mean ascent direction of each term
     std::vector<std::vector<torch::Tensor>> rollout_terms;
 
@@ -274,6 +299,10 @@ int main(const int argc, char **argv) {
             params.gae_lambda, device);
         const auto aligned = torch::zeros({nb_steps, nb_tanks, 1});
         const auto buckets = torch::zeros({nb_steps, nb_tanks, 1});
+        // nearest-enemy distance bucket, nearest < 100 m within 5°, sign lowering its 2.5-20° bearing
+        const auto nears = torch::zeros({nb_steps, nb_tanks, 1});
+        const auto on_targets = torch::zeros({nb_steps, nb_tanks, 1});
+        const auto towards = torch::zeros({nb_steps, nb_tanks, 1});
         for (int64_t t = 0; t < nb_steps; t++)
             for (int i = 0; i < nb_tanks; i++) {
                 const auto &geometry = geometries[t][i];
@@ -283,6 +312,13 @@ int main(const int argc, char **argv) {
                                                                    : 2;
                 aligned[t][i][0] = is_aligned ? 1.f : 0.f;
                 buckets[t][i][0] = static_cast<float>((is_aligned ? 0 : 3) + range);
+                const bool has_near = geometry.distance >= 0.f && geometry.distance < 100.f;
+                const float bearing = std::abs(geometry.yaw);
+                nears[t][i][0] = has_near ? 0.f : geometry.distance < 200.f ? 1.f : 2.f;
+                if (geometry.distance < 0.f) nears[t][i][0] = 2.f;
+                on_targets[t][i][0] = has_near && bearing < aligned_radians ? 1.f : 0.f;
+                if (has_near && bearing >= toward_min_radians && bearing < toward_max_radians)
+                    towards[t][i][0] = geometry.yaw > 0.f ? -1.f : 1.f;
             }
         geometries.erase(geometries.begin(), geometries.begin() + nb_steps);
 
@@ -346,14 +382,28 @@ int main(const int argc, char **argv) {
                         terms.push_back(live(adv_v * log_bern.slice(1, 0, 1) * (bucket == b)));
                 }
 
+                const auto near = rows(cut(nears));
+                terms.push_back(live(adv * log_pdf.slice(1, 2, 3)));
+                terms.push_back(live(adv * log_pdf.slice(1, 3, 4)));
+                for (int b = 0; b < 3; b++)
+                    terms.push_back(live(adv * log_pdf.slice(1, 2, 4).sum(-1, true) * (near == b)));
+                for (const int axis: {2, 3, 0, 1})
+                    terms.push_back(live(h_cont.slice(1, axis, axis + 1)));
+
                 const auto armed = fire_mask.slice(1, 0, 1) * valid;
                 const auto armed_aligned = armed * rows(cut(aligned));
                 const auto z_fire = torch::logit(proba.slice(1, 0, 1), 1e-6);
                 // off-axis, target >= 200 m: where spraying would grow
                 const auto armed_off_far = armed * (bucket == 5);
+                const auto on_target = rows(cut(on_targets)) * valid;
+                const auto toward = rows(cut(towards)) * valid;
                 const std::vector<torch::Tensor> targets{
-                    (z_fire * armed).sum(), (z_fire * armed_aligned).sum(),
-                    (z_fire * armed_off_far).sum()};
+                    (z_fire * armed).sum(),
+                    (z_fire * armed_aligned).sum(),
+                    (z_fire * armed_off_far).sum(),
+                    (sigma.slice(1, 2, 3).log() * on_target).sum(),
+                    (sigma.slice(1, 3, 4).log() * on_target).sum(),
+                    (mu.slice(1, 2, 3) * toward).sum()};
 
                 for (size_t k = 0; k < terms.size(); k++) {
                     const auto grad = flat_grad(terms[k], cell_params);
@@ -361,8 +411,12 @@ int main(const int argc, char **argv) {
                     local_sums[k] += grad;
                 }
                 local_rows += valid.sum().item<double>();
-                for (size_t k = 0; k < targets.size(); k++)
+                for (size_t k = 0; k < targets.size(); k++) {
                     target_sums[k] += flat_grad(targets[k], cell_params);
+                    target_values[k] += targets[k].item<double>();
+                }
+                nb_on += on_target.sum().item<double>();
+                nb_toward += toward.abs().sum().item<double>();
                 nb_rows += valid.sum().item<double>();
                 nb_armed += armed.sum().item<double>();
                 nb_aligned += armed_aligned.sum().item<double>();
@@ -415,9 +469,12 @@ int main(const int argc, char **argv) {
     result["rows"] = nb_rows;
     result["armed"] = nb_armed;
     result["aligned"] = nb_aligned;
-    const std::vector<double> target_counts{nb_armed, nb_aligned, nb_off_far};
+    const std::vector<double> target_counts{nb_armed, nb_aligned, nb_off_far,
+                                            nb_on,    nb_on,      nb_toward};
     for (size_t j = 0; j < TARGETS.size(); j++) {
         const auto g = target_sums[j] / target_counts[j];
+        result["target_rows"][TARGETS[j]] = target_counts[j];
+        result["target_mean"][TARGETS[j]] = target_values[j] / target_counts[j];
         for (size_t k = 0; k < names.size(); k++) {
             const auto d = term_sums[k] / nb_rows;
             const auto d_adam = d * preconditioner;

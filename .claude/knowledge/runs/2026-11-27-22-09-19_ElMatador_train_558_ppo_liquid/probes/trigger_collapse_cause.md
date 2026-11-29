@@ -314,3 +314,75 @@ no longer follows it (s → lock 0.79 → 0.65; p_fire by centroid radius < 0.05
 0.49, s21 0.07 / 0.21 / 0.20). The collapse is not a loss of perception or representation: it is where the policy
 placed the lock. Open lead (untested): the lock decays with the tank's age in 558 s21 only — recurrent state of the
 cell; evaluator = reset of the actor hidden state every N steps at inference.
+
+## Cut 14 — policy change or situation change? Shadow checkpoint (2026-11-29 20:45)
+
+`arenai_agent_probe --shadow_save` (new): a second checkpoint reads the same observations, with its own hidden
+state, and never acts. Side 1000, 3 episodes, stochastic. Raw data `outputs/train_558_ppo_liquid/probes/shadow/`.
+Rule written before: pure policy change if the shadow reproduces its own-trajectory level; pure situation change if
+acting and shadow agree.
+
+| p_fire, armed, target < 5° (n) | s14 acts: s14 / shadow s21 | s21 acts: s21 / shadow s14 |
+|---|---|---|
+| < 40 m | 0.59 / 0.31 (96) | 0.23 / 0.40 (210) |
+| 40-100 m | 0.71 / 0.34 (1369) | 0.19 / 0.37 (1633) |
+| 100-200 m | 0.39 / 0.17 (1614) | 0.09 / 0.24 (3048) |
+| 200-400 m | 0.11 / 0.03 (3055) | 0.04 / 0.12 (7965) |
+| off-axis ≥ 20° | 0.015 / 0.002 | 0.001 / 0.014 |
+| locked share (p > 0.5), < 100 m | 0.86 / 0.28 | 0.14 / 0.35 |
+
+Verdict: **both, about half each**. On identical observations s21 fires ≈ 0.5× s14 (policy); and s14's own policy
+fires ≈ 0.5× as much on s21's aligned states as on its own (0.71 → 0.37 at 40-100 m): the aligned-close states met
+at s21 are different states. The 0.70 → 0.19 drop of `save_21.md` is the product. p_al across checkpoints is
+population-confounded; hybrids of cuts 1-2 too. Limit: the shadow's hidden state runs on a trajectory it did not
+drive.
+
+## Cut 15 — what changed in the close-range situations: the turret no longer settles (2026-11-29 20:46)
+
+Existing side-1000 probes. « Close enemy » = nearest enemy < 100 m; yaw = its bearing from the gun.
+
+| | 557 s14 | 557 s21 | 558 s14 | 558 s21 | 559 s21 |
+|---|---|---|---|---|---|
+| share of rows with a close enemy | 0.22 | 0.24 | 0.18 | 0.35 | 0.30 |
+| gun within 5° of it (yaw) | 0.12 | **0.20** | 0.16 | 0.086 | 0.125 |
+| aligned close rows: turret rate p50 (°/step) | 1.59 | 1.05 | **0.77** | 1.30 | 1.36 |
+| aligned close rows: σ canon x p50 | 0.021 | **0.016** | 0.022 | 0.065 | 0.069 |
+| aligned close rows at 1-2 consecutive aligned steps | 0.28 | 0.17 | 0.20 | 0.42 | 0.31 |
+| p_fire, aligned close, turret rate < 0.5 / ≥ 4 °/step | 0.83 / 0.32 | 0.92 / 0.51 | 0.78 / 0.11 | 0.34 / 0.03 | 0.53 / 0.09 |
+
+Established: between s14 and s21 the aim-mask lineage stops holding the gun on close enemies (present 2× as often,
+gun on them half as often, passes 1.7× faster with σ canon ×3) while 557 holds more (0.12 → 0.20). The fire logit is
+a readout of that hold (cut 12): the symptom is the close-range engagement (hold + trigger, one cell state), not
+the trigger head. `turret < 5°` rising in `save_21.md` is far targets (aligned ≥ 200 m rows 14.7 k → 35.2 k).
+
+## Cut 16 — what the trunk reads of the view in 558 / 559 (code `5f3a41fe` + `range/` exports, 2026-11-29 20:46)
+
+Structural (code): the trunk's only view input is $s=(\bar x,\bar y,\tanh(\max\ell/4))$, $\bar x=\sum_c
+\mathrm{softmax}(\ell)_c\,x_c$ over all 128 cells, temperature 1; plus 64 detached panorama probabilities and the
+sensors (velocities, orientations, item poses, health, hit direction, shells, cooldown — no position). Nothing of the
+terrain, the obstacles or the arena limits reaches the trunk, and leaving the arena is a death
+(`jolt_enemy_tank.cpp`). 557's trunk read the flattened 7-block CNN.
+
+Measured (enemy rows, 20 k sample; true position = centroid of the label cells):
+
+| nearest enemy in field | softmax mass on label cells p50 (s14 / s21) | gain $\partial\bar x/\partial x_{true}$, R² (s14) | (s21) |
+|---|---|---|---|
+| < 100 m, 1 blob | 0.70 / 0.76 | 0.54, 0.60 | 0.64, 0.68 |
+| 100-200 m, 1 blob | 0.33 / 0.67 | 0.34, 0.39 | 0.53, 0.56 |
+| ≥ 200 m, 1 blob | 0.08 / 0.15 | 0.19, 0.21 | 0.26, 0.26 |
+| < 100 m, ≥ 2 blobs | 0.77 / 0.81 | 0.60, 0.40 | 0.58, 0.36 |
+
+Views with ≥ 2 enemy blobs: 0.32 / 0.40 of enemy rows; empty views: centroid within 0.2 of the centre in 0.18 of rows
+(told apart by $m$ only). The centroid is a confidence-shrunk, multi-target-averaged position whose gain drifts with
+distance and training (0.19 → 0.64).
+
+Link to the symptom **not established**: inside aligned close rows the closed trigger is not concentrated on
+ambiguous views (1 blob / ≥ 2 blobs 0.18 / 0.22 at s21, 0.66 / 0.70 at s14; mass on target > 0.85: 0.25 at s21).
+
+## State (2026-11-29 20:47)
+
+Real problem as measured: in the aim-mask lineage the close-range engagement (gun hold + trigger) is unlearned
+between 380 k and 570 k while the gun settles on far targets; half of the p_al drop is that, half a lower trigger
+at equal observation. Cause open. Ruled out today: KL-stop starvation, lineage regime, information loss in the cell,
+view ambiguity as the place of the closure. Developer (2026-11-29): the hidden-state reset proposed after cut 13 is
+a patch, not to be run; name the problem before any solution.

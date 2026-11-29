@@ -62,6 +62,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--frames").default_value(std::string());
     parser.add_argument("--sightings").default_value(std::string());
     parser.add_argument("--aim_mask").default_value(std::string());
+    parser.add_argument("--shadow_save").default_value(std::string());
     parser.add_argument("--frames_every").scan<'i', int>().default_value(5);
     parser.add_argument("--zoom")
         .default_value(std::string("policy"))
@@ -127,6 +128,8 @@ int main(const int argc, char **argv) {
         torch::Tensor panorama;
         // [N, rows, columns] aim mask logits of the actor's vision
         torch::Tensor aim_mask;
+        // second checkpoint fed the same observations, never acting; empty without --shadow_save
+        torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
     };
     std::function<ProbeActorOutput(
         const torch::Tensor &, const torch::Tensor &, const torch::Tensor &)>
@@ -259,18 +262,46 @@ int main(const int argc, char **argv) {
         critic->to(device);
         critic->eval();
 
+        const auto shadow_save = parser.get<std::string>("--shadow_save");
+        std::shared_ptr<LiquidActor> shadow;
+        if (!shadow_save.empty()) {
+            shadow = std::make_shared<LiquidActor>(
+                model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
+                model::ENEMY_NB_DISCRETE_ACTION, agent_config.at("hidden_size_sensors").get<int>(),
+                vision_channels, group_norm_nums, make_panorama_encoder(),
+                agent_config.at("neuron_number").get<int>(),
+                agent_config.at("unfolding_steps").get<int>(),
+                agent_config.at("delta_t").get<float>(),
+                agent_config.at("initial_sigma").get<float>(), initial_discrete_probas);
+            load_torch(run_folder / shadow_save, shadow, "actor.pt");
+            shadow->to(device);
+            shadow->eval();
+        }
+        const auto shadow_hidden = shadow ? std::make_shared<LiquidHiddenState>(shadow) : nullptr;
+
         const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
         const auto critic_x = std::make_shared<torch::Tensor>();
-        reset_hidden = [hidden_state, critic_x] {
+        reset_hidden = [hidden_state, shadow_hidden, critic_x] {
             hidden_state->reset();
+            if (shadow_hidden) shadow_hidden->reset();
             *critic_x = torch::Tensor();
         };
-        act = [actor, hidden_state, critic, critic_x, panorama_encoder](
+        act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x, panorama_encoder](
                   const torch::Tensor &vision, const torch::Tensor &panorama,
                   const torch::Tensor &sensors) {
             const auto x_t = hidden_state->get(vision.size(0));
             auto out = actor->act(vision, panorama, sensors, x_t);
             hidden_state->set(out.next_x);
+
+            torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
+            if (shadow) {
+                const auto shadow_out =
+                    shadow->act(vision, panorama, sensors, shadow_hidden->get(vision.size(0)));
+                shadow_hidden->set(shadow_out.next_x);
+                shadow_mu = shadow_out.mu;
+                shadow_sigma = shadow_out.sigma;
+                shadow_discrete = shadow_out.discrete;
+            }
 
             if (!critic_x->defined())
                 *critic_x = critic->initial_state(static_cast<int>(vision.size(0)));
@@ -286,7 +317,10 @@ int main(const int argc, char **argv) {
                 .vision_features = out.vision_features,
                 .value = value,
                 .panorama = panorama_encoder->forward(panorama),
-                .aim_mask = out.aim_mask_logits};
+                .aim_mask = out.aim_mask_logits,
+                .shadow_mu = shadow_mu,
+                .shadow_sigma = shadow_sigma,
+                .shadow_discrete = shadow_discrete};
         };
     }
 
@@ -309,6 +343,9 @@ int main(const int argc, char **argv) {
     csv << ";turret_yaw;canon_elevation;canon_relative_elevation;chassis_pitch;chassis_roll;"
            "value;wreck_angle;wreck_distance";
     for (int a = 0; a < NB_DIRECTION_ACTIONS; a++) csv << ";drive_sigma_" << action_names[a];
+    csv << ";position_x;position_z;chassis_heading;shadow_p_fire;shadow_p_zoom";
+    for (const auto &name: action_names) csv << ";shadow_mu_" << name;
+    for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
     csv << '\n';
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
@@ -361,7 +398,8 @@ int main(const int argc, char **argv) {
 
         while (!is_done) {
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features, value, panorama_probabilities, aim_mask_logits;
+                vision_features, value, panorama_probabilities, aim_mask_logits, shadow_mu,
+                shadow_sigma, shadow_discrete;
             {
                 torch::NoGradGuard guard;
 
@@ -376,6 +414,11 @@ int main(const int argc, char **argv) {
                 if (out.panorama.defined())
                     panorama_probabilities = out.panorama.cpu().contiguous();
                 aim_mask_logits = out.aim_mask.cpu().contiguous();
+                if (out.shadow_mu.defined()) {
+                    shadow_mu = out.shadow_mu.cpu();
+                    shadow_sigma = out.shadow_sigma.cpu();
+                    shadow_discrete = out.shadow_discrete.cpu();
+                }
                 if (out.features.defined()) {
                     features = out.features.cpu().contiguous();
                     vision_features = out.vision_features.cpu().contiguous();
@@ -497,6 +540,15 @@ int main(const int argc, char **argv) {
                     << (wrecks[i] ? wrecks[i]->angle * to_degrees : 180.f) << ';'
                     << (wrecks[i] ? wrecks[i]->distance : -1.f);
                 for (int a = 0; a < NB_DIRECTION_ACTIONS; a++) csv << ';' << sigma_acc[i][a];
+                csv << ';' << geometry[i].position_x << ';' << geometry[i].position_z << ';'
+                    << geometry[i].chassis_heading * to_degrees;
+                for (int a = 0; a < model::ENEMY_NB_DISCRETE_ACTION; a++)
+                    csv << ';'
+                        << (shadow_discrete.defined() ? shadow_discrete[i][a].item<float>() : 0.f);
+                for (const auto &shadow_values: {shadow_mu, shadow_sigma})
+                    for (int a = 0; a < model::ENEMY_NB_CONTINUOUS_ACTION; a++)
+                        csv << ';'
+                            << (shadow_values.defined() ? shadow_values[i][a].item<float>() : 0.f);
                 csv << '\n';
 
                 if (features_out.is_open() && features.defined()) {

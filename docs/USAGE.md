@@ -277,6 +277,7 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--frames <file>` | none | dump vision frames (binary) |
 | `--sightings <file>` | none | dump panorama mask probabilities and per-enemy bearing, distance, visibility (binary, ppo_liquid) |
 | `--aim_mask <file>` | none | dump, per live tank, the nearest enemy distance in the main field, the actor's aim mask logits, labels and weights (binary) |
+| `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--oracle` | off | scripted aim and fire |
 | `--oracle_fov` | `360` | oracle field of view, degrees |

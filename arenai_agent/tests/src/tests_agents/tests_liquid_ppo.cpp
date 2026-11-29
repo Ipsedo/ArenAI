@@ -132,7 +132,7 @@ TEST_P(LiquidPpoActShapeParamTest, ActKeepsShapesOverConsecutiveSteps) {
 INSTANTIATE_TEST_SUITE_P(
     LiquidPpoAgent, LiquidPpoActShapeParamTest,
     testing::Values(
-        LiquidPpoTestConfig{10, 4, 2}, LiquidPpoTestConfig{5, 2, 2}, LiquidPpoTestConfig{20, 6, 2},
+        LiquidPpoTestConfig{10, 4, 2}, LiquidPpoTestConfig{5, 3, 2}, LiquidPpoTestConfig{20, 6, 2},
         LiquidPpoTestConfig{10, 4, 2}));
 
 TEST_P(LiquidPpoSaveLoadParamTest, SaveCreatesExpectedFiles) {
@@ -172,5 +172,5 @@ TEST_P(LiquidPpoSaveLoadParamTest, SavedFilesNonEmpty) {
 INSTANTIATE_TEST_SUITE_P(
     LiquidPpoAgent, LiquidPpoSaveLoadParamTest,
     testing::Values(
-        LiquidPpoTestConfig{10, 4, 2}, LiquidPpoTestConfig{5, 2, 2},
+        LiquidPpoTestConfig{10, 4, 2}, LiquidPpoTestConfig{5, 3, 2},
         LiquidPpoTestConfig{20, 6, 2}));

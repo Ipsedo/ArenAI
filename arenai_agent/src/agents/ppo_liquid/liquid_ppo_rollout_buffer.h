@@ -23,7 +23,7 @@ namespace arenai::agent {
         // [nb_tanks, rows, columns] mask of the enemies in sight of the state, and its weights
         torch::Tensor aim_mask_labels;
         torch::Tensor aim_mask_weights;
-        // [nb_tanks, neuron_number] actor liquid state opening the step
+        // [nb_tanks, 2 * neuron_number] actor liquid states (aim, drive) opening the step
         torch::Tensor actor_hidden;
         // the step opens a fresh episode (the liquid states were re-drawn)
         bool episode_start;
@@ -46,7 +46,7 @@ namespace arenai::agent {
         TorchState bootstrap_state;
         // [T, nb_tanks, 1] whether the (step, tank) pair is a live transition
         torch::Tensor valids;
-        // [T, nb_tanks, neuron_number] actor liquid state opening each step
+        // [T, nb_tanks, 2 * neuron_number] actor liquid states (aim, drive) opening each step
         torch::Tensor actor_hiddens;
         // [T] bool, the step opens a fresh episode
         torch::Tensor episode_starts;

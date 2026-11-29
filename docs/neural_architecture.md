@@ -31,7 +31,9 @@ Both images are scaled to $[-1, 1]$ at the entry of their encoder: $x \leftarrow
 
 Actor of `ppo`, `ppo_liquid` and `ppg`. The `sac` actor has the same MLP trunk and the same heads
 but reads $z$ from the critic's encoders ([SAC](#sac)). Dotted arrows carry no gradient or exist
-at training time only.
+at training time only. `ppo_liquid` splits the trunk in two cells reading the same $z$: the drive
+cell feeds the `dir_x`, `dir_y` heads only, the aim cell the canon, fire and zoom heads (its
+μ, σ then cover `canon_x`, `canon_y` only).
 
 ```mermaid
 flowchart TB
@@ -77,9 +79,16 @@ flowchart TB
     YA["Aim mask labels<br/>simulator state, training only"] -.-> AML["Aim mask loss ×1<br/>added to the actor loss"]
     VL -.-> AML
 
-    CAT --> TRUNK["Trunk<br/>ppo_liquid : LTC cell, 128 neurons, state x_t ∈ ℝ^128<br/>ppo, ppg : MLP 131 → 256 → 128<br/>h ∈ ℝ^128"]
-    X["x_(t−1) ∈ ℝ^128<br/>(ppo_liquid only)"] -.-> TRUNK
+    CAT --> TRUNK["Trunk<br/>ppo_liquid : aim LTC cell, 128 neurons, state x_a ∈ ℝ^128<br/>ppo, ppg : MLP 131 → 256 → 128<br/>h ∈ ℝ^128"]
+    X["x_(t−1) = (x_a, x_d) ∈ ℝ^256<br/>(ppo_liquid only)"] -.-> TRUNK
     TRUNK -.-> XN["x_t"]
+
+    CAT --> DRIVE["Drive LTC cell, ppo_liquid only<br/>128 neurons, state x_d ∈ ℝ^128<br/>h_d ∈ ℝ^128"]
+    X -.-> DRIVE
+    DRIVE --> DMU["Linear<br/>μ of dir_x, dir_y"]
+    DRIVE --> DSG["Linear · SoftClamp[−5, −0.357] · exp<br/>σ of dir_x, dir_y"]
+    DMU --> A
+    DSG --> A
 
     TRUNK --> MU["Linear<br/>μ ∈ ℝ^4"]
     TRUNK --> SG["Linear · SoftClamp[−5, −0.357] · exp<br/>σ ∈ ℝ^4"]

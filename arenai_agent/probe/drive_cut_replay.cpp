@@ -208,7 +208,10 @@ int main(const int argc, char **argv) {
         torch::load(*copy.optim, (save_folder / "actor_optim.pt").string());
         copy.actor->to(device);
         for (const auto &item: copy.actor->named_parameters()) {
-            const bool head = item.key().rfind("mu.", 0) == 0 || item.key().rfind("sigma.", 0) == 0;
+            const auto &key = item.key();
+            const bool head = key.rfind("mu.", 0) == 0 || key.rfind("sigma.", 0) == 0
+                              || key.rfind("drive_mu.", 0) == 0
+                              || key.rfind("drive_sigma.", 0) == 0;
             (head ? copy.head_params : copy.trunk_params).push_back(item.value());
         }
         copies.push_back(std::move(copy));

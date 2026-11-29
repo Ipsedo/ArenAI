@@ -2,8 +2,8 @@
 
 ## Status
 
-`validated`, 2026-11-29, every piece answered. Samuel: « J'aime bien S2 » then « Oui, plan S2 » (prepare the plan for a training he
-launches himself). Not decided: nothing open.
+`in progress`, 2026-11-29, every piece answered; code done 2026-11-29 (steps 1-6), tactical run pending. The developer: « J'aime bien S2 » then « Oui, plan S2 » (prepare the plan for a training they
+launch themself). Not decided: nothing open.
 
 ## Why
 
@@ -63,17 +63,17 @@ drive cell `drive_liquid.*`; continuous heads `mu` / `sigma` (aim rows) and `dri
 
 Answers of 2026-11-29 (AskUserQuestion):
 - P1 (G3) head assignment: drive cell → `dir_x`, `dir_y` (μ, σ); aim cell → `canon_x`, `canon_y` (μ, σ), fire, zoom.
-  Samuel: « Drive seul à part ».
-- P2 (G3) the drive cell's gradient **flows** into the shared encoders (no stop-gradient). Samuel: « Il remonte ».
+  the developer: « Drive seul à part ».
+- P2 (G3) the drive cell's gradient **flows** into the shared encoders (no stop-gradient). the developer: « Il remonte ».
   Note: the replay of cut 9 cut the drive gradient down to the encoders; S2 as validated separates only at the
   cell, so the replay's σ_y recovery is evidence for a stronger cut than the one trained.
-- P3 (G3) cell sizes 128 + 128 (aim cell identical to 558's). Samuel: « 128 + 128 ».
+- P3 (G3) cell sizes 128 + 128 (aim cell identical to 558's). the developer: « 128 + 128 ».
 - P4 (G6) separate head modules: `drive_mu` / `drive_sigma` (Linear on $h_d$, 2 outputs, same SoftClamp + Exp) and
   `mu` / `sigma` (Linear on $h_a$, 2 canon outputs), concatenated in the order `dir_x, dir_y, canon_x, canon_y`.
-  Samuel: « Modules séparés ».
+  the developer: « Modules séparés ».
 - P5 (G2) replace the single cell for every ppo_liquid run, no option; old `actor.pt` (≤ 558) no longer load.
-  Samuel: « Remplacer ».
-- P6 (G4) tactical training protocol as written in Evaluators. Samuel: « Oui, ce protocole ».
+  the developer: « Remplacer ».
+- P6 (G4) tactical training protocol as written in Evaluators. the developer: « Oui, ce protocole ».
 
 ## Open pieces
 
@@ -81,24 +81,21 @@ Answers of 2026-11-29 (AskUserQuestion):
 
 ## Steps
 
-1. `arenai_agent/src/networks/recurrent/liquid_actor.{h,cpp}`: second `LiquidCell` member, split heads,
-   `encode` unchanged, `act` / `act_sequence` run both cells on $x=[x_a,x_d]$, `initial_state` concatenates.
-   Verify: unit test (below).
-2. Fix the comments on the actor hidden width (`liquid_ppo_rollout_buffer.h`, `liquid_hidden_state.*`).
-3. Test in `arenai_agent/tests/src/tests_agents/`: drive outputs have zero gradient on `liquid.*`, aim outputs zero
-   gradient on `drive_liquid.*` and `drive_mu` / `drive_sigma`, both reach the encoders (P2); hidden width 2·neuron_number; existing liquid tests pass.
-4. Probes: `trigger_gradients` / `drive_cut_replay` / `probe` keep working (cell prefix `liquid.` = aim cell);
-   `drive_cut_replay` cut becomes structural — leave it, note in USAGE that it is meaningful for single-cell actors.
-5. `docs/ARCHITECTURE.md` (class diagram of the liquid actor), `docs/decisions.md` row (on close).
-6. `final-check`; disposable smoke run (scratchpad, few minutes): no NaN, save loads in `arenai_agent_probe`,
-   steps/s vs 558 measured for the cost line of P6.
-7. Hand Samuel the branch, binary and command (he launches).
+Steps 1-6 done 2026-11-29: two-cell `LiquidActor` (`drive_liquid.*`, `drive_mu`, `drive_sigma`; aim cell keeps
+`liquid.*`, `mu`, `sigma`, `discrete`), `tests_liquid_actor.cpp` (zero cross-gradient both ways, both reach the
+encoders, state 2·neuron_number, step = sequence), liquid tests moved to ≥ 3 continuous actions, `drive_cut_replay`
+counts `drive_mu` / `drive_sigma` as heads, docs (`neural_architecture.md`, `USAGE.md`, `decisions.md`), `final-check`
+green. Smoke (scratchpad, 3 episodes × 1 800 decisions, 32 tanks, same machine, back to back): no NaN, save loads in
+`arenai_agent_probe` (`drive_sigma_*` columns present); 160 s per episode vs 137 s for the single-cell binary (+17 %).
+
+7. G4 run (the developer launches): `train_559_ppo_liquid`, defaults (twin of 558 but for this Feature).
+8. Evaluators below on its saves; record in the knowledge base; delete this plan with the last commit.
 
 ## Evaluators
 
 Fast, before training (step 6): unit gradient-isolation test (known answer: zero cross-gradient); smoke speed.
 
-Tactical training (P6, G4), twin of 558, one seed, Samuel launches:
+Tactical training (P6, G4), twin of 558, one seed, the developer launches:
 - Hypothesis: the shared cell carries the drive credit into the trigger and the throttle; split cells keep both.
 - Variable: S2 only. Reference: 558 at equal index (curriculum is index-driven).
 - Read at s17 (459 k) and s21 (567 k), probe side 1000 stochastic 4 episodes + `drive_sigma_*` columns:
@@ -106,7 +103,7 @@ Tactical training (P6, G4), twin of 558, one seed, Samuel launches:
   - refuted: $p_{fire}$ ≤ 558's at s17 and s21;
   - partial: σ_y recovers but $p_{fire}$ collapses ⟹ throttle cause separated, trigger cause elsewhere;
   - then `game-match` s17 / s21 vs 558 s14 and 557 s14 (M7) before any « meilleur ».
-- Stop: s21 (567 k ≈ 8-9 h at 558's pace, `run.md` timings), or earlier on NaN / curriculum below 558 at equal index.
+- Stop: s21 (567 k ≈ 8-9 h at 558's pace × 1.17 measured smoke cost ≈ 10 h), or earlier on NaN / curriculum below 558 at equal index.
 
 ## Out of scope
 

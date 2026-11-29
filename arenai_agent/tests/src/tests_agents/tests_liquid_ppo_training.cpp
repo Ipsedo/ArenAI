@@ -48,14 +48,14 @@ LiquidPpoTrainingTest::make_state(const LiquidPpoTrainingTestConfig &cfg, const 
 
 TEST_F(LiquidPpoTrainingTest, ActProducesValidOutput) {
     constexpr LiquidPpoTrainingTestConfig cfg{
-        .nb_sensors = 3, .nb_continuous_actions = 2, .nb_discrete_actions = 2};
+        .nb_sensors = 3, .nb_continuous_actions = 4, .nb_discrete_actions = 2};
     const auto factory = make_factory(cfg);
 
     const auto [continuous_action, discrete_action] =
         factory->get_agent()->act(make_state(cfg, 1), true);
 
     ASSERT_EQ(continuous_action.size(0), 1);
-    ASSERT_EQ(continuous_action.size(1), 2);
+    ASSERT_EQ(continuous_action.size(1), cfg.nb_continuous_actions);
     ASSERT_EQ(discrete_action.size(0), 1);
     ASSERT_EQ(discrete_action.size(1), 2);
 
@@ -65,7 +65,7 @@ TEST_F(LiquidPpoTrainingTest, ActProducesValidOutput) {
 
 TEST_F(LiquidPpoTrainingTest, CountParametersPositive) {
     constexpr LiquidPpoTrainingTestConfig cfg{
-        .nb_sensors = 3, .nb_continuous_actions = 2, .nb_discrete_actions = 2};
+        .nb_sensors = 3, .nb_continuous_actions = 4, .nb_discrete_actions = 2};
     const auto factory = make_factory(cfg);
 
     ASSERT_GT(factory->get_trainer()->count_parameters(), 0)
@@ -75,7 +75,7 @@ TEST_F(LiquidPpoTrainingTest, CountParametersPositive) {
 TEST_F(LiquidPpoTrainingTest, HiddenStateAdvancesAndResetsAcrossEpisodes) {
     // build the triad by hand to keep a handle on the rollout buffer
     constexpr LiquidPpoTrainingTestConfig cfg{
-        .nb_sensors = 3, .nb_continuous_actions = 2, .nb_discrete_actions = 3};
+        .nb_sensors = 3, .nb_continuous_actions = 4, .nb_discrete_actions = 3};
 
     constexpr int nb_tanks = 2;
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
@@ -127,7 +127,7 @@ TEST_F(LiquidPpoTrainingTest, HiddenStateAdvancesAndResetsAcrossEpisodes) {
 TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
     // build the triad by hand to keep a handle on the actor's parameters
     constexpr LiquidPpoTrainingTestConfig cfg{
-        .nb_sensors = 3, .nb_continuous_actions = 2, .nb_discrete_actions = 3};
+        .nb_sensors = 3, .nb_continuous_actions = 4, .nb_discrete_actions = 3};
 
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
@@ -186,7 +186,7 @@ TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
 TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
     // fire never possible: its head row must stay untouched while zoom keeps learning
     constexpr LiquidPpoTrainingTestConfig cfg{
-        .nb_sensors = 3, .nb_continuous_actions = 2, .nb_discrete_actions = 2};
+        .nb_sensors = 3, .nb_continuous_actions = 4, .nb_discrete_actions = 2};
 
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
@@ -244,7 +244,7 @@ TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
 
 TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
     constexpr LiquidPpoTrainingTestConfig cfg{
-        .nb_sensors = 3, .nb_continuous_actions = 2, .nb_discrete_actions = 2};
+        .nb_sensors = 3, .nb_continuous_actions = 4, .nb_discrete_actions = 2};
 
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};

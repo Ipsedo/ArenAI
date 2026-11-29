@@ -2,7 +2,7 @@
 
 ## Status
 
-`validated`, 2026-11-30 (plan committed; execution left to a later session). The developer: « Le CNN panoramique et le aim mask ça résoud quelques trucs mais ça cache un
+`in progress`, 2026-11-30 (plan committed; executed in phase 3 from 2026-11-30). The developer: « Le CNN panoramique et le aim mask ça résoud quelques trucs mais ça cache un
 problème de modélisation dans le reward […] avec juste le panoramique et limite sans le aim mask ça devrait converger
 si le reward était plus informatif. Diagnostique le reward, propose moi des solutions, et selon ça on les testera en
 virant le aim mask ». Answers of 2026-11-30 (`AskUserQuestion`, principle only): reward family = « A. Potentiel P »;
@@ -67,15 +67,19 @@ Legend: solid boxes and arrows = data flow kept or added; dashed box and crossed
 removed by this plan; no gradient flows through the reward path (P is a number computed from simulator poses).
 
 - Shaped reward: $r'_t = r_t + \gamma\,P(s_{t+1})\,(1-e_t) - P(s_t)$, with $r_t$ the event reward, $\gamma$ the agent
-  discount (0.998), $e_t = 1$ when the step ends a life (death, empty-reserve truncation, time limit), $P$ the
-  potential. Invariance: $\sum_{t=0}^{T}\gamma^t(r'_t - r_t) = -P(s_0)$, independent of the policy.
+  discount (0.998), $e_t = \mathrm{done}_t \lor \mathrm{truncated}_t$ (death, empty-reserve truncation: the GAE cut,
+  where the next value is zeroed; at the time limit the critic bootstraps $V'(s_T)$, so $\gamma P(s_T)$ stays), $P$ the
+  potential. Then $r'_t + \gamma V'(s_{t+1})(1-e_t) = r_t + \gamma V(s_{t+1})(1-e_t) - P(s_t)$ with $V' = V - P$, exact
+  everywhere. Telescoping: a life ending on a cut gives $\sum_t\gamma^t(r'_t - r_t) = -P(s_0)$; a life ending at the
+  time limit $T$ gives $\gamma^{T}P(s_T) - P(s_0)$.
 - Potential (P1-P4 validated): $P(s) = c\,\big[1-\prod_i\big(1-p_i^{yaw}\,p_i^{elev}\big)\big]$ over the living
   enemies $i$ whose theoretical trajectory is not cut by the terrain ($p_i = 0$ otherwise), $c = 0.3$,
   $p_i^{yaw} = \Phi_N\big(\tfrac{w-m_i^{lat}}{\sigma d_i}\big)-\Phi_N\big(\tfrac{-w-m_i^{lat}}{\sigma d_i}\big)$,
   $p_i^{elev}$ the same with $h$ and $m_i^{vert}$; $\Phi_N$ the standard normal distribution function,
   $\sigma = 10°$ (radians in the formula), $d_i$ the range, $m_i^{lat}$ / $m_i^{vert}$ the lateral / vertical miss of
-  the theoretical shell at its closest approach to enemy $i$, $w$ / $h$ the half-width / half-height of a tank
-  (values read in the model at coding time, e.g. `TANK_HALF_LENGTH` 4 m in `train_environment.cpp`).
+  the theoretical shell at its closest approach to enemy $i$, $w$ / $h$ the half-width / half-height of a tank:
+  $w = 4$ m (`TANK_HALF_LENGTH`, between the 3.4 m half-width and 4.7 m half-length of the scaled meshes),
+  $h = 2.4$ m (wheel bottom −2.24 m to turret top +2.65 m around the chassis origin).
 - Aim mask: `AimMaskNetwork` keeps its 4-block CNN, its 1×1 `to_logits` and its spatial softmax; the BCE
   (`aim_mask_loss`), the label pipeline (`core/aim_mask_labels.*`, `view_sightings` use in `train.cpp`, the
   `aim_mask_labels` / `aim_mask_weights` tensors of collectors, buffers and trainers) and the two CSV metrics
@@ -124,6 +128,8 @@ removed by this plan; no gradient flows through the reward path (P is a number c
   shaping inside the four collectors / buffers (`TorchStep` frozen, four siblings for one computation), γ in the
   environment constructor (6 construction sites, γ accessor on the factories, probe rewards shaped).
 - 2026-11-30, P6 (G2): « Les quatre agents » — BCE, labels and `aim_mask_loss_*` metrics leave ppo, ppo_liquid, ppg, sac.
+- 2026-11-30, $e_t$ (G3, phase 3): « done ∨ truncated » — the plan's « time limit » ends were inconsistent with the
+  time-limit bootstrap (bias $-\gamma P(s_T)$ on the last step).
 - 2026-11-30, P8 (G2): « CSV + barre de progression » — metric `aim_p` = mean P(s) per decision, in `metrics.csv`
   and in the progress bar.
 
@@ -150,8 +156,8 @@ removed by this plan; no gradient flows through the reward path (P is a number c
 
 ## Evaluators
 
-- E1 unit: $\sum_t\gamma^t(r'_t-r_t) = -P(s_0)$ on a synthetic episode with a death, a truncation and a time limit;
-  exact to 1e-5.
+- E1 unit: on synthetic episodes, $\sum_t\gamma^t(r'_t-r_t) = -P(s_0)$ for a death and a truncation, and
+  $\gamma^T P(s_T) - P(s_0)$ at the time limit; exact to 1e-5.
 - E2 gesture credit: probe export on 557 s21 and 558 s14 actors is impossible (network changed) ⟹ on the smoke
   checkpoint and on the first saves of the run: corr of the corrective gesture with the one-step shaping term and
   with the shaped GAE, by range band. True: ≥ 0.05 at 100-200 m and ≥ event level below 100 m; false: ≤ 0.03 (event

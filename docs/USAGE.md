@@ -336,6 +336,28 @@ Projects the liquid-cell gradient of each actor objective term (policy gradient 
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 
+### Drive-cut replay — `ppo_liquid` only
+
+Replays the actor update of the run from a save on rollouts played by that save, in two copies with the save's Adam state: the full loss, and the same loss with the drive outputs' gradient kept out of the trunk (liquid cell and encoders). Before training on each rollout, records per copy the fire probability of armed rows with a target within 5° (all, < 40 m), off-axis ≥ 20°, and the `dir_y` σ. Critic and entropy temperatures fixed at the save. Writes JSON.
+
+```bash
+./build/arenai_agent/arenai_agent_drive_cut_replay \
+    --run_folder outputs/train_001_ppo_liquid \
+    --save save_10 \
+    --resources_folder resources \
+    --output outputs/train_001_ppo_liquid/probes/save_10_drive_cut_replay.json \
+    --cuda
+```
+
+| option | default | meaning |
+|---|---|---|
+| `--nb_episodes` | `2` | episodes to play |
+| `--spawn_side` | `1000` | spawn square side, metres |
+| `--units_per_block` | `8` | (chunk, tank) units per GPU block |
+| `--seed` | `0` | minibatch shuffling seed |
+| `--vision_num_threads` | CPU threads | vision rendering threads |
+| `--cuda` | off | agent on GPU |
+
 ### Render bench
 
 ```bash

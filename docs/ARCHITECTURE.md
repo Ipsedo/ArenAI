@@ -73,6 +73,7 @@ Executables:
 | `arenai_agent_match` | `arenai_agent/probe/match.cpp` | plays a checkpoint under the game's rules, without a window |
 | `arenai_agent_sigma_gradients` | `arenai_agent/probe/sigma_gradients.cpp` | gradient diagnostic on a checkpoint |
 | `arenai_agent_trigger_gradients` | `arenai_agent/probe/trigger_gradients.cpp` | per-term liquid-cell gradient effect on the fire logit |
+| `arenai_agent_drive_cut_replay` | `arenai_agent/probe/drive_cut_replay.cpp` | actor update replay with and without the drive gradient in the trunk |
 | `arenai_agent_render_bench` | `arenai_agent/probe/render_bench.cpp` | times the training environment's step and startup, dumps the reset frames |
 
 Other folders: `resources/` (meshes, height maps, cube maps, fonts, menu documents, shipped

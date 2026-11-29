@@ -2,7 +2,7 @@
 
 Run 557, save_14 ≈ 378 k, D 850. Binary `build/arenai_agent/arenai_agent_match` (working tree = `c6177f2a`, hatched).
 8 matches, seeds 0-7, sides 1000 / 500. References played earlier with the same sides and seeds. One seed per run.
-Samuel played save_14 the same day (« tourne de la tourelle, le canon bas, ne vise que de près des fois »).
+The developer played save_14 the same day (« tourne de la tourelle, le canon bas, ne vise que de près des fois »).
 
 | measure (side 1000 / 500) | 557 s14 | 557 s11 | 556 s17 |
 |---|---|---|---|

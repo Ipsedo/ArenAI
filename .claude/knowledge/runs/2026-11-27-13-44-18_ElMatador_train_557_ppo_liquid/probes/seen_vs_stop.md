@@ -29,7 +29,7 @@ the axis; control = no living enemy within 45°. Linear decoders, 5-fold CV grou
   unlearnable as long as the main CNN does not see far targets.
 - Not a reward-economy cause: aligned far shots hit 0.27-0.35 (`save_14.md`), they are just never produced.
 
-## Benches A and C (2026-11-27, Samuel chose A and C; B pointer oracle not run)
+## Benches A and C (2026-11-27, the developer chose A and C; B pointer oracle not run)
 
 **C — panorama encoder at range** (`bench_panorama_far.py`, labelled panoramas of 2026-11-25, 19 200 panoramas, test
 resets unseen, 14 epochs, 2 seeds; AUC per column at 0-60 / 60-100 / 100-200 / 200-400 m): 557 s14 encoder 0.935 / 0.926
@@ -55,7 +55,7 @@ Reading: beyond 100 m a detached supervised map is learnable by a weak PG signal
 range, stage 2). The removed 552 presence head was an auxiliary loss on the PG CNN, not a detached map: this bench is
 new evidence on a different design, not on 552's.
 
-**A' — same 4-block CNN, mask for the supervised part, spatial softmax for the PG head** (Samuel's request,
+**A' — same 4-block CNN, mask for the supervised part, spatial softmax for the PG head** (the developer's request,
 `bench_view_spatial_softmax.py`, same data/task/head as A; frozen CNN blocks 1-4 + 1×1 mask head; spatial softmax of a
 channel = (E[x], E[y], max logit) over the 8×16 cells; PG side accuracy 0-60 / 60-100 / 100-200 / 200-400 m, 2 seeds):
 
@@ -73,7 +73,7 @@ mask and 0.57-0.59 / 0.51-0.53 for 557's PG CNN. PG-learned channels add nothing
 over unsupervised channels is unstable. Limits: side only (not fine alignment), frozen inputs, linear head outside the
 liquid cell, 551 renders. Differs from 553 (removed): there the spatial softmax read the PG-trained CNN.
 
-**A'' — mixed trunk (plan A design chosen by Samuel: mask head on block 4 of the PG CNN)** (`bench_view_mixed.py`, same
+**A'' — mixed trunk (plan A design chosen by the developer: mask head on block 4 of the PG CNN)** (`bench_view_mixed.py`, same
 data; 7-block CNN from scratch, 12 epochs, one Adam 3e-4, loss = coef × mask BCE (pos weight 20) + REINFORCE on the flat
 path (side task, ρ 0.05); then a fresh REINFORCE head on the detached spatial softmax of the mask logit, CNN frozen; one
 seed; 0-60 / 60-100 / 100-200 / 200-400 m):
@@ -89,7 +89,7 @@ Reading: with coefficient 1 the policy gradient on blocks 1-4 costs the mask not
 and the mask loss makes the flat PG path itself see far targets (0.84 / 0.75 vs 0.55 / 0.53 without it). Coefficient
 0.1 loses at range. Side task only: elevation (552's low cannon) not covered.
 
-**A''' — 4-block vision CNN + mask head, the RL head reads only s** (Samuel's design: no blocks 5-7, no flat output;
+**A''' — 4-block vision CNN + mask head, the RL head reads only s** (the developer's design: no blocks 5-7, no flat output;
 `bench_view_4blocks_softmax.py`, trained from scratch jointly: mask BCE ×1 + REINFORCE on a linear head over s, one Adam
 3e-4, 12 epochs; concurrently trained head read without refit; 0-60 / 60-100 / 100-200 / 200-400 m):
 

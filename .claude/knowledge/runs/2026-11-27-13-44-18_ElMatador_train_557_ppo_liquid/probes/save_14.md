@@ -2,7 +2,7 @@
 
 Run 557, save_14 ≈ 378 k, D 850. Binary `build/arenai_agent/arenai_agent_probe` built 13:37 from the working tree that
 became `c6177f2a` (script labels it `62077f31`; `wreck_drawable_name` and hatched view present ⟹ `--force`). Train rules,
-32 tanks, 4 episodes × sides 550/1000, GPU shared with the training. Trigger: Samuel reported in game « tourne de la
+32 tanks, 4 episodes × sides 550/1000, GPU shared with the training. Trigger: The developer reported in game « tourne de la
 tourelle, le canon bas, ne vise que de près des fois » on save_14.
 
 ## Facts

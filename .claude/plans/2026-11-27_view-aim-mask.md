@@ -2,14 +2,14 @@
 
 ## Status
 
-`in progress`, 2026-11-27 (validated and committed; execution started 2026-11-27, open G1/G2 pieces answered). Samuel: « Oui, plan A » (direction: supervised presence map of the main view, added as
-an input next to the CNN); bench requested by Samuel: « CNN 4 blocks qui va en aim mask (pour le supervised) et en
+`in progress`, 2026-11-27 (validated and committed; execution started 2026-11-27, open G1/G2 pieces answered). The developer: « Oui, plan A » (direction: supervised presence map of the main view, added as
+an input next to the CNN); bench requested by the developer: « CNN 4 blocks qui va en aim mask (pour le supervised) et en
 spatial softmax vers les actions (pour le RL) »; injection chosen: « Softmax du logit masque ».
 Not decided: the pieces listed under **Open pieces**.
 
 ## Why
 
-Run 557 (`617269ca`), save_14 ≈ 378 k, D 850. Samuel in game: « tourne de la tourelle le canon bas et ne vise que de
+Run 557 (`617269ca`), save_14 ≈ 378 k, D 850. The developer in game: « tourne de la tourelle le canon bas et ne vise que de
 près des fois ». Knowledge: `.claude/knowledge/runs/2026-11-27-13-44-18_ElMatador_train_557_ppo_liquid/probes/save_14.md`,
 `probes/seen_vs_stop.md`, `matches/save_14.md`.
 
@@ -49,7 +49,7 @@ flowchart LR
 ```
 
 Legend: solid arrows = forward and backward (the policy / value gradient flows back through the spatial softmax). The vision reaches the trunk only through $s$: blocks 5-7 and the flattened CNN output are removed
-(Samuel, 2026-11-27: « on avait dit pas de Blocs 5-7, à plat »).
+(developer, 2026-11-27: « on avait dit pas de Blocs 5-7, à plat »).
 
 Mask head: a 1×1 convolution on the output (8×16×128) of each 4-block vision CNN, actor and critic: logits $\ell_{rc}$,
 $r \in \{0..7\}$, $c \in \{0..15\}$. Actor loss $\mathcal{L}_\pi + 1\cdot\mathcal{L}_{aim}$, critic loss
@@ -120,7 +120,7 @@ The liquid cell input (and each other agent's trunk input) grows by 3; the criti
 - Evidence for the gradient piece (bench A''', `probes/seen_vs_stop.md`): detached and RL-through-$s$ equal (0.87 / 0.83
   vs 0.89 / 0.82 at 100-200 / 200-400 m, ρ 0.02, max logit bounded), mask unchanged; bounding the max logit
   ($\tanh(\max\ell/4)$) removes a ρ 0.02 drop; 1 of 2 seeds locks its jointly trained head on the inverted sign.
-- G4 run: twin of 557 differing by this Feature only; hypothesis, decision rule, stopping point, cost; Samuel launches.
+- G4 run: twin of 557 differing by this Feature only; hypothesis, decision rule, stopping point, cost; the developer launches.
 
 ## Steps
 
@@ -128,7 +128,7 @@ Steps 1-6 done 2026-11-27 (code, tests, docs, `final-check` green; smoke run: no
 in the CSV, labels drawn on frames land on the visible enemies, save loads in the probe). Probe export
 `--aim_mask` + `.claude/skills/rl-hypothesis/scripts/aim_mask_auc.py` give the stage-1 evaluator.
 
-7. G4 run (Samuel launches): `train_558_ppo_liquid`, defaults (twin of 557 but for this Feature).
+7. G4 run (the developer launches): `train_558_ppo_liquid`, defaults (twin of 557 but for this Feature).
 8. Evaluators below on its saves; record in the knowledge base; delete this plan with the last commit.
 
 ## Evaluators

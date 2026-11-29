@@ -92,7 +92,7 @@ buckets carry the negative projection, close aligned positive.
 
 ## Cut 3c — fire PG split by state bucket, s14 / s15 (2026-11-28 20:40)
 
-Samuel's hypothesis (2026-11-28): far shots, missing more on average, pull the trigger down. Decision rule written
+The developer's hypothesis (2026-11-28): far shots, missing more on average, pull the trigger down. Decision rule written
 before: confirmed if the negative projection comes from ≥ 100 m buckets and aligned < 100 m pushes up; refuted if it
 comes from close shots or is unrelated to distance. Fresh episodes (3 per save); buckets sum to `pg_fire` (max diff 4e-4).
 
@@ -125,7 +125,7 @@ Pooled = 3-episode + 9-episode runs (each run projects on its own $\nabla\bar z$
 | fire PG total | −217 ± 251 (−0.9) | −341 ± 207 (−1.6) |
 | drive PG | +2427 ± 1007 (+2.4) | −2750 ± 1057 (−2.6) |
 
-Verdict on Samuel's hypothesis (rule of 3c): **confirmed** — through the liquid cell, fire samples of states with
+Verdict on the developer's hypothesis (rule of 3c): **confirmed** — through the liquid cell, fire samples of states with
 the best target ≥ 200 m pull the aligned fire logit down (−3.8 / −4.3 se), close aligned ones pull it up (+3.4 /
 +3.0 se). Not established: that this is the net driver — the fire PG total is not significant (far and near cancel)
 and at s15 the drive PG pushes down too (−2.6 se, larger magnitude). Open cause of the leak: the cell reads the main
@@ -133,7 +133,7 @@ view only through $s=(\bar x,\bar y,\tanh(\max\ell/4))$, which carries no explic
 
 ## Cut 4 — counterfactual dense impact reward (2026-11-28 22:21)
 
-Samuel's proposal (2026-11-28): a dense reward at every shell impact, computed against the target. Fast evaluator:
+The developer's proposal (2026-11-28): a dense reward at every shell impact, computed against the target. Fast evaluator:
 same probe, same rollouts, advantages recomputed with $r + c\,e^{-d/10\,\mathrm{m}}$ per landed shell ($d$ = shell to the
 target tracked at fire, `sum_miss_distance`), scaled by the run's return-scaler factor, critic unchanged; $c \in
 \{0, 0.1, 0.3, 1\}$ (hit reward today: 3 × damage fraction). Control $c=0$ ≡ reference (exact). 4 episodes = 24 rollouts

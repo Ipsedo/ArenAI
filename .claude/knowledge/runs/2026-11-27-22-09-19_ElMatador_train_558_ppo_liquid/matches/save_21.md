@@ -32,7 +32,7 @@ Better: on-target armed time ×3-5 vs 557 at every save (0.16-0.20 vs 0.04-0.06 
 0.05 / 0.12).
 
 Trajectory s11 → s21: aim and gun hold stable; reserve from dumped to conserved; firing and kills down at s21.
-Prediction of Samuel's verdict on s21: turret tracks targets, gun level, but too passive — few shots, fewer kills
+Prediction of the developer's verdict on s21: turret tracks targets, gun level, but too passive — few shots, fewer kills
 at close range than 557; s14 the most aggressive (touches 6.1 at side 500, best) but dries at 30 s 0.63.
 Labels check: 557 s14 labelled « canon bas, ne vise que de près » — table shows 557 s14 gun −8/−11°, on-target
 0.06/0.09: consistent. Reference 552 s41 not replayed today.

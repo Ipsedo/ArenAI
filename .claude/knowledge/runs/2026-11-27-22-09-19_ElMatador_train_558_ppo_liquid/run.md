@@ -29,3 +29,4 @@
 - Cut 6 (557 twin, same gradient probe ported): same far-shot leak at 557 s14 (−3.3 se), gone at s15; far leak not specific to 558. Distinctive: 558 drive PG through the cell has ≈ 2× 557's per-rollout RMS share (corrected from a ≈ 10× ratio of means).
 - Cut 7 (piste 2 timeline, 557 s11-s21 vs 558): drive PG share of the cell push ≈ 1.5-2× 557 at s14-s16, ×8 at s17, below 557 at s18/s21, sign swinging: drive interference undecided (weak), counterfactual replay needed.
 - Cut 8: throttle collapse — `dir_y` μ ≈ 0, σ 0.094 → 0.025 (s11 → s17), entropy −0.98 → −2.27 below target −1 though α_y rises ×18; 557 σ_y 0.17-0.27, μ_y +0.17-0.40. 558 tanks stop driving.
+- Cut 9 (counterfactual replay s16 → s17, drive gradient cut from trunk): replay does not reproduce the collapse (full copy trigger rises 0.085 → 0.19, sprays off-axis): piste 2 undecided. With the drive gradient out of the trunk σ dir_y recovers to 0.11-0.13 vs 0.020 full.

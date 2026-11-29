@@ -234,3 +234,26 @@ CSV: 558 `alpha_dir_y` 0.0001 (250 k) → 0.0003 (405 k) → 0.0008 (486 k) → 
 the α regulator rises ×18 but does not hold the target. Consequences: (1) $\nabla_\mu\log\pi_y\propto 1/\sigma_y$ grows ≈ 4×
 s11 → s17, consistent with cut 7's growing drive variance; (2) a tank that does not move does not approach — the
 game funnel failure. Cause of the throttle collapse open.
+
+## Cut 9 — counterfactual replay s16 → s17, drive gradient cut from the trunk (2026-11-29 02:36)
+
+`arenai_agent_drive_cut_replay`: two copies of s16 (+ its Adam state) replay the actor update (clipped surrogate,
+α·H with the save's α, aim-mask BCE, KL stop 1.5 × 0.05, grad clip 0.5, 4 epochs, batches of 2400 rows) on 90
+rollouts played by s16 (15 episodes, side 1000 ≈ the s16 → s17 interval); old log-probs re-anchored on each copy per
+rollout, critic fixed. Copy B subtracts the drive outputs' vector-Jacobian product from every non-head parameter
+(≡ $h$ detached for the drive head). Indicators measured on each rollout before training on it. Known answer: rollout
+1 identical in both copies. Rule written before: confirmed if A drops and B holds; refuted if both drop alike;
+undecided if A does not drop. Real reference (probe, 2 episodes): $p_{al}$ 0.073 → 0.012, close 0.56 → 0.07 at s16 → s17.
+
+| rollouts | A full $p_{al}$ / close | B drive cut $p_{al}$ / close | A / B $p_{off}$ | A / B σ dir_y | A / B Adam steps per rollout |
+|---|---|---|---|---|---|
+| 0-10 | 0.085 / 0.78 | 0.082 / 0.77 | 0.009 / 0.008 | 0.047 / 0.044 | 12.4 / 12.7 |
+| 10-30 | 0.073 / 0.65 | 0.070 / 0.64 | 0.008 / 0.007 | 0.086 / 0.122 | 6.3 / 8.1 |
+| 30-60 | 0.102 / 0.65 | 0.091 / 0.63 | 0.014 / 0.010 | 0.059 / 0.130 | 1.6 / 4.7 |
+| 60-90 | 0.193 / 0.76 | 0.079 / 0.67 | 0.060 / 0.006 | 0.020 / 0.106 | 1.0 / 4.6 |
+
+Verdict: **undecided** — the replay does not reproduce the collapse: A's trigger rises (0.085 → 0.193) and sprays
+off-axis (×6), with the KL stop cutting it to 1 step per rollout, instead of falling ÷6 as the real run. Updating on
+rollouts of a fixed s16 behaviour policy is not the real on-policy dynamics, so piste 2 is not decided by this
+instrument. Side observation: with the drive gradient out of the trunk, σ dir_y recovers (0.044 → 0.11-0.13) while A
+collapses it again (0.020) — the throttle collapse goes through the trunk.

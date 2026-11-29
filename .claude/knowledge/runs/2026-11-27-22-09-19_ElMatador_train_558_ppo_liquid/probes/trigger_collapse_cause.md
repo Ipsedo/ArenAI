@@ -257,3 +257,60 @@ off-axis (×6), with the KL stop cutting it to 1 step per rollout, instead of fa
 rollouts of a fixed s16 behaviour policy is not the real on-policy dynamics, so piste 2 is not decided by this
 instrument. Side observation: with the drive gradient out of the trunk, σ dir_y recovers (0.044 → 0.11-0.13) while A
 collapses it again (0.020) — the throttle collapse goes through the trunk.
+
+## Cut 10 — update starvation by the KL stop? (2026-11-29 18:00)
+
+Hypothesis: the collapsed throttle σ inflates the KL, the KL stop cuts the actor epochs and the positive fire PG
+(s16+) cannot reopen the trigger. Rule written before: true if `skip` rises to ≫ 0.1 at 430-460 k and stays there.
+CSV, 54 k windows: 558 `skip` 0.065 / 0.079 / 0.078 / 0.037 at 378 / 432 / 486 / 540 k, `kl` 0.015 → 0.011
+(557: skip 0.02-0.03, kl 0.015-0.021). Verdict: **refuted** — ≥ 90 % of the planned actor steps are taken through the
+collapse. (The 1 step per rollout of cut 9 is an artefact of that off-policy replay.)
+
+## Cut 11 — is the closed trigger the lineage's regime at D ≥ 900? 557 s21 probe (2026-11-29 18:09)
+
+557 s21 (567 k, D 1000), binary `../arenai_wt_557` (no inference diff), sides 550 / 1000, 4 episodes, stochastic,
+GPU shared with a running training. Rule written before: lineage regime if 557 s21 p_al ≈ 0.2.
+
+| side 1000, aligned < 5° armed, by best-target distance: p_fire (n), hit/shell | 557 s14 | 557 s21 | 558 s14 | 558 s21 | 559 s21 |
+|---|---|---|---|---|---|
+| < 40 m | 0.84 (329), 0.93 | **0.92** (219), 0.89 | 0.56 (140), 0.74 | 0.18 (545), 0.91 | 0.25 (355), 0.82 |
+| 40-100 m | 0.62 (1251), 0.57 | **0.85** (1343), 0.59 | 0.70 (1440), 0.44 | 0.25 (1968), 0.38 | 0.41 (2214), 0.47 |
+| 100-200 m | 0.14 (1397), 0.17 | **0.45** (971), 0.27 | 0.43 (1985), 0.28 | 0.10 (4255), 0.16 | 0.25 (4810), 0.25 |
+| 200-400 m | 0.07 (2928), 0.08 | **0.15** (1517), 0.07 | 0.06 (3603), 0.19 | 0.03 (9851), 0.10 | 0.07 (7027), 0.15 |
+
+557 summary s21 (550 / 1000): p_al 0.926 / 0.916, p_off 0.075 / 0.047, det aligned —, hit/shell 0.256 / 0.193,
+turret < 5° 0.153 / 0.131, 1st empty reserve 8.8 / 10.2 s, shots/tank/s 1.04 / 0.62. Verdict: **refuted** — 557's
+trigger opens further s14 → s21 at every distance while 558 / 559 close: the collapse is specific to the aim-mask
+lineage (558, 559), with the same far-shot leak present in both lineages at s14 (cut 6). Not a common offset: 558
+loses ≈ 2.5 logits below 100 m and ≈ 0.8 beyond 200 m.
+
+## Cut 12 — what the trigger reads inside aligned close states (2026-11-29 18:20)
+
+Armed rows, target < 5° and < 100 m, side 1000 (`scratchpad` scripts, existing probe CSVs).
+
+- In every checkpoint the fire logit is one readout of a cell « lock » state shared with the canon σ and the zoom:
+  rank correlation logit ↔ σ_canon_x / σ_canon_y / p_zoom = −0.97 / −0.94 / +0.85 (558 s14), −0.97 / −0.98 / +0.85
+  (558 s21), −0.98 / −0.96 / +0.88 (559 s21), −0.79 / −0.87 / +0.57 (557 s21).
+- Share of these rows locked (p_fire > 0.5): 557 s14 0.74, 557 s21 0.92, 558 s14 0.82, 558 s21 0.19, 559 s21 0.38.
+- 558 s21 p_fire by steps since the tank's (re)spawn: 0.40-0.44 (< 50) → 0.30 (50-100) → 0.17 (≥ 100); 557 s21 flat
+  0.87 → 0.79; 558 s14 0.70 → 0.51 (≥ 400). By consecutive aligned steps (1-2 / 3-4 / 5-8 / 9-16 / > 16): 558 s21
+  0.15 / 0.22 / 0.26 / 0.35 / 0.40, 558 s14 0.36 / 0.63 / 0.71 / 0.78 / 0.81, 557 s21 0.64 / 0.86 / 0.89 / 0.90 /
+  0.92; 42 % of 558 s21's rows are at 1-2 steps (558 s14 20 %, 557 s21 17 %).
+- Not explained by the reserve level, the angle within 5°, the critic value (flat tables).
+
+## Cut 13 — did the cell lose the alignment information? (2026-11-29 18:35)
+
+`range/` exports (h, s, mask logits), 5-fold grouped linear AUC, armed rows < 100 m. Rule written before: information
+loss if « aligned < 5° vs 10-30° » from h falls toward 0.5 at s21.
+
+| | s14: aligned vs off | s14: locked vs not (aligned) | s21: aligned vs off | s21: locked vs not (aligned) |
+|---|---|---|---|---|
+| s (spatial softmax) | 0.859 | 0.790 | 0.808 | 0.653 |
+| mask logits | 0.968 | 0.775 | 0.983 | 0.642 |
+| h (cell output) | 0.952 | 0.998 | 0.928 | 0.995 |
+
+Verdict: **refuted** — h still separates aligned from off-axis at s21 (0.93) and the mask is sharper (0.98); the lock
+no longer follows it (s → lock 0.79 → 0.65; p_fire by centroid radius < 0.05 / 0.1-0.2 / 0.2-0.4: s14 0.77 / 0.70 /
+0.49, s21 0.07 / 0.21 / 0.20). The collapse is not a loss of perception or representation: it is where the policy
+placed the lock. Open lead (untested): the lock decays with the tank's age in 558 s21 only — recurrent state of the
+cell; evaluator = reset of the actor hidden state every N steps at inference.

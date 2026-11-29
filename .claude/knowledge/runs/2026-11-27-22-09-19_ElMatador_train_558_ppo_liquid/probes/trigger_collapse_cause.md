@@ -386,3 +386,61 @@ between 380 k and 570 k while the gun settles on far targets; half of the p_al d
 at equal observation. Cause open. Ruled out today: KL-stop starvation, lineage regime, information loss in the cell,
 view ambiguity as the place of the closure. Developer (2026-11-29): the hidden-state reset proposed after cut 13 is
 a patch, not to be run; name the problem before any solution.
+
+## Cut 17 — per-step credit for laying the gun on a close enemy (2026-11-29 20:55)
+
+`rl-hypothesis/scripts/aim_hold_credit.py`: offline GAE (probe critic value, rewards scaled by the checkpoint's
+return scaler, emptied-reserve penalty restored), normalised; per close-enemy row (< 100 m)
+$\hat A\,\varepsilon\,d$ (toward: policy gradient on μ in σ units, projected on the direction $d$ that lowers the
+bearing error) and $\hat A(\varepsilon^2-1)$ (gradient on log σ), se clustered by tank-episode; null = ε permuted.
+Rule written before: the lineages differ if 557 shows a positive toward / negative σ credit beyond 2 se where 558 does
+not. Existing probes 557 s14 / s21, 558 s14 / s21, 559 s21 (sides 550, 1000) and 558 s13-s18 (side 1000).
+
+Verdict: **within noise, instrument undecided**. Every toward and σ term is inside ± 2 se in 557 as in 558 / 559
+(se 0.02-0.10; isolated ± 2-3 se cells do not repeat across sides or saves). The per-step credit of the gun gesture is
+below this instrument's floor in both lineages — as recorded since 2026-11-18 (ρ ≈ 0.01-0.03) — so it does not
+separate them; at an entropy coefficient of 1e-4 to 8e-4 the equilibrium terms are ≈ 1e-3, 50× under the floor.
+
+## Cut 18 — the gun parks beside the close enemy; the trunk reads it (2026-11-29 21:00)
+
+`rl-hypothesis/scripts/gun_offset_timeline.py`. Parked = nearest enemy < 100 m, within 40° of the gun, its bearing
+stable (|Δyaw| < 1°/step). Signed bearing of the enemy from the gun, quartiles; side 1000 (side 550 agrees).
+
+| | 557 s14 | 557 s21 | 558 s14 | 558 s21 | 559 s13 | 559 s21 |
+|---|---|---|---|---|---|---|
+| bearing p25 / p50 / p75 (°) | −0.9 / +0.8 / +3.0 | **−0.6 / +0.6 / +1.7** | −6.8 / −1.8 / +0.3 | −14.6 / −8.0 / −4.2 | −1.7 / +1.2 / +6.6 | +0.5 / +3.5 / +10.7 |
+| share within 2.5° | 0.60 | **0.75** | 0.44 | 0.10 | 0.39 | 0.29 |
+| p_fire parked | 0.81 | **0.90** | 0.64 | 0.22 | 0.45 | 0.35 |
+
+`range/` exports, 558 parked rows: s14 true target centroid x +0.06, trunk input $\bar x$ +0.06; s21 true +0.25,
+$\bar x$ +0.23 (softmax mass on target 0.82). Established: at s21 the policy holds the gun ≈ 8° beside close enemies
+(558) or ≈ 3.5-5° on the other side (559) while its input reports the offset correctly — a choice of the policy, not
+a perception error; the aim-mask lineage is looser than 557 from s12-s14 on.
+
+## Cut 19 — chronology s12 → s21: the gun hold breaks before the trigger closes (2026-11-29 21:12)
+
+558, side 1000, 3 episodes per save (`probes/offset_timeline/`), same binary.
+
+| save (index, D) | parked within 2.5° | gun < 5° of a close enemy | σ canon x on target | p_fire parked | p_fire on target (< 2.5°) |
+|---|---|---|---|---|---|
+| s12 (324 k, 737) | 0.38 | 0.189 | 0.025 | 0.75 | 0.71 |
+| s13 (351 k, 793) | 0.43 | 0.169 | 0.027 | 0.56 | 0.56 |
+| s14 (378 k, 823) | 0.44 | 0.160 | 0.022 | 0.64 | 0.63 |
+| s15 (405 k, 853) | 0.47 | 0.133 | 0.020 | 0.64 | 0.62 |
+| s16 (432 k, 900) | 0.27 | 0.070 | 0.052 | 0.70 | 0.40 |
+| s17 (459 k, 900) | 0.07 | 0.028 | 0.183 | 0.15 | 0.05 |
+| s18 (486 k, 900) | 0.12 | 0.074 | 0.208 | 0.22 | 0.13 |
+| s19 (513 k, 900) | 0.19 | 0.046 | 0.246 | 0.31 | 0.14 |
+| s21 (567 k, 900) | 0.10 | 0.086 | 0.092 | 0.22 | 0.16 |
+
+Established (one seed, 27 k resolution): s12-s15 stable; at s16, the first save at D 900, the gun hold halves
+(within 2.5° 0.47 → 0.27, gun on a close enemy 0.133 → 0.070, σ canon ×2.6) while the trigger of a parked gun is
+unchanged (0.64 → 0.70); at s17 σ canon is ×9 and the trigger closes. The gun hold breaks first, the trigger follows.
+CSV lead, not a cause: `alpha_canon_y` 5e-4 → 8e-4 (s11 → s17) and `alpha_dir_y` 1e-4 → 5e-4 in 558, both ≥ 7e-4
+from s11 in 559, ≤ 2e-4 and falling in 557; `Hc` jumps −0.92 → −0.55 at s18 (558) and −0.88 → −0.34 at s15 (559).
+
+## State (2026-11-29 21:15)
+
+Symptom restated: in the aim-mask lineage the canon policy lets go of close enemies when D reaches 900 (σ canon ×9,
+gun parked beside the target), then the trigger closes. Open: what raises the canon σ / moves the parking point
+at 405-459 k. The far-shot leak on the fire logit (cut 3d) is not the first event.

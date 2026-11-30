@@ -8,10 +8,10 @@
         "chunk_size": 30,
         "clip_epsilon": 0.20000000298023224,
         "continuous_target_entropy": [
-            0.0,
-            0.0,
-            0.0,
-            0.0
+            -1.0,
+            -1.0,
+            -1.0,
+            -1.0
         ],
         "critic_batch_size": 512,
         "critic_epochs": 8,
@@ -38,6 +38,29 @@
         "initial_zoom_proba": 0.5,
         "metric_window_size": 256,
         "neuron_number": 128,
+        "panorama_channels": [
+            [
+                3,
+                16
+            ],
+            [
+                16,
+                32
+            ],
+            [
+                32,
+                64
+            ]
+        ],
+        "panorama_group_norm_nums": [
+            2,
+            4,
+            8
+        ],
+        "panorama_mask_batch_size": 512,
+        "panorama_mask_epochs": 1,
+        "panorama_mask_learning_rate": 0.0003000000142492354,
+        "panorama_output_channels": 4,
         "rollout_size": 300,
         "target_kl": 0.05000000074505806,
         "unfolding_steps": 6,
@@ -94,7 +117,7 @@
         "cuda": true,
         "max_episode_steps": 5400,
         "nb_episodes": 30000,
-        "output_folder": "./outputs/train_546_ppo_liquid",
+        "output_folder": "./outputs/train_561_ppo_liquid",
         "resources_folder": "/home/samuel/CLionProjects/ArenAI/resources",
         "save_every": 27000
     }

@@ -114,12 +114,16 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
 
 - French. **Conclusion first, one sentence**, then only the numbers that carry it. No filler, no
   hedging, no repetition.
-- **Default length: ≤ 10 lines** (« pas de blah blah », 2026-11-25): the reasoning as a chain
-  (finding → consequence → next step), one diagram and at most one table. More tables, limits,
-  file lists, method detail: only when the developer explicitly asks for the detail (« tu ne détailles que si je te le demande
-  explicitement »). This bound wins over the form
-  bullets below and over `docs/rl_method.md` §Output shape, except in the technical detail a gate
-  (G1–G5) requires.
+- **Default length: ≤ 10 lines of prose** (« pas de blah blah », 2026-11-25): the reasoning as a
+  chain (finding → consequence → next step) and at most one table. Diagrams are neither counted
+  nor capped: **one diagram per proposal, option set or mechanism** the answer carries, its
+  caption ≤ 2 lines, formulas included (2026-11-30, « fais aussi des schémas là y'a trop de blah
+  blah encore », after six proposals delivered as prose sections and a table). More tables,
+  limits, file lists, method detail: only when the developer explicitly asks for the detail
+  (« tu ne détailles que si je te le demande explicitement »); a request for ideas or proposals
+  asks for their diagrams, not for the detail. This bound wins over the form bullets below and
+  over `docs/rl_method.md` §Output shape; the technical detail a gate (G1–G5) requires is
+  delivered as diagrams and formulas, never as prose sections beyond the bound.
 - **Mathematics in LaTeX**: any explanation of a solution, a loss, a gradient, an estimator, a
   distribution, a geometry is given as formulas (`$…$`, `$$…$$`) with every symbol defined once
   — never a formula paraphrased in prose.

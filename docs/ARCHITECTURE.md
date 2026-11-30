@@ -407,7 +407,6 @@ classDiagram
         #render_frame(with_visions)
         #tick_frame()
         #read_states() State[]
-        #read_view_projections() mat4[]
         #respawn_tank(index)
         #on_draw(model_matrices)*
         #on_reset_physics(engine)*
@@ -420,7 +419,6 @@ classDiagram
         +loop_wait()
         +read_vision(index) image
         +read_panorama(index) image
-        +read_view_projection(index) mat4
         +kill_threads()
     }
     class State {

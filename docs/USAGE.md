@@ -152,12 +152,9 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--critic_hidden_sizes` | `[256,128]` | critic MLP (`ppo`, `ppg`) |
 | `--vision_channels` | 7 conv layers | vision CNN `[in,out]` pairs |
 | `--group_norm_nums` | `[2,4,8,16,16,16,16]` | groups per vision layer |
-| `--panorama_channels` | `[[3,16],[16,32],[32,64]]` | panorama CNN `[in,out]` pairs |
-| `--panorama_group_norm_nums` | `[2,4,8]` | groups per panorama layer |
-| `--panorama_output_channels` | `4` | panorama channels kept per bearing column before its logit |
-| `--panorama_mask_learning_rate` | `3e-4` | learning rate of the panorama mask loss |
-| `--panorama_mask_batch_size` | `512` | panorama mask optimisation batch |
-| `--panorama_mask_epochs` | `1` | passes over the new panoramas per update |
+| `--panorama_channels` | `[[3,16],[16,32],[32,64],[64,64]]` | panorama CNN `[in,out]` pairs |
+| `--panorama_group_norm_nums` | `[2,4,8,8]` | groups per panorama layer |
+| `--panorama_output_channels` | `4` | panorama channels kept per bearing column by the height fold |
 | `--metric_window_size` | `256` | metric averaging window |
 
 `ppo_liquid` only:
@@ -180,7 +177,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 
 ### Agent options — `sac`
 
-Shares the network, `--panorama_mask_*` and `--initial_*` options above.
+Shares the network and `--initial_*` options above.
 
 | option | default | meaning |
 |---|---|---|
@@ -210,7 +207,7 @@ List options are JSON:
         --group_norm_nums '[2,4,8]'
 ```
 
-Vision size (256×128) and panorama size (512×32) are compile-time constants
+Vision size (256×128) and panorama size (1024×64) are compile-time constants
 (`arenai_core/include/arenai_core/types.h`).
 
 Resuming a training from a checkpoint is not supported by the CLI.
@@ -277,7 +274,6 @@ CSV keeps the event reward.
 | `--zoom` | `policy` | `policy`, `on` or `off` |
 | `--features <file>` | none | dump encoder features (binary) |
 | `--frames <file>` | none | dump vision frames (binary) |
-| `--sightings <file>` | none | dump panorama mask probabilities and per-enemy bearing, distance, visibility (binary, ppo_liquid) |
 | `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--oracle` | off | scripted aim and fire |

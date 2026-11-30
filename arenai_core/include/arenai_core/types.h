@@ -14,8 +14,8 @@ namespace arenai::core {
 
     // the agent's panorama: the views side by side, left to right, in pixels
     constexpr int PANORAMA_VIEWS = model::PANORAMA_VIEWS;
-    constexpr int PANORAMA_HEIGHT = 32;
-    constexpr int PANORAMA_WIDTH = 512;
+    constexpr int PANORAMA_HEIGHT = 64;
+    constexpr int PANORAMA_WIDTH = 1024;
 
     static_assert(
         PANORAMA_WIDTH

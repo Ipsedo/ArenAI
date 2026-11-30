@@ -42,17 +42,6 @@ namespace arenai::agent {
         float chassis_heading;
     };
 
-    struct EnemySighting {
-        // rad from the canon heading, positive to the left
-        float bearing;
-        // rad
-        float angular_half_width;
-        // m
-        float distance;
-        // clear line of sight, inside the panorama's vertical field
-        bool visible;
-    };
-
     struct WreckSighting {
         // rad off the canon axis
         float angle;
@@ -78,9 +67,6 @@ namespace arenai::agent {
 
         // view_*: the nearest enemy within view_half_yaw of the canon axis (radians)
         std::vector<AimGeometry> aim_geometry(float view_half_yaw = std::numbers::pi_v<float>);
-
-        // one list per tank, nullopt for a dead tank
-        std::vector<std::optional<std::vector<EnemySighting>>> enemy_sightings();
 
         std::vector<float> aim_potentials();
 

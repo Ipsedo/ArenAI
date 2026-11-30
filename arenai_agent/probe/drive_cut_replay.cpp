@@ -162,13 +162,11 @@ int main(const int argc, char **argv) {
         .max_shells = env_config.at("max_shells").get<int>()};
 
     const auto make_actor = [&] {
-        const auto panorama_encoder = std::make_shared<PanoramaMaskNetwork>(
-            params.panorama_channels, params.panorama_group_norm_nums,
-            params.panorama_output_channels);
         auto actor = std::make_shared<LiquidActor>(
             model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
             model::ENEMY_NB_DISCRETE_ACTION, params.hidden_size_sensors, params.vision_channels,
-            params.group_norm_nums, panorama_encoder, params.neuron_number, params.unfolding_steps,
+            params.group_norm_nums, params.panorama_channels, params.panorama_group_norm_nums,
+            params.panorama_output_channels, params.neuron_number, params.unfolding_steps,
             params.delta_t, params.initial_sigma,
             std::vector{params.initial_fire_proba, params.initial_zoom_proba});
         load_torch(save_folder, actor, "actor.pt");
@@ -177,11 +175,10 @@ int main(const int argc, char **argv) {
 
     // behaviour policy: the save, never trained
     const auto behaviour = make_actor();
-    const auto panorama_encoder = std::make_shared<PanoramaMaskNetwork>(
-        params.panorama_channels, params.panorama_group_norm_nums, params.panorama_output_channels);
     const auto critic = std::make_shared<LiquidCritic>(
         model::ENEMY_STATE_VECTOR_SIZE, params.hidden_size_sensors, params.vision_channels,
-        params.group_norm_nums, panorama_encoder, params.neuron_number, params.unfolding_steps,
+        params.group_norm_nums, params.panorama_channels, params.panorama_group_norm_nums,
+        params.panorama_output_channels, params.neuron_number, params.unfolding_steps,
         params.delta_t);
     const auto scaler = std::make_shared<ReturnScaler>(params.gamma);
     const EntropyAlphas alphas(

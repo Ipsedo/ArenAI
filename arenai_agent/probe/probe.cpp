@@ -59,7 +59,6 @@ int main(const int argc, char **argv) {
     parser.add_argument("--deterministic").default_value(false).implicit_value(true);
     parser.add_argument("--features").default_value(std::string());
     parser.add_argument("--frames").default_value(std::string());
-    parser.add_argument("--sightings").default_value(std::string());
     parser.add_argument("--shadow_save").default_value(std::string());
     parser.add_argument("--frames_every").scan<'i', int>().default_value(5);
     parser.add_argument("--zoom")
@@ -122,8 +121,6 @@ int main(const int argc, char **argv) {
         torch::Tensor features, vision_features;
         // [N, 1] critic state value in scaled-return units, empty without a state-value critic
         torch::Tensor value;
-        // [N, columns] panorama mask probabilities, empty outside ppo_liquid
-        torch::Tensor panorama;
         // second checkpoint fed the same observations, never acting; empty without --shadow_save
         torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
     };
@@ -145,10 +142,6 @@ int main(const int argc, char **argv) {
     const auto panorama_group_norm_nums =
         agent_config.at("panorama_group_norm_nums").get<std::vector<int>>();
     const int panorama_output_channels = agent_config.at("panorama_output_channels").get<int>();
-    const auto make_panorama_encoder = [&] {
-        return std::make_shared<PanoramaMaskNetwork>(
-            panorama_channels, panorama_group_norm_nums, panorama_output_channels);
-    };
     const std::vector initial_discrete_probas{
         agent_config.at("initial_fire_proba").get<float>(),
         agent_config.at("initial_zoom_proba").get<float>()};
@@ -162,8 +155,8 @@ int main(const int argc, char **argv) {
             model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
             model::ENEMY_NB_DISCRETE_ACTION, agent_config.at("hidden_size_sensors").get<int>(),
             agent_config.at("actor_hidden_sizes").get<std::vector<int>>(), vision_channels,
-            group_norm_nums, make_panorama_encoder(), agent_config.at("initial_sigma").get<float>(),
-            initial_discrete_probas);
+            group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
+            agent_config.at("initial_sigma").get<float>(), initial_discrete_probas);
         load_torch(save_folder, actor, "actor.pt");
         actor->to(device);
         actor->eval();
@@ -178,7 +171,8 @@ int main(const int argc, char **argv) {
         const auto make_encoder = [&] {
             return std::make_shared<StateEncoder>(
                 model::ENEMY_STATE_VECTOR_SIZE, agent_config.at("hidden_size_sensors").get<int>(),
-                vision_channels, group_norm_nums, make_panorama_encoder());
+                vision_channels, group_norm_nums, panorama_channels, panorama_group_norm_nums,
+                panorama_output_channels);
         };
         const auto actor_encoder = make_encoder();
         const auto actor = std::make_shared<SacActor>(
@@ -232,12 +226,11 @@ int main(const int argc, char **argv) {
                 .cpu();
         };
     } else {
-        const auto panorama_encoder = make_panorama_encoder();
         const auto actor = std::make_shared<LiquidActor>(
             model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
             model::ENEMY_NB_DISCRETE_ACTION, agent_config.at("hidden_size_sensors").get<int>(),
-            vision_channels, group_norm_nums, panorama_encoder,
-            agent_config.at("neuron_number").get<int>(),
+            vision_channels, group_norm_nums, panorama_channels, panorama_group_norm_nums,
+            panorama_output_channels, agent_config.at("neuron_number").get<int>(),
             agent_config.at("unfolding_steps").get<int>(), agent_config.at("delta_t").get<float>(),
             agent_config.at("initial_sigma").get<float>(), initial_discrete_probas);
         load_torch(save_folder, actor, "actor.pt");
@@ -246,8 +239,8 @@ int main(const int argc, char **argv) {
 
         const auto critic = std::make_shared<LiquidCritic>(
             model::ENEMY_STATE_VECTOR_SIZE, agent_config.at("hidden_size_sensors").get<int>(),
-            vision_channels, group_norm_nums, make_panorama_encoder(),
-            agent_config.at("neuron_number").get<int>(),
+            vision_channels, group_norm_nums, panorama_channels, panorama_group_norm_nums,
+            panorama_output_channels, agent_config.at("neuron_number").get<int>(),
             agent_config.at("unfolding_steps").get<int>(), agent_config.at("delta_t").get<float>());
         load_torch(save_folder, critic, "critic.pt");
         critic->to(device);
@@ -259,8 +252,8 @@ int main(const int argc, char **argv) {
             shadow = std::make_shared<LiquidActor>(
                 model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
                 model::ENEMY_NB_DISCRETE_ACTION, agent_config.at("hidden_size_sensors").get<int>(),
-                vision_channels, group_norm_nums, make_panorama_encoder(),
-                agent_config.at("neuron_number").get<int>(),
+                vision_channels, group_norm_nums, panorama_channels, panorama_group_norm_nums,
+                panorama_output_channels, agent_config.at("neuron_number").get<int>(),
                 agent_config.at("unfolding_steps").get<int>(),
                 agent_config.at("delta_t").get<float>(),
                 agent_config.at("initial_sigma").get<float>(), initial_discrete_probas);
@@ -277,7 +270,7 @@ int main(const int argc, char **argv) {
             if (shadow_hidden) shadow_hidden->reset();
             *critic_x = torch::Tensor();
         };
-        act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x, panorama_encoder](
+        act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x](
                   const torch::Tensor &vision, const torch::Tensor &panorama,
                   const torch::Tensor &sensors) {
             const auto x_t = hidden_state->get(vision.size(0));
@@ -306,7 +299,6 @@ int main(const int argc, char **argv) {
                 .features = out.features,
                 .vision_features = out.vision_features,
                 .value = value,
-                .panorama = panorama_encoder->forward(panorama),
                 .shadow_mu = shadow_mu,
                 .shadow_sigma = shadow_sigma,
                 .shadow_discrete = shadow_discrete};
@@ -349,10 +341,6 @@ int main(const int argc, char **argv) {
     std::ofstream features_out;
     if (!features_path.empty()) features_out.open(features_path, std::ios::binary);
 
-    const auto sightings_path = parser.get<std::string>("--sightings");
-    std::ofstream sightings_out;
-    if (!sightings_path.empty()) sightings_out.open(sightings_path, std::ios::binary);
-
     const auto frames_path = parser.get<std::string>("--frames");
     const int frames_every = parser.get<int>("--frames_every");
     std::ofstream frames_out;
@@ -381,8 +369,7 @@ int main(const int argc, char **argv) {
 
         while (!is_done) {
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features, value, panorama_probabilities, shadow_mu, shadow_sigma,
-                shadow_discrete;
+                vision_features, value, shadow_mu, shadow_sigma, shadow_discrete;
             {
                 torch::NoGradGuard guard;
 
@@ -394,8 +381,6 @@ int main(const int argc, char **argv) {
                 sigma = out.sigma.cpu();
                 discrete = out.discrete.cpu();
                 if (out.value.defined()) value = out.value.cpu().reshape({-1});
-                if (out.panorama.defined())
-                    panorama_probabilities = out.panorama.cpu().contiguous();
                 if (out.shadow_mu.defined()) {
                     shadow_mu = out.shadow_mu.cpu();
                     shadow_sigma = out.shadow_sigma.cpu();
@@ -431,8 +416,6 @@ int main(const int argc, char **argv) {
 
             const auto geometry = env->aim_geometry(oracle_half_yaw);
             const auto wrecks = env->wreck_sightings();
-            const auto sightings = sightings_out.is_open() ? env->enemy_sightings()
-                                                           : decltype(env->enemy_sightings())();
             const auto aim_potentials = env->aim_potentials();
             const bool write_frames = frames_out.is_open() && step % frames_every == 0;
             const auto frame_geometry =
@@ -539,28 +522,6 @@ int main(const int argc, char **argv) {
                     features_out.write(
                         reinterpret_cast<const char *>(vision_features[i].data_ptr<float>()),
                         vision_features.size(1) * sizeof(float));
-                }
-
-                // sightings: header, panorama probabilities, (bearing rad, distance m, visible) per slot
-                if (sightings_out.is_open() && panorama_probabilities.defined()) {
-                    const float header[3] = {
-                        static_cast<float>(episode), static_cast<float>(step),
-                        static_cast<float>(i)};
-                    sightings_out.write(reinterpret_cast<const char *>(header), sizeof(header));
-                    sightings_out.write(
-                        reinterpret_cast<const char *>(panorama_probabilities[i].data_ptr<float>()),
-                        panorama_probabilities.size(1) * sizeof(float));
-                    std::vector slots(3 * (nb_tanks - 1), 0.f);
-                    for (int s = 0; s < nb_tanks - 1; s++) slots[3 * s + 1] = -1.f;
-                    if (sightings[i])
-                        for (int s = 0; s < static_cast<int>(sightings[i]->size()); s++) {
-                            const auto &sighting = (*sightings[i])[s];
-                            slots[3 * s] = sighting.bearing;
-                            slots[3 * s + 1] = sighting.distance;
-                            slots[3 * s + 2] = sighting.visible ? 1.f : 0.f;
-                        }
-                    sightings_out.write(
-                        reinterpret_cast<const char *>(slots.data()), slots.size() * sizeof(float));
                 }
 
                 if (write_frames) {

@@ -107,7 +107,6 @@ namespace arenai::agent {
         const auto agent = agent_factory->get_agent();
         const auto collector = agent_factory->get_collector();
         const auto trainer = agent_factory->get_trainer();
-        const auto mask_learner = agent_factory->get_panorama_mask_learner();
         const auto aim_shaping = agent_factory->get_aim_potential_shaping();
 
         std::cout << "Parameters : " << trainer->count_parameters() << std::endl;
@@ -119,8 +118,6 @@ namespace arenai::agent {
         // metrics
 
         auto trainer_metrics = trainer->get_metrics();
-        const auto mask_metrics = mask_learner->get_metrics();
-        trainer_metrics.insert(trainer_metrics.end(), mask_metrics.begin(), mask_metrics.end());
         const auto aim_metrics = aim_shaping->get_metrics();
         trainer_metrics.insert(trainer_metrics.end(), aim_metrics.begin(), aim_metrics.end());
         const auto env_metrics = env->get_metrics();
@@ -193,8 +190,6 @@ namespace arenai::agent {
             while (!is_done) {
 
                 std::vector<core::Action> actions_for_env;
-
-                mask_learner->observe(state.get_panorama(), env->enemy_sightings());
 
                 actions_for_env = agent->act(state.to(torch_device), true).to_actions();
 

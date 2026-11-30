@@ -441,7 +441,7 @@ classDiagram
 
 A `Step` is the tuple `(State, Reward, IsDone, IsTruncated)`, one per tank. The compile-time
 sizes of the two images are in `types.h`: the **vision** (256 × 128, camera on the canon) and
-the **panorama** (512 × 32, four 90° views around the turret).
+the **panorama** (1024 × 64, four 90° views around the turret).
 
 ### The frame
 
@@ -510,7 +510,7 @@ enemy tank:
   them, so GPU memory does not grow with the number of tanks.
 - Each worker draws the scene with its own random colours: an agent cannot rely on the colour of
   an object. A wreck keeps its part's colour, crossed by dark diagonal screen-space hatching of
-  period render height / 32 (4 px on the vision; uniform dark on the 32 px panorama).
+  period 4 px on every render (the vision and the panorama views alike).
 - The main thread publishes the frame's model matrices in a double buffer and opens a start
   barrier; workers render, write their images into per-tank double buffers, then meet the main
   thread on a loop barrier. `step()` therefore returns images of the frame it just simulated.
@@ -650,19 +650,12 @@ classDiagram
         +get_agent() AbstractTorchAgent
         +get_collector() AbstractStepCollector
         +get_trainer() AbstractTrainer
-        +get_panorama_mask_learner() PanoramaMaskLearner
         +get_aim_potential_shaping() AimPotentialShaping
         +get_config() json
     }
     class AimPotentialShaping {
         +reset(potentials)
         +shape(rewards, life_ends, next_potentials) Tensor
-        +get_metrics()
-    }
-    class PanoramaMaskLearner {
-        +observe(panorama, sightings)
-        +fit()
-        +save(output_folder)
         +get_metrics()
     }
     class AbstractTorchAgent {
@@ -691,8 +684,6 @@ classDiagram
     AbstractTorchAgentFactory ..> AbstractTorchAgent : acts
     AbstractTorchAgentFactory ..> AbstractStepCollector : stores
     AbstractTorchAgentFactory ..> AbstractTrainer : learns
-    AbstractTorchAgentFactory ..> PanoramaMaskLearner : trains the panorama encoder
-    AbstractTrainer ..> PanoramaMaskLearner : fit() after its own update
     AbstractTorchAgentFactory ..> AimPotentialShaping : shapes the reward with the agent's discount
     AbstractAgent <.. AbstractTorchAgent : same class implements both
 ```
@@ -700,9 +691,6 @@ classDiagram
 - the **agent** chooses actions (and, while training, records what it did);
 - the **collector** completes each transition with its reward and termination flags;
 - the **trainer** decides by itself when enough data is stored, then updates the networks;
-- the **panorama mask learner** trains the panorama encoder shared by the actor and the critic,
-  on labels the simulator gives at training time only (which bearing columns hold a visible
-  enemy). Nothing else trains that encoder;
 - the **aim potential shaping** adds $\gamma P(s')(1-e) - P(s)$ to the event reward, $P$ the
   alignment of each tank's gun with the firing solution on its best enemy in line of sight
   (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation).
@@ -722,7 +710,6 @@ sequenceDiagram
     participant Agent as AbstractTorchAgent
     participant Collector as AbstractStepCollector
     participant Trainer as AbstractTrainer
-    participant Mask as PanoramaMaskLearner
     participant Shaping as AimPotentialShaping
     participant Out as Output folder
 
@@ -736,9 +723,6 @@ sequenceDiagram
         Main->>Shaping: reset(aim_potentials())
 
         loop every decision, until the episode ends
-            Main->>Env: enemy_sightings()
-            Env-->>Main: per tank, the enemies and whether each is in sight
-            Main->>Mask: observe(panorama, sightings)
             Main->>Agent: act(state, sample = true)
             Agent-->>Main: one action per tank
             Main->>Env: step(dt, actions)
@@ -749,7 +733,6 @@ sequenceDiagram
             Main->>Collector: on_transition(shaped rewards, done, truncated)
             Main->>Trainer: step()
             Note over Trainer: updates the networks<br/>when its buffer is ready
-            Trainer->>Mask: fit(), after an update
             Main->>Out: save_K/ every save_every steps, metrics.csv rows
         end
 

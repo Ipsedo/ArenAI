@@ -23,7 +23,6 @@ namespace {
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
     constexpr float EMPTY_RESERVE_PENALTY = 0.25f;
     // m
-    constexpr float TANK_HALF_LENGTH = 4.f;
     constexpr float SIGHT_TOLERANCE = 8.f;
     // m, where a sight ray starts: out of the tank's own bodies
     constexpr float OWN_TANK_CLEARANCE = 6.f;
@@ -373,58 +372,6 @@ namespace arenai::agent {
                         if (!result[i] || angle < result[i]->angle)
                             result[i] = WreckSighting{
                                 .angle = angle, .distance = glm::length(positions[j] - canon_pos)};
-                    }
-                }
-
-                return result;
-            });
-    }
-
-    std::vector<std::optional<std::vector<EnemySighting>>> TrainTankEnvironment::enemy_sightings() {
-        return apply_on_enemies<std::vector<std::optional<std::vector<EnemySighting>>>>(
-            [this](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
-                constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
-                constexpr float two_pi = 2.f * std::numbers::pi_v<float>;
-
-                // half vertical field of a panorama view
-                const float half_pitch = std::atan(
-                    std::tan(std::numbers::pi_v<float> / static_cast<float>(model::PANORAMA_VIEWS))
-                    / model::PANORAMA_VIEW_ASPECT);
-
-                std::vector<glm::vec3> positions;
-                positions.reserve(tanks.size());
-                for (const auto &tank: tanks)
-                    positions.push_back(
-                        glm::vec3(tank->get_canon()->get_model_matrix() * origin)
-                        + glm::vec3(0.f, model::PANORAMA_CAMERA_HEIGHT, 0.f));
-
-                std::vector<std::optional<std::vector<EnemySighting>>> result(tanks.size());
-
-                for (int i = 0; i < tanks.size(); i++) {
-                    if (tanks[i]->is_dead()) continue;
-
-                    const auto canon_matrix = tanks[i]->get_canon()->get_model_matrix();
-                    const auto eye = glm::vec3(canon_matrix * origin)
-                                     + glm::vec3(0.f, model::PANORAMA_CAMERA_HEIGHT, 0.f);
-                    const auto axis = glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f));
-                    const float heading = std::atan2(axis.x, axis.z);
-
-                    auto &sightings = result[i].emplace();
-
-                    for (int j = 0; j < tanks.size(); j++) {
-                        if (j == i || tanks[j]->is_dead()) continue;
-
-                        const auto to_enemy = positions[j] - eye;
-                        const float distance = glm::length(to_enemy);
-                        const float pitch = std::asin(std::clamp(to_enemy.y / distance, -1.f, 1.f));
-
-                        sightings.push_back(
-                            {.bearing = std::remainder(
-                                 std::atan2(to_enemy.x, to_enemy.z) - heading, two_pi),
-                             .angular_half_width = std::atan(TANK_HALF_LENGTH / distance),
-                             .distance = distance,
-                             .visible =
-                                 in_sight(eye, positions[j]) && std::abs(pitch) <= half_pitch});
                     }
                 }
 

@@ -61,3 +61,30 @@ Mean aim_p: old 0.0000–0.014, new 0.10–0.20.
   elevation term.
 - Credit of the potential alone, not of the GAE advantage.
 - Different trajectories for old and new (same policy).
+
+## Follow-up (2026-12-01): cause of the weak > 90° bands, knee profile
+
+The developer chose « Revoir le profil ». Measurements on the same population:
+
+- Offline, yaw term only (recomputed from the `--sightings` bearings, new-run states): the log
+  profile gives ρ 0.53–0.63 beyond 90°. The profile's yaw slope is therefore not what dilutes the
+  binary's 0.12–0.16.
+- Binary log, transitions with the gun elevation still (|Δelev| < 0.05°): ρ beyond 90° rises
+  0.137 → 0.305, and 30–90° rises 0.360 → 0.687. Cause: the elevation term. Elevation errors sit
+  near the 0.5° floor, where the log slope $1/(a\ln(\pi/\theta_0))$ is large, so the policy's
+  elevation jitter (median 0.87°/step) dominates the credit variance.
+- Disposable diagnostic binary (68293724 with `profile` replaced by
+  $g(a)=1-\ln(1+a/\theta_c)/\ln(1+\pi/\theta_c)$, θc = 15°, both axes; worktree deleted). Probe
+  `…_e2knee15.*`; build 2 min, probe 2 min:
+
+| distance | ρ < 30° log / knee15 | ρ 30–90° log / knee15 | ρ > 90° log / knee15 |
+|---|---|---|---|
+| < 100 | 0.561 / **0.804** | 0.377 / **0.810** | 0.122 / **0.478** |
+| 100–200 | 0.605 / **0.837** | 0.394 / **0.778** | 0.157 / **0.463** |
+| 200–400 | 0.595 / **0.786** | 0.339 / **0.736** | 0.139 / **0.443** |
+| > 400 | 0.569 / **0.678** | 0.353 / **0.720** | 0.131 / **0.371** |
+
+- Knee15 meets the rule « ≥ 0.3 in every band » (12/12, se 0.009–0.075); ρ no longer depends on
+  elevation stillness (> 90°: 0.413 all, 0.431 still).
+- Price: credit per degree under 3° 1.59e-3 vs 2.85e-3 for log (0.56×); 60–120° 5.2e-4 vs
+  2.3e-4 (2.2×). Credit sd 0.016 vs 0.024.

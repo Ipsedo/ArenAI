@@ -13,8 +13,6 @@ namespace arenai::agent {
         last_action = action;
     }
 
-    void SacStepCollector::on_aim_mask(const AimMaskLabels &labels) { last_aim_mask = labels; }
-
     void SacStepCollector::on_transition(
         const torch::Tensor &rewards, const torch::Tensor &done, const torch::Tensor &truncated) {
         replay_buffer->add(
@@ -22,9 +20,7 @@ namespace arenai::agent {
              .action = last_action,
              .reward = rewards,
              .done = done,
-             .truncated = truncated,
-             .aim_mask_labels = last_aim_mask.labels,
-             .aim_mask_weights = last_aim_mask.weights});
+             .truncated = truncated});
     }
 
     void SacStepCollector::on_episode_end(const TorchState &final_state) {

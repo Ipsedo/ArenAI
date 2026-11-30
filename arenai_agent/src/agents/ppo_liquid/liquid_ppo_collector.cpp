@@ -22,10 +22,6 @@ namespace arenai::agent {
         last_actor_hidden = actor_hidden;
     }
 
-    void LiquidPpoStepCollector::on_aim_mask(const AimMaskLabels &labels) {
-        last_aim_mask = labels;
-    }
-
     void LiquidPpoStepCollector::on_transition(
         const torch::Tensor &rewards, const torch::Tensor &done, const torch::Tensor &truncated) {
         rollout_buffer->add(
@@ -37,8 +33,6 @@ namespace arenai::agent {
              .reward = rewards,
              .done = done,
              .truncated = truncated,
-             .aim_mask_labels = last_aim_mask.labels,
-             .aim_mask_weights = last_aim_mask.weights,
              .actor_hidden = last_actor_hidden,
              .episode_start = next_episode_start});
 

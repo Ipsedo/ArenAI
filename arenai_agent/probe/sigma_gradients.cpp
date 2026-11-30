@@ -22,7 +22,6 @@
 #include "./agents/ppo_liquid/liquid_ppo_rollout_buffer.h"
 #include "./agents/ppo_liquid/liquid_ppo_trainer.h"
 #include "./agents/torch_types.h"
-#include "./core/aim_mask_labels.h"
 #include "./core/train_environment.h"
 #include "./networks/aim_mask.h"
 #include "./networks/recurrent/liquid_critic.h"
@@ -254,9 +253,6 @@ int main(const int argc, char **argv) {
         rollout_index++;
     };
 
-    const auto [aim_mask_rows, aim_mask_columns] =
-        aim_mask_grid(static_cast<int>(params.vision_channels.size()));
-
     for (int episode = 0; episode < nb_episodes; episode++) {
         auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
 
@@ -265,8 +261,6 @@ int main(const int argc, char **argv) {
         while (!is_done) {
             StepRecord record{.geometries = env->aim_geometry()};
 
-            collector->on_aim_mask(
-                aim_mask_labels(env->view_sightings(), aim_mask_rows, aim_mask_columns));
             const auto action = agent->act(state.to(device), true);
             torch::Tensor critic_features;
             if (critic) {
@@ -274,7 +268,7 @@ int main(const int argc, char **argv) {
                 critic_features = critic->named_children()["vision_encoder"]
                                       ->as<AimMaskNetwork>()
                                       ->forward(state.get_vision().to(device))
-                                      .spatial.cpu()
+                                      .cpu()
                                       .contiguous();
             }
             const auto sensors = state.get_state().cpu().contiguous();

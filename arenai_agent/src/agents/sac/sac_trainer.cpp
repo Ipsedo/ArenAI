@@ -6,7 +6,6 @@
 #include "../../distributions/bernoulli.h"
 #include "../../distributions/gaussian_tanh.h"
 #include "../../metrics/mean_metric.h"
-#include "../../networks/constants.h"
 #include "../../networks_utils/print_module.h"
 #include "../../networks_utils/target_update.h"
 #include "../../networks_utils/torch_saver.h"
@@ -23,9 +22,7 @@ namespace arenai::agent {
                      .discrete_action = batch.actions.discrete_action.slice(0, start, end)},
                 .rewards = batch.rewards.slice(0, start, end),
                 .bootstrap_discounts = batch.bootstrap_discounts.slice(0, start, end),
-                .next_states = batch.next_states.slice(start, end),
-                .aim_mask_labels = batch.aim_mask_labels.slice(0, start, end),
-                .aim_mask_weights = batch.aim_mask_weights.slice(0, start, end)};
+                .next_states = batch.next_states.slice(start, end)};
         }
 
         void write_module_repr(
@@ -72,8 +69,6 @@ namespace arenai::agent {
               std::make_unique<torch::optim::Adam>(alphas->parameters(), alpha_learning_rate)),
           critic_loss_metric(std::make_shared<MeanMetric>("q", metric_window_size)),
           actor_loss_metric(std::make_shared<MeanMetric>("π", metric_window_size)),
-          critic_aim_mask_loss_metric(
-              std::make_shared<MeanMetric>("aim_mask_loss_critic", metric_window_size)),
           q_value_metric(std::make_shared<MeanMetric>("Q", metric_window_size)),
           continuous_entropy_metric(std::make_shared<MeanMetric>("Hc", metric_window_size)),
           discrete_entropy_metric(std::make_shared<MeanMetric>("Hd", metric_window_size)),
@@ -157,10 +152,9 @@ namespace arenai::agent {
         {
             torch::NoGradGuard no_grad;
 
-            const auto [mu, sigma, discrete_proba, aim_mask_logits] =
-                actor->act_from_encoding(critic->encode(
-                    block.next_states.get_vision(), block.next_states.get_panorama(),
-                    block.next_states.get_state()));
+            const auto [mu, sigma, discrete_proba] = actor->act_from_encoding(critic->encode(
+                block.next_states.get_vision(), block.next_states.get_panorama(),
+                block.next_states.get_state()));
             const auto [next_action, u] = gaussian_tanh_sample(mu, sigma);
             // each axis' log-probability weighted by its own temperature
             const auto continuous_log_prob = gaussian_tanh_log_pdf(u, mu, sigma);
@@ -193,12 +187,9 @@ namespace arenai::agent {
 
         const auto critic_loss =
             torch::mse_loss(q1_taken, target) + torch::mse_loss(q2_taken, target);
-        const auto aim_mask =
-            aim_mask_loss(encoding.aim_mask_logits, block.aim_mask_labels, block.aim_mask_weights);
-        ((critic_loss + AIM_MASK_COEFFICIENT * aim_mask) * batch_fraction).backward();
+        (critic_loss * batch_fraction).backward();
 
         critic_loss_metric->add(critic_loss.item<float>());
-        critic_aim_mask_loss_metric->add(aim_mask.item<float>());
         q_value_metric->add(q1_taken.mean().item<float>());
     }
 
@@ -209,11 +200,8 @@ namespace arenai::agent {
 
         const auto state_encoding = critic->encode(
             block.states.get_vision(), block.states.get_panorama(), block.states.get_state());
-        const StateEncoding encoding{
-            .encoding = state_encoding.encoding.detach(),
-            .aim_mask_logits = state_encoding.aim_mask_logits.detach()};
-        const auto [mu, sigma, discrete_proba, aim_mask_logits] =
-            actor->act_from_encoding(encoding);
+        const StateEncoding encoding{.encoding = state_encoding.encoding.detach()};
+        const auto [mu, sigma, discrete_proba] = actor->act_from_encoding(encoding);
         const auto [action, u] = gaussian_tanh_sample(mu, sigma);
         // [N, nb_continuous_actions]
         const auto continuous_log_prob = gaussian_tanh_log_pdf(u, mu, sigma);
@@ -267,10 +255,7 @@ namespace arenai::agent {
     }
 
     std::vector<std::shared_ptr<AbstractMetric>> SacTrainer::get_csv_only_metrics() {
-        std::vector<std::shared_ptr<AbstractMetric>> metrics(
-            alpha_metrics.begin(), alpha_metrics.end());
-        metrics.push_back(critic_aim_mask_loss_metric);
-        return metrics;
+        return {alpha_metrics.begin(), alpha_metrics.end()};
     }
 
     void SacTrainer::save(const std::filesystem::path &output_folder) {

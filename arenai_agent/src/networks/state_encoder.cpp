@@ -30,13 +30,11 @@ namespace arenai::agent {
 
     StateEncoding StateEncoder::forward(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        const auto [aim_mask_logits, spatial] = vision_encoder->forward(vision);
-
         return {
             .encoding = torch::cat(
-                {spatial, panorama_encoder->forward(panorama), sensors_encoder->forward(sensors)},
-                1),
-            .aim_mask_logits = aim_mask_logits};
+                {vision_encoder->forward(vision), panorama_encoder->forward(panorama),
+                 sensors_encoder->forward(sensors)},
+                1)};
     }
 
     int StateEncoder::get_output_size() const { return output_size; }

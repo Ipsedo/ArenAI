@@ -30,7 +30,7 @@ namespace arenai::agent {
         {
             torch::NoGradGuard guard;
 
-            const auto &[mu, sigma, discrete_proba, aim_mask_logits] =
+            const auto &[mu, sigma, discrete_proba] =
                 actor->act(state.get_vision(), state.get_panorama(), state.get_state());
 
             if (sample) {

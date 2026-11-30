@@ -70,26 +70,23 @@ namespace arenai::agent {
         });
     }
 
-    std::tuple<torch::Tensor, torch::Tensor> Actor::trunc_forward(
+    torch::Tensor Actor::trunc_forward(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        const auto [aim_mask_logits, spatial] = vision_encoder->forward(vision);
+        const auto spatial = vision_encoder->forward(vision);
         const auto panorama_encoded = panorama_encoder->forward(panorama);
         const auto sensors_encoded = sensors_encoder->forward(sensors);
 
-        return {
-            head->forward(torch::cat({spatial, panorama_encoded, sensors_encoded}, 1)),
-            aim_mask_logits};
+        return head->forward(torch::cat({spatial, panorama_encoded, sensors_encoded}, 1));
     }
 
     ActorRawOutput Actor::act(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        const auto [encoded, aim_mask_logits] = trunc_forward(vision, panorama, sensors);
+        const auto encoded = trunc_forward(vision, panorama, sensors);
 
         return {
             .mu = mu->forward(encoded),
             .sigma = sigma->forward(encoded),
-            .discrete = discrete->forward(encoded),
-            .aim_mask_logits = aim_mask_logits};
+            .discrete = discrete->forward(encoded)};
     }
 
     DistillationActor::DistillationActor(
@@ -110,9 +107,7 @@ namespace arenai::agent {
 
     ValueOutput DistillationActor::value(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        const auto [encoded, aim_mask_logits] = trunc_forward(vision, panorama, sensors);
-
-        return {.value = to_value->forward(encoded), .aim_mask_logits = aim_mask_logits};
+        return {.value = to_value->forward(trunc_forward(vision, panorama, sensors))};
     }
 
     SacActor::SacActor(
@@ -164,8 +159,7 @@ namespace arenai::agent {
         return {
             .mu = mu->forward(encoded),
             .sigma = sigma->forward(encoded),
-            .discrete = discrete->forward(encoded),
-            .aim_mask_logits = encoding.aim_mask_logits};
+            .discrete = discrete->forward(encoded)};
     }
 
     std::vector<torch::Tensor> SacActor::head_parameters() const {

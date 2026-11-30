@@ -1,5 +1,4 @@
 #include <arenai_agent_tests/tests_agents/tests_ppg_rollout_buffer.h>
-#include <arenai_agent_tests/tests_core/empty_aim_mask.h>
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -27,9 +26,7 @@ PpgInputStep PpgRolloutBufferTest::make_step(const TorchState &state, const torc
         .discrete_log_prob = torch::randn({NB_TANKS, 1}),
         .reward = torch::randn({NB_TANKS, 1}),
         .done = done,
-        .truncated = torch::zeros({NB_TANKS, 1}),
-        .aim_mask_labels = empty_aim_mask(NB_TANKS, 1).labels,
-        .aim_mask_weights = empty_aim_mask(NB_TANKS, 1).weights};
+        .truncated = torch::zeros({NB_TANKS, 1})};
 }
 
 PpgInputStep PpgRolloutBufferTest::make_step(const TorchState &state) {

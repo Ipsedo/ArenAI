@@ -48,12 +48,12 @@ ValueFunction::ValueFunction(
 
 ValueOutput ValueFunction::value(
     const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-    const auto [aim_mask_logits, spatial] = vision_encoder->forward(vision);
+    const auto spatial = vision_encoder->forward(vision);
     const auto panorama_encoded = panorama_encoder->forward(panorama);
     const auto sensors_encoded = sensors_encoder->forward(sensors);
 
     const auto encoded = torch::cat({spatial, panorama_encoded, sensors_encoded}, 1);
     const auto hidden = head->forward(encoded);
 
-    return {.value = to_value->forward(hidden), .aim_mask_logits = aim_mask_logits};
+    return {.value = to_value->forward(hidden)};
 }

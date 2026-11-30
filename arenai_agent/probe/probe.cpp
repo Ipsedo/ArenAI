@@ -20,7 +20,6 @@
 #include "./agents/ppo_liquid/liquid_hidden_state.h"
 #include "./agents/sac/sac_discrete.h"
 #include "./agents/torch_types.h"
-#include "./core/aim_mask_labels.h"
 #include "./core/train_environment.h"
 #include "./distributions/bernoulli.h"
 #include "./distributions/gaussian_tanh.h"
@@ -61,7 +60,6 @@ int main(const int argc, char **argv) {
     parser.add_argument("--features").default_value(std::string());
     parser.add_argument("--frames").default_value(std::string());
     parser.add_argument("--sightings").default_value(std::string());
-    parser.add_argument("--aim_mask").default_value(std::string());
     parser.add_argument("--shadow_save").default_value(std::string());
     parser.add_argument("--frames_every").scan<'i', int>().default_value(5);
     parser.add_argument("--zoom")
@@ -126,8 +124,6 @@ int main(const int argc, char **argv) {
         torch::Tensor value;
         // [N, columns] panorama mask probabilities, empty outside ppo_liquid
         torch::Tensor panorama;
-        // [N, rows, columns] aim mask logits of the actor's vision
-        torch::Tensor aim_mask;
         // second checkpoint fed the same observations, never acting; empty without --shadow_save
         torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
     };
@@ -176,11 +172,7 @@ int main(const int argc, char **argv) {
                   const torch::Tensor &vision, const torch::Tensor &panorama,
                   const torch::Tensor &sensors) {
             auto out = actor->act(vision, panorama, sensors);
-            return ProbeActorOutput{
-                .mu = out.mu,
-                .sigma = out.sigma,
-                .discrete = out.discrete,
-                .aim_mask = out.aim_mask_logits};
+            return ProbeActorOutput{.mu = out.mu, .sigma = out.sigma, .discrete = out.discrete};
         };
     } else if (is_sac) {
         const auto make_encoder = [&] {
@@ -214,8 +206,7 @@ int main(const int argc, char **argv) {
                 .sigma = out.sigma,
                 .discrete = out.discrete,
                 .features = actor_encoder->forward(vision, panorama, sensors).encoding,
-                .vision_features = critic->encode(vision, panorama, sensors).encoding,
-                .aim_mask = out.aim_mask_logits};
+                .vision_features = critic->encode(vision, panorama, sensors).encoding};
         };
 
         canon_q_gradient = [critic, device](
@@ -305,8 +296,7 @@ int main(const int argc, char **argv) {
 
             if (!critic_x->defined())
                 *critic_x = critic->initial_state(static_cast<int>(vision.size(0)));
-            const auto [value, aim_mask_logits, next_critic_x] =
-                critic->value(vision, panorama, sensors, *critic_x);
+            const auto [value, next_critic_x] = critic->value(vision, panorama, sensors, *critic_x);
             *critic_x = next_critic_x;
 
             return ProbeActorOutput{
@@ -317,7 +307,6 @@ int main(const int argc, char **argv) {
                 .vision_features = out.vision_features,
                 .value = value,
                 .panorama = panorama_encoder->forward(panorama),
-                .aim_mask = out.aim_mask_logits,
                 .shadow_mu = shadow_mu,
                 .shadow_sigma = shadow_sigma,
                 .shadow_discrete = shadow_discrete};
@@ -346,7 +335,7 @@ int main(const int argc, char **argv) {
     csv << ";position_x;position_z;chassis_heading;shadow_p_fire;shadow_p_zoom";
     for (const auto &name: action_names) csv << ";shadow_mu_" << name;
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
-    csv << '\n';
+    csv << ";aim_p\n";
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -363,12 +352,6 @@ int main(const int argc, char **argv) {
     const auto sightings_path = parser.get<std::string>("--sightings");
     std::ofstream sightings_out;
     if (!sightings_path.empty()) sightings_out.open(sightings_path, std::ios::binary);
-
-    const auto aim_mask_path = parser.get<std::string>("--aim_mask");
-    std::ofstream aim_mask_out;
-    if (!aim_mask_path.empty()) aim_mask_out.open(aim_mask_path, std::ios::binary);
-    const auto [aim_mask_rows, aim_mask_columns] =
-        aim_mask_grid(static_cast<int>(vision_channels.size()));
 
     const auto frames_path = parser.get<std::string>("--frames");
     const int frames_every = parser.get<int>("--frames_every");
@@ -398,8 +381,8 @@ int main(const int argc, char **argv) {
 
         while (!is_done) {
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features, value, panorama_probabilities, aim_mask_logits, shadow_mu,
-                shadow_sigma, shadow_discrete;
+                vision_features, value, panorama_probabilities, shadow_mu, shadow_sigma,
+                shadow_discrete;
             {
                 torch::NoGradGuard guard;
 
@@ -413,7 +396,6 @@ int main(const int argc, char **argv) {
                 if (out.value.defined()) value = out.value.cpu().reshape({-1});
                 if (out.panorama.defined())
                     panorama_probabilities = out.panorama.cpu().contiguous();
-                aim_mask_logits = out.aim_mask.cpu().contiguous();
                 if (out.shadow_mu.defined()) {
                     shadow_mu = out.shadow_mu.cpu();
                     shadow_sigma = out.shadow_sigma.cpu();
@@ -451,12 +433,7 @@ int main(const int argc, char **argv) {
             const auto wrecks = env->wreck_sightings();
             const auto sightings = sightings_out.is_open() ? env->enemy_sightings()
                                                            : decltype(env->enemy_sightings())();
-            const auto aim_mask =
-                aim_mask_out.is_open()
-                    ? aim_mask_labels(env->view_sightings(), aim_mask_rows, aim_mask_columns)
-                    : AimMaskLabels();
-            const auto field_geometry = aim_mask_out.is_open() ? env->aim_geometry(frames_half_yaw)
-                                                               : std::vector<AimGeometry>();
+            const auto aim_potentials = env->aim_potentials();
             const bool write_frames = frames_out.is_open() && step % frames_every == 0;
             const auto frame_geometry =
                 write_frames ? env->aim_geometry(frames_half_yaw) : std::vector<AimGeometry>();
@@ -549,7 +526,7 @@ int main(const int argc, char **argv) {
                     for (int a = 0; a < model::ENEMY_NB_CONTINUOUS_ACTION; a++)
                         csv << ';'
                             << (shadow_values.defined() ? shadow_values[i][a].item<float>() : 0.f);
-                csv << '\n';
+                csv << ';' << aim_potentials[i] << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {
@@ -562,20 +539,6 @@ int main(const int argc, char **argv) {
                     features_out.write(
                         reinterpret_cast<const char *>(vision_features[i].data_ptr<float>()),
                         vision_features.size(1) * sizeof(float));
-                }
-
-                // aim mask: header, nearest enemy in the main field (m, -1 none), logits, labels, weights
-                if (aim_mask_out.is_open()) {
-                    const float header[4] = {
-                        static_cast<float>(episode), static_cast<float>(step),
-                        static_cast<float>(i), field_geometry[i].view_distance};
-                    aim_mask_out.write(reinterpret_cast<const char *>(header), sizeof(header));
-                    for (const auto &cells:
-                         {aim_mask_logits[i], aim_mask.labels[i].contiguous(),
-                          aim_mask.weights[i].contiguous()})
-                        aim_mask_out.write(
-                            reinterpret_cast<const char *>(cells.data_ptr<float>()),
-                            cells.numel() * sizeof(float));
                 }
 
                 // sightings: header, panorama probabilities, (bearing rad, distance m, visible) per slot

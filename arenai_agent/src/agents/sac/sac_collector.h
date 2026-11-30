@@ -16,8 +16,6 @@ namespace arenai::agent {
         // concrete act-time channel, called by TorchSacAgent::act
         void on_act(const TorchState &state, const TorchAction &action);
 
-        void on_aim_mask(const AimMaskLabels &labels) override;
-
         void on_transition(
             const torch::Tensor &rewards, const torch::Tensor &done,
             const torch::Tensor &truncated) override;
@@ -29,7 +27,6 @@ namespace arenai::agent {
 
         TorchState last_state;
         TorchAction last_action;
-        AimMaskLabels last_aim_mask;
     };
 
 }// namespace arenai::agent

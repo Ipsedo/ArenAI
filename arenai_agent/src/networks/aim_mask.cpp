@@ -16,16 +16,17 @@ namespace arenai::agent {
             return (torch::arange(size, torch::kFloat) * 2.f + 1.f) / static_cast<float>(size)
                    - 1.f;
         }
-    }// namespace
 
-    std::tuple<int, int> aim_mask_grid(const int nb_blocks) {
-        int rows = core::VISION_HEIGHT, columns = core::VISION_WIDTH;
-        for (int i = 0; i < nb_blocks; i++) {
-            rows = halved(rows);
-            columns = halved(columns);
+        // grid of a vision after nb_blocks stride-2 blocks
+        std::tuple<int, int> aim_mask_grid(const int nb_blocks) {
+            int rows = core::VISION_HEIGHT, columns = core::VISION_WIDTH;
+            for (int i = 0; i < nb_blocks; i++) {
+                rows = halved(rows);
+                columns = halved(columns);
+            }
+            return {rows, columns};
         }
-        return {rows, columns};
-    }
+    }// namespace
 
     AimMaskNetwork::AimMaskNetwork(
         const std::vector<std::tuple<int, int>> &channels, const std::vector<int> &group_norm_nums)
@@ -51,7 +52,7 @@ namespace arenai::agent {
         apply(init_hidden_weights);
     }
 
-    AimMaskOutput AimMaskNetwork::forward(const torch::Tensor &vision) {
+    torch::Tensor AimMaskNetwork::forward(const torch::Tensor &vision) {
         TORCH_CHECK(vision.dtype() == torch::kUInt8, "Input must be UInt8");
 
         const auto logits =
@@ -62,22 +63,12 @@ namespace arenai::agent {
         // [B, rows, columns] -> softmax over the cells
         const auto weights = torch::softmax(logits.flatten(1), 1).view_as(logits);
 
-        return {
-            .logits = logits,
-            .spatial = torch::stack(
-                {(weights.sum(1) * column_centres).sum(1), (weights.sum(2) * row_centres).sum(1),
-                 torch::tanh(logits.flatten(1).amax(1) / MAX_LOGIT_SCALE)},
-                1)};
+        return torch::stack(
+            {(weights.sum(1) * column_centres).sum(1), (weights.sum(2) * row_centres).sum(1),
+             torch::tanh(logits.flatten(1).amax(1) / MAX_LOGIT_SCALE)},
+            1);
     }
 
     int AimMaskNetwork::get_output_size() const { return SPATIAL_SIZE; }
-
-    torch::Tensor aim_mask_loss(
-        const torch::Tensor &logits, const torch::Tensor &labels, const torch::Tensor &weights) {
-        return (torch::binary_cross_entropy_with_logits(logits, labels, {}, {}, at::Reduction::None)
-                * weights)
-                   .sum()
-               / weights.sum().clamp_min(1.f);
-    }
 
 }// namespace arenai::agent

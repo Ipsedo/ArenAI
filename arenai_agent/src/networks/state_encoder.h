@@ -14,8 +14,6 @@ namespace arenai::agent {
 
     struct StateEncoding {
         torch::Tensor encoding;
-        // [N, rows, columns]
-        torch::Tensor aim_mask_logits;
     };
 
     class StateEncoder final : public torch::nn::Module {

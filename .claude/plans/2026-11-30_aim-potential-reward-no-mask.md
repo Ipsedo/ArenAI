@@ -130,29 +130,36 @@ removed by this plan; no gradient flows through the reward path (P is a number c
 - 2026-11-30, P6 (G2): « Les quatre agents » — BCE, labels and `aim_mask_loss_*` metrics leave ppo, ppo_liquid, ppg, sac.
 - 2026-11-30, $e_t$ (G3, phase 3): « done ∨ truncated » — the plan's « time limit » ends were inconsistent with the
   time-limit bootstrap (bias $-\gamma P(s_T)$ on the last step).
+- 2026-11-30, `aim_p` owner (G1, phase 3): « AimPotentialShaping » — `get_metrics() const`, mirror of
+  `PanoramaMaskLearner`, fed in `shape()` with the next potentials of live, uncut tanks.
+- 2026-11-30, dead code (G2, phase 3): « Tout retirer » — probe `--aim_mask`, `view_sightings()` / `ViewSighting`
+  and the `aim_mask_logits` fields of the network outputs leave with the labels.
 - 2026-11-30, P8 (G2): « CSV + barre de progression » — metric `aim_p` = mean P(s) per decision, in `metrics.csv`
   and in the progress bar.
 
 ## Open pieces
 
-- P7 (G4/G5) tactical training: the test differs from 558 by two variables (no mask loss, + P) and from 557 by the
-  network too. Isolating design = two runs on the new tree (control: no mask loss, event reward; test: + P), or a
-  typed imposition of the single confounded run. Asked when the binary is ready; the developer launches.
+- P7 (G4) tactical training. Answer 2026-11-30 to « two runs test + control vs one test run »: « ouai on repart du
+  cnn quatre block avec spatial softmax et si ca marche pas on testera avec le cnn sept block applati » — network of
+  the test confirmed (4 blocks + spatial softmax, no supervision); fallback if it fails: the flattened 7-block CNN
+  (a new G3 piece then). Not explicit: whether the control run (same tree, event reward, disposable worktree binary)
+  is run beside the test — confirm before preparing it. Decision rule proposed: test better if at s14 and s21 the
+  game match gives more kills per match and hit/shell than the control beyond noise, with E2 (shaped GAE) ≥ 0.05 at
+  100-200 m; stop at s21.
 
 ## Steps
 
-1. Potential: new unit in `arenai_agent/src/core/` (no `arenai_model` change), tests in `arenai_agent/tests`
-   (value on synthetic poses; telescoping sum = −P(s₀)).
-2. `AimPotentialShaping`, `TrainTankEnvironment::aim_potentials()`, `get_aim_potential_shaping()` on the base and
-   the four factories, wiring in the `train.cpp` loop (reset after `env->reset`, shape before `on_transition`);
-   metric `aim_p` (CSV and progress bar).
-3. Remove the aim-mask supervision per P6: loss, labels, tensors, metrics, tests of `aim_mask_labels`; keep
-   `AimMaskNetwork` forward and its tests of the spatial softmax.
-4. Probe export of P per decision (`arenai_agent/probe/probe.cpp`, column) for the evaluators.
-5. Docs in the same commit: `docs/neural_architecture.md` (no supervision), `docs/ARCHITECTURE.md` if a class or flow
-   changes, `docs/USAGE.md` (CSV columns), `docs/decisions.md` rows (potential re-opened in the reward; aim-mask
-   supervision removed).
-6. `final-check`; smoke run in the scratchpad (no NaN, save loads in probe and match).
+Steps 1-6 done 2026-11-30 (commit « feat(agent): shape the reward with a hit-probability potential, drop the aim-mask
+supervision »): `core/shell_trajectory.*`, `core/aim_potential_shaping.*`, `TrainTankEnvironment::aim_potentials()`,
+factories, `train.cpp`, `aim_p` metric, supervision removed in the four agents, probe column `aim_p`, docs and
+decision rows. `final-check` green; E1 green (`tests_aim_potential_shaping.cpp`, `tests_shell_trajectory.cpp`).
+Smoke (scratchpad, 3 episodes, ppo_liquid): no NaN, save loads in probe and match; `aim_potentials` 0.27 ms
+(side 250) / 0.46 ms (side 1000) per decision for 32 tanks; probe `aim_p` side 250: mean 0.009, max 0.3,
+15 % of decisions > 0.01. E2 on the smoke save_3 (one-step term only, near-random policy): corr(−Δbest_angle,
+γP′−P) < 100 m 0.23 / 0.15, 100-200 m 0.10 / 0.16, 200-400 m 0.25 / 0.05, ≥ 400 m — / 0.07 (side 250 / 1000,
+se 0.01-0.06).
+
+Remaining: the control-run choice of P7, the developer's runs, E2 (shaped GAE) / E3 / E4 on their saves.
 
 ## Evaluators
 

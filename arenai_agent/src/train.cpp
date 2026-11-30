@@ -13,12 +13,10 @@
 #include <arenai_model/constants.h>
 
 #include "./agents/torch_types.h"
-#include "./core/aim_mask_labels.h"
 #include "./core/curriculum.h"
 #include "./core/train_environment.h"
 #include "./metrics/last_metric.h"
 #include "./metrics/metric_saver.h"
-#include "./networks/aim_mask.h"
 #include "./networks_utils/torch_saver.h"
 
 using namespace arenai;
@@ -110,6 +108,7 @@ namespace arenai::agent {
         const auto collector = agent_factory->get_collector();
         const auto trainer = agent_factory->get_trainer();
         const auto mask_learner = agent_factory->get_panorama_mask_learner();
+        const auto aim_shaping = agent_factory->get_aim_potential_shaping();
 
         std::cout << "Parameters : " << trainer->count_parameters() << std::endl;
 
@@ -122,6 +121,8 @@ namespace arenai::agent {
         auto trainer_metrics = trainer->get_metrics();
         const auto mask_metrics = mask_learner->get_metrics();
         trainer_metrics.insert(trainer_metrics.end(), mask_metrics.begin(), mask_metrics.end());
+        const auto aim_metrics = aim_shaping->get_metrics();
+        trainer_metrics.insert(trainer_metrics.end(), aim_metrics.begin(), aim_metrics.end());
         const auto env_metrics = env->get_metrics();
 
         // curriculum observability: the side played this episode and the current bound
@@ -163,9 +164,6 @@ namespace arenai::agent {
 
         indicators::show_console_cursor(false);
 
-        const auto [aim_mask_rows, aim_mask_columns] = aim_mask_grid(
-            static_cast<int>(agent_factory->get_config().at("vision_channels").size()));
-
         const int print_tqdm_bar_every =
             static_cast<int>(1.f / environment_options.wanted_frequency);
         int print_counter = 0;
@@ -190,14 +188,13 @@ namespace arenai::agent {
 
             auto state = TorchState(
                 env->reset(spawn_width, spawn_height, environment_options.shell_economy));
+            aim_shaping->reset(torch::tensor(env->aim_potentials()));
 
             while (!is_done) {
 
                 std::vector<core::Action> actions_for_env;
 
                 mask_learner->observe(state.get_panorama(), env->enemy_sightings());
-                collector->on_aim_mask(
-                    aim_mask_labels(env->view_sightings(), aim_mask_rows, aim_mask_columns));
 
                 actions_for_env = agent->act(state.to(torch_device), true).to_actions();
 
@@ -208,8 +205,11 @@ namespace arenai::agent {
 
                 // complete the pending transition - maybe train
                 collector->on_transition(
-                    torch_step.get_rewards(), torch_step.get_is_done(),
-                    torch_step.get_is_truncated());
+                    aim_shaping->shape(
+                        torch_step.get_rewards(),
+                        torch_step.get_is_done().logical_or(torch_step.get_is_truncated()),
+                        torch::tensor(env->aim_potentials())),
+                    torch_step.get_is_done(), torch_step.get_is_truncated());
                 trainer->step();
 
                 // step ending stuff

@@ -26,12 +26,9 @@
 #include "./agents/ppo_objective.h"
 #include "./agents/return_scaler.h"
 #include "./agents/torch_types.h"
-#include "./core/aim_mask_labels.h"
 #include "./core/train_environment.h"
 #include "./distributions/bernoulli.h"
 #include "./distributions/gaussian_tanh.h"
-#include "./networks/aim_mask.h"
-#include "./networks/constants.h"
 #include "./networks/recurrent/liquid_actor.h"
 #include "./networks/recurrent/liquid_critic.h"
 #include "./networks_utils/torch_loader.h"
@@ -377,14 +374,7 @@ int main(const int argc, char **argv) {
                             + (alphas.discrete().detach() * bernoulli_entropy(proba) * mask)
                                   .sum(-1, true);
                         const float fraction = static_cast<float>(valid_idx.size(0) / batch_rows);
-                        const auto loss =
-                            (-torch::mean(surrogate + bonus)
-                             + AIM_MASK_COEFFICIENT
-                                   * aim_mask_loss(
-                                       live(out.aim_mask_logits.flatten(0, 1)),
-                                       live(rows_of(rollout.aim_mask_labels, block)),
-                                       live(rows_of(rollout.aim_mask_weights, block))))
-                            * fraction;
+                        const auto loss = -torch::mean(surrogate + bonus) * fraction;
                         kls.push_back(kl.detach());
 
                         if (VARIANTS[v] == "full") {
@@ -425,16 +415,11 @@ int main(const int argc, char **argv) {
                   << " / " << series[1].back()["steps"] << std::endl;
     };
 
-    const auto [aim_mask_rows, aim_mask_columns] =
-        aim_mask_grid(static_cast<int>(params.vision_channels.size()));
-
     for (int episode = 0; episode < nb_episodes; episode++) {
         auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
         bool is_done = false;
         while (!is_done) {
             geometries.push_back(env->aim_geometry());
-            collector->on_aim_mask(
-                aim_mask_labels(env->view_sightings(), aim_mask_rows, aim_mask_columns));
             const auto action = agent->act(state.to(device), true);
             const auto steps = env->step(wanted_frequency, action.to_actions());
             const TorchStep torch_step(steps);

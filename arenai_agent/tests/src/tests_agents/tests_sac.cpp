@@ -56,7 +56,7 @@ TEST_F(SacAgentTest, MetricsNotEmpty) {
     // one α per action (4 continuous, 2 discrete), CSV only
     ASSERT_EQ(
         factory->get_trainer()->get_csv_only_metrics().size(),
-        cfg.nb_continuous_actions + cfg.nb_discrete_actions + 1);
+        cfg.nb_continuous_actions + cfg.nb_discrete_actions);
 }
 
 TEST_F(SacAgentTest, ConfigCarriesGamma) {

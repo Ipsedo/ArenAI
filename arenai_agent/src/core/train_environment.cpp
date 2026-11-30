@@ -13,7 +13,7 @@
 #include <arenai_view/camera.h>
 
 #include "../metrics/mean_metric.h"
-#include "./aim_mask_labels.h"
+#include "./shell_trajectory.h"
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -27,6 +27,14 @@ namespace {
     constexpr float SIGHT_TOLERANCE = 8.f;
     // m, where a sight ray starts: out of the tank's own bodies
     constexpr float OWN_TANK_CLEARANCE = 6.f;
+    // m along the canon axis, as CanonItem::get_fire_pose
+    constexpr float MUZZLE_OFFSET = 10.f;
+    // the reward of a hit
+    constexpr float AIM_POTENTIAL_SCALE = 0.3f;
+    // rad
+    constexpr float AIM_DISPERSION = 10.f * std::numbers::pi_v<float> / 180.f;
+    // below it an enemy moves the potential by less than 3e-7: its path is not ray-cast
+    constexpr float NEGLIGIBLE_HIT_PROBABILITY = 1e-6f;
 }// namespace
 
 namespace arenai::agent {
@@ -435,11 +443,9 @@ namespace arenai::agent {
             });
     }
 
-    std::vector<std::optional<std::vector<ViewSighting>>> TrainTankEnvironment::view_sightings() {
-        const auto view_projections = read_view_projections();
-
-        return apply_on_enemies<std::vector<std::optional<std::vector<ViewSighting>>>>(
-            [this, &view_projections](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
+    std::vector<float> TrainTankEnvironment::aim_potentials() {
+        return apply_on_enemies<std::vector<float>>(
+            [this](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
                 constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
 
                 std::vector<glm::vec3> positions;
@@ -447,28 +453,29 @@ namespace arenai::agent {
                 for (const auto &tank: tanks)
                     positions.emplace_back(tank->get_chassis()->get_model_matrix() * origin);
 
-                std::vector<std::optional<std::vector<ViewSighting>>> result(tanks.size());
+                std::vector result(tanks.size(), 0.f);
 
                 for (int i = 0; i < tanks.size(); i++) {
                     if (tanks[i]->is_dead()) continue;
 
-                    // NDC depth 0 is the near plane: the eye, one metre forward
-                    const auto eye_clip = glm::inverse(view_projections[i]) * origin;
-                    const auto eye = glm::vec3(eye_clip) / eye_clip.w;
+                    const auto canon_matrix = tanks[i]->get_canon()->get_model_matrix();
+                    const auto axis =
+                        glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
+                    const ShellTrajectory trajectory(
+                        glm::vec3(canon_matrix * origin) + MUZZLE_OFFSET * axis,
+                        model::SHELL_SPEED * axis);
 
-                    auto &sightings = result[i].emplace();
-
+                    float miss_probability = 1.f;
                     for (int j = 0; j < tanks.size(); j++) {
                         if (j == i || tanks[j]->is_dead()) continue;
 
-                        const auto hit = physic_engine->ray_cast(eye, positions[j]);
-                        const bool in_sight =
-                            !hit || glm::length(*hit - positions[j]) < SIGHT_TOLERANCE;
-
-                        if (const auto sighting =
-                                view_sighting(view_projections[i], positions[j], in_sight))
-                            sightings.push_back(*sighting);
+                        const float p = trajectory.hit_probability(positions[j], AIM_DISPERSION);
+                        if (p > NEGLIGIBLE_HIT_PROBABILITY
+                            && trajectory.is_clear(positions[j], *physic_engine, SIGHT_TOLERANCE))
+                            miss_probability *= 1.f - p;
                     }
+
+                    result[i] = AIM_POTENTIAL_SCALE * (1.f - miss_probability);
                 }
 
                 return result;

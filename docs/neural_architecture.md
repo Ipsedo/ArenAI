@@ -3,15 +3,16 @@
 Actor and critic of the four agents: `ppo`, `ppo_liquid`, `ppg`, `sac`. All share the three
 encoders (vision, panorama, state), the encoding $z \in \mathbb{R}^{131}$ and the policy heads.
 In every agent one panorama encoder is shared by all its networks and trained only by its own
-[mask loss](#mask-loss). Each vision encoder is supervised by an [aim mask](#aim-mask-details) of
-the enemies in sight and reaches the trunk only through the 3 values of its spatial softmax.
+[mask loss](#mask-loss). Each vision encoder reaches the trunk only through the 3 values of the
+spatial softmax of its [aim mask](#aim-mask-details) logits, trained by the policy, value or $Q$
+gradient alone.
 
 | agent | trunk | actor | critic | weights shared between actor and critic |
 |---|---|---|---|---|
 | `ppo` | MLP | [Actor](#actor) | [Critic](#critic), $V(s)$ | the panorama encoder |
 | `ppo_liquid` | LTC cell | [Actor](#actor) | [Critic](#critic), $V(s)$ | the panorama encoder |
 | `ppg` | MLP | [Actor](#actor) + auxiliary value head ([PPG](#ppg)) | [Critic](#critic), $V(s)$ | the panorama encoder |
-| `sac` | MLP | trunk and heads on the critic's encoding ([SAC](#sac)) | twin $Q$ + target copy ([SAC](#sac)) | the three encoders; vision by the critic and the aim mask loss, state by the critic only, panorama by the mask loss only |
+| `sac` | MLP | trunk and heads on the critic's encoding ([SAC](#sac)) | twin $Q$ + target copy ([SAC](#sac)) | the three encoders; vision and state by the critic only, panorama by the mask loss only |
 
 Sizes below are the defaults (`ppo_hyperparams.h`, `liquid_ppo_hyperparams.h`,
 `ppg_hyperparams.h`, `sac_hyperparams.h`) and the compile-time constants of `arenai_core/types.h`
@@ -42,7 +43,7 @@ flowchart TB
         V2["Conv 3×3, stride 2, pad 1 · GroupNorm(4) · SiLU<br/>32 × 32 × 64"]
         V3["Conv 3×3, stride 2, pad 1 · GroupNorm(8) · SiLU<br/>64 × 16 × 32"]
         V4["Conv 3×3, stride 2, pad 1 · GroupNorm(16) · SiLU<br/>128 × 8 × 16"]
-        VL["Conv 1×1<br/>aim mask logits ℓ, 8 × 16"]
+        VL["Conv 1×1<br/>aim mask logits ℓ, 8 × 16, unsupervised"]
         VF["Spatial softmax<br/>s = (x̄, ȳ, tanh(max ℓ / 4)) ∈ ℝ^3"]
         V0 --> V1 --> V2 --> V3 --> V4 --> VL --> VF
     end
@@ -74,9 +75,6 @@ flowchart TB
     Y["Mask labels<br/>simulator state, training only"] -.-> ML["Mask loss<br/>binary cross-entropy per column"]
     P6 -.-> ML
 
-    YA["Aim mask labels<br/>simulator state, training only"] -.-> AML["Aim mask loss ×1<br/>added to the actor loss"]
-    VL -.-> AML
-
     CAT --> TRUNK["Trunk<br/>ppo_liquid : LTC cell, 128 neurons, state x_t ∈ ℝ^128<br/>ppo, ppg : MLP 131 → 256 → 128<br/>h ∈ ℝ^128"]
     X["x_(t−1) ∈ ℝ^128<br/>(ppo_liquid only)"] -.-> TRUNK
     TRUNK -.-> XN["x_t"]
@@ -93,7 +91,7 @@ flowchart TB
 ## Critic
 
 Critic of `ppo`, `ppo_liquid` and `ppg`: same encoders and same trunk as the actor, ending on one
-value. The vision encoder (with its own aim mask head and loss, added to the value loss), the
+value. The vision encoder (with its own aim mask head), the
 state encoder and the trunk have their own weights; the panorama encoder is the very instance the
 actor holds.
 
@@ -229,8 +227,6 @@ D_d = \sum_{j \in \{fire,\, zoom\}} m_j \left[p_j^{old} \log\frac{p_j^{old}}{p_j
 - $D_c$: $\mathrm{KL}(\pi_{old} \Vert \pi)$ of the normals before the squash, which the $\tanh$
   leaves unchanged; $D_d$: the same divergence for the Bernoulli heads, masked by $m$.
 - $\beta_{clone} = 1$.
-- Every phase adds the [aim mask loss](#aim-mask-loss) of the network it trains: policy and
-  auxiliary phases the actor's, critic epochs the critic's.
 
 No gradient crosses between the two networks in either phase: the critic never sees $V_\pi$, the
 actor never sees $V$.
@@ -238,7 +234,7 @@ actor never sees $V$.
 ## SAC
 
 `sac` replaces the value critic by action-value critics and trains the vision and state encoders
-through them only, plus the [aim mask loss](#aim-mask-details) on the vision encoder; the panorama
+through them only; the panorama
 encoder is trained by the [mask loss](#mask-loss) alone.
 
 ```mermaid
@@ -353,7 +349,7 @@ L_\pi = \mathbb{E}\Big[\sum_{i=1}^{4} \alpha^c_i \log \pi_i(a_i \mid s)
 
 | loss | weights updated | gradient stops |
 |---|---|---|
-| $L_Q + \mathcal{L}_{aim}$ | vision and state encoders, $Q_1$, $Q_2$ | $y$ is computed without gradient: target critic, actor head and online encoder on $s_{t+n'}$, temperatures |
+| $L_Q$ | vision and state encoders, $Q_1$, $Q_2$ | $y$ is computed without gradient: target critic, actor head and online encoder on $s_{t+n'}$, temperatures |
 | $L_\pi$ | actor trunk and heads | $z$ detached before the actor trunk and before the $Q$ heads: nothing reaches the encoders; the gradient crosses $Q_1$, $Q_2$ to $a$ and to $\pi(k \mid s)$ but the actor optimiser holds no critic weight; temperatures detached |
 | $L_\alpha$ | $\log \alpha$ | log-probabilities and entropies detached |
 
@@ -388,30 +384,9 @@ top, $c \in \lbrace 0, \dots, 15\rbrace$ from the left. The trunk reads the visi
 s=\Big(\sum_{rc}\pi_{rc}\,x_c,\ \sum_{rc}\pi_{rc}\,y_r,\ \tanh\big(\tfrac{1}{4}\max_{rc}\ell_{rc}\big)\Big)\in[-1,1]^3
 ```
 
-with $x_c = (2c + 1)/16 - 1$ and $y_r = (2r + 1)/8 - 1$ the cell centres. $s$ is not detached:
-the policy, value or $Q$ gradient flows through the softmax into the logits and the blocks, beside
-the mask loss.
-
-### Aim mask loss
-
-Added with coefficient 1 (`AIM_MASK_COEFFICIENT`) to the loss of the network that owns the
-encoder: actor loss (and the `ppg` auxiliary loss), value loss, $L_Q$.
-
-```math
-\mathcal{L}_{aim}=\frac{1}{\sum_{rc} m_{rc}}\sum_{r,c} m_{rc}\,\mathrm{BCE}\big(\ell_{rc},\ y_{rc}\big)
-```
-
-- $y_{rc} = 1$ when cell $(r, c)$ meets the projected footprint of an enemy in sight: a rectangle
-  of half-length 3.5 m and half-height 1.5 m around the enemy's chassis, projected by the
-  view-projection matrix the vision frame was rendered with (zoom and camera collision included).
-  In sight: the segment from the vision camera to the chassis meets no obstacle farther than 8 m
-  from the enemy.
-- $m_{rc} = 0$ on a cell covered only by enemies out of sight, 1 elsewhere; a dead tank has
-  $m = 0$ everywhere.
-- The labels come from the simulator (`TrainTankEnvironment::view_sightings`, then the pure
-  function `aim_mask_labels`), are handed to the collector before each act (`on_aim_mask`) and are
-  stored with each transition in the rollout or replay buffer. The game runs the encoder on the
-  image alone.
+with $x_c = (2c + 1)/16 - 1$ and $y_r = (2r + 1)/8 - 1$ the cell centres. No loss supervises the
+logits: the policy, value or $Q$ gradient alone flows through the softmax into the logits and the
+blocks.
 
 ## Panorama encoder details
 

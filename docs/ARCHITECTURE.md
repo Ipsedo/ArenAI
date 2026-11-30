@@ -653,7 +653,13 @@ classDiagram
         +get_collector() AbstractStepCollector
         +get_trainer() AbstractTrainer
         +get_panorama_mask_learner() PanoramaMaskLearner
+        +get_aim_potential_shaping() AimPotentialShaping
         +get_config() json
+    }
+    class AimPotentialShaping {
+        +reset(potentials)
+        +shape(rewards, life_ends, next_potentials) Tensor
+        +get_metrics()
     }
     class PanoramaMaskLearner {
         +observe(panorama, sightings)
@@ -667,7 +673,6 @@ classDiagram
     }
     class AbstractStepCollector {
         <<interface>>
-        +on_aim_mask(labels)
         +on_transition(rewards, done, truncated)
         +on_episode_end(final_state)
     }
@@ -690,17 +695,19 @@ classDiagram
     AbstractTorchAgentFactory ..> AbstractTrainer : learns
     AbstractTorchAgentFactory ..> PanoramaMaskLearner : trains the panorama encoder
     AbstractTrainer ..> PanoramaMaskLearner : fit() after its own update
+    AbstractTorchAgentFactory ..> AimPotentialShaping : shapes the reward with the agent's discount
     AbstractAgent <.. AbstractTorchAgent : same class implements both
 ```
 
 - the **agent** chooses actions (and, while training, records what it did);
-- the **collector** completes each transition with its reward and termination flags, and the
-  aim mask labels of the state it was acted on (which cells of the vision show an enemy in
-  sight, from the view-projection the frame was rendered with; training only);
+- the **collector** completes each transition with its reward and termination flags;
 - the **trainer** decides by itself when enough data is stored, then updates the networks;
 - the **panorama mask learner** trains the panorama encoder shared by the actor and the critic,
   on labels the simulator gives at training time only (which bearing columns hold a visible
-  enemy). Nothing else trains that encoder.
+  enemy). Nothing else trains that encoder;
+- the **aim potential shaping** adds $\gamma P(s')(1-e) - P(s)$ to the event reward, $P$ the hit
+  probability of each tank's theoretical shell (`TrainTankEnvironment::aim_potentials`, simulator
+  poses, training only), $e$ the episode cut (death or truncation).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used
@@ -718,6 +725,7 @@ sequenceDiagram
     participant Collector as AbstractStepCollector
     participant Trainer as AbstractTrainer
     participant Mask as PanoramaMaskLearner
+    participant Shaping as AimPotentialShaping
     participant Out as Output folder
 
     Main->>Out: config.json (options and hyper-parameters)
@@ -727,20 +735,20 @@ sequenceDiagram
         Curriculum-->>Main: spawn area for this episode
         Main->>Env: reset(spawn_width, spawn_height, shell_economy)
         Env-->>Main: first states
+        Main->>Shaping: reset(aim_potentials())
 
         loop every decision, until the episode ends
             Main->>Env: enemy_sightings()
             Env-->>Main: per tank, the enemies and whether each is in sight
             Main->>Mask: observe(panorama, sightings)
-            Main->>Env: view_sightings()
-            Env-->>Main: per tank, each enemy's footprint in the vision and whether it is in sight
-            Main->>Collector: on_aim_mask(aim_mask_labels(sightings))
             Main->>Agent: act(state, sample = true)
             Agent-->>Main: one action per tank
             Main->>Env: step(dt, actions)
             Note over Env: action_repeat physics frames<br/>(advance_frame + tick_frame, rewards summed),<br/>then one render_frame and read_states
             Env-->>Main: states, rewards, done, truncated
-            Main->>Collector: on_transition(rewards, done, truncated)
+            Main->>Shaping: shape(rewards, done or truncated, aim_potentials())
+            Shaping-->>Main: shaped rewards
+            Main->>Collector: on_transition(shaped rewards, done, truncated)
             Main->>Trainer: step()
             Note over Trainer: updates the networks<br/>when its buffer is ready
             Trainer->>Mask: fit(), after an update
@@ -767,7 +775,7 @@ sequenceDiagram
 | to change… | look at |
 |---|---|
 | how a tank moves, aims, fires, takes damage | `arenai_model/src/tank/` |
-| the reward | `arenai_model/src/tank/jolt_enemy_tank.cpp`, `arenai_agent/src/core/train_environment.cpp` |
+| the reward | `arenai_model/src/tank/jolt_enemy_tank.cpp`, `arenai_agent/src/core/train_environment.cpp`, `arenai_agent/src/core/aim_potential_shaping.cpp` |
 | what an agent observes | `arenai_core/include/arenai_core/types.h` (`State`), `EnemyTank::get_proprioception` |
 | how the scene is drawn | `arenai_view/src/vulkan/` and `arenai_view/shaders/` (GLSL, compiled at build time) |
 | the network of an agent | `arenai_agent/src/networks/`, [neural_architecture.md](neural_architecture.md) |

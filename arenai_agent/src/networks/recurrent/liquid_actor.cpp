@@ -57,20 +57,18 @@ namespace arenai::agent {
         });
     }
 
-    std::tuple<torch::Tensor, AimMaskOutput> LiquidActor::encode(
+    std::tuple<torch::Tensor, torch::Tensor> LiquidActor::encode(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        auto aim_mask = vision_encoder->forward(vision);
+        auto spatial = vision_encoder->forward(vision);
         auto encoded = torch::cat(
-            {aim_mask.spatial, panorama_encoder->forward(panorama),
-             sensors_encoder->forward(sensors)},
-            1);
-        return {encoded, aim_mask};
+            {spatial, panorama_encoder->forward(panorama), sensors_encoder->forward(sensors)}, 1);
+        return {encoded, spatial};
     }
 
     LiquidActorOutput LiquidActor::act(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors,
         const torch::Tensor &x_t) {
-        const auto [encoded, aim_mask] = encode(vision, panorama, sensors);
+        const auto [encoded, spatial] = encode(vision, panorama, sensors);
 
         const auto [liquid_output, next_x] = liquid->forward_step(x_t, encoded);
 
@@ -80,8 +78,7 @@ namespace arenai::agent {
             .discrete = discrete->forward(liquid_output),
             .next_x = next_x,
             .features = liquid_output,
-            .vision_features = aim_mask.spatial,
-            .aim_mask_logits = aim_mask.logits};
+            .vision_features = spatial};
     }
 
     LiquidActorOutput LiquidActor::act_sequence(
@@ -91,7 +88,7 @@ namespace arenai::agent {
         const auto nb_steps = vision.size(1);
 
         // the encoders are step-wise: fold time into the row dimension
-        const auto [flat_encoded, aim_mask] =
+        const auto [flat_encoded, spatial] =
             encode(vision.flatten(0, 1), panorama.flatten(0, 1), sensors.flatten(0, 1));
         const auto encoded = flat_encoded.reshape({batch_size, nb_steps, -1});
 
@@ -116,8 +113,7 @@ namespace arenai::agent {
             .discrete = discrete->forward(output),
             .next_x = x,
             .features = output,
-            .vision_features = aim_mask.spatial.reshape({batch_size, nb_steps, -1}),
-            .aim_mask_logits = aim_mask.logits.unflatten(0, {batch_size, nb_steps})};
+            .vision_features = spatial.reshape({batch_size, nb_steps, -1})};
     }
 
     torch::Tensor LiquidActor::initial_state(const int batch_size) const {

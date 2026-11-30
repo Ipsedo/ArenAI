@@ -21,9 +21,6 @@ namespace arenai::agent {
         torch::Tensor done;
         // segment end that is not a death: cuts the return like a done, the tank plays on
         torch::Tensor truncated;
-        // [nb_tanks, rows, columns] mask of the enemies in sight of the state, and its weights
-        torch::Tensor aim_mask_labels;
-        torch::Tensor aim_mask_weights;
     };
 
     // On-policy rollout stacked on the time dimension: every tensor is [T, nb_tanks, ...]
@@ -37,9 +34,6 @@ namespace arenai::agent {
         torch::Tensor dones;
         // segment ends that are not deaths: cut the return like dones, the tanks play on
         torch::Tensor truncateds;
-        // [T, nb_tanks, rows, columns]
-        torch::Tensor aim_mask_labels;
-        torch::Tensor aim_mask_weights;
         // [nb_tanks, ...] observation closing the last step, for the value bootstrap
         TorchState bootstrap_state;
         // [T, nb_tanks, 1] whether the (step, tank) pair is a live transition

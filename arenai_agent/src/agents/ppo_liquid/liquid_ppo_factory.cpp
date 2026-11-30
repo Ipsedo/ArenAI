@@ -34,7 +34,8 @@ namespace arenai::agent {
               params.alpha_learning_rate, params.continuous_target_entropy,
               params.discrete_target_proba, params.actor_epochs, params.critic_epochs,
               params.rollout_size, params.actor_batch_size, params.actor_gpu_batch_size,
-              params.critic_batch_size, params.critic_gpu_batch_size, params.chunk_size)) {}
+              params.critic_batch_size, params.critic_gpu_batch_size, params.chunk_size)),
+          aim_potential_shaping(std::make_shared<AimPotentialShaping>(params.gamma)) {}
 
     std::shared_ptr<AbstractTorchAgent> LiquidPpoTorchAgentFactory::get_agent() { return agent; }
 
@@ -46,6 +47,10 @@ namespace arenai::agent {
 
     std::shared_ptr<PanoramaMaskLearner> LiquidPpoTorchAgentFactory::get_panorama_mask_learner() {
         return panorama_mask_learner;
+    }
+
+    std::shared_ptr<AimPotentialShaping> LiquidPpoTorchAgentFactory::get_aim_potential_shaping() {
+        return aim_potential_shaping;
     }
 
     nlohmann::json LiquidPpoTorchAgentFactory::get_config() const { return config; }

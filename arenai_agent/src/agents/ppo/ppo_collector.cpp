@@ -19,8 +19,6 @@ namespace arenai::agent {
         last_discrete_log_prob = discrete_log_prob;
     }
 
-    void PpoStepCollector::on_aim_mask(const AimMaskLabels &labels) { last_aim_mask = labels; }
-
     void PpoStepCollector::on_transition(
         const torch::Tensor &rewards, const torch::Tensor &done, const torch::Tensor &truncated) {
         rollout_buffer->add(
@@ -31,9 +29,7 @@ namespace arenai::agent {
              .discrete_log_prob = last_discrete_log_prob,
              .reward = rewards,
              .done = done,
-             .truncated = truncated,
-             .aim_mask_labels = last_aim_mask.labels,
-             .aim_mask_weights = last_aim_mask.weights});
+             .truncated = truncated});
     }
 
     void PpoStepCollector::on_episode_end(const TorchState &final_state) {

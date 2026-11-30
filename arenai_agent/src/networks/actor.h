@@ -17,8 +17,6 @@ namespace arenai::agent {
         torch::Tensor mu;
         torch::Tensor sigma;
         torch::Tensor discrete;
-        // [B, rows, columns]
-        torch::Tensor aim_mask_logits;
     };
 
     class Actor : public torch::nn::Module {
@@ -46,8 +44,8 @@ namespace arenai::agent {
         torch::nn::Sequential discrete;
 
     protected:
-        // hidden features of the head, mask logits
-        std::tuple<torch::Tensor, torch::Tensor> trunc_forward(
+        // hidden features of the head
+        torch::Tensor trunc_forward(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
     };

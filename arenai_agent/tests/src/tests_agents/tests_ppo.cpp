@@ -65,7 +65,7 @@ TEST_F(PpoAgentTest, MetricsNotEmpty) {
     // one alpha per action, CSV only
     ASSERT_EQ(
         factory->get_trainer()->get_csv_only_metrics().size(),
-        cfg.nb_continuous_actions + cfg.nb_discrete_actions + 2);
+        cfg.nb_continuous_actions + cfg.nb_discrete_actions);
 }
 
 TEST_P(PpoActShapeParamTest, ActOutputShapes) {

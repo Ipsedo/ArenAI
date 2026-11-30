@@ -9,8 +9,6 @@
 namespace arenai::agent {
     struct ValueOutput {
         torch::Tensor value;
-        // [B, rows, columns]
-        torch::Tensor aim_mask_logits;
     };
 
     class ValueFunction final : public torch::nn::Module {

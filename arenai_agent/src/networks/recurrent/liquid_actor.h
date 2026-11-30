@@ -22,8 +22,6 @@ namespace arenai::agent {
         torch::Tensor features;
         // spatial softmax of the mask, what the cell reads of the vision
         torch::Tensor vision_features;
-        // [B, (T,) rows, columns]
-        torch::Tensor aim_mask_logits;
     };
 
     class LiquidActor final : public torch::nn::Module {
@@ -59,8 +57,8 @@ namespace arenai::agent {
         torch::nn::Sequential sigma;
         torch::nn::Sequential discrete;
 
-        // [rows, features] recurrent input: spatial softmax, panorama and sensors; mask logits
-        std::tuple<torch::Tensor, AimMaskOutput> encode(
+        // recurrent input [rows, features], spatial softmax [rows, 3]
+        std::tuple<torch::Tensor, torch::Tensor> encode(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
     };

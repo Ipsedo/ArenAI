@@ -150,7 +150,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--hidden_size_sensors` | `64` | proprioception encoder width |
 | `--actor_hidden_sizes` | `[256,128]` | actor MLP (`ppo`, `ppg`) |
 | `--critic_hidden_sizes` | `[256,128]` | critic MLP (`ppo`, `ppg`) |
-| `--vision_channels` | `[[3,16],[16,32],[32,64],[64,128]]` | vision CNN `[in,out]` pairs; the aim mask grid is the vision halved once per layer |
+| `--vision_channels` | `[[3,16],[16,32],[32,64],[64,128]]` | vision CNN `[in,out]` pairs; the spatial softmax grid is the vision halved once per layer |
 | `--group_norm_nums` | `[2,4,8,16]` | groups per vision layer |
 | `--panorama_channels` | `[[3,16],[16,32],[32,64]]` | panorama CNN `[in,out]` pairs |
 | `--panorama_group_norm_nums` | `[2,4,8]` | groups per panorama layer |
@@ -264,7 +264,9 @@ mkdir -p outputs/train_001_ppo_liquid/probes
 ```
 
 Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
-`save_10_shots.csv` and `save_10_rewards.csv` next to `--output`.
+`save_10_shots.csv` and `save_10_rewards.csv` next to `--output`. The per-decision CSV ends with
+`aim_p`, the training reward's hit-probability potential $P(s)$ of the state acted on; the rewards
+CSV keeps the event reward.
 
 | option | default | meaning |
 |---|---|---|
@@ -276,7 +278,6 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--features <file>` | none | dump encoder features (binary) |
 | `--frames <file>` | none | dump vision frames (binary) |
 | `--sightings <file>` | none | dump panorama mask probabilities and per-enemy bearing, distance, visibility (binary, ppo_liquid) |
-| `--aim_mask <file>` | none | dump, per live tank, the nearest enemy distance in the main field, the actor's aim mask logits, labels and weights (binary) |
 | `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--oracle` | off | scripted aim and fire |

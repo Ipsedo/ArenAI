@@ -13,8 +13,6 @@ namespace arenai::agent {
 
     struct LiquidCriticOutput {
         torch::Tensor value;
-        // [B, (T,) rows, columns]
-        torch::Tensor aim_mask_logits;
         // liquid state after the last processed step
         torch::Tensor next_x;
     };
@@ -49,8 +47,8 @@ namespace arenai::agent {
 
         torch::nn::Linear to_value;
 
-        // [rows, features] recurrent input: spatial softmax, panorama and sensors; mask logits
-        std::tuple<torch::Tensor, torch::Tensor> encode(
+        // [rows, features] recurrent input: spatial softmax, panorama and sensors
+        torch::Tensor encode(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
     };

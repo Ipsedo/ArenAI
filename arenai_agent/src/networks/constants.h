@@ -13,9 +13,6 @@ namespace arenai::agent {
 
     constexpr float CONCENTRATION_MIN = 2.01f;
     constexpr float CONCENTRATION_MAX = 2000.f;
-
-    // weight of the aim mask BCE in the actor and critic losses
-    constexpr float AIM_MASK_COEFFICIENT = 1.f;
 }// namespace arenai::agent
 
 #endif//ARENAI_CONSTANTS_H

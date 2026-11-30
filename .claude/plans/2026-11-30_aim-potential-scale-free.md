@@ -10,7 +10,9 @@ the new potential. Trigger, verbatim: « il ne vise et tire pas de loin », « j
 flanc d'un ennemis et celui-ci n'a même pas tourné la tourelle », « S'il pénalise autant de rater
 de 1m à 100m de distance, que de 1m à 10m de distance, c'est pas bon ».
 
-Not decided: the class design of the geometry (G1, piece 6), the tactical training (G4, piece 7).
+`in progress` — 2026-11-30: piece 6 answered at phase 3 (below).
+
+Not decided: the tactical training (G4, piece 7).
 The panorama end-to-end rework (resolution, CNN, vectorisation) is another Feature, not in this
 plan.
 
@@ -106,8 +108,8 @@ P_i(s) = 0.3 \cdot \max_{j \in S_i(s)} g_{ij},\quad P_i(s) = 0 \text{ if } S_i(s
   chassis origin at speed $v$ = `SHELL_SPEED` 250 m/s, gravity $g$ = 9.8: with $x$ the horizontal
   distance and $y$ the height difference,
   $\tan\varphi^\ast = \dfrac{v^2 - \sqrt{v^4 - g\,(g x^2 + 2 y v^2)}}{g x}$, heading
-  $\psi^\ast = \operatorname{atan2}(\Delta x, \Delta z)$. Negative discriminant ⟹ $j$ not counted
-  (range 6.4 km, never in the arena). The 10 m `MUZZLE_OFFSET` is treated as part of the path
+  $\psi^\ast = \operatorname{atan2}(\Delta x, \Delta z)$. Negative discriminant or $x = 0$ ⟹
+  $g_{ij} = 0$, equivalent to not counted under the max (range 6.4 km, never in the arena). The 10 m `MUZZLE_OFFSET` is treated as part of the path
   (drop over it: 8 mm).
 - $\Delta\psi_{ij}$: heading of the gun axis minus $\psi^\ast$, wrapped to $[-\pi, \pi]$;
   $\Delta\varphi_{ij}$: pitch of the gun axis minus $\varphi^\ast$.
@@ -127,9 +129,11 @@ Surfaces touched:
 
 - `TrainTankEnvironment::aim_potentials()` (`arenai_agent/src/core/train_environment.h:86`):
   signature unchanged, `std::vector<float> aim_potentials();`.
+  Callers: `arenai_agent/src/train.cpp:191,211` (shaping reset / step), probe below.
 - `ShellTrajectory` (`arenai_agent/src/core/shell_trajectory.h`, used by `train_environment.cpp`
-  and `tests_shell_trajectory.cpp`): `hit_probability(target, sigma)` and
-  `is_clear(target, engine, tolerance)` lose their only caller. Replacement = piece 6.
+  and `tests_shell_trajectory.cpp`): deleted with its tests, replaced by `FiringSolution` (piece 6).
+- `TrainTankEnvironment`: new private `bool in_sight(const glm::vec3 &eye, const glm::vec3 &target)
+  const;` (piece 6), used by `enemy_sightings()` and `aim_potentials()`.
 - `AIM_DISPERSION`, `NEGLIGIBLE_HIT_PROBABILITY` (`train_environment.cpp`): removed.
 - Probe: `arenai_agent/probe/probe.cpp:436,529` exports `aim_potentials()`; same column, new
   meaning.
@@ -147,19 +151,20 @@ Surfaces touched:
    noisy-or.
 5. **Enemies counted** — living, in line of sight, any distance. Developer, 2026-11-30: « En vue,
    toute distance ». Set aside: sight and under 400 m, all living enemies.
+6. **Geometry design (G1)** — developer, 2026-11-30: « FiringSolution(pivot, cible) » and
+   « Méthode privée ». New value type `arenai_agent/src/core/firing_solution.h`:
+   `FiringSolution(const glm::vec3 &pivot, const glm::vec3 &target);` (m, world; speed and
+   gravity from `model::SHELL_SPEED`, `model::GRAVITY`) and
+   `float aim_quality(const glm::vec3 &axis) const;` returning $g_{ij}$ in $[0,1]$ for a unit
+   world gun axis, 0 when out of range or $x = 0$. `ShellTrajectory`, its .cpp and
+   `tests_shell_trajectory.cpp` deleted; tests in `tests_firing_solution.cpp`. Line of sight:
+   private `bool in_sight(const glm::vec3 &eye, const glm::vec3 &target) const;` of
+   `TrainTankEnvironment` over its `physic_engine` member, shared by `enemy_sightings()` and
+   `aim_potentials()`. Set aside: speed injected in the constructor, `ShellTrajectory` kept,
+   free function in the .cpp, duplicated ray.
 
 ## Open pieces
 
-6. **Geometry design (G1, skill `design-gate`)** — where the firing solution and the two angular
-   errors live. Open because the gun pose facts (pivot, axis convention, elevation sign) are to be
-   verified in `arenai_model` at phase 3.1 before signatures are fixed. Candidates to put to the
-   developer, exact signatures in the question:
-   - a value type `FiringSolution(const glm::vec3 &pivot, const glm::vec3 &target, float speed)`
-     with behaviour `float aim_quality(const glm::vec3 &axis) const` returning $g_{ij}$,
-     `ShellTrajectory` and its tests deleted;
-   - `ShellTrajectory` kept and given the behaviour, `hit_probability` / `is_clear` removed.
-   The line-of-sight test shared with `enemy_sightings` is part of the same question (one private
-   helper of `TrainTankEnvironment` vs duplicated ray).
 7. **Tactical training (G4)** — asked once the binary exists; the developer launches it. Draft of
    the question: hypothesis = the potential's $1/d^2$ peak and ±30° cone cause the missing far
    aim and flank reaction; variable = potential shape only (pieces 1–5); reference = run 561

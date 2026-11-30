@@ -13,7 +13,7 @@
 #include <arenai_view/camera.h>
 
 #include "../metrics/mean_metric.h"
-#include "./shell_trajectory.h"
+#include "./firing_solution.h"
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -27,14 +27,8 @@ namespace {
     constexpr float SIGHT_TOLERANCE = 8.f;
     // m, where a sight ray starts: out of the tank's own bodies
     constexpr float OWN_TANK_CLEARANCE = 6.f;
-    // m along the canon axis, as CanonItem::get_fire_pose
-    constexpr float MUZZLE_OFFSET = 10.f;
     // the reward of a hit
     constexpr float AIM_POTENTIAL_SCALE = 0.3f;
-    // rad
-    constexpr float AIM_DISPERSION = 10.f * std::numbers::pi_v<float> / 180.f;
-    // below it an enemy moves the potential by less than 3e-7: its path is not ray-cast
-    constexpr float NEGLIGIBLE_HIT_PROBABILITY = 1e-6f;
 }// namespace
 
 namespace arenai::agent {
@@ -424,18 +418,13 @@ namespace arenai::agent {
                         const float distance = glm::length(to_enemy);
                         const float pitch = std::asin(std::clamp(to_enemy.y / distance, -1.f, 1.f));
 
-                        bool in_sight = distance > OWN_TANK_CLEARANCE;
-                        if (in_sight)
-                            if (const auto hit = physic_engine->ray_cast(
-                                    eye + to_enemy * (OWN_TANK_CLEARANCE / distance), positions[j]))
-                                in_sight = glm::length(*hit - positions[j]) < SIGHT_TOLERANCE;
-
                         sightings.push_back(
                             {.bearing = std::remainder(
                                  std::atan2(to_enemy.x, to_enemy.z) - heading, two_pi),
                              .angular_half_width = std::atan(TANK_HALF_LENGTH / distance),
                              .distance = distance,
-                             .visible = in_sight && std::abs(pitch) <= half_pitch});
+                             .visible =
+                                 in_sight(eye, positions[j]) && std::abs(pitch) <= half_pitch});
                     }
                 }
 
@@ -449,9 +438,15 @@ namespace arenai::agent {
                 constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
 
                 std::vector<glm::vec3> positions;
+                std::vector<glm::vec3> eyes;
                 positions.reserve(tanks.size());
-                for (const auto &tank: tanks)
+                eyes.reserve(tanks.size());
+                for (const auto &tank: tanks) {
                     positions.emplace_back(tank->get_chassis()->get_model_matrix() * origin);
+                    eyes.push_back(
+                        glm::vec3(tank->get_canon()->get_model_matrix() * origin)
+                        + glm::vec3(0.f, model::PANORAMA_CAMERA_HEIGHT, 0.f));
+                }
 
                 std::vector result(tanks.size(), 0.f);
 
@@ -459,27 +454,36 @@ namespace arenai::agent {
                     if (tanks[i]->is_dead()) continue;
 
                     const auto canon_matrix = tanks[i]->get_canon()->get_model_matrix();
+                    const auto pivot = glm::vec3(canon_matrix * origin);
                     const auto axis =
                         glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
-                    const ShellTrajectory trajectory(
-                        glm::vec3(canon_matrix * origin) + MUZZLE_OFFSET * axis,
-                        model::SHELL_SPEED * axis);
 
-                    float miss_probability = 1.f;
+                    float best = 0.f;
                     for (int j = 0; j < tanks.size(); j++) {
                         if (j == i || tanks[j]->is_dead()) continue;
 
-                        const float p = trajectory.hit_probability(positions[j], AIM_DISPERSION);
-                        if (p > NEGLIGIBLE_HIT_PROBABILITY
-                            && trajectory.is_clear(positions[j], *physic_engine, SIGHT_TOLERANCE))
-                            miss_probability *= 1.f - p;
+                        if (const float quality =
+                                FiringSolution(pivot, positions[j]).aim_quality(axis);
+                            quality > best && in_sight(eyes[i], eyes[j]))
+                            best = quality;
                     }
 
-                    result[i] = AIM_POTENTIAL_SCALE * (1.f - miss_probability);
+                    result[i] = AIM_POTENTIAL_SCALE * best;
                 }
 
                 return result;
             });
+    }
+
+    bool TrainTankEnvironment::in_sight(const glm::vec3 &eye, const glm::vec3 &target) const {
+        const auto to_target = target - eye;
+        const float distance = glm::length(to_target);
+        if (distance <= OWN_TANK_CLEARANCE) return false;
+
+        if (const auto hit =
+                physic_engine->ray_cast(eye + to_target * (OWN_TANK_CLEARANCE / distance), target))
+            return glm::length(*hit - target) < SIGHT_TOLERANCE;
+        return true;
     }
 
     int TrainTankEnvironment::episode_nb_kills() const { return nb_kills_episode; }

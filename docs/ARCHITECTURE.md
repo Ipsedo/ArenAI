@@ -703,9 +703,9 @@ classDiagram
 - the **panorama mask learner** trains the panorama encoder shared by the actor and the critic,
   on labels the simulator gives at training time only (which bearing columns hold a visible
   enemy). Nothing else trains that encoder;
-- the **aim potential shaping** adds $\gamma P(s')(1-e) - P(s)$ to the event reward, $P$ the hit
-  probability of each tank's theoretical shell (`TrainTankEnvironment::aim_potentials`, simulator
-  poses, training only), $e$ the episode cut (death or truncation).
+- the **aim potential shaping** adds $\gamma P(s')(1-e) - P(s)$ to the event reward, $P$ the
+  alignment of each tank's gun with the firing solution on its best enemy in line of sight
+  (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used

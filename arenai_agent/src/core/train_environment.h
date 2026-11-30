@@ -82,7 +82,6 @@ namespace arenai::agent {
         // one list per tank, nullopt for a dead tank
         std::vector<std::optional<std::vector<EnemySighting>>> enemy_sightings();
 
-        // hit probability of each tank's theoretical shell, 0 for a dead tank
         std::vector<float> aim_potentials();
 
         // best-aligned dead tank of each tank, nullopt when none
@@ -148,6 +147,9 @@ namespace arenai::agent {
         const model::AbstractPhysicEngine *physic_engine;
 
         bool are_all_done();
+
+        // clear ray from eye to target, out of the eye's own tank
+        bool in_sight(const glm::vec3 &eye, const glm::vec3 &target) const;
     };
 
 }// namespace arenai::agent

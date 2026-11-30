@@ -265,7 +265,7 @@ mkdir -p outputs/train_001_ppo_liquid/probes
 
 Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 `save_10_shots.csv` and `save_10_rewards.csv` next to `--output`. The per-decision CSV ends with
-`aim_p`, the training reward's hit-probability potential $P(s)$ of the state acted on; the rewards
+`aim_p`, the training reward's aim potential $P(s)$ of the state acted on; the rewards
 CSV keeps the event reward.
 
 | option | default | meaning |

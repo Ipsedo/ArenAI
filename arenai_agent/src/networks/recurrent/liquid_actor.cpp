@@ -19,7 +19,8 @@ namespace arenai::agent {
         const int &unfolding_steps, const float &delta_t, const float &initial_sigma,
         const std::vector<float> &initial_discrete_probas)
         : vision_encoder(register_module(
-            "vision_encoder", std::make_shared<AimMaskNetwork>(vision_channels, group_norm_nums))),
+            "vision_encoder",
+            std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
           panorama_encoder(register_module("panorama_encoder", panorama_encoder)),
           sensors_encoder(register_module(
               "sensors_encoder",
@@ -45,6 +46,7 @@ namespace arenai::agent {
               torch::nn::Sequential(
                   torch::nn::Linear(neuron_number, nb_discrete_actions), torch::nn::Sigmoid()))) {
 
+        vision_encoder->apply(init_hidden_weights);
         sensors_encoder->apply(init_hidden_weights);
 
         // zero bias puts the initial mode at the action-range center
@@ -57,18 +59,22 @@ namespace arenai::agent {
         });
     }
 
-    std::tuple<torch::Tensor, torch::Tensor> LiquidActor::encode(
+    torch::Tensor LiquidActor::encode(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        auto spatial = vision_encoder->forward(vision);
-        auto encoded = torch::cat(
-            {spatial, panorama_encoder->forward(panorama), sensors_encoder->forward(sensors)}, 1);
-        return {encoded, spatial};
+        return torch::cat(
+            {vision_encoder->forward(vision), panorama_encoder->forward(panorama),
+             sensors_encoder->forward(sensors)},
+            1);
     }
 
     LiquidActorOutput LiquidActor::act(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors,
         const torch::Tensor &x_t) {
-        const auto [encoded, spatial] = encode(vision, panorama, sensors);
+        const auto vision_encoded = vision_encoder->forward(vision);
+        const auto encoded = torch::cat(
+            {vision_encoded, panorama_encoder->forward(panorama),
+             sensors_encoder->forward(sensors)},
+            1);
 
         const auto [liquid_output, next_x] = liquid->forward_step(x_t, encoded);
 
@@ -78,7 +84,7 @@ namespace arenai::agent {
             .discrete = discrete->forward(liquid_output),
             .next_x = next_x,
             .features = liquid_output,
-            .vision_features = spatial};
+            .vision_features = vision_encoded};
     }
 
     LiquidActorOutput LiquidActor::act_sequence(
@@ -88,9 +94,9 @@ namespace arenai::agent {
         const auto nb_steps = vision.size(1);
 
         // the encoders are step-wise: fold time into the row dimension
-        const auto [flat_encoded, spatial] =
-            encode(vision.flatten(0, 1), panorama.flatten(0, 1), sensors.flatten(0, 1));
-        const auto encoded = flat_encoded.reshape({batch_size, nb_steps, -1});
+        const auto encoded =
+            encode(vision.flatten(0, 1), panorama.flatten(0, 1), sensors.flatten(0, 1))
+                .reshape({batch_size, nb_steps, -1});
 
         auto x = x_t;
 
@@ -113,7 +119,7 @@ namespace arenai::agent {
             .discrete = discrete->forward(output),
             .next_x = x,
             .features = output,
-            .vision_features = spatial.reshape({batch_size, nb_steps, -1})};
+            .vision_features = torch::Tensor()};
     }
 
     torch::Tensor LiquidActor::initial_state(const int batch_size) const {

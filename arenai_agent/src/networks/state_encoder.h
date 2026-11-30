@@ -7,14 +7,10 @@
 
 #include <torch/torch.h>
 
-#include "./aim_mask.h"
 #include "./panorama_mask.h"
+#include "./vision.h"
 
 namespace arenai::agent {
-
-    struct StateEncoding {
-        torch::Tensor encoding;
-    };
 
     class StateEncoder final : public torch::nn::Module {
     public:
@@ -24,15 +20,15 @@ namespace arenai::agent {
             const std::vector<int> &group_norm_nums,
             const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder);
 
-        // encoding [N, vision output size + panorama output size + hidden_size_sensors]
-        StateEncoding forward(
+        // [N, vision output size + panorama output size + hidden_size_sensors]
+        torch::Tensor forward(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
 
         int get_output_size() const;
 
     private:
-        std::shared_ptr<AimMaskNetwork> vision_encoder;
+        std::shared_ptr<ConvolutionNetwork> vision_encoder;
         std::shared_ptr<PanoramaMaskNetwork> panorama_encoder;
         torch::nn::Sequential sensors_encoder;
         int output_size;

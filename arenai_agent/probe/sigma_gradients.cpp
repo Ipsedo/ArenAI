@@ -23,8 +23,8 @@
 #include "./agents/ppo_liquid/liquid_ppo_trainer.h"
 #include "./agents/torch_types.h"
 #include "./core/train_environment.h"
-#include "./networks/aim_mask.h"
 #include "./networks/recurrent/liquid_critic.h"
+#include "./networks/vision.h"
 #include "./networks_utils/torch_loader.h"
 
 using namespace arenai;
@@ -266,7 +266,7 @@ int main(const int argc, char **argv) {
             if (critic) {
                 torch::NoGradGuard guard;
                 critic_features = critic->named_children()["vision_encoder"]
-                                      ->as<AimMaskNetwork>()
+                                      ->as<ConvolutionNetwork>()
                                       ->forward(state.get_vision().to(device))
                                       .cpu()
                                       .contiguous();

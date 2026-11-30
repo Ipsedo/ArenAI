@@ -49,7 +49,7 @@ namespace arenai::agent {
                         encoder->get_output_size(), nb_continuous_actions, nb_discrete_actions,
                         hidden_sizes))) {}
 
-    StateEncoding TwinQNetwork::encode(
+    torch::Tensor TwinQNetwork::encode(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
         return encoder->forward(vision, panorama, sensors);
     }
@@ -62,7 +62,7 @@ namespace arenai::agent {
     std::pair<torch::Tensor, torch::Tensor> TwinQNetwork::q(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors,
         const torch::Tensor &continuous_action) {
-        return q_from_encoding(encode(vision, panorama, sensors).encoding, continuous_action);
+        return q_from_encoding(encode(vision, panorama, sensors), continuous_action);
     }
 
 }// namespace arenai::agent

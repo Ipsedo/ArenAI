@@ -259,7 +259,7 @@ namespace arenai::agent {
 
     PpoTrainer::CriticBlock
     PpoTrainer::backward_critic(const FlatRows &block, const float batch_fraction) const {
-        const auto values = critic->value(block.vision, block.panorama, block.proprioception).value;
+        const auto values = critic->value(block.vision, block.panorama, block.proprioception);
         const auto critic_loss = torch::mse_loss(values, block.returns, at::Reduction::Mean);
 
         (critic_loss * batch_fraction).backward();
@@ -289,7 +289,7 @@ namespace arenai::agent {
                                          vision.slice(0, i, end).to(device),
                                          panorama.slice(0, i, end).to(device),
                                          proprioception.slice(0, i, end).to(device))
-                                     .value.cpu());
+                                     .cpu());
             }
             return torch::cat(values, 0);
         };

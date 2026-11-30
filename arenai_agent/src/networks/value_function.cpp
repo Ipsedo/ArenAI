@@ -11,7 +11,7 @@ ValueFunction::ValueFunction(
     const std::vector<int> &group_norm_nums,
     const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder)
     : vision_encoder(register_module(
-        "vision_encoder", std::make_shared<AimMaskNetwork>(vision_channels, group_norm_nums))),
+        "vision_encoder", std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
       panorama_encoder(register_module("panorama_encoder", panorama_encoder)),
       sensors_encoder(register_module(
           "sensors_encoder",
@@ -40,20 +40,21 @@ ValueFunction::ValueFunction(
         head->push_back(torch::nn::SiLU());
     }
 
+    vision_encoder->apply(init_hidden_weights);
     sensors_encoder->apply(init_hidden_weights);
     head->apply(init_hidden_weights);
 
     to_value->apply(init_value_output_weights);
 }
 
-ValueOutput ValueFunction::value(
+torch::Tensor ValueFunction::value(
     const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-    const auto spatial = vision_encoder->forward(vision);
+    const auto vision_encoded = vision_encoder->forward(vision);
     const auto panorama_encoded = panorama_encoder->forward(panorama);
     const auto sensors_encoded = sensors_encoder->forward(sensors);
 
-    const auto encoded = torch::cat({spatial, panorama_encoded, sensors_encoded}, 1);
+    const auto encoded = torch::cat({vision_encoded, panorama_encoded, sensors_encoded}, 1);
     const auto hidden = head->forward(encoded);
 
-    return {.value = to_value->forward(hidden)};
+    return to_value->forward(hidden);
 }

@@ -6,10 +6,9 @@
 
 #include <torch/torch.h>
 
-#include "./aim_mask.h"
 #include "./misc.h"
 #include "./state_encoder.h"
-#include "./value_function.h"
+#include "./vision.h"
 
 namespace arenai::agent {
 
@@ -33,7 +32,7 @@ namespace arenai::agent {
             const torch::Tensor &sensors);
 
     private:
-        std::shared_ptr<AimMaskNetwork> vision_encoder;
+        std::shared_ptr<ConvolutionNetwork> vision_encoder;
         std::shared_ptr<PanoramaMaskNetwork> panorama_encoder;
         torch::nn::Sequential sensors_encoder;
 
@@ -44,7 +43,6 @@ namespace arenai::agent {
         torch::nn::Sequential discrete;
 
     protected:
-        // hidden features of the head
         torch::Tensor trunc_forward(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
@@ -60,7 +58,7 @@ namespace arenai::agent {
             const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder,
             const float &initial_sigma, const std::vector<float> &initial_discrete_probas);
 
-        ValueOutput value(
+        torch::Tensor value(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
 
@@ -79,7 +77,7 @@ namespace arenai::agent {
         ActorRawOutput
         act(const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
-        ActorRawOutput act_from_encoding(const StateEncoding &encoding);
+        ActorRawOutput act_from_encoding(const torch::Tensor &encoding);
 
         std::vector<torch::Tensor> head_parameters() const;
 

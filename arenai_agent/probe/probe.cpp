@@ -205,8 +205,8 @@ int main(const int argc, char **argv) {
                 .mu = out.mu,
                 .sigma = out.sigma,
                 .discrete = out.discrete,
-                .features = actor_encoder->forward(vision, panorama, sensors).encoding,
-                .vision_features = critic->encode(vision, panorama, sensors).encoding};
+                .features = actor_encoder->forward(vision, panorama, sensors),
+                .vision_features = critic->encode(vision, panorama, sensors)};
         };
 
         canon_q_gradient = [critic, device](

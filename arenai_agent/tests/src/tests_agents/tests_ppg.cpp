@@ -83,8 +83,7 @@ TEST_F(PpgAgentTest, DistillationValueShape) {
 
     constexpr int batch = 4;
     const auto state = make_state(cfg, batch);
-    const auto value =
-        actor.value(state.get_vision(), state.get_panorama(), state.get_state()).value;
+    const auto value = actor.value(state.get_vision(), state.get_panorama(), state.get_state());
 
     ASSERT_EQ(value.sizes().vec(), (std::vector<int64_t>{batch, 1}));
     ASSERT_TRUE(torch::all(torch::isfinite(value)).item<bool>());

@@ -177,10 +177,9 @@ namespace arenai::agent {
             target = block.rewards + block.bootstrap_discounts * next_value;
         }
 
-        const auto encoding = critic->encode(
-            block.states.get_vision(), block.states.get_panorama(), block.states.get_state());
-        const auto [q1, q2] =
-            critic->q_from_encoding(encoding.encoding, block.actions.continuous_action);
+        const auto [q1, q2] = critic->q(
+            block.states.get_vision(), block.states.get_panorama(), block.states.get_state(),
+            block.actions.continuous_action);
         const auto taken = combination_index(block.actions.discrete_action).unsqueeze(-1);
         const auto q1_taken = q1.gather(1, taken);
         const auto q2_taken = q2.gather(1, taken);
@@ -198,9 +197,11 @@ namespace arenai::agent {
         const auto [continuous_alpha, discrete_alpha] = split_alphas();
         const auto nb_discrete_actions = block.actions.discrete_action.size(-1);
 
-        const auto state_encoding = critic->encode(
-            block.states.get_vision(), block.states.get_panorama(), block.states.get_state());
-        const StateEncoding encoding{.encoding = state_encoding.encoding.detach()};
+        const auto encoding = critic
+                                  ->encode(
+                                      block.states.get_vision(), block.states.get_panorama(),
+                                      block.states.get_state())
+                                  .detach();
         const auto [mu, sigma, discrete_proba] = actor->act_from_encoding(encoding);
         const auto [action, u] = gaussian_tanh_sample(mu, sigma);
         // [N, nb_continuous_actions]
@@ -210,7 +211,7 @@ namespace arenai::agent {
             TorchState::discrete_action_mask(block.states.get_fire_mask(), nb_discrete_actions);
         const auto joint = discrete_joint(discrete_proba, discrete_mask);
 
-        const auto [q1, q2] = critic->q_from_encoding(encoding.encoding, action);
+        const auto [q1, q2] = critic->q_from_encoding(encoding, action);
         const auto q_min = torch::min(q1, q2);
 
         const auto discrete_bonus = (discrete_alpha * joint.action_log_probas).sum(-1);

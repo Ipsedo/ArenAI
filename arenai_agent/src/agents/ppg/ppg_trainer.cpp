@@ -327,7 +327,7 @@ namespace arenai::agent {
 
     void PpgTrainer::backward_actor_aux(
         const FlatRows &block, const CloneTargets &targets, const float batch_fraction) const {
-        const auto values = actor->value(block.vision, block.panorama, block.proprioception).value;
+        const auto values = actor->value(block.vision, block.panorama, block.proprioception);
         const auto [mu, sigma, discrete_proba] =
             actor->act(block.vision, block.panorama, block.proprioception);
 
@@ -354,7 +354,7 @@ namespace arenai::agent {
 
     PpgTrainer::CriticBlock
     PpgTrainer::backward_critic(const FlatRows &block, const float batch_fraction) const {
-        const auto values = critic->value(block.vision, block.panorama, block.proprioception).value;
+        const auto values = critic->value(block.vision, block.panorama, block.proprioception);
         const auto critic_loss = torch::mse_loss(values, block.returns, at::Reduction::Mean);
 
         (critic_loss * batch_fraction).backward();
@@ -384,7 +384,7 @@ namespace arenai::agent {
                                          vision.slice(0, i, end).to(device),
                                          panorama.slice(0, i, end).to(device),
                                          proprioception.slice(0, i, end).to(device))
-                                     .value.cpu());
+                                     .cpu());
             }
             return torch::cat(values, 0);
         };

@@ -1,18 +1,16 @@
 # Neural architecture
 
 Actor and critic of the four agents: `ppo`, `ppo_liquid`, `ppg`, `sac`. All share the three
-encoders (vision, panorama, state), the encoding $z \in \mathbb{R}^{131}$ and the policy heads.
+encoders (vision, panorama, state), the encoding $z \in \mathbb{R}^{384}$ and the policy heads.
 In every agent one panorama encoder is shared by all its networks and trained only by its own
-[mask loss](#mask-loss). Each vision encoder reaches the trunk only through the 3 values of the
-spatial softmax of its [aim mask](#aim-mask-details) logits, trained by the policy, value or $Q$
-gradient alone.
+[mask loss](#mask-loss).
 
 | agent | trunk | actor | critic | weights shared between actor and critic |
 |---|---|---|---|---|
 | `ppo` | MLP | [Actor](#actor) | [Critic](#critic), $V(s)$ | the panorama encoder |
 | `ppo_liquid` | LTC cell | [Actor](#actor) | [Critic](#critic), $V(s)$ | the panorama encoder |
 | `ppg` | MLP | [Actor](#actor) + auxiliary value head ([PPG](#ppg)) | [Critic](#critic), $V(s)$ | the panorama encoder |
-| `sac` | MLP | trunk and heads on the critic's encoding ([SAC](#sac)) | twin $Q$ + target copy ([SAC](#sac)) | the three encoders; vision and state by the critic only, panorama by the mask loss only |
+| `sac` | MLP | trunk and heads on the critic's encoding ([SAC](#sac)) | twin $Q$ + target copy ([SAC](#sac)) | the three encoders; vision and state trained by the critic only, panorama by the mask loss only |
 
 Sizes below are the defaults (`ppo_hyperparams.h`, `liquid_ppo_hyperparams.h`,
 `ppg_hyperparams.h`, `sac_hyperparams.h`) and the compile-time constants of `arenai_core/types.h`
@@ -36,16 +34,18 @@ at training time only.
 
 ```mermaid
 flowchart TB
-    subgraph VE["Vision encoder — AimMaskNetwork"]
+    subgraph VE["Vision encoder — ConvolutionNetwork"]
         direction TB
         V0["vision<br/>3 × 128 × 256"]
         V1["Conv 3×3, stride 2, pad 1 · GroupNorm(2) · SiLU<br/>16 × 64 × 128"]
         V2["Conv 3×3, stride 2, pad 1 · GroupNorm(4) · SiLU<br/>32 × 32 × 64"]
         V3["Conv 3×3, stride 2, pad 1 · GroupNorm(8) · SiLU<br/>64 × 16 × 32"]
         V4["Conv 3×3, stride 2, pad 1 · GroupNorm(16) · SiLU<br/>128 × 8 × 16"]
-        VL["Conv 1×1<br/>aim mask logits ℓ, 8 × 16, unsupervised"]
-        VF["Spatial softmax<br/>s = (x̄, ȳ, tanh(max ℓ / 4)) ∈ ℝ^3"]
-        V0 --> V1 --> V2 --> V3 --> V4 --> VL --> VF
+        V5["Conv 3×3, stride 2, pad 1 · GroupNorm(16) · SiLU<br/>128 × 4 × 8"]
+        V6["Conv 3×3, stride 2, pad 1 · GroupNorm(16) · SiLU<br/>128 × 2 × 4"]
+        V7["Conv 3×3, stride 2, pad 1 · GroupNorm(16) · SiLU<br/>128 × 1 × 2"]
+        VF["Flatten<br/>256"]
+        V0 --> V1 --> V2 --> V3 --> V4 --> V5 --> V6 --> V7 --> VF
     end
 
     subgraph PE["Panorama encoder — PanoramaMaskNetwork, shared with the critic"]
@@ -68,14 +68,14 @@ flowchart TB
         S0 --> S1
     end
 
-    VF --> CAT["Concatenate<br/>z ∈ ℝ^131"]
+    VF --> CAT["Concatenate<br/>z ∈ ℝ^384"]
     PF -. "stop-gradient" .-> CAT
     S1 --> CAT
 
     Y["Mask labels<br/>simulator state, training only"] -.-> ML["Mask loss<br/>binary cross-entropy per column"]
     P6 -.-> ML
 
-    CAT --> TRUNK["Trunk<br/>ppo_liquid : LTC cell, 128 neurons, state x_t ∈ ℝ^128<br/>ppo, ppg : MLP 131 → 256 → 128<br/>h ∈ ℝ^128"]
+    CAT --> TRUNK["Trunk<br/>ppo_liquid : LTC cell, 128 neurons, state x_t ∈ ℝ^128<br/>ppo, ppg : MLP 384 → 256 → 128<br/>h ∈ ℝ^128"]
     X["x_(t−1) ∈ ℝ^128<br/>(ppo_liquid only)"] -.-> TRUNK
     TRUNK -.-> XN["x_t"]
 
@@ -91,21 +91,20 @@ flowchart TB
 ## Critic
 
 Critic of `ppo`, `ppo_liquid` and `ppg`: same encoders and same trunk as the actor, ending on one
-value. The vision encoder (with its own aim mask head), the
-state encoder and the trunk have their own weights; the panorama encoder is the very instance the
-actor holds.
+value. The vision encoder, the state encoder and the trunk have their own weights; the panorama
+encoder is the very instance the actor holds.
 
 ```mermaid
 flowchart TB
-    V["vision<br/>3 × 128 × 256"] --> VE["Vision encoder<br/>4 × (Conv 3×3 s2 · GroupNorm · SiLU) · Conv 1×1 · spatial softmax<br/>3"]
+    V["vision<br/>3 × 128 × 256"] --> VE["Vision encoder<br/>7 × (Conv 3×3 s2 · GroupNorm · SiLU) · Flatten<br/>256"]
     P["panorama<br/>3 × 32 × 512"] --> PE["Panorama encoder, shared with the actor<br/>3 × (circular Conv 3×3 s2 · GroupNorm · SiLU) · Conv 1×1 · mean over rows · Conv 1×1 · Sigmoid<br/>64"]
     S["state<br/>146"] --> SE["State encoder<br/>Linear (no bias) · LayerNorm · SiLU<br/>64"]
 
-    VE --> CAT["Concatenate<br/>z ∈ ℝ^131"]
+    VE --> CAT["Concatenate<br/>z ∈ ℝ^384"]
     PE -. "stop-gradient" .-> CAT
     SE --> CAT
 
-    CAT --> TRUNK["Trunk<br/>ppo_liquid : LTC cell, 128 neurons, state x_t ∈ ℝ^128<br/>ppo, ppg : MLP 131 → 256 → 128<br/>h ∈ ℝ^128"]
+    CAT --> TRUNK["Trunk<br/>ppo_liquid : LTC cell, 128 neurons, state x_t ∈ ℝ^128<br/>ppo, ppg : MLP 384 → 256 → 128<br/>h ∈ ℝ^128"]
     X["x_(t−1) ∈ ℝ^128<br/>(ppo_liquid only)"] -.-> TRUNK
     TRUNK -.-> XN["x_t"]
 
@@ -126,7 +125,7 @@ x \leftarrow \frac{x + \delta\, f \odot a}{1 + \delta\,(1/\tau + f)}
 h = \mathrm{SiLU}\big(\mathrm{LayerNorm}(W_o\, x)\big)
 ```
 
-- $z \in \mathbb{R}^{131}$: the concatenated encodings; $W_z \in \mathbb{R}^{128 \times 131}$,
+- $z \in \mathbb{R}^{384}$: the concatenated encodings; $W_z \in \mathbb{R}^{128 \times 384}$,
   $W_r \in \mathbb{R}^{128 \times 128}$, $W_o \in \mathbb{R}^{128 \times 128}$, none with a bias.
 - $\tau = \mathrm{softplus}(\tau_{raw}) + 10^{-3} \in \mathbb{R}^{128}$: learned time
   constants, log-spaced at initialisation; $a \in \mathbb{R}^{128}$: learned, initialised at
@@ -135,8 +134,8 @@ h = \mathrm{SiLU}\big(\mathrm{LayerNorm}(W_o\, x)\big)
   each episode start.
 
 **MLP (`ppo`, `ppg`, `sac`)**: two blocks `Linear (no bias) · LayerNorm · SiLU`,
-$131 \to 256 \to 128$; no memory. The `sac` critics use the same two blocks on a wider input,
-$135 \to 256 \to 128$ ([SAC](#sac)).
+$384 \to 256 \to 128$; no memory. The `sac` critics use the same two blocks on a wider input,
+$388 \to 256 \to 128$ ([SAC](#sac)).
 
 ## Heads
 
@@ -164,8 +163,8 @@ flowchart TB
 
     subgraph ACTOR["Actor — DistillationActor (optimiser: actor)"]
         direction TB
-        AE["3 encoders · Concatenate<br/>z ∈ ℝ^131"]
-        AT["MLP 131 → 256 → 128<br/>h ∈ ℝ^128"]
+        AE["3 encoders · Concatenate<br/>z ∈ ℝ^384"]
+        AT["MLP 384 → 256 → 128<br/>h ∈ ℝ^128"]
         PI["Policy heads<br/>μ, σ ∈ ℝ^4 · p ∈ [0, 1]^2"]
         VP["Auxiliary value head — Linear<br/>V_π(s) ∈ ℝ"]
         AE --> AT
@@ -175,8 +174,8 @@ flowchart TB
 
     subgraph CRITIC["Critic — ValueFunction (optimiser: critic)"]
         direction TB
-        CE["3 encoders · Concatenate<br/>z ∈ ℝ^131"]
-        CT["MLP 131 → 256 → 128"]
+        CE["3 encoders · Concatenate<br/>z ∈ ℝ^384"]
+        CT["MLP 384 → 256 → 128"]
         CV["Linear<br/>V(s) ∈ ℝ"]
         CE --> CT --> CV
     end
@@ -234,8 +233,7 @@ actor never sees $V$.
 ## SAC
 
 `sac` replaces the value critic by action-value critics and trains the vision and state encoders
-through them only; the panorama
-encoder is trained by the [mask loss](#mask-loss) alone.
+through them only; the panorama encoder is trained by the [mask loss](#mask-loss) alone.
 
 ```mermaid
 flowchart TB
@@ -244,9 +242,9 @@ flowchart TB
 
     subgraph ONLINE["Online critic — TwinQNetwork (optimiser: critic)"]
         direction TB
-        ENC["State encoder — StateEncoder<br/>3 encoders · Concatenate<br/>z ∈ ℝ^131"]
-        QIN["Concatenate (z, a)<br/>ℝ^135"]
-        Q1["Q1 — MLP 135 → 256 → 128 · Linear<br/>ℝ^4, one value per (fire, zoom)"]
+        ENC["State encoder — StateEncoder<br/>3 encoders · Concatenate<br/>z ∈ ℝ^384"]
+        QIN["Concatenate (z, a)<br/>ℝ^388"]
+        Q1["Q1 — MLP 388 → 256 → 128 · Linear<br/>ℝ^4, one value per (fire, zoom)"]
         Q2["Q2 — same structure, own weights<br/>ℝ^4"]
         ENC --> QIN
         QIN --> Q1
@@ -255,7 +253,7 @@ flowchart TB
 
     subgraph ACTOR["Actor head — SacActor (optimiser: actor)"]
         direction TB
-        AH["MLP 131 → 256 → 128<br/>h ∈ ℝ^128"]
+        AH["MLP 384 → 256 → 128<br/>h ∈ ℝ^128"]
         AP["Policy heads<br/>μ, σ ∈ ℝ^4 · p ∈ [0, 1]^2"]
         AS["a = tanh(μ + σ ε), ε ~ 𝒩(0, I)<br/>combination law π(k) from p ⊙ m"]
         AH --> AP --> AS
@@ -294,13 +292,13 @@ flowchart TB
 ### Critics
 
 - **State encoder**: the three encoders of the [Actor](#actor) diagram and their concatenation,
-  $z \in \mathbb{R}^{131}$, one instance held by the online critic and read by the actor.
+  $z \in \mathbb{R}^{384}$, one instance held by the online critic and read by the actor.
 - **How actions enter**: the continuous action $a \in [-1, 1]^4$ (after $\tanh$) is concatenated to
   $z$ at the input; the discrete actions are not inputs but index the output. Each critic returns
   $Q(s, a, \cdot) \in \mathbb{R}^{4}$, one value per combination $k \in \lbrace 0, \dots, 3\rbrace$ of the
   $n_d = 2$ discrete actions, $k = d_{fire} + 2 d_{zoom}$.
 - **Each critic** $Q_c$, $c \in \lbrace 1, 2\rbrace$: two blocks `Linear (no bias) · LayerNorm · SiLU`,
-  $135 \to 256 \to 128$, then `Linear` $128 \to 4$. $Q_1$ and $Q_2$ have separate weights and share
+  $388 \to 256 \to 128$, then `Linear` $128 \to 4$. $Q_1$ and $Q_2$ have separate weights and share
   the state encoder.
 - **Target critic** $\bar Q_1, \bar Q_2$: a full copy with its own state encoder (vision and state
   encoders copied, panorama encoder shared with the online critic), initialised equal
@@ -309,7 +307,7 @@ flowchart TB
 
 ### Actor head
 
-`SacActor`: the MLP trunk $131 \to 256 \to 128$ and the three heads of the [Actor](#actor) diagram,
+`SacActor`: the MLP trunk $384 \to 256 \to 128$ and the three heads of the [Actor](#actor) diagram,
 applied to the critic's $z$. It owns no encoder weight: the actor optimiser holds only the trunk
 and the heads.
 
@@ -371,22 +369,6 @@ L_\alpha = -\sum_{i=1}^{4} \log \alpha^c_i \;\mathbb{E}\big[\log \pi_i(a_i \mid 
 - $H_j(s) = -\sum_k \pi(k \mid s) m_j \log \pi_j(k_j \mid s)$: entropy of discrete action $j$,
   zero when it has no effect.
 - A temperature rises when its action's entropy is under the target and falls otherwise.
-
-## Aim mask details
-
-`AimMaskNetwork`, one per actor and one per critic (`sac`: one, in the online critic's state
-encoder). Four strided blocks bring the vision to a grid of $8 \times 16$ cells of 128 channels; a
-$1 \times 1$ convolution gives one logit $\ell_{rc}$ per cell, $r \in \lbrace 0, \dots, 7\rbrace$ from the
-top, $c \in \lbrace 0, \dots, 15\rbrace$ from the left. The trunk reads the vision only through
-
-```math
-\pi_{rc}=\frac{e^{\ell_{rc}}}{\sum_{r'c'} e^{\ell_{r'c'}}},\qquad
-s=\Big(\sum_{rc}\pi_{rc}\,x_c,\ \sum_{rc}\pi_{rc}\,y_r,\ \tanh\big(\tfrac{1}{4}\max_{rc}\ell_{rc}\big)\Big)\in[-1,1]^3
-```
-
-with $x_c = (2c + 1)/16 - 1$ and $y_r = (2r + 1)/8 - 1$ the cell centres. No loss supervises the
-logits: the policy, value or $Q$ gradient alone flows through the softmax into the logits and the
-blocks.
 
 ## Panorama encoder details
 

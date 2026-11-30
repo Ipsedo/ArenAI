@@ -13,7 +13,8 @@ namespace arenai::agent {
         const std::vector<int> &group_norm_nums,
         const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder)
         : vision_encoder(register_module(
-            "vision_encoder", std::make_shared<AimMaskNetwork>(vision_channels, group_norm_nums))),
+            "vision_encoder",
+            std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
           panorama_encoder(register_module("panorama_encoder", panorama_encoder)),
           sensors_encoder(register_module(
               "sensors_encoder",
@@ -25,16 +26,16 @@ namespace arenai::agent {
           output_size(
               vision_encoder->get_output_size() + panorama_encoder->get_output_size()
               + hidden_size_sensors) {
+        vision_encoder->apply(init_hidden_weights);
         sensors_encoder->apply(init_hidden_weights);
     }
 
-    StateEncoding StateEncoder::forward(
+    torch::Tensor StateEncoder::forward(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors) {
-        return {
-            .encoding = torch::cat(
-                {vision_encoder->forward(vision), panorama_encoder->forward(panorama),
-                 sensors_encoder->forward(sensors)},
-                1)};
+        return torch::cat(
+            {vision_encoder->forward(vision), panorama_encoder->forward(panorama),
+             sensors_encoder->forward(sensors)},
+            1);
     }
 
     int StateEncoder::get_output_size() const { return output_size; }

@@ -14,9 +14,9 @@ namespace arenai::agent {
         int hidden_size_sensors = 64;
         std::vector<int> actor_hidden_sizes = {256, 128};
         std::vector<int> critic_hidden_sizes = {256, 128};
-        std::vector<std::tuple<int, int>> vision_channels =
-            {{3, 16}, {16, 32}, {32, 64}, {64, 128}};
-        std::vector<int> group_norm_nums = {2, 4, 8, 16};
+        std::vector<std::tuple<int, int>> vision_channels = {
+            {3, 16}, {16, 32}, {32, 64}, {64, 128}, {128, 128}, {128, 128}, {128, 128}};
+        std::vector<int> group_norm_nums = {2, 4, 8, 16, 16, 16, 16};
         std::vector<std::tuple<int, int>> panorama_channels = {{3, 16}, {16, 32}, {32, 64}};
         std::vector<int> panorama_group_norm_nums = {2, 4, 8};
         int panorama_output_channels = 4;

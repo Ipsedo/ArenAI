@@ -5,6 +5,7 @@
 #include "../../networks/recurrent/liquid_actor.h"
 #include "../../networks/recurrent/liquid_critic.h"
 #include "../entropy_alphas.h"
+#include "../panorama_mask_learner.h"
 #include "../ppo_objective.h"
 #include "../return_scaler.h"
 #include "../trainer.h"
@@ -12,12 +13,20 @@
 
 namespace arenai::agent {
 
-    struct LiquidGaeResult {
-        torch::Tensor advantages;
-        torch::Tensor aim_advantages;
-        torch::Tensor returns;
+    struct LiquidCriticPass {
+        // [T, nb_tanks, 1]
+        torch::Tensor values;
+        // [nb_tanks, 1]
+        torch::Tensor bootstrap_value;
+        // one [nb_tanks, 1] per episode end, in step order
+        std::vector<torch::Tensor> closing_values;
         // [T, nb_tanks, neuron_number] critic liquid state opening each step
         torch::Tensor critic_hiddens;
+    };
+
+    struct LiquidGaeResult {
+        torch::Tensor advantages;
+        torch::Tensor returns;
     };
 
     // per live transition of a rollout, the two first-epoch pushes on log sigma
@@ -33,34 +42,37 @@ namespace arenai::agent {
         torch::Tensor pre_tanh;
         // [N]
         torch::Tensor advantages;
-        torch::Tensor aim_advantages;
         torch::Tensor fire_masks;
         torch::Tensor fires;
     };
 
-    // one actor optimizer step of a replayed update, trimmed KLs measured before the step
-    struct LiquidKlStep {
-        int epoch;
-        int step;
-        // of the whole action, the one target_kl reads
-        float joint;
-        float move;
-        float canon;
-        float discrete;
+    struct LiquidKlBreakdown {
+        // [nb_records]
+        torch::Tensor steps;
+        torch::Tensor sampled_kl;
+        // [nb_records, nb_continuous_actions]
+        torch::Tensor continuous_kl;
+        torch::Tensor continuous_mean_kl;
+        torch::Tensor continuous_mean_shift;
+        // [nb_records, nb_discrete_actions]
+        torch::Tensor discrete_kl;
     };
 
     class LiquidPpoTrainer final : public AbstractTrainer {
     public:
         LiquidPpoTrainer(
             const std::shared_ptr<LiquidActor> &actor,
+            const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder,
+            const std::shared_ptr<PanoramaMaskLearner> &panorama_mask_learner,
             const std::shared_ptr<LiquidPpoRolloutBuffer> &rollout_buffer,
             int nb_continuous_actions, int nb_discrete_actions, int nb_sensors,
             float actor_learning_rate, float critic_learning_rate, int hidden_size_sensors,
             const std::vector<std::tuple<int, int>> &vision_channels,
-            const std::vector<int> &group_norm_nums, int neuron_number, int unfolding_steps,
-            float delta_t, torch::Device device, int metric_window_size, float gamma,
-            float gae_lambda, float aim_gae_lambda, float clip_epsilon, float target_kl,
-            float grad_norm_max, float initial_alpha, float alpha_learning_rate,
+            const std::vector<int> &group_norm_nums,
+
+            int neuron_number, int unfolding_steps, float delta_t, torch::Device device,
+            int metric_window_size, float gamma, float gae_lambda, float clip_epsilon,
+            float target_kl, float grad_norm_max, float initial_alpha, float alpha_learning_rate,
             const std::vector<float> &continuous_target_entropy, float discrete_target_proba,
             int actor_epochs, int critic_epochs, int rollout_size, int actor_batch_size,
             int actor_gpu_batch_size, int critic_batch_size, int critic_gpu_batch_size,
@@ -77,15 +89,15 @@ namespace arenai::agent {
         // consumes the complete steps of the buffer without any optimizer step
         LiquidSigmaGradients sigma_gradients();
 
-        void load_actor_optimizer(const std::filesystem::path &input_folder) const;
-
-        // replays the actor epochs on the buffer's complete steps, never stopped by target_kl
-        std::vector<LiquidKlStep> kl_by_group();
+        // replays the actor epochs of the buffered rollout without KL stop, then restores the actor
+        LiquidKlBreakdown kl_breakdown(const std::filesystem::path &save_folder, int record_every);
 
         int count_parameters() override;
 
     private:
         std::shared_ptr<LiquidActor> actor;
+        std::shared_ptr<PanoramaMaskNetwork> panorama_encoder;
+        std::shared_ptr<PanoramaMaskLearner> panorama_mask_learner;
         std::shared_ptr<LiquidPpoRolloutBuffer> rollout_buffer;
 
         // one learned entropy temperature per action
@@ -116,11 +128,9 @@ namespace arenai::agent {
 
         // share of the planned actor steps the KL threshold cut, once per rollout
         std::shared_ptr<AbstractMetric> skip_fraction_metric;
-        std::shared_ptr<AbstractMetric> skip_canon_metric;
 
         float gamma;
         float gae_lambda;
-        float aim_gae_lambda;
         float clip_epsilon;
         float target_kl;
 
@@ -140,6 +150,7 @@ namespace arenai::agent {
         // the kept steps flattened to [T_kept * nb_tanks, ...] rows, all on the device
         struct FlatRows {
             torch::Tensor vision;
+            torch::Tensor panorama;
             torch::Tensor proprioception;
             torch::Tensor continuous_pre_tanh;
             torch::Tensor discrete_actions;
@@ -147,7 +158,6 @@ namespace arenai::agent {
             torch::Tensor old_continuous_log_probs;
             torch::Tensor old_discrete_log_probs;
             torch::Tensor advantages;
-            torch::Tensor aim_advantages;
             torch::Tensor returns;
             torch::Tensor valids;
             torch::Tensor actor_hiddens;
@@ -189,9 +199,8 @@ namespace arenai::agent {
             torch::Tensor discrete_mask;
             torch::Tensor ratio;
             torch::Tensor log_ratio;
-            // [N, 3] move, canon, discrete
-            torch::Tensor group_log_ratios;
-            RowKls kls;
+            // [N]
+            torch::Tensor kl;
             torch::Tensor continuous_entropy;
             torch::Tensor discrete_entropy;
             // [N, 1]
@@ -201,38 +210,45 @@ namespace arenai::agent {
             torch::Tensor discrete_bonus;
         };
 
-        ActorTerms actor_terms(const FlatRows &block, const ActiveGroups &active = {}) const;
+        ActorTerms actor_terms(const FlatRows &block) const;
 
-        static FlatRows flat_rows(
-            const LiquidPpoRollout &rollout, const LiquidGaeResult &gae, int64_t nb_kept_steps,
-            torch::Device device);
+        struct PolicyRows {
+            torch::Tensor mu;
+            torch::Tensor sigma;
+            torch::Tensor discrete_proba;
+            torch::Tensor discrete_mask;
+        };
+
+        PolicyRows policy_rows(const FlatRows &rows, const ChunkIndex &chunks) const;
+
+        // critic pass and GAE of the rollout, flattened
+        FlatRows
+        rollout_rows(const LiquidPpoRollout &rollout, int64_t nb_kept_steps, torch::Device device);
 
         void train();
 
         void run_actor_epochs(const FlatRows &rows, const ChunkIndex &chunks) const;
         void run_critic_epochs(const FlatRows &rows, const ChunkIndex &chunks) const;
 
-        struct RowKl {
-            RowKls kls;
-            // [N, 3] move, canon, discrete
-            torch::Tensor groups;
-        };
-
-        // batch gradient of the active groups; returns the KLs of the policy it starts from
-        GroupKls accumulate_actor_gradients(
+        // batch gradient; returns the KL of the policy it starts from
+        float accumulate_actor_gradients(
             const FlatRows &rows, const ChunkIndex &chunks,
-            const std::vector<torch::Tensor> &blocks, const ActiveGroups &active) const;
+            const std::vector<torch::Tensor> &blocks) const;
 
         // accumulates a device block's share of its optimizer batch gradient; returns its row KLs
-        RowKl backward_actor(
-            const FlatRows &block, float batch_fraction, const ActiveGroups &active) const;
+        torch::Tensor backward_actor(const FlatRows &block, float batch_fraction) const;
 
-        // [returns, values] of the block's live rows, detached
-        std::tuple<torch::Tensor, torch::Tensor>
-        backward_critic(const FlatRows &block, float batch_fraction) const;
+        struct CriticBlock {
+            torch::Tensor returns;
+            torch::Tensor values;
+        };
+
+        CriticBlock backward_critic(const FlatRows &block, float batch_fraction) const;
 
         // sequential critic pass over the rollout, advancing critic_carry
-        LiquidGaeResult compute_gae(const LiquidPpoRollout &rollout, torch::Device device);
+        LiquidCriticPass evaluate_critic(const LiquidPpoRollout &rollout, torch::Device device);
+        LiquidGaeResult
+        compute_gae(const LiquidPpoRollout &rollout, const LiquidCriticPass &critic_pass) const;
 
         void set_train(bool train) const;
         void to(torch::Device device) const;

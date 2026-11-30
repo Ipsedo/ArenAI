@@ -26,6 +26,7 @@
 #include "./networks/actor.h"
 #include "./networks/q_function.h"
 #include "./networks/recurrent/liquid_actor.h"
+#include "./networks/recurrent/liquid_critic.h"
 #include "./networks_utils/torch_loader.h"
 
 using namespace arenai;
@@ -57,6 +58,10 @@ int main(const int argc, char **argv) {
     parser.add_argument("--cuda").default_value(false).implicit_value(true);
     parser.add_argument("--deterministic").default_value(false).implicit_value(true);
     parser.add_argument("--features").default_value(std::string());
+    parser.add_argument("--frames").default_value(std::string());
+    parser.add_argument("--sightings").default_value(std::string());
+    parser.add_argument("--shadow_save").default_value(std::string());
+    parser.add_argument("--frames_every").scan<'i', int>().default_value(5);
     parser.add_argument("--zoom")
         .default_value(std::string("policy"))
         .choices("policy", "on", "off");
@@ -67,6 +72,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--oracle_policy_fire").default_value(false).implicit_value(true);
     parser.add_argument("--oracle_camera_center").default_value(false).implicit_value(true);
     parser.add_argument("--oracle_tolerance").scan<'g', float>().default_value(1.f);
+    parser.add_argument("--detrend_canon_x_steps").scan<'i', int>().default_value(0);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
         .default_value(static_cast<int>(std::thread::hardware_concurrency()));
@@ -84,6 +90,7 @@ int main(const int argc, char **argv) {
         .shells_per_hit = parser.get<int>("--shells_per_hit"),
         .max_shells = parser.get<int>("--max_shells")};
     const bool deterministic = parser.get<bool>("--deterministic");
+    const int detrend_canon_x_steps = parser.get<int>("--detrend_canon_x_steps");
     const auto zoom_mode = parser.get<std::string>("--zoom");
     const bool oracle = parser.get<bool>("--oracle");
     const bool oracle_policy_yaw = parser.get<bool>("--oracle_policy_yaw");
@@ -103,8 +110,6 @@ int main(const int argc, char **argv) {
     const auto &agent_config = config.at("agent");
     const auto &env_config = config.at("environment");
 
-    const int vision_height = env_config.at("vision_height").get<int>();
-    const int vision_width = env_config.at("vision_width").get<int>();
     const float wanted_frequency = env_config.at("wanted_frequency").get<float>();
     const int nb_tanks = env_config.at("nb_tanks").get<int>();
     const int action_repeat = env_config.at("action_repeat").get<int>();
@@ -115,8 +120,16 @@ int main(const int argc, char **argv) {
         torch::Tensor mu, sigma, discrete;
         // empty for actors without an exposed feature layer (ppg)
         torch::Tensor features, vision_features;
+        // [N, 1] critic state value in scaled-return units, empty without a state-value critic
+        torch::Tensor value;
+        // [N, columns] panorama mask probabilities, empty outside ppo_liquid
+        torch::Tensor panorama;
+        // second checkpoint fed the same observations, never acting; empty without --shadow_save
+        torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
     };
-    std::function<ProbeActorOutput(const torch::Tensor &, const torch::Tensor &)> act;
+    std::function<ProbeActorOutput(
+        const torch::Tensor &, const torch::Tensor &, const torch::Tensor &)>
+        act;
     std::function<void()> reset_hidden = [] {};
     // [N, 3 × nb_aim] ∂E[min Q], ∂E[Q1], ∂E[Q2] /∂a_aim at the mode, undefined without a critic
     std::function<torch::Tensor(const TorchState &, const torch::Tensor &, const torch::Tensor &)>
@@ -127,6 +140,15 @@ int main(const int argc, char **argv) {
     const auto vision_channels =
         agent_config.at("vision_channels").get<std::vector<std::tuple<int, int>>>();
     const auto group_norm_nums = agent_config.at("group_norm_nums").get<std::vector<int>>();
+    const auto panorama_channels =
+        agent_config.at("panorama_channels").get<std::vector<std::tuple<int, int>>>();
+    const auto panorama_group_norm_nums =
+        agent_config.at("panorama_group_norm_nums").get<std::vector<int>>();
+    const int panorama_output_channels = agent_config.at("panorama_output_channels").get<int>();
+    const auto make_panorama_encoder = [&] {
+        return std::make_shared<PanoramaMaskNetwork>(
+            panorama_channels, panorama_group_norm_nums, panorama_output_channels);
+    };
     const std::vector initial_discrete_probas{
         agent_config.at("initial_fire_proba").get<float>(),
         agent_config.at("initial_zoom_proba").get<float>()};
@@ -140,21 +162,23 @@ int main(const int argc, char **argv) {
             model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
             model::ENEMY_NB_DISCRETE_ACTION, agent_config.at("hidden_size_sensors").get<int>(),
             agent_config.at("actor_hidden_sizes").get<std::vector<int>>(), vision_channels,
-            group_norm_nums, agent_config.at("initial_sigma").get<float>(),
+            group_norm_nums, make_panorama_encoder(), agent_config.at("initial_sigma").get<float>(),
             initial_discrete_probas);
         load_torch(save_folder, actor, "actor.pt");
         actor->to(device);
         actor->eval();
 
-        act = [actor](const torch::Tensor &vision, const torch::Tensor &sensors) {
-            auto out = actor->act(vision, sensors);
-            return ProbeActorOutput{out.mu, out.sigma, out.discrete};
+        act = [actor](
+                  const torch::Tensor &vision, const torch::Tensor &panorama,
+                  const torch::Tensor &sensors) {
+            auto out = actor->act(vision, panorama, sensors);
+            return ProbeActorOutput{.mu = out.mu, .sigma = out.sigma, .discrete = out.discrete};
         };
     } else if (is_sac) {
         const auto make_encoder = [&] {
             return std::make_shared<StateEncoder>(
                 model::ENEMY_STATE_VECTOR_SIZE, agent_config.at("hidden_size_sensors").get<int>(),
-                vision_channels, group_norm_nums);
+                vision_channels, group_norm_nums, make_panorama_encoder());
         };
         const auto actor_encoder = make_encoder();
         const auto actor = std::make_shared<SacActor>(
@@ -172,25 +196,30 @@ int main(const int argc, char **argv) {
         critic->to(device);
         critic->eval();
 
-        act = [actor, actor_encoder,
-               critic](const torch::Tensor &vision, const torch::Tensor &sensors) {
-            auto out = actor->act(vision, sensors);
+        act = [actor, actor_encoder, critic](
+                  const torch::Tensor &vision, const torch::Tensor &panorama,
+                  const torch::Tensor &sensors) {
+            auto out = actor->act(vision, panorama, sensors);
             // features: encoding saved with the actor, vision_features: saved with the critic
             return ProbeActorOutput{
-                out.mu, out.sigma, out.discrete, actor_encoder->forward(vision, sensors),
-                critic->encode(vision, sensors)};
+                .mu = out.mu,
+                .sigma = out.sigma,
+                .discrete = out.discrete,
+                .features = actor_encoder->forward(vision, panorama, sensors),
+                .vision_features = critic->encode(vision, panorama, sensors)};
         };
 
         canon_q_gradient = [critic, device](
                                const TorchState &state, const torch::Tensor &mu,
                                const torch::Tensor &discrete) {
             const auto vision = state.get_vision().to(device);
+            const auto panorama = state.get_panorama().to(device);
             const auto sensors = state.get_state().to(device);
             const auto mask =
                 TorchState::discrete_action_mask(state.get_fire_mask(), discrete.size(-1))
                     .to(device);
             const auto action = gaussian_tanh_mode(mu.to(device)).detach().requires_grad_(true);
-            const auto [q1, q2] = critic->q(vision, sensors, action);
+            const auto [q1, q2] = critic->q(vision, panorama, sensors, action);
             const auto joint = discrete_joint(discrete.to(device), mask);
             const auto value = (joint.probas * torch::min(q1, q2)).sum();
             const auto value_1 = (joint.probas * q1).sum();
@@ -203,24 +232,84 @@ int main(const int argc, char **argv) {
                 .cpu();
         };
     } else {
+        const auto panorama_encoder = make_panorama_encoder();
         const auto actor = std::make_shared<LiquidActor>(
             model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
             model::ENEMY_NB_DISCRETE_ACTION, agent_config.at("hidden_size_sensors").get<int>(),
-            vision_channels, group_norm_nums, agent_config.at("neuron_number").get<int>(),
+            vision_channels, group_norm_nums, panorama_encoder,
+            agent_config.at("neuron_number").get<int>(),
             agent_config.at("unfolding_steps").get<int>(), agent_config.at("delta_t").get<float>(),
             agent_config.at("initial_sigma").get<float>(), initial_discrete_probas);
         load_torch(save_folder, actor, "actor.pt");
         actor->to(device);
         actor->eval();
 
+        const auto critic = std::make_shared<LiquidCritic>(
+            model::ENEMY_STATE_VECTOR_SIZE, agent_config.at("hidden_size_sensors").get<int>(),
+            vision_channels, group_norm_nums, make_panorama_encoder(),
+            agent_config.at("neuron_number").get<int>(),
+            agent_config.at("unfolding_steps").get<int>(), agent_config.at("delta_t").get<float>());
+        load_torch(save_folder, critic, "critic.pt");
+        critic->to(device);
+        critic->eval();
+
+        const auto shadow_save = parser.get<std::string>("--shadow_save");
+        std::shared_ptr<LiquidActor> shadow;
+        if (!shadow_save.empty()) {
+            shadow = std::make_shared<LiquidActor>(
+                model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
+                model::ENEMY_NB_DISCRETE_ACTION, agent_config.at("hidden_size_sensors").get<int>(),
+                vision_channels, group_norm_nums, make_panorama_encoder(),
+                agent_config.at("neuron_number").get<int>(),
+                agent_config.at("unfolding_steps").get<int>(),
+                agent_config.at("delta_t").get<float>(),
+                agent_config.at("initial_sigma").get<float>(), initial_discrete_probas);
+            load_torch(run_folder / shadow_save, shadow, "actor.pt");
+            shadow->to(device);
+            shadow->eval();
+        }
+        const auto shadow_hidden = shadow ? std::make_shared<LiquidHiddenState>(shadow) : nullptr;
+
         const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
-        reset_hidden = [hidden_state] { hidden_state->reset(); };
-        act = [actor, hidden_state](const torch::Tensor &vision, const torch::Tensor &sensors) {
+        const auto critic_x = std::make_shared<torch::Tensor>();
+        reset_hidden = [hidden_state, shadow_hidden, critic_x] {
+            hidden_state->reset();
+            if (shadow_hidden) shadow_hidden->reset();
+            *critic_x = torch::Tensor();
+        };
+        act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x, panorama_encoder](
+                  const torch::Tensor &vision, const torch::Tensor &panorama,
+                  const torch::Tensor &sensors) {
             const auto x_t = hidden_state->get(vision.size(0));
-            auto out = actor->act(vision, sensors, x_t);
+            auto out = actor->act(vision, panorama, sensors, x_t);
             hidden_state->set(out.next_x);
+
+            torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
+            if (shadow) {
+                const auto shadow_out =
+                    shadow->act(vision, panorama, sensors, shadow_hidden->get(vision.size(0)));
+                shadow_hidden->set(shadow_out.next_x);
+                shadow_mu = shadow_out.mu;
+                shadow_sigma = shadow_out.sigma;
+                shadow_discrete = shadow_out.discrete;
+            }
+
+            if (!critic_x->defined())
+                *critic_x = critic->initial_state(static_cast<int>(vision.size(0)));
+            const auto [value, next_critic_x] = critic->value(vision, panorama, sensors, *critic_x);
+            *critic_x = next_critic_x;
+
             return ProbeActorOutput{
-                out.mu, out.sigma, out.discrete, out.features, out.vision_features};
+                .mu = out.mu,
+                .sigma = out.sigma,
+                .discrete = out.discrete,
+                .features = out.features,
+                .vision_features = out.vision_features,
+                .value = value,
+                .panorama = panorama_encoder->forward(panorama),
+                .shadow_mu = shadow_mu,
+                .shadow_sigma = shadow_sigma,
+                .shadow_discrete = shadow_discrete};
         };
     }
 
@@ -229,8 +318,7 @@ int main(const int argc, char **argv) {
 
     const auto env = std::make_unique<TrainTankEnvironment>(
         std::move(graphics_backend), nb_tanks, resources_folder, wanted_frequency,
-        max_episode_steps, vision_height, vision_width, parser.get<int>("--vision_num_threads"),
-        action_repeat, agent_config.at("gamma").get<float>());
+        max_episode_steps, parser.get<int>("--vision_num_threads"), action_repeat);
 
     std::ofstream csv(output);
     const auto &action_names = TorchAction::continuous_action_names();
@@ -241,16 +329,35 @@ int main(const int argc, char **argv) {
     for (const auto &name: action_names) csv << ";mu_" << name;
     for (const auto &prefix: {";sigma_", ";act_", ";dq_", ";dq1_", ";dq2_"})
         for (const auto &name: aim_names) csv << prefix << name;
-    csv << ";turret_yaw;canon_elevation;canon_relative_elevation;chassis_pitch;chassis_roll\n";
+    csv << ";turret_yaw;canon_elevation;canon_relative_elevation;chassis_pitch;chassis_roll;"
+           "value;wreck_angle;wreck_distance";
+    for (int a = 0; a < NB_DIRECTION_ACTIONS; a++) csv << ";drive_sigma_" << action_names[a];
+    csv << ";position_x;position_z;chassis_heading;shadow_p_fire;shadow_p_zoom";
+    for (const auto &name: action_names) csv << ";shadow_mu_" << name;
+    for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
+    csv << ";aim_p\n";
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
         << "episode;tank;fire_step;land_step;fire_best_angle;fire_best_distance;fire_distance;"
            "fire_yaw;fire_pitch;shells_at_fire;group_size;group_hits;group_miss\n";
 
+    std::ofstream rewards_csv(output.parent_path() / (output.stem().string() + "_rewards.csv"));
+    rewards_csv << "episode;step;tank;reward;done;truncated\n";
+
     const auto features_path = parser.get<std::string>("--features");
     std::ofstream features_out;
     if (!features_path.empty()) features_out.open(features_path, std::ios::binary);
+
+    const auto sightings_path = parser.get<std::string>("--sightings");
+    std::ofstream sightings_out;
+    if (!sightings_path.empty()) sightings_out.open(sightings_path, std::ios::binary);
+
+    const auto frames_path = parser.get<std::string>("--frames");
+    const int frames_every = parser.get<int>("--frames_every");
+    std::ofstream frames_out;
+    if (!frames_path.empty()) frames_out.open(frames_path, std::ios::binary);
+    constexpr float frames_half_yaw = 39.5f * std::numbers::pi_v<float> / 180.f;
 
     struct PendingShot {
         int step;
@@ -263,34 +370,55 @@ int main(const int argc, char **argv) {
     for (int episode = 0; episode < nb_episodes; episode++) {
         reset_hidden();
 
-        auto state = TorchState(
-            env->reset(spawn_side, spawn_side, shell_economy), vision_height, vision_width);
+        auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
 
         int step = 0;
         bool is_done = false;
+        float episode_kills = 0.f;
+        int episode_hits = 0, episode_fired = 0;
+        auto slow_mu_canon_x = torch::zeros({nb_tanks});
         std::vector<std::deque<PendingShot>> pending(nb_tanks);
 
         while (!is_done) {
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features;
+                vision_features, value, panorama_probabilities, shadow_mu, shadow_sigma,
+                shadow_discrete;
             {
                 torch::NoGradGuard guard;
 
-                auto out = act(state.get_vision().to(device), state.get_state().to(device));
+                auto out =
+                    act(state.get_vision().to(device), state.get_panorama().to(device),
+                        state.get_state().to(device));
 
                 mu = out.mu.cpu();
                 sigma = out.sigma.cpu();
                 discrete = out.discrete.cpu();
+                if (out.value.defined()) value = out.value.cpu().reshape({-1});
+                if (out.panorama.defined())
+                    panorama_probabilities = out.panorama.cpu().contiguous();
+                if (out.shadow_mu.defined()) {
+                    shadow_mu = out.shadow_mu.cpu();
+                    shadow_sigma = out.shadow_sigma.cpu();
+                    shadow_discrete = out.shadow_discrete.cpu();
+                }
                 if (out.features.defined()) {
                     features = out.features.cpu().contiguous();
                     vision_features = out.vision_features.cpu().contiguous();
                 }
 
+                auto acted_mu = mu;
+                if (detrend_canon_x_steps > 0) {
+                    slow_mu_canon_x += (mu.select(1, 2) - slow_mu_canon_x)
+                                       / static_cast<float>(detrend_canon_x_steps);
+                    acted_mu = mu.clone();
+                    acted_mu.select(1, 2) -= slow_mu_canon_x;
+                }
+
                 if (deterministic) {
-                    continuous_action = gaussian_tanh_mode(mu);
+                    continuous_action = gaussian_tanh_mode(acted_mu);
                     discrete_action = bernoulli_max_action(discrete);
                 } else {
-                    continuous_action = gaussian_tanh_sample(mu, sigma).first;
+                    continuous_action = gaussian_tanh_sample(acted_mu, sigma).first;
                     discrete_action = bernoulli_sample(discrete);
                 }
 
@@ -302,6 +430,15 @@ int main(const int argc, char **argv) {
             const auto q_gradient = canon_q_gradient(state, mu, discrete);
 
             const auto geometry = env->aim_geometry(oracle_half_yaw);
+            const auto wrecks = env->wreck_sightings();
+            const auto sightings = sightings_out.is_open() ? env->enemy_sightings()
+                                                           : decltype(env->enemy_sightings())();
+            const auto aim_potentials = env->aim_potentials();
+            const bool write_frames = frames_out.is_open() && step % frames_every == 0;
+            const auto frame_geometry =
+                write_frames ? env->aim_geometry(frames_half_yaw) : std::vector<AimGeometry>();
+            const auto frames =
+                write_frames ? state.get_vision().cpu().contiguous() : torch::Tensor();
 
             // oracle: the canon servoes on the nearest enemy in view and fires once aligned
             if (oracle) {
@@ -333,11 +470,11 @@ int main(const int argc, char **argv) {
                     }
 
                     if (!oracle_policy_yaw)
-                        cont[i][NB_DIRECTION_ACTIONS] = aim_rate_to_action(
-                            std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f));
+                        cont[i][NB_DIRECTION_ACTIONS] =
+                            std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f);
                     if (!oracle_policy_pitch)
-                        cont[i][NB_DIRECTION_ACTIONS + 1] = aim_rate_to_action(
-                            std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f));
+                        cont[i][NB_DIRECTION_ACTIONS + 1] =
+                            std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f);
                     if (!oracle_policy_fire)
                         disc[i][0] = std::abs(yaw_error) < oracle_tolerance
                                              && std::abs(pitch_error) < oracle_tolerance
@@ -375,7 +512,21 @@ int main(const int argc, char **argv) {
                     << geometry[i].canon_elevation * to_degrees << ';'
                     << geometry[i].canon_relative_elevation * to_degrees << ';'
                     << geometry[i].chassis_pitch * to_degrees << ';'
-                    << geometry[i].chassis_roll * to_degrees << '\n';
+                    << geometry[i].chassis_roll * to_degrees << ';'
+                    << (value.defined() ? value[i].item<float>() : 0.f) << ';'
+                    << (wrecks[i] ? wrecks[i]->angle * to_degrees : 180.f) << ';'
+                    << (wrecks[i] ? wrecks[i]->distance : -1.f);
+                for (int a = 0; a < NB_DIRECTION_ACTIONS; a++) csv << ';' << sigma_acc[i][a];
+                csv << ';' << geometry[i].position_x << ';' << geometry[i].position_z << ';'
+                    << geometry[i].chassis_heading * to_degrees;
+                for (int a = 0; a < model::ENEMY_NB_DISCRETE_ACTION; a++)
+                    csv << ';'
+                        << (shadow_discrete.defined() ? shadow_discrete[i][a].item<float>() : 0.f);
+                for (const auto &shadow_values: {shadow_mu, shadow_sigma})
+                    for (int a = 0; a < model::ENEMY_NB_CONTINUOUS_ACTION; a++)
+                        csv << ';'
+                            << (shadow_values.defined() ? shadow_values[i][a].item<float>() : 0.f);
+                csv << ';' << aim_potentials[i] << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {
@@ -390,6 +541,46 @@ int main(const int argc, char **argv) {
                         vision_features.size(1) * sizeof(float));
                 }
 
+                // sightings: header, panorama probabilities, (bearing rad, distance m, visible) per slot
+                if (sightings_out.is_open() && panorama_probabilities.defined()) {
+                    const float header[3] = {
+                        static_cast<float>(episode), static_cast<float>(step),
+                        static_cast<float>(i)};
+                    sightings_out.write(reinterpret_cast<const char *>(header), sizeof(header));
+                    sightings_out.write(
+                        reinterpret_cast<const char *>(panorama_probabilities[i].data_ptr<float>()),
+                        panorama_probabilities.size(1) * sizeof(float));
+                    std::vector slots(3 * (nb_tanks - 1), 0.f);
+                    for (int s = 0; s < nb_tanks - 1; s++) slots[3 * s + 1] = -1.f;
+                    if (sightings[i])
+                        for (int s = 0; s < static_cast<int>(sightings[i]->size()); s++) {
+                            const auto &sighting = (*sightings[i])[s];
+                            slots[3 * s] = sighting.bearing;
+                            slots[3 * s + 1] = sighting.distance;
+                            slots[3 * s + 2] = sighting.visible ? 1.f : 0.f;
+                        }
+                    sightings_out.write(
+                        reinterpret_cast<const char *>(slots.data()), slots.size() * sizeof(float));
+                }
+
+                if (write_frames) {
+                    const float header[10] = {
+                        static_cast<float>(episode),
+                        static_cast<float>(step),
+                        static_cast<float>(i),
+                        frame_geometry[i].view_distance,
+                        frame_geometry[i].view_yaw * to_degrees,
+                        frame_geometry[i].view_pitch * to_degrees,
+                        frame_geometry[i].best_distance,
+                        frame_geometry[i].best_yaw * to_degrees,
+                        frame_geometry[i].best_pitch * to_degrees,
+                        static_cast<float>(frame_geometry[i].view_count)};
+                    frames_out.write(reinterpret_cast<const char *>(header), sizeof(header));
+                    frames_out.write(
+                        reinterpret_cast<const char *>(frames[i].data_ptr<uint8_t>()),
+                        frames[i].numel());
+                }
+
                 if (mask_acc[i][0] > 0.5f && disc_acc[i][0] > 0.5f)
                     pending[i].push_back({step, geometry[i], shells_ratio[i]});
             }
@@ -397,10 +588,24 @@ int main(const int argc, char **argv) {
             const auto steps = env->step(
                 wanted_frequency, TorchAction{continuous_action, discrete_action}.to_actions());
 
-            state = TorchStep(steps, vision_height, vision_width).get_states();
+            const TorchStep torch_step(steps);
+            state = torch_step.get_states();
+
+            const auto step_rewards = torch_step.get_rewards().to(torch::kFloat).reshape({-1});
+            const auto step_dones = torch_step.get_is_done().to(torch::kFloat).reshape({-1});
+            const auto step_truncateds =
+                torch_step.get_is_truncated().to(torch::kFloat).reshape({-1});
+            for (int i = 0; i < nb_tanks; i++)
+                rewards_csv << episode << ';' << step << ';' << i << ';'
+                            << step_rewards[i].item<float>() << ';' << step_dones[i].item<float>()
+                            << ';' << step_truncateds[i].item<float>() << '\n';
 
             const auto details = env->last_step_reward_details();
             for (int i = 0; i < nb_tanks; i++) {
+                episode_kills += details[i].kill;
+                episode_hits += details[i].nb_hits;
+                episode_fired += details[i].nb_fired_shells;
+
                 const int landed = details[i].nb_landed_shells;
                 if (landed == 0) continue;
 
@@ -423,7 +628,9 @@ int main(const int argc, char **argv) {
         }
 
         env->stop_drawing();
-        std::cout << "episode " << episode << " : " << step << " steps" << std::endl;
+        std::cout << "episode " << episode << " : " << step << " steps, kill reward "
+                  << episode_kills << ", hits " << episode_hits << ", fired " << episode_fired
+                  << std::endl;
     }
 
     return 0;

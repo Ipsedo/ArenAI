@@ -5,6 +5,7 @@
 #include <thread>
 #include <utility>
 
+#include <arenai_agent/file_reader.h>
 #include <arenai_model/shell_economy.h>
 
 #include "../controller/gamepad_selection.h"
@@ -18,11 +19,13 @@ namespace arenai::desktop {
           window_(backend_->get_window()), gui_(gui),
           enemy_(load_agent(agent_selection(settings_), settings_.cuda)) {
         env_ = std::make_shared<DesktopGameEnvironment>(
-            options_.resources_folder, backend_, settings_, enemy_.vision_height,
-            enemy_.vision_width, enemy_.wanted_frequency);
+            options_.resources_folder, backend_, settings_, enemy_.wanted_frequency);
         states_ = env_->reset(
             static_cast<float>(settings_.spawn_side), static_cast<float>(settings_.spawn_side),
             model::GAME_SHELL_ECONOMY);
+
+        agent::DesktopAssetFileReader asset_reader(options_.resources_folder);
+        minimap_.emplace(make_minimap(env_->arena_terrain(), asset_reader));
     }
 
     void GameSession::finish_loading() const { env_->create_player_renderer(); }
@@ -56,6 +59,7 @@ namespace arenai::desktop {
 
     InGameOutcome GameSession::run() {
         install_input();
+        gui_.hud().minimap().set_terrain(minimap_->terrain());
 
         while (!window_->should_close() && !outcome_) {
             window_->poll_events();
@@ -139,8 +143,7 @@ namespace arenai::desktop {
         const bool observe = (frame_ + 1) % enemy_.action_repeat == 0;
         frame_++;
 
-        if (decide)
-            held_actions_ = enemy_.agent->act(states_, enemy_.vision_height, enemy_.vision_width);
+        if (decide) held_actions_ = enemy_.agent->act(states_);
 
         if (auto next_states = env_->play_frame(
                 enemy_.wanted_frequency, decide ? held_actions_ : core::release_fire(held_actions_),
@@ -154,6 +157,8 @@ namespace arenai::desktop {
         else if (hits > 0) hud.notify_hit(gui::HitKind::Hit);
         for (const float angle: env_->consume_damage_screen_angles()) hud.notify_damage(angle);
         hud.set_aim_point(env_->aim_point_on_screen());
+        hud.minimap().update(
+            minimap_->snapshot(env_->player_pose(), env_->view_direction(), env_->enemy_poses()));
         hud.render();
 
         backend_->present();

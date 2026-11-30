@@ -37,6 +37,8 @@ namespace arenai::agent {
 
     SacTrainer::SacTrainer(
         const std::shared_ptr<SacActor> &actor, const std::shared_ptr<StateEncoder> &encoder,
+        const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder,
+        const std::shared_ptr<PanoramaMaskLearner> &panorama_mask_learner,
         const std::shared_ptr<SacReplayBuffer> &replay_buffer, const int nb_sensors,
         const int nb_continuous_actions, const int nb_discrete_actions,
         const float actor_learning_rate, const float critic_learning_rate,
@@ -48,12 +50,14 @@ namespace arenai::agent {
         const float target_sigma, const float discrete_target_entropy_ratio,
         const int learning_starts, const int gradient_steps, const int batch_size,
         const int gpu_batch_size)
-        : actor(actor), replay_buffer(replay_buffer),
+        : actor(actor), panorama_encoder(panorama_encoder),
+          panorama_mask_learner(panorama_mask_learner), replay_buffer(replay_buffer),
           critic(std::make_shared<TwinQNetwork>(
               encoder, nb_continuous_actions, nb_discrete_actions, critic_hidden_sizes)),
           target_critic(std::make_shared<TwinQNetwork>(
               std::make_shared<StateEncoder>(
-                  nb_sensors, hidden_size_sensors, vision_channels, group_norm_nums),
+                  nb_sensors, hidden_size_sensors, vision_channels, group_norm_nums,
+                  panorama_encoder),
               nb_continuous_actions, nb_discrete_actions, critic_hidden_sizes)),
           alphas(std::make_shared<SacAlpha>(
               initial_alpha, nb_continuous_actions + nb_discrete_actions)),
@@ -82,13 +86,18 @@ namespace arenai::agent {
 
         hard_update(target_critic, critic);
         for (auto &parameter: target_critic->parameters()) parameter.set_requires_grad(false);
+        // the target shares the panorama encoder, which the mask loss still trains
+        for (auto &parameter: panorama_encoder->parameters()) parameter.set_requires_grad(true);
 
         to(device);
         set_train(false);
     }
 
     void SacTrainer::step() {
-        if (replay_buffer->nb_transitions() >= static_cast<int64_t>(learning_starts)) train();
+        if (replay_buffer->nb_transitions() < static_cast<int64_t>(learning_starts)) return;
+
+        train();
+        panorama_mask_learner->fit();
     }
 
     void SacTrainer::train() const {
@@ -143,8 +152,9 @@ namespace arenai::agent {
         {
             torch::NoGradGuard no_grad;
 
-            const auto [mu, sigma, discrete_proba] = actor->act_from_encoding(
-                critic->encode(block.next_states.get_vision(), block.next_states.get_state()));
+            const auto [mu, sigma, discrete_proba] = actor->act_from_encoding(critic->encode(
+                block.next_states.get_vision(), block.next_states.get_panorama(),
+                block.next_states.get_state()));
             const auto [next_action, u] = gaussian_tanh_sample(mu, sigma);
             // each axis' log-probability weighted by its own temperature
             const auto continuous_log_prob = gaussian_tanh_log_pdf(u, mu, sigma);
@@ -156,7 +166,8 @@ namespace arenai::agent {
             const auto discrete_bonus = (discrete_alpha * joint.action_log_probas).sum(-1);
 
             const auto [q1, q2] = target_critic->q(
-                block.next_states.get_vision(), block.next_states.get_state(), next_action);
+                block.next_states.get_vision(), block.next_states.get_panorama(),
+                block.next_states.get_state(), next_action);
             const auto q_min = torch::min(q1, q2);
 
             // soft value: exact over the discrete combinations, one sample on the continuous
@@ -167,7 +178,8 @@ namespace arenai::agent {
         }
 
         const auto [q1, q2] = critic->q(
-            block.states.get_vision(), block.states.get_state(), block.actions.continuous_action);
+            block.states.get_vision(), block.states.get_panorama(), block.states.get_state(),
+            block.actions.continuous_action);
         const auto taken = combination_index(block.actions.discrete_action).unsqueeze(-1);
         const auto q1_taken = q1.gather(1, taken);
         const auto q2_taken = q2.gather(1, taken);
@@ -185,8 +197,11 @@ namespace arenai::agent {
         const auto [continuous_alpha, discrete_alpha] = split_alphas();
         const auto nb_discrete_actions = block.actions.discrete_action.size(-1);
 
-        const auto encoding =
-            critic->encode(block.states.get_vision(), block.states.get_state()).detach();
+        const auto encoding = critic
+                                  ->encode(
+                                      block.states.get_vision(), block.states.get_panorama(),
+                                      block.states.get_state())
+                                  .detach();
         const auto [mu, sigma, discrete_proba] = actor->act_from_encoding(encoding);
         const auto [action, u] = gaussian_tanh_sample(mu, sigma);
         // [N, nb_continuous_actions]
@@ -253,6 +268,7 @@ namespace arenai::agent {
         save_torch(output_folder, actor_optim, "actor_optim.pt");
         save_torch(output_folder, critic_optim, "critic_optim.pt");
         save_torch(output_folder, alpha_optim, "alpha_optim.pt");
+        panorama_mask_learner->save(output_folder);
 
         write_module_repr(output_folder, actor, "actor");
         write_module_repr(output_folder, critic, "critic");

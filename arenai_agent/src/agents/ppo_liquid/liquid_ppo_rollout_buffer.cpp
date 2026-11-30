@@ -31,19 +31,22 @@ namespace arenai::agent {
                   .continuous_log_prob = step.continuous_log_prob.detach().cpu(),
                   .discrete_log_prob = step.discrete_log_prob.detach().cpu(),
                   .reward = step.reward.detach().cpu(),
-                  .aim_reward = step.aim_reward.detach().cpu(),
                   .done = step.done.detach().cpu(),
                   .truncated = step.truncated.detach().cpu(),
                   .actor_hidden = step.actor_hidden.detach().cpu(),
                   .episode_start = step.episode_start},
-             .valid = valid});
+             .valid = valid,
+             .closing_state = std::nullopt});
 
         // the freshly added step is pending: its closing observation is not known yet
         final_state_.reset();
     }
 
     void LiquidPpoRolloutBuffer::finish_episode(const TorchState &final_state) {
-        if (!steps_.empty()) final_state_ = to_cpu(final_state);
+        if (!steps_.empty()) {
+            final_state_ = to_cpu(final_state);
+            steps_.back().closing_state = final_state_;
+        }
 
         if (already_terminated_.defined()) already_terminated_.fill_(false);
     }
@@ -74,6 +77,7 @@ namespace arenai::agent {
         LiquidPpoRollout rollout{
             .states = TorchState(
                 stack([](const StoredStep &s) { return s.step.state.get_vision(); }),
+                stack([](const StoredStep &s) { return s.step.state.get_panorama(); }),
                 stack([](const StoredStep &s) { return s.step.state.get_state(); }),
                 stack([](const StoredStep &s) { return s.step.state.get_fire_mask(); })),
             .actions =
@@ -88,13 +92,19 @@ namespace arenai::agent {
             .discrete_log_probs =
                 stack([](const StoredStep &s) { return s.step.discrete_log_prob; }),
             .rewards = stack([](const StoredStep &s) { return s.step.reward; }),
-            .aim_rewards = stack([](const StoredStep &s) { return s.step.aim_reward; }),
             .dones = stack([](const StoredStep &s) { return s.step.done; }),
             .truncateds = stack([](const StoredStep &s) { return s.step.truncated; }),
             .bootstrap_state = bootstrap_state,
             .valids = stack([](const StoredStep &s) { return s.valid; }).unsqueeze(-1),
             .actor_hiddens = stack([](const StoredStep &s) { return s.step.actor_hidden; }),
             .episode_starts = episode_starts};
+
+        rollout.episode_ends = torch::zeros({static_cast<int64_t>(nb_steps)}, torch::kBool);
+        for (size_t i = 0; i < nb_steps; i++) {
+            if (!steps_[i].closing_state.has_value()) continue;
+            rollout.episode_ends[static_cast<int64_t>(i)] = true;
+            rollout.closing_states.push_back(*steps_[i].closing_state);
+        }
 
         steps_.erase(steps_.begin(), steps_.begin() + static_cast<long>(nb_steps));
         final_state_.reset();

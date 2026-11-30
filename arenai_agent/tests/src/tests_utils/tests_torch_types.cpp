@@ -18,15 +18,10 @@ TEST_F(TorchTypesTest, SingleActionMapping) {
     ASSERT_EQ(actions.size(), 1);
     ASSERT_FLOAT_EQ(actions[0].left_joystick.x, 0.1f);
     ASSERT_FLOAT_EQ(actions[0].left_joystick.y, -0.2f);
-    ASSERT_FLOAT_EQ(actions[0].right_joystick.x, 0.09f);
-    ASSERT_FLOAT_EQ(actions[0].right_joystick.y, -0.16f);
+    ASSERT_FLOAT_EQ(actions[0].right_joystick.x, 0.3f);
+    ASSERT_FLOAT_EQ(actions[0].right_joystick.y, -0.4f);
     ASSERT_TRUE(actions[0].fire_button.pressed);
     ASSERT_FALSE(actions[0].zoom_button.pressed);
-}
-
-TEST_F(TorchTypesTest, AimRateRoundTrip) {
-    for (const float rate: {-1.f, -0.25f, 0.f, 0.01f, 0.5f, 1.f})
-        ASSERT_NEAR(aim_action_to_rate(aim_rate_to_action(rate)), rate, 1e-6f);
 }
 
 TEST_F(TorchTypesTest, IndependentFireAndZoom) {
@@ -50,13 +45,14 @@ TEST_F(TorchTypesTest, BothActionsEngagedTogether) {
 }
 
 TEST_F(TorchTypesTest, SingleStateToTensor) {
-    constexpr int H = 4, W = 6;
+    constexpr int H = core::VISION_HEIGHT, W = core::VISION_WIDTH;
 
     State state{.remaining_shells_ratio = 0.5f, .cooldown_ratio = 0.25f, .can_fire = true};
     state.vision.pixels.resize(3 * H * W, 128);
+    state.panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
     state.proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE, 1.0f);
 
-    const TorchState torch_state({state}, H, W);
+    const TorchState torch_state({state});
     const auto vision = torch_state.get_vision()[0];
     const auto proprioception = torch_state.get_state()[0];
 
@@ -72,39 +68,40 @@ TEST_F(TorchTypesTest, SingleStateToTensor) {
 }
 
 TEST_F(TorchTypesTest, StateVisionPixelsPreserved) {
-    constexpr int H = 2, W = 2;
+    constexpr int H = core::VISION_HEIGHT, W = core::VISION_WIDTH;
 
     State state{.remaining_shells_ratio = 0.5f, .cooldown_ratio = 0.25f, .can_fire = true};
-    state.vision.pixels = {
-        10, 20,  30,  40,// C=0
-        50, 60,  70,  80,// C=1
-        90, 100, 110, 120// C=2
-    };
+    // channel c holds 10 * (c + 1) + (index in the plane) % 7
+    state.vision.pixels.resize(3 * H * W);
+    state.panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
+    for (int c = 0; c < 3; c++)
+        for (int i = 0; i < H * W; i++)
+            state.vision.pixels[c * H * W + i] = static_cast<uint8_t>(10 * (c + 1) + i % 7);
     state.proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE, 0.0f);
 
-    const TorchState torch_state({state}, H, W);
+    const TorchState torch_state({state});
     const auto vision = torch_state.get_vision()[0];
     const auto proprioception = torch_state.get_state()[0];
 
     auto acc = vision.accessor<uint8_t, 3>();
     ASSERT_EQ(acc[0][0][0], 10);
-    ASSERT_EQ(acc[0][0][1], 20);
-    ASSERT_EQ(acc[0][1][0], 30);
-    ASSERT_EQ(acc[0][1][1], 40);
-    ASSERT_EQ(acc[1][0][0], 50);
-    ASSERT_EQ(acc[2][1][1], 120);
+    ASSERT_EQ(acc[0][0][1], 11);
+    ASSERT_EQ(acc[0][1][0], 10 + W % 7);
+    ASSERT_EQ(acc[1][0][0], 20);
+    ASSERT_EQ(acc[2][H - 1][W - 1], 30 + (H * W - 1) % 7);
 }
 
 TEST_F(TorchTypesTest, StateProprioceptionPreserved) {
-    constexpr int H = 2, W = 2;
+    constexpr int H = core::VISION_HEIGHT, W = core::VISION_WIDTH;
 
     State state{.remaining_shells_ratio = 0.5f, .cooldown_ratio = 0.25f, .can_fire = true};
     state.vision.pixels.resize(3 * H * W, 0);
+    state.panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
     state.proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE);
     for (int i = 0; i < model::ENEMY_PROPRIOCEPTION_SIZE; ++i)
         state.proprioception[i] = static_cast<float>(i) * 0.1f;
 
-    const TorchState torch_state({state}, H, W);
+    const TorchState torch_state({state});
     const auto vision = torch_state.get_vision()[0];
     const auto proprioception = torch_state.get_state()[0];
 
@@ -118,17 +115,18 @@ TEST_F(TorchTypesTest, StateProprioceptionPreserved) {
 }
 
 TEST_F(TorchTypesTest, RatiosReadBackFromTheStateVector) {
-    constexpr int H = 2, W = 2;
+    constexpr int H = core::VISION_HEIGHT, W = core::VISION_WIDTH;
 
     std::vector<State> states(3);
     for (int i = 0; i < 3; ++i) {
         states[i].vision.pixels.resize(3 * H * W, 0);
+        states[i].panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
         states[i].proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE, 0.0f);
         states[i].remaining_shells_ratio = static_cast<float>(i) * 0.1f;
         states[i].cooldown_ratio = 1.f - static_cast<float>(i) * 0.1f;
     }
 
-    const TorchState torch_state(states, H, W);
+    const TorchState torch_state(states);
 
     const auto shells = torch_state.get_remaining_shells_ratio();
     const auto cooldown = torch_state.get_cooldown_ratio();
@@ -141,19 +139,21 @@ TEST_F(TorchTypesTest, RatiosReadBackFromTheStateVector) {
 
     // a tensor-built state (stacked rollout, replay sample) reads the same columns
     const TorchState rebuilt(
-        torch_state.get_vision(), torch_state.get_state(), torch_state.get_fire_mask());
+        torch_state.get_vision(), torch_state.get_panorama(), torch_state.get_state(),
+        torch_state.get_fire_mask());
     ASSERT_EQ(rebuilt.get_remaining_shells_ratio(), shells);
     ASSERT_EQ(rebuilt.get_cooldown_ratio(), cooldown);
 }
 
 TEST_F(TorchTypesTest, RejectsAProprioceptionOfTheWrongSize) {
-    constexpr int H = 2, W = 2;
+    constexpr int H = core::VISION_HEIGHT, W = core::VISION_WIDTH;
 
     State state{.can_fire = true};
     state.vision.pixels.resize(3 * H * W, 0);
+    state.panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
     state.proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE + 1, 0.0f);
 
-    ASSERT_THROW(TorchState({state}, H, W), c10::Error);
+    ASSERT_THROW(TorchState({state}), c10::Error);
 }
 
 TEST_P(TensorToActionsParamTest, BatchSizePreserved) {
@@ -179,8 +179,8 @@ TEST_P(TensorToActionsParamTest, ContinuousValuesMatchTensor) {
     for (int i = 0; i < batch; ++i) {
         ASSERT_FLOAT_EQ(actions[i].left_joystick.x, acc[i][0]);
         ASSERT_FLOAT_EQ(actions[i].left_joystick.y, acc[i][1]);
-        ASSERT_FLOAT_EQ(actions[i].right_joystick.x, acc[i][2] * std::abs(acc[i][2]));
-        ASSERT_FLOAT_EQ(actions[i].right_joystick.y, acc[i][3] * std::abs(acc[i][3]));
+        ASSERT_FLOAT_EQ(actions[i].right_joystick.x, acc[i][2]);
+        ASSERT_FLOAT_EQ(actions[i].right_joystick.y, acc[i][3]);
     }
 }
 
@@ -218,15 +218,17 @@ TEST_P(TensorToActionsParamTest, WorksWithGPUTensor) {
 INSTANTIATE_TEST_SUITE_P(TorchTypes, TensorToActionsParamTest, testing::Values(1, 2, 4, 8, 16, 32));
 
 TEST_P(StatesToTensorParamTest, OutputShapeCorrect) {
-    const auto [batch, height, width] = GetParam();
+    const auto batch = GetParam();
+    constexpr int height = core::VISION_HEIGHT, width = core::VISION_WIDTH;
 
     std::vector<State> states(batch);
-    for (auto &[vision, proprioception, shells_ratio, cooldown_ratio, can_fire]: states) {
+    for (auto &[vision, panorama, proprioception, shells_ratio, cooldown_ratio, can_fire]: states) {
         vision.pixels.resize(3 * height * width, 0);
+        panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
         proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE, 0.0f);
     }
 
-    const TorchState torch_state(states, height, width);
+    const TorchState torch_state(states);
     const auto &vision = torch_state.get_vision();
     const auto &proprioception = torch_state.get_state();
 
@@ -242,15 +244,17 @@ TEST_P(StatesToTensorParamTest, OutputShapeCorrect) {
 }
 
 TEST_P(StatesToTensorParamTest, NoGradient) {
-    const auto [batch, height, width] = GetParam();
+    const auto batch = GetParam();
+    constexpr int height = core::VISION_HEIGHT, width = core::VISION_WIDTH;
 
     std::vector<State> states(batch);
-    for (auto &[vision, proprioception, shells_ratio, cooldown_ratio, can_fire]: states) {
+    for (auto &[vision, panorama, proprioception, shells_ratio, cooldown_ratio, can_fire]: states) {
         vision.pixels.resize(3 * height * width, 0);
+        panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
         proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE, 0.0f);
     }
 
-    const TorchState torch_state(states, height, width);
+    const TorchState torch_state(states);
     const auto &vision = torch_state.get_vision();
     const auto &proprioception = torch_state.get_state();
 
@@ -259,17 +263,19 @@ TEST_P(StatesToTensorParamTest, NoGradient) {
 }
 
 TEST_P(StatesToTensorParamTest, PixelDataPreserved) {
-    const auto [batch, height, width] = GetParam();
+    const auto batch = GetParam();
+    constexpr int height = core::VISION_HEIGHT, width = core::VISION_WIDTH;
 
     std::vector<State> states(batch);
     for (int b = 0; b < batch; ++b) {
         states[b].vision.pixels.resize(3 * height * width);
+        states[b].panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
         for (int i = 0; i < 3 * height * width; ++i)
             states[b].vision.pixels[i] = static_cast<uint8_t>((b + i) % 256);
         states[b].proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE, 0.0f);
     }
 
-    const TorchState torch_state(states, height, width);
+    const TorchState torch_state(states);
     const auto &vision = torch_state.get_vision();
     const auto &proprioception = torch_state.get_state();
 
@@ -283,23 +289,21 @@ TEST_P(StatesToTensorParamTest, PixelDataPreserved) {
     }
 }
 
-INSTANTIATE_TEST_SUITE_P(
-    TorchTypes, StatesToTensorParamTest,
-    testing::Combine(
-        testing::Values(1, 2, 4, 8), testing::Values(2, 4, 8), testing::Values(2, 4, 8)));
+INSTANTIATE_TEST_SUITE_P(TorchTypes, StatesToTensorParamTest, testing::Values(1, 2, 4, 8));
 
 TEST_F(TorchTypesTest, FireMaskFollowsCanFire) {
-    constexpr int H = 2, W = 2;
+    constexpr int H = core::VISION_HEIGHT, W = core::VISION_WIDTH;
 
     std::vector<State> states(2);
     for (auto &state: states) {
         state.vision.pixels.resize(3 * H * W, 0);
+        state.panorama.pixels.resize(3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH, 0);
         state.proprioception.resize(model::ENEMY_PROPRIOCEPTION_SIZE, 0.0f);
     }
     states[0].can_fire = true;
     states[1].can_fire = false;
 
-    const auto fire_mask = TorchState(states, H, W).get_fire_mask();
+    const auto fire_mask = TorchState(states).get_fire_mask();
 
     ASSERT_EQ(fire_mask.sizes().vec(), (std::vector<int64_t>{2, 1}));
     ASSERT_EQ(fire_mask.dtype(), torch::kFloat);

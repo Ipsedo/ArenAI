@@ -15,10 +15,13 @@ namespace arenai::agent {
     public:
         TorchState() = default;
 
-        TorchState(const std::vector<core::State> &states, int vision_height, int vision_width);
-        TorchState(torch::Tensor vision, torch::Tensor state, torch::Tensor fire_mask);
+        TorchState(const std::vector<core::State> &states);
+        TorchState(
+            torch::Tensor vision, torch::Tensor panorama, torch::Tensor state,
+            torch::Tensor fire_mask);
 
         const torch::Tensor &get_vision() const;
+        const torch::Tensor &get_panorama() const;
         const torch::Tensor &get_state() const;
         const torch::Tensor &get_fire_mask() const;
 
@@ -36,12 +39,10 @@ namespace arenai::agent {
 
     private:
         torch::Tensor vision;
+        torch::Tensor panorama;
         torch::Tensor state;
         torch::Tensor fire_mask;
     };
-
-    float aim_action_to_rate(float action);
-    float aim_rate_to_action(float rate);
 
     struct TorchAction {
         torch::Tensor continuous_action;
@@ -55,10 +56,8 @@ namespace arenai::agent {
 
     class TorchStep {
     public:
-        TorchStep(
-            const std::vector<
-                std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>> &steps,
-            int vision_height, int vision_width);
+        TorchStep(const std::vector<
+                  std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>> &steps);
 
         const TorchState &get_states() const;
 

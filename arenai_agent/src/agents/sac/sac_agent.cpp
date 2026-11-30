@@ -16,9 +16,8 @@ namespace arenai::agent {
         actor->to(device);
     }
 
-    std::vector<core::Action> TorchSacAgent::act(
-        const std::vector<core::State> &states, const int vision_height, const int vision_width) {
-        return act(TorchState(states, vision_height, vision_width), false).to_actions();
+    std::vector<core::Action> TorchSacAgent::act(const std::vector<core::State> &states) {
+        return act(TorchState(states), false).to_actions();
     }
 
     TorchAction TorchSacAgent::act(const TorchState &state, const bool sample) {
@@ -28,7 +27,7 @@ namespace arenai::agent {
             torch::NoGradGuard guard;
 
             const auto [mu, sigma, discrete_proba] =
-                actor->act(state.get_vision(), state.get_state());
+                actor->act(state.get_vision(), state.get_panorama(), state.get_state());
 
             // a fire without effect is not a decision: the stored action never engages it
             const auto effective_proba =

@@ -3,6 +3,7 @@
 
 #include <memory>
 #include <random>
+#include <string>
 #include <tuple>
 #include <vector>
 
@@ -13,17 +14,20 @@
 #include <arenai_view/backend.h>
 #include <arenai_view/renderer.h>
 
+#include "./arena_terrain.h"
 #include "./thread_pool.h"
 #include "./types.h"
 
 namespace arenai::core {
+    // drawable name of an item once its tank is dead
+    std::string wreck_drawable_name(const std::string &item_name);
+
     class BaseTanksEnvironment {
     public:
         BaseTanksEnvironment(
             const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend, int nb_tanks,
-            float wanted_frequency, int vision_height, int vision_width, int vision_num_threads,
-            bool vision_thread_sleep);
+            float wanted_frequency, int vision_num_threads, bool vision_thread_sleep);
 
         virtual std::vector<std::tuple<State, Reward, IsDone, IsTruncated>>
         step(float time_delta, const std::vector<Action> &actions);
@@ -41,9 +45,6 @@ namespace arenai::core {
         float wanted_frequency;
         int nb_tanks;
 
-        int vision_height;
-        int vision_width;
-
         int vision_num_threads;
         bool vision_thread_sleep;
 
@@ -59,6 +60,8 @@ namespace arenai::core {
         float spawn_height;
 
         bool drawing_started_;
+
+        ArenaTerrain arena_terrain_;
 
         std::shared_ptr<view::AbstractGraphicBackend> graphics_backend;
         std::shared_ptr<view::AbstractRenderContext> gl_context;
@@ -84,6 +87,8 @@ namespace arenai::core {
         on_reset_drawables(const std::unique_ptr<model::AbstractPhysicEngine> &engine) = 0;
 
         const std::shared_ptr<view::AbstractGraphicBackend> &get_graphics_backend() const;
+
+        const ArenaTerrain &arena_terrain() const;
 
         // applies the actions and steps the physics (no rendering)
         void advance_frame(float time_delta, const std::vector<Action> &actions);

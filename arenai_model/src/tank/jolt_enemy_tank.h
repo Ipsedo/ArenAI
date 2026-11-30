@@ -49,6 +49,7 @@ namespace arenai::model {
         bool consume_has_fire() override;
 
         void on_death() override;
+        void leave_arena() override;
 
         bool is_out_of_shells() const override;
         bool has_shells_in_flight() const override;
@@ -56,16 +57,14 @@ namespace arenai::model {
 
         void tick(const std::vector<std::shared_ptr<EnemyTank>> &tanks) override;
 
-        float get_aim_potential(
-            const std::vector<std::shared_ptr<EnemyTank>> &tanks,
-            float aspect_ratio) const override;
-
         RewardDetail get_last_reward_detail() const override;
 
         std::vector<float> get_proprioception() const override;
         float get_remaining_shells_ratio() const override;
         float get_cooldown_ratio() const override;
         bool get_can_fire() const override;
+
+        std::vector<std::shared_ptr<view::AbstractCamera>> get_panorama_cameras() const override;
 
         // Tank methods resolved via JoltTank
         using JoltTank::get_camera;
@@ -76,8 +75,11 @@ namespace arenai::model {
         using JoltTank::load_shell_shapes;
 
     private:
+        std::vector<std::shared_ptr<view::AbstractCamera>> panorama_cameras;
+
         int max_frames_upside_down;
         int curr_frame_upside_down;
+        bool has_left_arena;
 
         int initial_nb_shells;
         int nb_shells;
@@ -101,22 +103,18 @@ namespace arenai::model {
         // shells fired since the last get_reward(), reported there once
         mutable int nb_fired_to_pay;
 
+        int hit_direction_frames;
+        mutable int frames_since_hit;
+        mutable glm::vec3 last_shooter_pos;
+
+        glm::vec3 get_hit_direction() const;
+
         void on_shell_fired(const std::shared_ptr<ShellItem> &shell);
         void
         on_shell_contact(const ShellItem *shell, const ShellContactInfo &shell_info, Item *item);
 
         int get_nearest_enemy_index(
             const std::vector<std::shared_ptr<EnemyTank>> &tanks, const glm::vec3 &pos) const;
-
-        float predict_aim(
-            const glm::vec3 &fire_pos, const glm::vec3 &fire_velocity,
-            const std::vector<std::shared_ptr<EnemyTank>> &tanks) const;
-
-        // the living enemies inside the canon camera frustum, with nothing between them and the muzzle
-        std::vector<std::shared_ptr<EnemyTank>> visible_enemies(
-            const std::vector<std::shared_ptr<EnemyTank>> &tanks, float aspect_ratio) const;
-
-        std::vector<JPH::BodyID> aim_excluded_bodies() const;
 
         void update_closest_approach(
             TrackedShell &tracked, const glm::vec3 &shell_pos,

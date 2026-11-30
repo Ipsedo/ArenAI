@@ -5,7 +5,9 @@ using namespace arenai::agent;
 
 TorchState PpgRolloutBufferTest::make_state() {
     return TorchState(
-        torch::randn({NB_TANKS, 3, VISION_SIZE, VISION_SIZE}), torch::randn({NB_TANKS, NB_SENSORS}),
+        torch::randn({NB_TANKS, 3, VISION_SIZE, VISION_SIZE}),
+        torch::randn({NB_TANKS, 3, arenai::core::PANORAMA_HEIGHT, arenai::core::PANORAMA_WIDTH}),
+        torch::randn({NB_TANKS, NB_SENSORS}),
         torch::randint(0, 2, {NB_TANKS, 1}).to(torch::kFloat));
 }
 
@@ -23,7 +25,6 @@ PpgInputStep PpgRolloutBufferTest::make_step(const TorchState &state, const torc
         .continuous_log_prob = torch::randn({NB_TANKS, 1}),
         .discrete_log_prob = torch::randn({NB_TANKS, 1}),
         .reward = torch::randn({NB_TANKS, 1}),
-        .aim_reward = torch::randn({NB_TANKS, 1}),
         .done = done,
         .truncated = torch::zeros({NB_TANKS, 1})};
 }
@@ -95,7 +96,6 @@ TEST_F(PpgRolloutBufferTest, RolloutShapes) {
 
     const auto expected_scalar = std::vector<int64_t>{nb_steps, NB_TANKS, 1};
     ASSERT_EQ(rollout.rewards.sizes().vec(), expected_scalar);
-    ASSERT_EQ(rollout.aim_rewards.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.continuous_log_probs.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.discrete_log_probs.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.valids.sizes().vec(), expected_scalar);

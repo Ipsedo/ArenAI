@@ -54,6 +54,9 @@ namespace arenai::model {
 
     class EnemyTank : virtual public Tank {
     public:
+        // level cameras above the turret, turning with it, left to right around the canon heading
+        virtual std::vector<std::shared_ptr<view::AbstractCamera>> get_panorama_cameras() const = 0;
+
         virtual float get_reward() const = 0;
 
         virtual RewardDetail get_last_reward_detail() const = 0;
@@ -68,10 +71,6 @@ namespace arenai::model {
 
         virtual void tick(const std::vector<std::shared_ptr<EnemyTank>> &tanks) = 0;
 
-        // in [0, 1]: how close the predicted shell passes to an enemy seen in a view of this aspect ratio
-        virtual float get_aim_potential(
-            const std::vector<std::shared_ptr<EnemyTank>> &tanks, float aspect_ratio) const = 0;
-
         virtual bool consume_has_hit() = 0;
         virtual bool consume_has_kill() = 0;
         virtual bool consume_has_fire() = 0;
@@ -80,6 +79,8 @@ namespace arenai::model {
         virtual bool is_suicide() const = 0;
 
         virtual void on_death() = 0;
+
+        virtual void leave_arena() = 0;
 
         virtual bool is_out_of_shells() const = 0;
         virtual bool has_shells_in_flight() const = 0;

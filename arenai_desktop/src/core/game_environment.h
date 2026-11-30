@@ -11,6 +11,7 @@
 
 #include "../controller/gamepad.h"
 #include "../controller/mouse_keyboard.h"
+#include "./minimap/tank_pose.h"
 #include "./settings.h"
 
 namespace arenai::desktop {
@@ -20,8 +21,7 @@ namespace arenai::desktop {
         DesktopGameEnvironment(
             const std::filesystem::path &asset_folder_path,
             const std::shared_ptr<view::AbstractWindowedGraphicBackend> &graphics_backend,
-            const GameSettings &settings, int vision_height, int vision_width,
-            float wanted_frequency);
+            const GameSettings &settings, float wanted_frequency);
 
         ~DesktopGameEnvironment() override;
 
@@ -50,6 +50,13 @@ namespace arenai::desktop {
         std::vector<float> consume_damage_screen_angles() const;
 
         std::optional<glm::vec2> aim_point_on_screen() const;
+
+        TankPose player_pose() const;
+        std::vector<TankPose> enemy_poses();
+        // the player's camera look direction, world space
+        glm::vec3 view_direction() const;
+
+        using BaseTanksEnvironment::arena_terrain;
 
     protected:
         void

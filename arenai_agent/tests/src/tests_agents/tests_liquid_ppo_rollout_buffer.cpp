@@ -5,7 +5,9 @@ using namespace arenai::agent;
 
 TorchState LiquidPpoRolloutBufferTest::make_state() {
     return TorchState(
-        torch::randn({NB_TANKS, 3, VISION_SIZE, VISION_SIZE}), torch::randn({NB_TANKS, NB_SENSORS}),
+        torch::randn({NB_TANKS, 3, VISION_SIZE, VISION_SIZE}),
+        torch::randn({NB_TANKS, 3, arenai::core::PANORAMA_HEIGHT, arenai::core::PANORAMA_WIDTH}),
+        torch::randn({NB_TANKS, NB_SENSORS}),
         torch::randint(0, 2, {NB_TANKS, 1}).to(torch::kFloat));
 }
 
@@ -24,7 +26,6 @@ LiquidPpoInputStep LiquidPpoRolloutBufferTest::make_step(
         .continuous_log_prob = torch::randn({NB_TANKS, 1}),
         .discrete_log_prob = torch::randn({NB_TANKS, 1}),
         .reward = torch::randn({NB_TANKS, 1}),
-        .aim_reward = torch::randn({NB_TANKS, 1}),
         .done = done,
         .truncated = torch::zeros({NB_TANKS, 1}),
         .actor_hidden = torch::randn({NB_TANKS, NEURON_NUMBER}),
@@ -98,7 +99,6 @@ TEST_F(LiquidPpoRolloutBufferTest, RolloutShapes) {
 
     const auto expected_scalar = std::vector<int64_t>{nb_steps, NB_TANKS, 1};
     ASSERT_EQ(rollout.rewards.sizes().vec(), expected_scalar);
-    ASSERT_EQ(rollout.aim_rewards.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.continuous_log_probs.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.discrete_log_probs.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.valids.sizes().vec(), expected_scalar);
@@ -286,4 +286,25 @@ TEST_F(LiquidPpoRolloutBufferTest, FinishEpisodeResetsTermination) {
 
     ASSERT_TRUE(torch::all(valids[0]).item<bool>());
     ASSERT_TRUE(torch::all(valids[1]).item<bool>());
+}
+
+TEST_F(LiquidPpoRolloutBufferTest, EpisodeEndKeepsItsClosingStateInsideTheRollout) {
+    LiquidPpoRolloutBuffer buffer;
+
+    buffer.add(make_step(make_state()));
+    buffer.add(make_step(make_state()));
+    const auto closing_state = make_state();
+    buffer.finish_episode(closing_state);
+
+    buffer.add(make_step(make_state(), torch::zeros({NB_TANKS, 1}), true));
+    buffer.add(make_step(make_state()));
+
+    const auto rollout = buffer.get_rollout();
+
+    ASSERT_EQ(rollout.rewards.size(0), 3);
+    ASSERT_FALSE(rollout.episode_ends[0].item<bool>());
+    ASSERT_TRUE(rollout.episode_ends[1].item<bool>());
+    ASSERT_FALSE(rollout.episode_ends[2].item<bool>());
+    ASSERT_EQ(rollout.closing_states.size(), 1);
+    ASSERT_TRUE(torch::allclose(rollout.closing_states[0].get_state(), closing_state.get_state()));
 }

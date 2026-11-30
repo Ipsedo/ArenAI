@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <iostream>
+#include <set>
 
 #include <arenai_agent/file_reader.h>
 #include <arenai_model/constants.h>
@@ -16,22 +17,17 @@ namespace arenai::desktop {
 
     namespace {
 
-        // shadow atlas side per quality preset (Off disables the pass)
-        constexpr int shadow_map_size(const ShadowQuality quality) {
-            switch (quality) {
-                case ShadowQuality::Low: return 2048;
-                case ShadowQuality::Medium: return 4096;
-                case ShadowQuality::High: return 8192;
-                default: return 16384;
-            }
-        }
-
         // the renderer-side reading of the player's graphics choices
         view::PlayerRendererSettings player_renderer_settings(const GameSettings &settings) {
             return {
                 .shadows = settings.shadow_quality != ShadowQuality::Off,
                 .shadow_map_size = shadow_map_size(settings.shadow_quality),
-                .msaa_samples = settings.msaa_samples};
+                .msaa_samples = settings.msaa_samples,
+                .render_scale = static_cast<float>(settings.render_scale) / 100.f,
+                .ambient_occlusion = settings.ambient_occlusion,
+                .bloom = settings.bloom,
+                .sun_rays = settings.sun_rays,
+                .brightness = static_cast<float>(settings.brightness) / 10.f};
         }
 
     }// namespace
@@ -39,12 +35,11 @@ namespace arenai::desktop {
     DesktopGameEnvironment::DesktopGameEnvironment(
         const std::filesystem::path &asset_folder_path,
         const std::shared_ptr<view::AbstractWindowedGraphicBackend> &graphics_backend,
-        const GameSettings &settings, const int vision_height, const int vision_width,
-        const float wanted_frequency)
+        const GameSettings &settings, const float wanted_frequency)
         : BaseTanksEnvironment(
             std::make_shared<agent::DesktopAssetFileReader>(asset_folder_path),
-            view::make_vulkan_backend(settings.vision_gpu), settings.nb_tanks, wanted_frequency,
-            vision_height, vision_width, 8, true),
+            view::make_vulkan_backend(settings.vision_gpu), settings.nb_tanks, wanted_frequency, 8,
+            true),
           windowed_backend(graphics_backend),
           asset_file_reader(std::make_shared<agent::DesktopAssetFileReader>(asset_folder_path)),
           player_tank(std::nullptr_t()), player_renderer(std::nullptr_t()),
@@ -90,9 +85,14 @@ namespace arenai::desktop {
                 return false;
             });
 
-        if (is_any_item_dead) player_tank->destroy();
+        const bool is_out_of_arena =
+            !arena_terrain().contains(glm::vec3(player_tank->get_chassis()->get_model_matrix()[3]));
 
-        return is_any_item_dead;
+        const bool is_dead = is_any_item_dead || is_out_of_arena;
+
+        if (is_dead) player_tank->destroy();
+
+        return is_dead;
     }
 
     int DesktopGameEnvironment::get_score() const { return player_tank->get_score(); }
@@ -141,6 +141,34 @@ namespace arenai::desktop {
         if (ndc.x < -1.f || ndc.x > 1.f || ndc.y < -1.f || ndc.y > 1.f) return std::nullopt;
 
         return glm::vec2((ndc.x + 1.f) * 0.5f, (1.f - ndc.y) * 0.5f);
+    }
+
+    namespace {
+
+        TankPose pose_of(const model::Tank &tank, const bool alive) {
+            const glm::mat4 chassis = tank.get_chassis()->get_model_matrix();
+            return {
+                .position = glm::vec3(chassis * glm::vec4(0.f, 0.f, 0.f, 1.f)),
+                .forward = glm::vec3(chassis * glm::vec4(0.f, 0.f, 1.f, 0.f)),
+                .alive = alive};
+        }
+
+    }// namespace
+
+    TankPose DesktopGameEnvironment::player_pose() const { return pose_of(*player_tank, true); }
+
+    glm::vec3 DesktopGameEnvironment::view_direction() const {
+        const auto camera = player_tank->get_camera();
+        return camera->look() - camera->pos();
+    }
+
+    std::vector<TankPose> DesktopGameEnvironment::enemy_poses() {
+        return apply_on_enemies<std::vector<TankPose>>([](const auto &tanks) {
+            std::vector<TankPose> poses;
+            poses.reserve(tanks.size());
+            for (const auto &tank: tanks) poses.push_back(pose_of(*tank, !tank->is_dead()));
+            return poses;
+        });
     }
 
     model::PlayerHits DesktopGameEnvironment::consume_player_hits() const {
@@ -229,7 +257,8 @@ namespace arenai::desktop {
         const auto drawable_factory = windowed_backend->drawable_factory();
 
         player_renderer->add_drawable(
-            "cubemap", drawable_factory->make_cube_map(file_reader, "cubemap/1"));
+            "cubemap", drawable_factory->make_cube_map(
+                           drawable_factory->make_cube_texture(file_reader, "cubemap/1")));
 
         std::uniform_real_distribution u_dist(0.f, 1.f);
 
@@ -237,15 +266,28 @@ namespace arenai::desktop {
             const glm::vec4 color(u_dist(rng) * 0.8f, u_dist(rng) * 0.8f, u_dist(rng) * 0.8f, 1.f);
 
             player_renderer->add_drawable(
-                name, drawable_factory->make_diffuse(file_reader, shape->get_vertices(), color));
+                name, drawable_factory->make_diffuse(
+                          drawable_factory->make_mesh(shape->get_vertices()), color));
         }
+
+        const auto enemy_parts = apply_on_enemies<std::set<std::string>>([](const auto &tanks) {
+            std::set<std::string> parts;
+            for (const auto &tank: tanks)
+                for (const auto &item: tank->get_items()) parts.insert(item->get_name());
+            return parts;
+        });
 
         for (const auto &item: engine_->get_items()) {
             const glm::vec4 color(u_dist(rng) * 0.8f, u_dist(rng) * 0.8f, u_dist(rng) * 0.8f, 1.f);
+            const auto mesh = drawable_factory->make_mesh(item->get_shape()->get_vertices());
 
             player_renderer->add_drawable(
-                item->get_name(), drawable_factory->make_diffuse(
-                                      file_reader, item->get_shape()->get_vertices(), color));
+                item->get_name(), drawable_factory->make_diffuse(mesh, color));
+            // the player sees wrecks unhatched
+            if (enemy_parts.contains(item->get_name()))
+                player_renderer->add_drawable(
+                    core::wreck_drawable_name(item->get_name()),
+                    drawable_factory->make_diffuse(mesh, color));
         }
 
         player_renderer->release_current();

@@ -10,22 +10,12 @@
 
 #include "../geometry.h"
 #include "../jolt_engine.h"
+#include "./panorama_camera.h"
 #include "./parts/canon.h"
 #include "./parts/shell.h"
 
 using namespace arenai;
 using namespace arenai::model;
-
-namespace {
-    std::vector<JPH::BodyID> body_ids_of(const std::vector<std::shared_ptr<EnemyTank>> &tanks) {
-        std::vector<JPH::BodyID> ids;
-        for (const auto &tank: tanks)
-            for (const auto &item: tank->get_items())
-                if (auto *jolt_item = dynamic_cast<JoltItem *>(item.get()))
-                    ids.push_back(jolt_item->get_body()->GetID());
-        return ids;
-    }
-}// namespace
 
 namespace arenai::model {
 
@@ -46,14 +36,18 @@ namespace arenai::model {
                 if (can_fire) curr_cooldown_frame = 0;
                 return can_fire;
             }),
+          panorama_cameras(make_panorama_cameras(get_canon())),
           max_frames_upside_down(static_cast<int>(4.f / wanted_frame_frequency)),
-          curr_frame_upside_down(0), initial_nb_shells(shell_economy.initial_shells),
-          nb_shells(initial_nb_shells), max_shells(shell_economy.max_shells),
+          curr_frame_upside_down(0), has_left_arena(false),
+          initial_nb_shells(shell_economy.initial_shells), nb_shells(initial_nb_shells),
+          max_shells(shell_economy.max_shells),
           fire_cooldown_frames(static_cast<int>(1.f / 6.f / wanted_frame_frequency)),
           curr_cooldown_frame(fire_cooldown_frames),
           shells_recharged_per_hit(shell_economy.shells_per_hit), is_dead_already_triggered(false),
           has_hit(false), has_kill(false), has_fired(false), killed_nb(0), hit_nb(0),
-          nb_fired_to_pay(0) {}
+          nb_fired_to_pay(0),
+          hit_direction_frames(static_cast<int>(HIT_DIRECTION_SECONDS / wanted_frame_frequency)),
+          frames_since_hit(hit_direction_frames), last_shooter_pos(0.f) {}
 
     int JoltEnemyTank::get_score() const { return killed_nb * 10 + hit_nb; }
 
@@ -104,105 +98,10 @@ namespace arenai::model {
         return best_i;
     }
 
-    std::vector<JPH::BodyID> JoltEnemyTank::aim_excluded_bodies() const {
-        auto excluded = get_body_ids();
-        for (const auto &other: tracked_shells)
-            if (const auto shell = other.shell.lock())
-                excluded.push_back(shell->get_body()->GetID());
-        return excluded;
-    }
-
-    std::vector<std::shared_ptr<EnemyTank>> JoltEnemyTank::visible_enemies(
-        const std::vector<std::shared_ptr<EnemyTank>> &tanks, const float aspect_ratio) const {
-        const auto canon = std::dynamic_pointer_cast<CanonItem>(get_canon());
-
-        const glm::vec3 eye = canon->pos();
-        const glm::vec3 forward = glm::normalize(canon->look() - eye);
-        const glm::vec3 right = glm::normalize(glm::cross(forward, canon->up()));
-        const glm::vec3 up = glm::cross(right, forward);
-
-        const float tan_half_vertical = std::tan(canon->get_fov() / 2.f);
-        const float tan_half_horizontal = aspect_ratio * tan_half_vertical;
-
-        const glm::vec3 muzzle = canon->get_fire_pose().position;
-
-        std::vector<std::shared_ptr<EnemyTank>> visible;
-        for (const auto &tank: tanks) {
-            if (tank.get() == this || tank->is_dead()) continue;
-
-            const auto center =
-                glm::vec3(tank->get_chassis()->get_model_matrix() * glm::vec4(glm::vec3(0.f), 1.f));
-
-            const glm::vec3 seen = center - eye;
-            const float depth = glm::dot(seen, forward);
-            if (depth <= 0.f || std::abs(glm::dot(seen, right)) > depth * tan_half_horizontal
-                || std::abs(glm::dot(seen, up)) > depth * tan_half_vertical)
-                continue;
-
-            auto excluded = aim_excluded_bodies();
-            std::ranges::copy(body_ids_of({tank}), std::back_inserter(excluded));
-            if (engine.ray_test_body(muzzle, center, excluded)) continue;
-
-            visible.push_back(tank);
-        }
-        return visible;
-    }
-
-    float JoltEnemyTank::predict_aim(
-        const glm::vec3 &fire_pos, const glm::vec3 &fire_velocity,
-        const std::vector<std::shared_ptr<EnemyTank>> &tanks) const {
-        constexpr float time_step = 0.1f;
-        constexpr float max_flight_time = 20.f;
-        // the predicted shell flies through its targets: the miss is measured to their center
-        auto excluded = aim_excluded_bodies();
-        std::ranges::copy(body_ids_of(tanks), std::back_inserter(excluded));
-
-        TrackedShell predicted{
-            .last_shell_pos = fire_pos,
-            .min_distance = std::numeric_limits<float>::infinity(),
-            .has_sample = false};
-
-        glm::vec3 pos = fire_pos;
-        glm::vec3 velocity = fire_velocity;
-
-        for (float t = 0.f; t < max_flight_time; t += time_step) {
-            const glm::vec3 next = pos + velocity * time_step
-                                   + glm::vec3(0.f, -0.5f * GRAVITY * time_step * time_step, 0.f);
-            velocity.y -= GRAVITY * time_step;
-
-            const auto ray_hit = engine.ray_test_body(pos, next, excluded);
-            const glm::vec3 end = ray_hit ? pos + ray_hit->fraction * (next - pos) : next;
-
-            update_closest_approach(predicted, end, tanks);
-
-            if (ray_hit) break;
-            pos = end;
-        }
-
-        if (!predicted.has_sample) return 0.f;
-
-        const float miss = glm::length(predicted.shell_pos_at_t - predicted.enemy_pos_at_t);
-        const float ratio = miss / AIM_TARGET_RADIUS;
-        return 1.f / (1.f + ratio * ratio);
-    }
-
-    float JoltEnemyTank::get_aim_potential(
-        const std::vector<std::shared_ptr<EnemyTank>> &tanks, const float aspect_ratio) const {
-        if (is_dead()) return 0.f;
-
-        const auto targets = visible_enemies(tanks, aspect_ratio);
-        if (targets.empty()) return 0.f;
-
-        const auto canon = std::dynamic_pointer_cast<CanonItem>(get_canon());
-        const auto [position, direction] = canon->get_fire_pose();
-
-        return predict_aim(position, direction * SHELL_SPEED, targets);
-    }
-
     float JoltEnemyTank::get_reward() const {
         RewardDetail detail;
 
-        // 1. death penalty: killed or flipped over, the two ways a tank ends before the episode
+        // 1. death penalty: killed, flipped over or out of the arena
         if (is_dead()) detail.death = -DEATH_PENALTY;
 
         // 2. landed shells: the health fraction they removed, and the kill
@@ -232,8 +131,11 @@ namespace arenai::model {
 
         // 4. damage received: the health fraction lost on each part
         for (const auto life_item: get_life_items())
-            for (const auto &impact: life_item->consume_hits_received())
+            for (const auto &impact: life_item->consume_hits_received()) {
                 detail.received -= DAMAGE_REWARD * impact.damages / life_item->initial_health();
+                last_shooter_pos = impact.fire_position;
+                frames_since_hit = 0;
+            }
 
         // 5. total reward, kept split for the metrics
         last_reward_detail = detail;
@@ -278,6 +180,9 @@ namespace arenai::model {
 
         // 3. fire cooldown
         curr_cooldown_frame = std::min(fire_cooldown_frames, curr_cooldown_frame + 1);
+
+        // 4. hit direction decay
+        frames_since_hit = std::min(hit_direction_frames, frames_since_hit + 1);
     }
 
     void JoltEnemyTank::on_shell_fired(const std::shared_ptr<ShellItem> &shell) {
@@ -340,6 +245,10 @@ namespace arenai::model {
         }
     }
 
+    std::vector<std::shared_ptr<view::AbstractCamera>> JoltEnemyTank::get_panorama_cameras() const {
+        return panorama_cameras;
+    }
+
     bool JoltEnemyTank::get_can_fire() const {
         return nb_shells > 0 && curr_cooldown_frame == fire_cooldown_frames;
     }
@@ -376,8 +285,10 @@ namespace arenai::model {
     }
 
     bool JoltEnemyTank::is_suicide() const {
-        return curr_frame_upside_down > max_frames_upside_down;
+        return has_left_arena || curr_frame_upside_down > max_frames_upside_down;
     }
+
+    void JoltEnemyTank::leave_arena() { has_left_arena = true; }
 
     void JoltEnemyTank::on_death() {
         if (is_dead() && !is_dead_already_triggered) {
@@ -402,11 +313,33 @@ namespace arenai::model {
         restore_life_items();
 
         curr_frame_upside_down = 0;
+        has_left_arena = false;
         nb_shells = initial_nb_shells;
         curr_cooldown_frame = fire_cooldown_frames;
         tracked_shells.clear();
         nb_fired_to_pay = 0;
+        frames_since_hit = hit_direction_frames;
     }
+
+    glm::vec3 JoltEnemyTank::get_hit_direction() const {
+        const auto chassis_model_matrix = get_chassis()->get_model_matrix();
+        const auto to_shooter = last_shooter_pos - glm::vec3(chassis_model_matrix[3]);
+        const float distance = glm::length(to_shooter);
+
+        if (frames_since_hit >= hit_direction_frames || distance < 1e-3f) return glm::vec3(0.f);
+
+        const float intensity =
+            1.f - static_cast<float>(frames_since_hit) / static_cast<float>(hit_direction_frames);
+
+        // chassis frame
+        const glm::vec3 local(
+            glm::dot(to_shooter, glm::normalize(glm::vec3(chassis_model_matrix[0]))),
+            glm::dot(to_shooter, glm::normalize(glm::vec3(chassis_model_matrix[1]))),
+            glm::dot(to_shooter, glm::normalize(glm::vec3(chassis_model_matrix[2]))));
+
+        return local * (intensity / distance);
+    }
+
     std::vector<float> JoltEnemyTank::get_proprioception() const {
         const auto items = get_items();
 
@@ -447,6 +380,9 @@ namespace arenai::model {
         }
 
         for (const auto &life_item: get_life_items()) result.push_back(life_item->health_ratio());
+
+        const auto hit_direction = get_hit_direction();
+        result.insert(result.end(), {hit_direction.x, hit_direction.y, hit_direction.z});
 
         return result;
     }

@@ -8,7 +8,6 @@
 #include <arenai_view/camera.h>
 #include <arenai_view_tests/test_offscreen.h>
 
-#include "./utils/local_file_reader.h"
 #include "./utils/make_shapes.h"
 
 using namespace arenai;
@@ -24,30 +23,18 @@ TEST_P(OffscreenDiffuseParam, TestDiffuseRendering) {
         std::make_shared<StaticCamera>(
             glm::vec3{0.f, 0.f, -10.f}, glm::vec3{0.f, 0.f, 0.f}, glm::vec3{0.f, 1.f, 0.f}));
 
-    const auto file_reader =
-        std::make_shared<LocalAssetFileReader>(std::filesystem::path(ARENAI_ASSETS_DIR));
-
     buffer_renderer->make_current();
 
     auto [vertices, normals] = make_cube(2.f);
 
     buffer_renderer->add_drawable(
-        "cube", backend->drawable_factory()->make_diffuse(
-                    file_reader, vertices, glm::vec4(0.f, 0.f, 1.f, 1.f)));
+        "cube",
+        backend->drawable_factory()->make_diffuse(
+            backend->drawable_factory()->make_mesh(vertices), glm::vec4(0.f, 0.f, 1.f, 1.f)));
 
     const auto model_matrices =
         std::vector<std::tuple<std::string, glm::mat4>>{{"cube", glm::mat4(1.f)}};
 
-    // warmup
-    const auto [black_pixels] = buffer_renderer->draw_and_get_frame(model_matrices);
-    ASSERT_EQ(black_pixels.size(), 3 * width * height);
-    ASSERT_EQ(
-        std::accumulate(
-            black_pixels.begin(), black_pixels.end(), 0,
-            [](const int acc, const uint8_t p) { return static_cast<int>(p) + acc; }),
-        0);
-
-    // actual frame
     const auto [pixels] = buffer_renderer->draw_and_get_frame(model_matrices);
     ASSERT_EQ(pixels.size(), 3 * width * height);
 

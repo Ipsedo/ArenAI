@@ -1,13 +1,14 @@
 #include <networks/vision.h>
 
 #include <arenai_agent_tests/tests_networks/tests_vision.h>
+#include <arenai_core/types.h>
 
 using namespace arenai;
 using namespace arenai::agent;
 
 TEST_P(VisionTestParam, TestVisionForward) {
-    const auto [width, height, channels, output_conv_channels, group_norm_nums, batch_size] =
-        GetParam();
+    const auto [channels, output_conv_channels, group_norm_nums, batch_size] = GetParam();
+    constexpr int height = core::VISION_HEIGHT, width = core::VISION_WIDTH;
 
     std::vector<std::tuple<int, int>> conv_layers;
 
@@ -35,7 +36,7 @@ TEST_P(VisionTestParam, TestVisionForward) {
 INSTANTIATE_TEST_SUITE_P(
     TestVision, VisionTestParam,
     testing::Combine(
-        testing::Values(16, 32), testing::Values(16, 32), testing::Values(1, 2, 3),
+        testing::Values(1, 2, 3),
         testing::Values(
             OutputConvChannels{4}, OutputConvChannels{4, 8}, OutputConvChannels{16, 32, 48}),
         testing::Values(GroupNormNums{2, 4, 8}), testing::Values(1, 2, 3)));

@@ -176,21 +176,21 @@ def analyze(decisions_path, step_seconds):
     fired = sum(r["fire"] > 0.5 and r["can_fire"] > 0.5 for r in rows)
     out["shots"] = {"fired": fired, "per_tank_second": ratio(fired, len(rows) * step_seconds)}
     if shots:
-        n = sum(s["group_size"] for s in shots)
-        h = sum(s["group_hits"] for s in shots)
+        # one row per landed shell, carrying its whole group's size and hits
+        hits = lambda sub: sum(s["group_hits"] / s["group_size"] for s in sub)
+        n = len(shots)
         out["shots"].update({
-            "landed": n, "hit_per_shell": ratio(h, n),
+            "landed": n, "hit_per_shell": ratio(hits(shots), n),
             "miss_m_p50": quantile([s["group_miss"] for s in shots], 0.5),
         })
         bins = {}
         for lo, hi in SHOT_BINS:
             sub = [s for s in shots if lo <= s["fire_best_angle"] < hi]
-            n2 = sum(s["group_size"] for s in sub)
             bins[f"{lo}-{hi}"] = {
-                "share": ratio(n2, n), "hit_per_shell": ratio(sum(s["group_hits"] for s in sub), n2)}
+                "share": ratio(len(sub), n), "hit_per_shell": ratio(hits(sub), len(sub))}
         out["shots"]["by_angle"] = bins
         aligned_close_shots = sum(
-            s["group_size"] for s in shots
+            1 for s in shots
             if s["fire_best_angle"] < ALIGNED_DEG and 0 <= s["fire_best_distance"] < CLOSE_M)
         out["shots"]["aligned_close_share"] = ratio(aligned_close_shots, n)
         out["shots"]["enrichment"] = ratio(
@@ -203,18 +203,18 @@ HEADLINE = [
     ("p_al", lambda m: m["trigger"]["p_fire_aligned_close"]),
     ("p_off", lambda m: m["trigger"]["p_fire_off_axis"]),
     ("p_arm", lambda m: m["trigger"]["p_fire_armed"]),
-    ("hit/ob", lambda m: m["shots"].get("hit_per_shell", float("nan"))),
+    ("hit/sh", lambda m: m["shots"].get("hit_per_shell", float("nan"))),
     ("h<5°", lambda m: m["shots"].get("by_angle", {}).get("0-5", {}).get("hit_per_shell", float("nan"))),
-    ("tirs<5°", lambda m: m["shots"].get("by_angle", {}).get("0-5", {}).get("share", float("nan"))),
+    ("shots<5°", lambda m: m["shots"].get("by_angle", {}).get("0-5", {}).get("share", float("nan"))),
     ("enrich", lambda m: m["shots"].get("enrichment", float("nan"))),
-    ("vide_s", lambda m: m["reserve"]["first_empty_s_p50"]),
-    ("%vident", lambda m: m["reserve"]["emptied"]),
-    ("%désarmé", lambda m: m["reserve"]["disarmed_fraction"]),
-    ("tir/s", lambda m: m["shots"]["per_tank_second"]),
-    ("tour<5°", lambda m: m["turret"]["below_5deg"]),
+    ("empty_s", lambda m: m["reserve"]["first_empty_s_p50"]),
+    ("%emptied", lambda m: m["reserve"]["emptied"]),
+    ("%disarmed", lambda m: m["reserve"]["disarmed_fraction"]),
+    ("shots/s", lambda m: m["shots"]["per_tank_second"]),
+    ("turret<5°", lambda m: m["turret"]["below_5deg"]),
     ("σx", lambda m: m["heads"][f"sigma_{m['heads']['aim_dims'][0]}"]["p50"]),
     ("σy", lambda m: m["heads"][f"sigma_{m['heads']['aim_dims'][-1]}"]["p50"]),
-    ("σ@plaf", lambda m: max(m["heads"][f"sigma_{d}"]["at_ceiling"]
+    ("σ@ceil", lambda m: max(m["heads"][f"sigma_{d}"]["at_ceiling"]
                              for d in m["heads"]["aim_dims"])),
     ("|μ|cx", lambda m: m["heads"][f"mu_{m['heads']['aim_dims'][0]}"]["abs_p50"]),
     ("μsat", lambda m: max(m["heads"][f"mu_{d}"]["saturated"] for d in m["heads"]["all_dims"])),

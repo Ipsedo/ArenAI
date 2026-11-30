@@ -18,7 +18,6 @@ namespace arenai::agent {
         torch::Tensor continuous_log_prob;
         torch::Tensor discrete_log_prob;
         torch::Tensor reward;
-        torch::Tensor aim_reward;
         torch::Tensor done;
         // segment end that is not a death: cuts the return like a done, the tank plays on
         torch::Tensor truncated;
@@ -32,7 +31,6 @@ namespace arenai::agent {
         torch::Tensor continuous_log_probs;
         torch::Tensor discrete_log_probs;
         torch::Tensor rewards;
-        torch::Tensor aim_rewards;
         torch::Tensor dones;
         // segment ends that are not deaths: cut the return like dones, the tanks play on
         torch::Tensor truncateds;
@@ -40,6 +38,10 @@ namespace arenai::agent {
         TorchState bootstrap_state;
         // [T, nb_tanks, 1] whether the (step, tank) pair is a live transition
         torch::Tensor valids;
+        // [T] bool, the step closes an episode
+        torch::Tensor episode_ends;
+        // one per episode end, in step order
+        std::vector<TorchState> closing_states;
     };
 
     class PpgRolloutBuffer {
@@ -56,6 +58,8 @@ namespace arenai::agent {
         struct StoredStep {
             PpgInputStep step;
             torch::Tensor valid;
+            std::optional<TorchState> closing_state;
+            bool episode_start;
         };
 
         std::vector<StoredStep> steps_;
@@ -65,6 +69,8 @@ namespace arenai::agent {
 
         // [nb_tanks] tanks already done in the current episode
         torch::Tensor already_terminated_;
+
+        bool next_step_starts_episode_ = true;
     };
 
 }// namespace arenai::agent

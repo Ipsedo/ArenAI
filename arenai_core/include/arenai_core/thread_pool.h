@@ -2,9 +2,11 @@
 #define ARENAI_AGENT_HOST_THREAD_POOL_H
 #include <barrier>
 #include <condition_variable>
+#include <map>
 #include <memory>
 #include <optional>
 #include <random>
+#include <set>
 #include <thread>
 #include <vector>
 
@@ -22,6 +24,11 @@ namespace arenai::core {
 
     private:
         static view::image<uint8_t> black_image(int height, int width);
+    };
+
+    class PanoramaDoubleBuffer : public utils::DoubleBuffer<view::image<uint8_t>> {
+    public:
+        PanoramaDoubleBuffer();
     };
 
     class ModelMatricesDoubleBuffer
@@ -49,13 +56,13 @@ namespace arenai::core {
     class EnemyVisionThreadPool {
     public:
         EnemyVisionThreadPool(
-            int num_tanks, int max_concurrent_renders, int vision_height, int vision_width,
-            float wanted_frequency, bool thread_sleep);
+            int num_tanks, int max_concurrent_renders, float wanted_frequency, bool thread_sleep);
 
         void set_model_matrices(
             const std::vector<std::tuple<std::string, glm::mat4>> &model_matrices) const;
 
         view::image<uint8_t> read_vision(int index) const;
+        view::image<uint8_t> read_panorama(int index) const;
 
         void set_seed(unsigned int seed);
 
@@ -75,9 +82,6 @@ namespace arenai::core {
     private:
         int num_tanks_;
 
-        int vision_height_;
-        int vision_width_;
-
         float wanted_frequency_;
         bool thread_sleep_;
         std::atomic<bool> threads_running_;
@@ -87,6 +91,7 @@ namespace arenai::core {
 
         std::unique_ptr<ModelMatricesDoubleBuffer> model_matrices_;
         std::vector<std::unique_ptr<VisionDoubleBuffer>> enemy_visions_;
+        std::vector<std::unique_ptr<PanoramaDoubleBuffer>> enemy_panoramas_;
 
         std::unique_ptr<std::barrier<>> reset_barrier_;
         std::unique_ptr<std::barrier<>> start_barrier_;
@@ -96,11 +101,19 @@ namespace arenai::core {
 
         std::random_device dev_;
 
+        // GPU resources uploaded once, drawn by every tank's renderers
+        struct SharedScene {
+            std::shared_ptr<view::AbstractCubeTexture> sky;
+            std::vector<std::tuple<std::string, std::shared_ptr<view::AbstractMesh>>> item_meshes;
+            std::map<std::string, std::shared_ptr<view::AbstractMesh>> shell_meshes;
+            // items of the tanks, drawn hatched once their tank is dead
+            std::set<std::string> tank_parts;
+        };
+
         void worker_loop(
             const std::shared_ptr<model::EnemyTank> &tank_factory,
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend,
-            const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
-            const std::vector<std::shared_ptr<model::Item>> &scene_items, int index);
+            const SharedScene &scene, int index);
     };
 }// namespace arenai::core
 

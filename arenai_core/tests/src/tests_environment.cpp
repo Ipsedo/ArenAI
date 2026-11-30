@@ -2,6 +2,8 @@
 #include <cstdlib>
 #include <fstream>
 #include <numeric>
+#include <optional>
+#include <set>
 
 #include <nlohmann/json.hpp>
 
@@ -16,11 +18,7 @@ using namespace arenai::core;
 TEST_F(EnvironmentTest, ResetReturnsCorrectNumberOfStates) {
     constexpr int nb_tanks = 3;
     constexpr float frequency = 1.f / 60.f;
-    constexpr int vision_h = 16;
-    constexpr int vision_w = 16;
-
-    TestTanksEnvironment env(
-        file_reader, graphics_backend, nb_tanks, frequency, vision_h, vision_w, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     const auto states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
@@ -32,20 +30,44 @@ TEST_F(EnvironmentTest, ResetReturnsCorrectNumberOfStates) {
 TEST_F(EnvironmentTest, ResetInitialVisionIsNotBlack) {
     constexpr int nb_tanks = 2;
     constexpr float frequency = 1.f / 60.f;
-    constexpr int vision_h = 16;
-    constexpr int vision_w = 16;
-
-    TestTanksEnvironment env(
-        file_reader, graphics_backend, nb_tanks, frequency, vision_h, vision_w, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     for (const auto states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
-         const auto &[vision, proprioception, shells_ratio, cooldown_ratio, can_fire]: states) {
-        ASSERT_EQ(static_cast<int>(vision.pixels.size()), 3 * vision_h * vision_w);
+         const auto &[vision, panorama, proprioception, shells_ratio, cooldown_ratio, can_fire]:
+         states) {
+        ASSERT_EQ(
+            static_cast<int>(vision.pixels.size()), 3 * core::VISION_HEIGHT * core::VISION_WIDTH);
 
         const int pixel_sum = std::accumulate(
             vision.pixels.begin(), vision.pixels.end(), 0,
             [](const int acc, const uint8_t p) { return acc + static_cast<int>(p); });
         ASSERT_GT(pixel_sum, 0) << "initial vision should not be all black";
+    }
+
+    env.stop_drawing();
+}
+
+TEST_F(EnvironmentTest, ResetInitialPanoramaIsNotBlack) {
+    constexpr int nb_tanks = 2;
+    constexpr float frequency = 1.f / 60.f;
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
+
+    for (const auto &state: env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY)) {
+        ASSERT_EQ(
+            static_cast<int>(state.panorama.pixels.size()),
+            3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH);
+
+        // every view of the strip is drawn: no quarter of the width stays black
+        constexpr int view_width = core::PANORAMA_WIDTH / core::PANORAMA_VIEWS;
+        for (int view = 0; view < core::PANORAMA_VIEWS; view++) {
+            int pixel_sum = 0;
+            for (int row = 0; row < 3 * core::PANORAMA_HEIGHT; row++)
+                for (int column = 0; column < view_width; column++)
+                    pixel_sum +=
+                        state.panorama
+                            .pixels[row * core::PANORAMA_WIDTH + view * view_width + column];
+            ASSERT_GT(pixel_sum, 0) << "panorama view " << view << " should not be all black";
+        }
     }
 
     env.stop_drawing();
@@ -60,18 +82,14 @@ TEST_F(EnvironmentTest, ResetGoldenImage) {
 
     constexpr int nb_tanks = 2;
     constexpr float frequency = 1.f / 60.f;
-    constexpr int vision_h = 16;
-    constexpr int vision_w = 16;
-
-    TestTanksEnvironment env(
-        file_reader, graphics_backend, nb_tanks, frequency, vision_h, vision_w, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     env.seed(42);
 
     const auto states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     for (int tank_idx = 0; tank_idx < nb_tanks; tank_idx++) {
-        const auto &[vision, proprioception, shells_ratio, cooldown_ratio, can_fire] =
+        const auto &[vision, panorama, proprioception, shells_ratio, cooldown_ratio, can_fire] =
             states[tank_idx];
 
         const auto golden_image_path =
@@ -122,10 +140,11 @@ TEST_F(EnvironmentTest, ResetProprioceptionNonEmpty) {
     constexpr int nb_tanks = 2;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 8, 8, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     for (const auto states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
-         const auto &[vision, proprioception, shells_ratio, cooldown_ratio, can_fire]: states) {
+         const auto &[vision, panorama, proprioception, shells_ratio, cooldown_ratio, can_fire]:
+         states) {
         ASSERT_FALSE(proprioception.empty());
     }
 
@@ -136,7 +155,7 @@ TEST_F(EnvironmentTest, ResetCallsOnResetPhysics) {
     constexpr int nb_tanks = 1;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 8, 8, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
@@ -148,11 +167,7 @@ TEST_F(EnvironmentTest, ResetCallsOnResetPhysics) {
 TEST_F(EnvironmentTest, StepReturnsCorrectNumberOfTuples) {
     constexpr int nb_tanks = 2;
     constexpr float frequency = 1.f / 60.f;
-    constexpr int vision_h = 16;
-    constexpr int vision_w = 16;
-
-    TestTanksEnvironment env(
-        file_reader, graphics_backend, nb_tanks, frequency, vision_h, vision_w, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
@@ -172,7 +187,7 @@ TEST_F(EnvironmentTest, StepRewardAndDoneAreValid) {
     constexpr int nb_tanks = 2;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 16, 16, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
@@ -194,7 +209,7 @@ TEST_F(EnvironmentTest, StepCallsOnDraw) {
     constexpr int nb_tanks = 1;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 16, 16, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
@@ -218,7 +233,7 @@ TEST_F(EnvironmentTest, MultipleStepsDoNotCrash) {
     constexpr int nb_tanks = 2;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 16, 16, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
@@ -239,7 +254,7 @@ TEST_F(EnvironmentTest, ResetCallsOnResetDrawables) {
     constexpr int nb_tanks = 1;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 16, 16, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
@@ -252,7 +267,7 @@ TEST_F(EnvironmentTest, FullLifecycle) {
     constexpr int nb_tanks = 2;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 16, 16, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     // First episode
     const auto initial_states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
@@ -277,7 +292,7 @@ TEST_F(EnvironmentTest, StopDrawingDoubleCallDoesNotCrash) {
     constexpr int nb_tanks = 1;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 16, 16, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
@@ -285,12 +300,22 @@ TEST_F(EnvironmentTest, StopDrawingDoubleCallDoesNotCrash) {
     ASSERT_NO_THROW(env.stop_drawing());
 }
 
+static std::optional<glm::vec3> terrain_hit(
+    const std::unique_ptr<model::AbstractPhysicEngine> &engine, const float x, const float z) {
+    for (const float offset: {0.f, 0.05f})
+        if (const auto hit = engine->ray_cast(
+                glm::vec3(x + offset, 300.f, z + offset),
+                glm::vec3(x + offset, -300.f, z + offset)))
+            return hit;
+    return std::nullopt;
+}
+
 TEST_F(EnvironmentTest, SpawnedBodiesStartAboveTerrain) {
     constexpr int nb_tanks = 4;
     constexpr int nb_shapes_per_kind = 30;
     constexpr float frequency = 1.f / 60.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 16, 16, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     // wide spawn zone so tanks land on varied terrain heights
     env.reset(2000.f, 2000.f, model::GAME_SHELL_ECONOMY);
@@ -309,8 +334,7 @@ TEST_F(EnvironmentTest, SpawnedBodiesStartAboveTerrain) {
                              || name.starts_with("tetra_") || name.starts_with("cylinder_");
         if (!is_prop && !name.ends_with("_chassis")) continue;
 
-        const auto ground =
-            engine->ray_cast(glm::vec3(pos.x, 300.f, pos.z), glm::vec3(pos.x, -300.f, pos.z));
+        const auto ground = terrain_hit(engine, pos.x, pos.z);
         ASSERT_TRUE(ground.has_value()) << name;
         EXPECT_GT(pos.y, ground->y) << name;
         checked++;
@@ -324,7 +348,7 @@ TEST_F(EnvironmentTest, RespawnTankLandsInSpawnBoxAboveTerrain) {
     constexpr float frequency = 1.f / 60.f;
     constexpr float spawn_side = 200.f;
 
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 16, 16, 1, false);
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
     env.reset(spawn_side, spawn_side, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> no_input(
@@ -347,9 +371,74 @@ TEST_F(EnvironmentTest, RespawnTankLandsInSpawnBoxAboveTerrain) {
     engine->get_item_factory()->make_height_map_item(
         "height_map", file_reader, "heightmap/heightmap6.png", glm::vec3(0., 40., 0.),
         glm::vec3(10., 200., 10.));
-    const auto ground = engine->ray_cast(
-        glm::vec3(settled_pos.x, 300.f, settled_pos.z),
-        glm::vec3(settled_pos.x, -300.f, settled_pos.z));
+    const auto ground = terrain_hit(engine, settled_pos.x, settled_pos.z);
     ASSERT_TRUE(ground.has_value());
     EXPECT_GT(settled_pos.y, ground->y);
+}
+
+TEST_F(EnvironmentTest, TankLeavingArenaDiesAsSuicide) {
+    constexpr int nb_tanks = 2;
+    constexpr float frequency = 1.f / 60.f;
+
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
+    env.reset(200.f, 200.f, model::GAME_SHELL_ECONOMY);
+
+    const std::vector<controller::user_input> no_input(
+        nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
+                   .right_joystick = {.x = 0.f, .y = 0.f},
+                   .fire_button = {false}});
+
+    env.move_tank(0, {2100.f, 300.f, 0.f});
+    const auto results = env.step(frequency, no_input);
+    const bool is_suicide_out = env.is_suicide(0);
+    const bool is_suicide_in = env.is_suicide(1);
+    env.stop_drawing();
+
+    EXPECT_TRUE(std::get<2>(results[0]));
+    EXPECT_FLOAT_EQ(std::get<1>(results[0]), -1.f);
+    EXPECT_TRUE(is_suicide_out);
+
+    EXPECT_FALSE(std::get<2>(results[1]));
+    EXPECT_FALSE(is_suicide_in);
+}
+
+TEST_F(EnvironmentTest, DeadTankPartsAreDrawnAsWreck) {
+    constexpr int nb_tanks = 2;
+    constexpr float frequency = 1.f / 60.f;
+
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
+    env.reset(200.f, 200.f, model::GAME_SHELL_ECONOMY);
+
+    const std::vector<controller::user_input> no_input(
+        nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
+                   .right_joystick = {.x = 0.f, .y = 0.f},
+                   .fire_button = {false}});
+
+    const auto drawn_names = [&env] {
+        std::set<std::string> names;
+        for (const auto &[name, matrix]: env.last_model_matrices) names.insert(name);
+        return names;
+    };
+
+    // tank 0 leaves the arena and dies, tank 1 stays alive
+    env.move_tank(0, {2100.f, 300.f, 0.f});
+    env.step(frequency, no_input);
+    env.step(frequency, no_input);
+    const auto dead_names = drawn_names();
+
+    env.respawn_tank(0);
+    env.step(frequency, no_input);
+    const auto respawned_names = drawn_names();
+    env.stop_drawing();
+
+    for (const auto &name: env.item_names(0)) {
+        EXPECT_TRUE(dead_names.contains(core::wreck_drawable_name(name))) << name;
+        EXPECT_FALSE(dead_names.contains(name)) << name;
+        EXPECT_TRUE(respawned_names.contains(name)) << name;
+        EXPECT_FALSE(respawned_names.contains(core::wreck_drawable_name(name))) << name;
+    }
+    for (const auto &name: env.item_names(1)) {
+        EXPECT_TRUE(dead_names.contains(name)) << name;
+        EXPECT_FALSE(dead_names.contains(core::wreck_drawable_name(name))) << name;
+    }
 }

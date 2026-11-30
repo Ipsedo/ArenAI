@@ -11,7 +11,7 @@ namespace arenai::agent {
 
     class PpoStepCollector final : public AbstractStepCollector {
     public:
-        explicit PpoStepCollector(std::shared_ptr<PpoRolloutBuffer> rollout_buffer);
+        PpoStepCollector(std::shared_ptr<PpoRolloutBuffer> rollout_buffer);
 
         // concrete act-time channel, called by TorchPpoAgent::act
         void on_act(
@@ -20,8 +20,8 @@ namespace arenai::agent {
             const torch::Tensor &discrete_log_prob);
 
         void on_transition(
-            const torch::Tensor &rewards, const torch::Tensor &aim_rewards,
-            const torch::Tensor &done, const torch::Tensor &truncated) override;
+            const torch::Tensor &rewards, const torch::Tensor &done,
+            const torch::Tensor &truncated) override;
 
         void on_episode_end(const TorchState &final_state) override;
 

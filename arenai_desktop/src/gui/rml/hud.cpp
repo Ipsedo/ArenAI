@@ -12,11 +12,13 @@ namespace arenai::desktop::gui {
     HudOverlay::HudOverlay(AbstractOverlayRenderer &renderer)
         : DocumentView("menu/hud.rml", "hud"), renderer_(renderer), clock_("00:00") {}
 
+    AbstractMinimap &HudOverlay::minimap() { return *minimap_; }
+
     void HudOverlay::bind(DataModel &model) {
         model.bind("clock", &clock_);
         model.bind("player_score", &player_score_);
         model.bind("hull_segments", &hull_segments_);
-        model.bind("enemies_mean_score", &enemies_max_score_);
+        model.bind("enemies_max_score", &enemies_max_score_);
         model.bind("enemies_alive", &enemies_alive_);
         model.bind("enemies_total", &enemies_total_);
     }
@@ -33,7 +35,7 @@ namespace arenai::desktop::gui {
         enemies_alive_ = std::clamp(status.enemies_alive, 0, enemies_total_);
 
         model().dirty(
-            {"clock", "player_score", "hull_segments", "enemies_mean_score", "enemies_alive",
+            {"clock", "player_score", "hull_segments", "enemies_max_score", "enemies_alive",
              "enemies_total"});
     }
 
@@ -48,6 +50,8 @@ namespace arenai::desktop::gui {
                 damage_arcs_.push_back(arcs->GetChild(i));
         if (damage_arcs_.empty())
             throw std::runtime_error("hud.rml misses its #damage-arcs elements");
+
+        minimap_ = std::make_unique<MinimapWidget>(document);
 
         // always on, never focused: the pages and popups own the input
         show(Rml::ModalFlag::None, Rml::FocusFlag::None);
@@ -78,10 +82,10 @@ namespace arenai::desktop::gui {
         Rml::Element *arc = damage_arcs_[next_damage_arc_];
         next_damage_arc_ = (next_damage_arc_ + 1) % damage_arcs_.size();
 
-        constexpr float rad_to_deg = 180.f / std::numbers::pi_v<float>;
+        constexpr float RAD_TO_DEG = 180.f / std::numbers::pi_v<float>;
         arc->SetProperty(
             Rml::PropertyId::Transform,
-            Rml::Transform::MakeProperty({Rml::Transforms::Rotate2D(screen_angle * rad_to_deg)}));
+            Rml::Transform::MakeProperty({Rml::Transforms::Rotate2D(screen_angle * RAD_TO_DEG)}));
 
         const Rml::Tween tween(Rml::Tween::Quadratic, Rml::Tween::Out);
         const Rml::Property opaque(1.f, Rml::Unit::NUMBER);

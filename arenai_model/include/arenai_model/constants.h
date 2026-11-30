@@ -7,8 +7,8 @@ namespace arenai::model {
 
     constexpr float WHEEL_RADIAL_VELOCITY = std::numbers::pi * 5.f;
 
-    // body proprioception: (pos, vel, forward, up, ang_vel, life_ratio) * (9 items: 6 wheels, 1 chassis, 1 turret, 1 canon) - chassis pos
-    constexpr int ENEMY_PROPRIOCEPTION_SIZE = (3 + 3 + 3 + 3 + 3 + 1) * (6 + 3) - 3;
+    // body proprioception: (pos, vel, forward, up, ang_vel, life_ratio) * (9 items: 6 wheels, 1 chassis, 1 turret, 1 canon) - chassis pos + hit direction
+    constexpr int ENEMY_PROPRIOCEPTION_SIZE = (3 + 3 + 3 + 3 + 3 + 1) * (6 + 3) - 3 + 3;
     // the network's state vector: the proprioception followed by the remaining shells ratio and the cooldown ratio
     constexpr int ENEMY_STATE_VECTOR_SIZE = ENEMY_PROPRIOCEPTION_SIZE + 2;
     constexpr int ENEMY_NB_CONTINUOUS_ACTION = 2 + 2;
@@ -26,15 +26,22 @@ namespace arenai::model {
 
     constexpr float CANON_AIM_DISTANCE = 100.f;
 
-    // m, the miss at which the aim potential halves
-    constexpr float AIM_TARGET_RADIUS = 3.f;
-
     constexpr float GRAVITY = 9.8f;
     constexpr float SHELL_SPEED = 250.f;
+
+    // s
+    constexpr float HIT_DIRECTION_SECONDS = 2.f;
 
     constexpr float DAMAGE_REWARD = 1.f;
     constexpr float KILL_REWARD = 1.f;
     constexpr float DEATH_PENALTY = 1.f;
+
+    // panorama: level views around the turret, each one a quarter turn wide
+    constexpr int PANORAMA_VIEWS = 4;
+    // width / height of one view
+    constexpr float PANORAMA_VIEW_ASPECT = 4.f;
+    // m above the canon
+    constexpr float PANORAMA_CAMERA_HEIGHT = 1.5f;
 
     constexpr float ZOOM_MAGNIFICATION = 2.f;
     constexpr float ZOOM_TRANSITION_SECONDS = 0.25f;

@@ -14,17 +14,22 @@ namespace arenai::agent {
     class LiquidPpoTorchAgentFactory final : public AbstractTorchAgentFactory {
     public:
         LiquidPpoTorchAgentFactory(
-            int vision_height, int vision_width, int nb_sensors, int nb_continuous_actions,
-            int nb_discrete_actions, torch::Device device, const LiquidPpoHyperParams &params);
+            int nb_sensors, int nb_continuous_actions, int nb_discrete_actions,
+            torch::Device device, const LiquidPpoHyperParams &params);
 
         std::shared_ptr<AbstractTorchAgent> get_agent() override;
         std::shared_ptr<AbstractStepCollector> get_collector() override;
         std::shared_ptr<AbstractTrainer> get_trainer() override;
+        std::shared_ptr<PanoramaMaskLearner> get_panorama_mask_learner() override;
+        std::shared_ptr<AimPotentialShaping> get_aim_potential_shaping() override;
 
         nlohmann::json get_config() const override;
 
     private:
         nlohmann::json config;
+
+        std::shared_ptr<PanoramaMaskNetwork> panorama_encoder;
+        std::shared_ptr<PanoramaMaskLearner> panorama_mask_learner;
 
         // triad built once, sharing actor + hidden state + rollout_buffer
         std::shared_ptr<LiquidActor> actor;
@@ -34,6 +39,8 @@ namespace arenai::agent {
         std::shared_ptr<LiquidPpoStepCollector> collector;
         std::shared_ptr<TorchLiquidPpoAgent> agent;
         std::shared_ptr<LiquidPpoTrainer> trainer;
+
+        std::shared_ptr<AimPotentialShaping> aim_potential_shaping;
     };
 
 }// namespace arenai::agent

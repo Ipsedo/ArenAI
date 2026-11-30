@@ -17,9 +17,8 @@ namespace arenai::agent {
         actor->to(device);
     }
 
-    std::vector<core::Action> TorchPpoAgent::act(
-        const std::vector<core::State> &states, const int vision_height, const int vision_width) {
-        return act(TorchState(states, vision_height, vision_width), false).to_actions();
+    std::vector<core::Action> TorchPpoAgent::act(const std::vector<core::State> &states) {
+        return act(TorchState(states), false).to_actions();
     }
 
     TorchAction TorchPpoAgent::act(const TorchState &state, const bool sample) {
@@ -32,7 +31,7 @@ namespace arenai::agent {
             torch::NoGradGuard guard;
 
             const auto &[mu, sigma, discrete_proba] =
-                actor->act(state.get_vision(), state.get_state());
+                actor->act(state.get_vision(), state.get_panorama(), state.get_state());
 
             if (sample) {
                 std::tie(action.continuous_action, continuous_pre_tanh) =

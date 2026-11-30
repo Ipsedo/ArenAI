@@ -18,7 +18,6 @@ namespace arenai::agent {
         torch::Tensor continuous_log_prob;
         torch::Tensor discrete_log_prob;
         torch::Tensor reward;
-        torch::Tensor aim_reward;
         torch::Tensor done;
         torch::Tensor truncated;
         // [nb_tanks, neuron_number] actor liquid state opening the step
@@ -35,7 +34,6 @@ namespace arenai::agent {
         torch::Tensor continuous_log_probs;
         torch::Tensor discrete_log_probs;
         torch::Tensor rewards;
-        torch::Tensor aim_rewards;
         torch::Tensor dones;
         torch::Tensor truncateds;
         // [nb_tanks, ...] observation closing the last step, for the value bootstrap
@@ -46,6 +44,10 @@ namespace arenai::agent {
         torch::Tensor actor_hiddens;
         // [T] bool, the step opens a fresh episode
         torch::Tensor episode_starts;
+        // [T] bool, the step closes an episode
+        torch::Tensor episode_ends;
+        // one per episode end, in step order
+        std::vector<TorchState> closing_states;
     };
 
     class LiquidPpoRolloutBuffer {
@@ -62,6 +64,7 @@ namespace arenai::agent {
         struct StoredStep {
             LiquidPpoInputStep step;
             torch::Tensor valid;
+            std::optional<TorchState> closing_state;
         };
 
         std::vector<StoredStep> steps_;

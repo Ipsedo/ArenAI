@@ -40,8 +40,6 @@ namespace arenai::agent {
                 {"environment",
                  {{"wanted_frequency", environment_options.wanted_frequency},
                   {"nb_tanks", environment_options.nb_tanks},
-                  {"vision_height", environment_options.vision_height},
-                  {"vision_width", environment_options.vision_width},
                   {"initial_spawn_width", environment_options.initial_spawn_width},
                   {"initial_spawn_height", environment_options.initial_spawn_height},
                   {"final_spawn_width", environment_options.final_spawn_width},
@@ -77,8 +75,8 @@ namespace arenai::agent {
         std::cout << "Vulkan device : " << graphics_backend->renderer_info() << std::endl;
         std::cout << "PyTorch device : " << torch_device.str() << std::endl;
 
-        std::cout << "Vision size : width=" << environment_options.vision_width
-                  << ", height=" << environment_options.vision_height << std::endl;
+        std::cout << "Vision size : width=" << core::VISION_WIDTH
+                  << ", height=" << core::VISION_HEIGHT << std::endl;
         std::cout << "State vector size : " << model::ENEMY_STATE_VECTOR_SIZE << std::endl;
         std::cout << "Action size (continuous) : " << model::ENEMY_NB_CONTINUOUS_ACTION
                   << std::endl;
@@ -103,14 +101,14 @@ namespace arenai::agent {
         const auto env = std::make_unique<TrainTankEnvironment>(
             std::move(graphics_backend), environment_options.nb_tanks,
             train_options.resources_folder, environment_options.wanted_frequency,
-            train_options.max_episode_steps, environment_options.vision_height,
-            environment_options.vision_width, environment_options.num_threads,
-            environment_options.action_repeat, agent_factory->get_config().at("gamma").get<float>(),
-            curriculum, initial_spawn_side, final_spawn_side);
+            train_options.max_episode_steps, environment_options.num_threads,
+            environment_options.action_repeat, curriculum);
 
         const auto agent = agent_factory->get_agent();
         const auto collector = agent_factory->get_collector();
         const auto trainer = agent_factory->get_trainer();
+        const auto mask_learner = agent_factory->get_panorama_mask_learner();
+        const auto aim_shaping = agent_factory->get_aim_potential_shaping();
 
         std::cout << "Parameters : " << trainer->count_parameters() << std::endl;
 
@@ -120,7 +118,11 @@ namespace arenai::agent {
 
         // metrics
 
-        const auto trainer_metrics = trainer->get_metrics();
+        auto trainer_metrics = trainer->get_metrics();
+        const auto mask_metrics = mask_learner->get_metrics();
+        trainer_metrics.insert(trainer_metrics.end(), mask_metrics.begin(), mask_metrics.end());
+        const auto aim_metrics = aim_shaping->get_metrics();
+        trainer_metrics.insert(trainer_metrics.end(), aim_metrics.begin(), aim_metrics.end());
         const auto env_metrics = env->get_metrics();
 
         // curriculum observability: the side played this episode and the current bound
@@ -185,24 +187,28 @@ namespace arenai::agent {
             bool is_done = false;
 
             auto state = TorchState(
-                env->reset(spawn_width, spawn_height, environment_options.shell_economy),
-                environment_options.vision_height, environment_options.vision_width);
+                env->reset(spawn_width, spawn_height, environment_options.shell_economy));
+            aim_shaping->reset(torch::tensor(env->aim_potentials()));
 
             while (!is_done) {
 
                 std::vector<core::Action> actions_for_env;
+
+                mask_learner->observe(state.get_panorama(), env->enemy_sightings());
 
                 actions_for_env = agent->act(state.to(torch_device), true).to_actions();
 
                 // step environment
                 const auto steps = env->step(environment_options.wanted_frequency, actions_for_env);
 
-                const TorchStep torch_step(
-                    steps, environment_options.vision_height, environment_options.vision_width);
+                const TorchStep torch_step(steps);
 
                 // complete the pending transition - maybe train
                 collector->on_transition(
-                    torch_step.get_rewards(), env->last_step_aim_rewards(),
+                    aim_shaping->shape(
+                        torch_step.get_rewards(),
+                        torch_step.get_is_done().logical_or(torch_step.get_is_truncated()),
+                        torch::tensor(env->aim_potentials())),
                     torch_step.get_is_done(), torch_step.get_is_truncated());
                 trainer->step();
 
@@ -233,7 +239,7 @@ namespace arenai::agent {
 
             env->stop_drawing();
 
-            curriculum->on_episode_end(env->episode_nb_fires(), env->episode_nb_hits());
+            curriculum->on_episode_end(environment_options.nb_tanks, env->episode_nb_kills());
 
             p_bar.tick();
         }

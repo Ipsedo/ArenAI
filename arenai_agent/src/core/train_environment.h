@@ -2,6 +2,8 @@
 #define ARENAI_AGENT_HOST_TRAIN_ENVIRONMENT_H
 
 #include <numbers>
+#include <optional>
+#include <vector>
 
 #include <torch/torch.h>
 
@@ -9,7 +11,6 @@
 
 #include "../metrics/metric.h"
 #include "./curriculum.h"
-#include "./potential_shaping.h"
 
 namespace arenai::agent {
 
@@ -20,6 +21,9 @@ namespace arenai::agent {
         float pitch;
         float best_angle;
         float best_distance;
+        float best_yaw;
+        float best_pitch;
+        int view_count;
         float turret_yaw;
         float view_distance;
         float view_yaw;
@@ -29,6 +33,31 @@ namespace arenai::agent {
         float canon_relative_elevation;
         float chassis_pitch;
         float chassis_roll;
+        int nearest;
+        float position_x;
+        float position_z;
+        float nearest_x;
+        float nearest_z;
+        float canon_heading;
+        float chassis_heading;
+    };
+
+    struct EnemySighting {
+        // rad from the canon heading, positive to the left
+        float bearing;
+        // rad
+        float angular_half_width;
+        // m
+        float distance;
+        // clear line of sight, inside the panorama's vertical field
+        bool visible;
+    };
+
+    struct WreckSighting {
+        // rad off the canon axis
+        float angle;
+        // m
+        float distance;
     };
 
     class TrainTankEnvironment final : public core::BaseTanksEnvironment {
@@ -36,10 +65,8 @@ namespace arenai::agent {
         TrainTankEnvironment(
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend, int nb_tanks,
             const std::filesystem::path &android_assets_path, float wanted_frequency,
-            int max_episode_steps, int vision_height, int vision_width, int vision_num_threads,
-            int action_repeat, float gamma,
-            const std::shared_ptr<const ProgressCurriculum> &curriculum = nullptr,
-            float initial_spawn_side = 0.f, float final_spawn_side = 1.f);
+            int max_episode_steps, int vision_num_threads, int action_repeat,
+            const std::shared_ptr<const ProgressCurriculum> &curriculum = nullptr);
 
         std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
         step(float time_delta, const std::vector<core::Action> &actions) override;
@@ -52,14 +79,19 @@ namespace arenai::agent {
         // view_*: the nearest enemy within view_half_yaw of the canon axis (radians)
         std::vector<AimGeometry> aim_geometry(float view_half_yaw = std::numbers::pi_v<float>);
 
+        // one list per tank, nullopt for a dead tank
+        std::vector<std::optional<std::vector<EnemySighting>>> enemy_sightings();
+
+        // hit probability of each tank's theoretical shell, 0 for a dead tank
+        std::vector<float> aim_potentials();
+
+        // best-aligned dead tank of each tank, nullopt when none
+        std::vector<std::optional<WreckSighting>> wreck_sightings();
+
         std::vector<model::RewardDetail> last_step_reward_details() const;
 
-        // [nb_tanks, 1] the aim potential part of the last step's rewards
-        torch::Tensor last_step_aim_rewards() const;
-
         // totals across every tank since the last reset, for the spawn curriculum
-        int episode_nb_fires() const;
-        int episode_nb_hits() const;
+        int episode_nb_kills() const;
 
         static void reset_singleton();
 
@@ -93,7 +125,6 @@ namespace arenai::agent {
         // the reward terms the policy trades off, split out of reward_metric
         std::shared_ptr<AbstractMetric> reward_hit_metric;
         std::shared_ptr<AbstractMetric> reward_received_metric;
-        std::shared_ptr<AbstractMetric> reward_aim_metric;
 
         // miss distance of the shells that landed, one sample per step that resolved a shell
         std::shared_ptr<AbstractMetric> miss_distance_metric;
@@ -109,19 +140,14 @@ namespace arenai::agent {
         int nb_hits_episode;
 
         std::vector<model::RewardDetail> step_reward_details;
-        std::vector<float> step_aim_rewards;
-
-        // the learning term paid on top of the tanks' own event rewards: a dense aim signal
-        PotentialShaping aim_shaping;
-        float vision_aspect_ratio;
 
         std::shared_ptr<const ProgressCurriculum> curriculum;
-        float initial_spawn_side;
-        float final_spawn_side;
         float empty_reserve_penalty;
 
+        // engine of the current episode
+        const model::AbstractPhysicEngine *physic_engine;
+
         bool are_all_done();
-        std::vector<float> aim_potentials();
     };
 
 }// namespace arenai::agent

@@ -2,7 +2,8 @@
 
 ## Status
 
-`in progress`, 2026-11-30 (plan committed; executed in phase 3 from 2026-11-30). The developer: « Le CNN panoramique et le aim mask ça résoud quelques trucs mais ça cache un
+`validated` (second phase: flattened 7-block vision, pieces P9-P11 answered; steps 7-10 to execute), 2026-11-30. First phase (4-block CNN + spatial softmax, no
+supervision) applied in `8be10f68`, tested by run 560 and failed in game (see **Why**, « Run 560 »). The developer: « Le CNN panoramique et le aim mask ça résoud quelques trucs mais ça cache un
 problème de modélisation dans le reward […] avec juste le panoramique et limite sans le aim mask ça devrait converger
 si le reward était plus informatif. Diagnostique le reward, propose moi des solutions, et selon ça on les testera en
 virant le aim mask ». Answers of 2026-11-30 (`AskUserQuestion`, principle only): reward family = « A. Potentiel P »;
@@ -40,7 +41,46 @@ Note: `.claude/knowledge/comparisons/2026-11-30_reward-landscape-557-558.md`; sc
   beyond 100 m is null with the aim mask too. Counter-evidence stated: in game, 546 s20 (Φ₂ credit) was not above
   550 / 552.
 
+- Run 560 (`8be10f68`, 4-block CNN + spatial softmax without supervision + potential): CSV at 385 k
+  (`.claude/knowledge/runs/2026-11-30-01-16-21_ElMatador_train_560_ppo_liquid/analysis.md`) curriculum stuck at D 650
+  ≥ 104 k (557/558 left at 281 k), hit 0.10 vs 0.22 / 0.18 at D 650; game s11/s14 (`…/matches/save_14.md`, sides
+  1000 / 500, 8 matches): hit/shell s14 0.09 / 0.17 vs 557 s14 0.18 / 0.30 and 558 s14 0.24 / 0.32, kills/tank
+  0.06 / 0.17 vs 0.18 / 0.39, armed < 5° of a target 0.05 / 0.10, matches ending all_dry 6/8 and 8/8. Confounded
+  (vision and reward both differ from 557). The main view reaches the trunk as 3 unsupervised numbers
+  ($\bar x, \bar y, \tanh(\max/4)$); the spatial softmax on a PG-only CNN was already removed once (553,
+  `docs/decisions.md` 2026-11-25).
+
 ## Design
+
+### Second phase — flattened 7-block vision, potential kept
+
+```mermaid
+flowchart LR
+    V[main view uint8] --> C7["ConvolutionNetwork: 7 × (conv 3×3 s2, GroupNorm, SiLU)"]
+    C7 --> F[flatten]
+    F --> T[trunk input, with panorama and sensors]
+    T --> PI[actor]
+    T --> CR[critic]
+    PG[policy / value gradient] -.-> C7
+    R["r' = r + γ P' (1 − e) − P"] --> GAE[single advantage]
+    GAE --> PI
+    AM[AimMaskNetwork: 4 blocks, 1×1 logits, spatial softmax]:::removed
+    classDef removed stroke-dasharray: 5 5
+```
+
+Legend: solid = data flow of the second phase; dotted arrow = gradient into the vision CNN (policy, value or $Q$ loss
+only, no auxiliary loss); dashed box = removed encoder. The reward path is unchanged from the first phase.
+
+- Vision encoder = exactly run 557's (`25164f86`): `ConvolutionNetwork` (`networks/vision.{h,cpp}` as deleted by
+  `1279d109`), output $128 \cdot w_7 h_7$ flat, `init_hidden_weights` applied; defaults `vision_channels`
+  $[[3,16],[16,32],[32,64],[64,128],[128,128],[128,128],[128,128]]$, `group_norm_nums` $[2,4,8,16,16,16,16]$ in
+  the four `*_hyperparams.h`. `AimMaskNetwork` (`networks/aim_mask.*`, `tests_aim_mask.cpp`) leaves. Owners touched:
+  `StateEncoder`, `Actor` (`actor.*`), `LiquidActor`, `ValueFunction`, `LiquidCritic`; probe
+  `sigma_gradients.cpp` critic features become the flat CNN output.
+- Single variable vs 557: the potential (agent code identical to 557 otherwise: the drive/aim cell split was reverted in `e9e59ac9`;
+  re-checked by `git diff 25164f86` at step 8). Single variable vs 560: the vision encoder.
+
+### First phase — potential, aim-mask supervision removed (applied)
 
 ```mermaid
 flowchart LR
@@ -137,9 +177,19 @@ removed by this plan; no gradient flows through the reward path (P is a number c
 - 2026-11-30, P8 (G2): « CSV + barre de progression » — metric `aim_p` = mean P(s) per decision, in `metrics.csv`
   and in the progress bar.
 
+- 2026-11-30, P9 (G3, second phase) vision: « Remplacer par défaut » — `ConvolutionNetwork` 7 blocks flattened
+  replaces `AimMaskNetwork` in the four agents, 557's defaults.
+- 2026-11-30, P10 (G4, second phase): « Bat 557 à s14 et s21 » — reference 557 (game matches s11/s14/s21 exist);
+  the potential helps if hit/shell and kills/tank exceed 557 beyond both sds on sides 1000 and 500 at s14 and s21,
+  without more living tanks dry at 10 s / 30 s; otherwise the potential is removed. Stop at s21, ~8 h. No control run.
+- 2026-11-30, P11 (G1, second phase): « Revenir à torch::Tensor » — `StateEncoding` leaves; verbatim:
+  `torch::Tensor StateEncoder::forward(const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors)`,
+  `torch::Tensor TwinQNetwork::encode(…)` (same parameters as now), `ActorRawOutput SacActor::act_from_encoding(const torch::Tensor &encoding)`.
+- 2026-11-30, run 560: « L'arrêter maintenant » — the developer stops it; judged on s11 / s14.
+
 ## Open pieces
 
-- P7 (G4) tactical training. Answer 2026-11-30 to « two runs test + control vs one test run »: « ouai on repart du
+- P7 (G4, first phase, closed by P10) tactical training. Answer 2026-11-30 to « two runs test + control vs one test run »: « ouai on repart du
   cnn quatre block avec spatial softmax et si ca marche pas on testera avec le cnn sept block applati » — network of
   the test confirmed (4 blocks + spatial softmax, no supervision); fallback if it fails: the flattened 7-block CNN
   (a new G3 piece then). Not explicit: whether the control run (same tree, event reward, disposable worktree binary)
@@ -159,7 +209,15 @@ Smoke (scratchpad, 3 episodes, ppo_liquid): no NaN, save loads in probe and matc
 γP′−P) < 100 m 0.23 / 0.15, 100-200 m 0.10 / 0.16, 200-400 m 0.25 / 0.05, ≥ 400 m — / 0.07 (side 250 / 1000,
 se 0.01-0.06).
 
-Remaining: the control-run choice of P7, the developer's runs, E2 (shaped GAE) / E3 / E4 on their saves.
+Second phase:
+7. Restore `networks/vision.{h,cpp}` from `25164f86`; switch the five owners and `sigma_gradients.cpp` to
+   `ConvolutionNetwork`; delete `aim_mask.*` and `tests_aim_mask.cpp`; P11 as answered. Verify: build, tests.
+8. Defaults: the four `*_hyperparams.h` back to 557's `vision_channels` / `group_norm_nums`. Verify: a fresh
+   `config.json` diffs from 557's only by keys added since.
+9. Docs: `docs/neural_architecture.md`, `docs/ARCHITECTURE.md` (class diagrams), `docs/USAGE.md` (defaults),
+   `docs/decisions.md` row (spatial softmax without supervision removed, run 560 evidence).
+10. `final-check`; smoke run in the scratchpad (3 episodes ppo_liquid: no NaN, save loads in probe and match);
+    hand the developer the binary and command (G4: the developer launches).
 
 ## Evaluators
 
@@ -173,6 +231,8 @@ Remaining: the control-run choice of P7, the developer's runs, E2 (shaped GAE) /
   return (≥ 100 m, ≥ 10° off) must fall below the event value of the same checkpoint.
 - E4 game: `game-match` at s11, s14, s21 against the control run and 557 / 558 at equal saves (M7); decision rule
   written in the G4 question (P7).
+- E5 (second phase) game: `game-match` s11, s14, s21 of the new run vs 557 s11/s14/s21, sides 1000 / 500, 8 matches,
+  seeds 0-7; decision rule P10. CSV markers: D 700 before ~300 k (557: 281 k); hit at D 650 ≥ 0.2.
 
 ## Out of scope
 

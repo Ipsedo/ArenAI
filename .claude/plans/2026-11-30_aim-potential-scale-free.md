@@ -1,4 +1,4 @@
-# Aim potential: scale-free in angle, constant in distance
+# Aim potential: knee profile in angle, constant in distance
 
 ## Status
 
@@ -10,7 +10,8 @@ the new potential. Trigger, verbatim: « il ne vise et tire pas de loin », « j
 flanc d'un ennemis et celui-ci n'a même pas tourné la tourelle », « S'il pénalise autant de rater
 de 1m à 100m de distance, que de 1m à 10m de distance, c'est pas bon ».
 
-`in progress` — 2026-11-30: piece 6 answered at phase 3 (below).
+`in progress` — 2026-11-30: piece 6 answered at phase 3; steps 1–6 coded (`68293724`), E2 run.
+2026-12-01: piece 2 replaced on E2 evidence (log → knee θc = 15°). Remaining: piece 7 only.
 
 Not decided: the tactical training (G4, piece 7).
 The panorama end-to-end rework (resolution, CNN, vectorisation) is another Feature, not in this
@@ -89,7 +90,7 @@ gradient flows here: $P$ is a number added to the reward.
 Formulas, per agent tank $i$ and state $s$:
 
 ```math
-g(a) = 1 - \frac{\ln\big(\max(a,\theta_0)/\theta_0\big)}{\ln(\pi/\theta_0)},\qquad \theta_0 = 0.5°
+g(a) = 1 - \frac{\ln(1 + a/\theta_c)}{\ln(1 + \pi/\theta_c)},\qquad \theta_c = 15°
 ```
 
 ```math
@@ -98,8 +99,9 @@ P_i(s) = 0.3 \cdot \max_{j \in S_i(s)} g_{ij},\quad P_i(s) = 0 \text{ if } S_i(s
 ```
 
 - $a$: an angular error in radians, $a \in [0, \pi]$.
-- $\theta_0$: floor of the profile, the angular half-width of a tank (4 m) at 400 m; under it
-  $g = 1$.
+- $\theta_c$: knee of the profile; near linear under it, logarithmic beyond; $g(0) = 1$,
+  $g(\pi) = 0$, no floor. Slope $|g'(a)| = 1/\big((\theta_c + a)\ln 13\big)$: 9× steeper at 0
+  than at 120° (log with 0.5° floor: 240×).
 - $S_i(s)$: living enemies in line of sight of tank $i$, any distance — the `in_sight` ray of
   `TrainTankEnvironment::enemy_sightings` (from the gun pivot raised by
   `PANORAMA_CAMERA_HEIGHT`, starting `OWN_TANK_CLEARANCE` out, to the same point of the enemy,
@@ -109,17 +111,18 @@ P_i(s) = 0.3 \cdot \max_{j \in S_i(s)} g_{ij},\quad P_i(s) = 0 \text{ if } S_i(s
   distance and $y$ the height difference,
   $\tan\varphi^\ast = \dfrac{v^2 - \sqrt{v^4 - g\,(g x^2 + 2 y v^2)}}{g x}$, heading
   $\psi^\ast = \operatorname{atan2}(\Delta x, \Delta z)$. Negative discriminant or $x = 0$ ⟹
-  $g_{ij} = 0$, equivalent to not counted under the max (range 6.4 km, never in the arena). The 10 m `MUZZLE_OFFSET` is treated as part of the path
-  (drop over it: 8 mm).
+  $g_{ij} = 0$, equivalent to not counted under the max (range 6.4 km, never in the arena). The
+  10 m `MUZZLE_OFFSET` is treated as part of the path (drop over it: 8 mm).
 - $\Delta\psi_{ij}$: heading of the gun axis minus $\psi^\ast$, wrapped to $[-\pi, \pi]$;
   $\Delta\varphi_{ij}$: pitch of the gun axis minus $\varphi^\ast$.
 - 0.3 = `AIM_POTENTIAL_SCALE`, unchanged (the reward of a hit).
 - Shaping unchanged: $r' = r + \gamma P(s')(1-e) - P(s)$, $e$ = done ∨ truncated, in
   `AimPotentialShaping`; single advantage, one ratio, one KL stop; all four agents.
 
-Reference values: laid gun 0.3 at any distance; yaw 90° off, elevation laid:
-$0.3\cdot\tfrac12(0.118+1) = 0.168$; halving the yaw error adds
-$0.3\cdot\tfrac12\cdot\ln 2/\ln 360 = 0.0177$ at any scale between 180° and 0.5°.
+Reference values ($P$, elevation laid): laid gun 0.3 at any distance; yaw at the knee 15°:
+$0.3\cdot\tfrac12(1 + 1 - \ln 2/\ln 13) = 0.2595$; yaw 90°:
+$0.3\cdot\tfrac12(1 + 1 - \ln 7/\ln 13) = 0.1862$; yaw 180°: 0.15. Credit per degree of yaw
+closed: $3.9\cdot10^{-3}$ near 0°, $4.3\cdot10^{-4}$ at 120°.
 
 Known consequences, accepted by the answers: a far target on the axis outranks a near one 40°
 off; an enemy in sight at 900 m counts as a near one; half credit for a gun at firing height with
@@ -142,8 +145,14 @@ Surfaces touched:
 
 1. **Amplitude** — constant peak: every enemy's term is in $[0,1]$ with peak 1 at any distance.
    Developer, 2026-11-30: « Pic constant ».
-2. **Profile** — logarithmic with constant floor $\theta_0 = 0.5°$. Developer, 2026-11-30:
-   « Log, θ0 = 0,5° ». Set aside: floor at the target's angular size, linear on 180°, Gaussian 10°.
+2. **Profile** — knee $g(a) = 1 - \ln(1+a/\theta_c)/\ln(1+\pi/\theta_c)$, $\theta_c = 15°$, both
+   axes. Developer, 2026-12-01: « Coude θc = 15° », replacing « Log, θ0 = 0,5° » (2026-11-30).
+   Evidence (E2, 561 s33, `…/runs/2026-11-30-08-14-20_ElMatador_train_561_ppo_liquid/probes/
+   e2_aim_credit_replay.md`): log ρ(yaw gesture, credit) 0.12–0.16 beyond 90°; cause = elevation
+   jitter (median 0.87°/step) amplified by the log's steep slope near the 0.5° floor (ρ > 90°
+   0.137 → 0.305 with the elevation still); knee15 ρ 0.37–0.84 in all 12 bands. Price: credit per
+   degree under 3° 0.56× the log's. Set aside: log θ0 = 0.5°, floor at the target's angular size,
+   linear on 180°, Gaussian 10°.
 3. **Axes** — mean of the yaw and elevation terms. Developer, 2026-11-30: « Moyenne des deux
    axes ». Re-opens the product chosen 2026-11-30 (`docs/decisions.md`) on new evidence: gun low
    again at 561 s30 / s33 with the product. Set aside: product, single great-circle angle.
@@ -175,26 +184,17 @@ Surfaces touched:
 
 ## Steps
 
-1. Verify the code facts of **Design** against the tree (gun pivot and axis from
-   `get_canon()->get_model_matrix()`, elevation sign, `PANORAMA_CAMERA_HEIGHT`, `ray_cast`).
-2. Piece 6 through `design-gate`; record the answer here; commit the plan change.
-3. Geometry type per piece 6 in `arenai_agent/src/core/`; GoogleTest in
-   `arenai_agent/tests/src/tests_core/` (evaluator E1). Remove what loses its caller.
-4. `TrainTankEnvironment::aim_potentials()`: line-of-sight set, max of $g_{ij}$, scale 0.3; remove
-   `AIM_DISPERSION`, `NEGLIGIBLE_HIT_PROBABILITY`. Verification: E1, plus a smoke run of a few
-   minutes into the scratchpad (no NaN, `aim_p` in $[0, 0.3]$).
-5. Docs: `docs/decisions.md` row (new shape, the five answers, product of axes replaced);
-   `grep -n "hit.probab\|ShellTrajectory\|potential" docs/*.md` and update what describes the old
-   shape.
-6. Skill `final-check`.
-7. Evaluator E2, then piece 7 (G4) and hand the binary and command to the developer.
+Steps 1–6 done (`97217cc3`, `68293724`, knee profile on top). E2 done.
+
+1. Piece 7 (G4): hand the binary and the command to the developer.
 
 ## Evaluators
 
-- **E1 — structural, unit tests on synthetic geometry** (seconds). Laid gun: $P = 0.3$ at 10 m and
-  at 400 m; yaw 90°, elevation laid: 0.168; yaw 40° → 20° and 2° → 1° add the same 0.0177; two
-  enemies: the better one alone sets $P$; enemy behind an obstacle not counted; nobody in sight:
-  0. Decision: all hold, or the code is wrong.
+- **E1 — structural, unit tests on synthetic geometry** (seconds), `tests_firing_solution.cpp`.
+  Laid gun: $P = 0.3$ at 10–1500 m; yaw 15°: 0.2595, yaw 90°: 0.1862, yaw 180°: 0.15 (elevation
+  laid); profile monotonic from 1 to 0. Done: holds. Not unit-tested (environment-level, by
+  construction and smoke run only): the better of two enemies sets $P$, an enemy behind an
+  obstacle is not counted, nobody in sight gives 0.
 - **E2 — offline replay, credit of the gesture** (to time on one episode first; expected minutes).
   Population: armed decisions of a stochastic probe of 561 s33 with `--sightings` (train rules,
   side 1000, 4 episodes; binary at `bff34760`). Metric: correlation of $-\Delta|\Delta\psi|$
@@ -204,8 +204,10 @@ Surfaces touched:
   0.00–0.03 beyond 100 m and beyond 30°. If a band stays < 0.1: the profile fails there, back to
   pieces 2–4. Noise floor: bootstrap over tank-episodes (as `reward_landscape.py`). Limits: 561's
   on-policy states; credit of the potential alone, not of the full GAE advantage; elevation term
-  only if the export carries the gun pitch. Run only when the developer lifts « pas de sonde ou
-  autre test/bench pour l'instant » (2026-11-30).
+  only if the export carries the gun pitch. **Done 2026-12-01** (note
+  `…/runs/2026-11-30-08-14-20_ElMatador_train_561_ppo_liquid/probes/e2_aim_credit_replay.md`):
+  old ρ 0.00–0.03 beyond 100 m and 30° (prediction holds); log profile ≥ 0.3 in 8/12 bands, 0.12–0.16
+  beyond 90° (rule not met); knee θc = 15° ≥ 0.3 in 12/12 bands (0.37–0.84) — piece 2 replaced.
 - **Game** — only a training decides (M7): piece 7.
 
 `aim_p` (CSV) and the probe's potential column change meaning at this commit: never compared

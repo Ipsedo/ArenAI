@@ -14,6 +14,11 @@ namespace {
 
     double degrees(const double angle) { return angle * PI / 180.; }
 
+    // knee profile, theta_c = 15 deg
+    double knee(const double error) {
+        return 1. - std::log1p(error / degrees(15.)) / std::log1p(PI / degrees(15.));
+    }
+
     // low ballistic elevation from the origin to (horizontal, height), double precision
     double low_elevation(const double horizontal, const double height) {
         const double v2 = model::SHELL_SPEED * model::SHELL_SPEED;
@@ -61,20 +66,25 @@ TEST(FiringSolutionTest, LaidGunIsOneFromAnyPivotAndHeading) {
 }
 
 TEST(FiringSolutionTest, QuarterTurnOffWithLaidElevation) {
-    const float expected = 0.5f * (1.f + 1.f - std::log(180.f) / std::log(360.f));
+    const float expected = 0.5f * (1.f + 1.f - std::log(7.f) / std::log(13.f));
     ASSERT_NEAR(quality(100.f, 0.f, degrees(90.)), expected, 1e-5f);
-    ASSERT_NEAR(0.3f * expected, 0.168f, 1e-3f);
+    ASSERT_NEAR(0.3f * expected, 0.1862f, 1e-4f);
 }
 
-TEST(FiringSolutionTest, HalvingTheErrorAddsTheSameAtAnyScale) {
-    const float step = 0.5f * std::log(2.f) / std::log(360.f);
-    ASSERT_NEAR(quality(50.f, 0.f, degrees(20.)) - quality(50.f, 0.f, degrees(40.)), step, 1e-5f);
-    ASSERT_NEAR(quality(50.f, 0.f, degrees(1.)) - quality(50.f, 0.f, degrees(2.)), step, 1e-5f);
+TEST(FiringSolutionTest, YawTermAtTheKnee) {
+    ASSERT_NEAR(yaw_term(degrees(15.)), 1.f - std::log(2.f) / std::log(13.f), 1e-5f);
 }
 
-TEST(FiringSolutionTest, ErrorsUnderTheFloorAreLaid) {
-    ASSERT_NEAR(yaw_term(degrees(0.25)), 1.f, 1e-5f);
-    ASSERT_NEAR(yaw_term(degrees(-0.4)), 1.f, 1e-5f);
+TEST(FiringSolutionTest, YawTermFallsMonotonicallyFromOneToZero) {
+    ASSERT_NEAR(yaw_term(0.), 1.f, 1e-5f);
+    ASSERT_NEAR(yaw_term(PI), 0.f, 1e-5f);
+    float previous = yaw_term(0.);
+    for (int step = 1; step <= 180; step++) {
+        const float current = yaw_term(degrees(step));
+        ASSERT_LT(current, previous);
+        ASSERT_NEAR(current, knee(degrees(step)), 1e-5f);
+        previous = current;
+    }
 }
 
 TEST(FiringSolutionTest, BehindTheGunIsHalfWithLaidElevation) {
@@ -92,12 +102,13 @@ TEST(FiringSolutionTest, ElevationErrorIsSymmetric) {
     const float above = solution.aim_quality(axis(0., laid + degrees(5.)));
     const float below = solution.aim_quality(axis(0., laid - degrees(5.)));
     ASSERT_NEAR(above, below, 1e-5f);
-    ASSERT_LT(above, 1.f);
+    ASSERT_NEAR(above, 0.5 * (1. + knee(degrees(5.))), 1e-5f);
 }
 
-TEST(FiringSolutionTest, LevelGunUnderestimatesTheDropAtRange) {
+TEST(FiringSolutionTest, LevelGunMissesTheDropAtRange) {
     const FiringSolution solution(glm::vec3(0.f), {0.f, 0.f, 1500.f});
-    ASSERT_LT(solution.aim_quality(axis(0., 0.)), 0.95f);
+    ASSERT_NEAR(
+        solution.aim_quality(axis(0., 0.)), 0.5 * (1. + knee(low_elevation(1500., 0.))), 1e-5f);
 }
 
 TEST(FiringSolutionTest, OutOfRangeTargetIsZero) {

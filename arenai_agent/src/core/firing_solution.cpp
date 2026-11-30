@@ -10,14 +10,12 @@ namespace arenai::agent {
 
     namespace {
         constexpr float PI = std::numbers::pi_v<float>;
-        // rad, half-width of a tank at 400 m
-        constexpr float PROFILE_FLOOR = 0.5f * PI / 180.f;
+        // rad, knee of the profile: near linear under it, logarithmic beyond
+        constexpr float KNEE_ANGLE = 15.f * PI / 180.f;
 
-        // 1 under the floor, 0 at pi, linear in the log of the error
+        // 1 at 0, 0 at pi
         float profile(const float error) {
-            return 1.f
-                   - std::log(std::max(error, PROFILE_FLOOR) / PROFILE_FLOOR)
-                         / std::log(PI / PROFILE_FLOOR);
+            return 1.f - std::log1p(error / KNEE_ANGLE) / std::log1p(PI / KNEE_ANGLE);
         }
 
         // rad above the horizon, nullopt beyond range or straight above / below

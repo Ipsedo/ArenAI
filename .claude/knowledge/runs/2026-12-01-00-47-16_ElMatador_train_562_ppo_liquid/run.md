@@ -24,6 +24,11 @@
 - Refuted (same export): « the critic has absorbed the potential, so the shaping cancels in the advantage » — correlation of
   $\gamma P' - P$ with $\gamma V' - V$ is 0.00-0.01 beyond 100 m, +0.05-0.07 under 60 m (expected strongly negative); $|\gamma P' - P|$ > 0.01
   on 47-50 % of decisions (the sweep crosses peaks).
+- Turret credit on the s12 / s15 exports (`turret_credit.py`, critic-free λ-return, events and events + shaping, armed decisions):
+  correlation of the canon_x action noise with the return is +0.001 / −0.003 / −0.005 along the sweep (s12 side 1000, s15 sides
+  1000 / 550) and within ±0.04 toward the nearest enemy in every distance × bearing cell (cell noise floor 0.007-0.03), no sign
+  pattern, with or without the shaping: at these saves the learning signal neither maintains nor opposes the rotation — it was
+  formed earlier (birth not yet located between s0 and s12).
 - Probes s0 / s15 (405 k, D 900; `probes/save_15.md`): mean `aim_p` 0.20 at s0, s12 and s15 on sides 550 and 1000 — the
   shaping never raised it; the turret rotation is learned (μ canon_x ≈ 0 at s0, one direction on 89-92 % of decisions at s12 / s15,
   median |μ| 0.91 → 0.81); gun within 5° of a < 60 m enemy 3 % → 16-17 % → 19-22 %, 100-200 m 3 % at every save; beyond 30° off or

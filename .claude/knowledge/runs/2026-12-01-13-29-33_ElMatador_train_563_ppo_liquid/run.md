@@ -17,3 +17,9 @@
 - Game s10 vs 562 s10 (`matches/save_10.md`): gun within 5° of a target ×2.6 / ×4.6, but reserve
   emptied within ≈ 10 s (dry at 10 s 0.91–0.94 vs 0.30–0.31), all_dry 8/8, hit / shell 0.08 / 0.20
   vs 0.18 / 0.26: worse than 562; one seed, pieces 8 + 9 confounded.
+- Trigger trend (CSV, 30 k windows): fire 1.29 → ≈ 2.0 from 60 k (562 flat ≈ 1.3 until 210 k, then
+  0.82), hit 0.159 → 0.104 from 60 k to 265 k (562 0.14 → 0.185). Turn from 275 k (D 650 → 750,
+  15 k windows): fire 2.04–2.21 → 1.61–1.76, hit 0.101 → 0.125 at 314 k. Developer's hypothesis
+  (2026-12-01): the trigger had not yet learned under the new potential; the early dynamics differ
+  from 562 from step 0 (reward and advantage changed), so 562's 210 k turn does not date 563's.
+  Game re-read deferred to a later save (developer: « on attend plus longtemps »).

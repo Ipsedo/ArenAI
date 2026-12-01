@@ -1,6 +1,6 @@
 ---
 name: analyze-run
-description: Analyse the metrics.csv of an ArenAI training folder (outputs/train_NNN_*) against the exact code of the run (effective commit, diff vs the previous run) and its config.json, then write <kdir>/analysis.md. Use whenever a run or its CSV must be read (« analyse 504 », « où en est le run », « regarde le CSV de train_503 », « qu'est-ce qui s'est passé dans ce run »).
+description: Analyse the metrics.csv of an ArenAI training folder (outputs/train_NNN_*) against the exact code of the run (effective commit, diff vs the previous run) and its config.json, then write <kdir>/analysis.md. Use whenever a run or its CSV must be read (« analyse 504 », « où en est le run », « regarde le CSV de train_503 », « qu'est-ce qui s'est passé dans ce run »), and for any question answered from a run's CSV columns (« fire commence à descendre », « ça correspond à quand les alpha… », « regarde à la fin », a turn, a break, a trend).
 ---
 
 # Run analysis
@@ -89,6 +89,15 @@ unknown or suspicious column, its definition at the effective commit.
 - Regimes to recognise: KL regime (skip ↑, kl ≥ target), σ collapse (Hc ↓ < 0), weak critic
   (ev < 0.2; ev leads hit by 10–20k), trigger off (fire → 0, kill → 0), dump (invisible in the
   CSV: reward decomposition or probe), μ at the bounds, α off its floor.
+- **Cross-reading, every time the CSV is read** (analysis or ad hoc question; developer,
+  2026-12-01: « Analyses-tu de manière croisée les métriques ? »). **Break** = a change of level
+  or slope of any column beyond its window sd. Never read a subset of columns:
+  1. Overview: `cd arenai_agent/python && ../../.venv/bin/python -m arenai_visualize_metrics
+     <run>/metrics.csv -o <scratchpad>/m<NNN>.png` (≈ 2 s), then `Read` the PNG; list every break
+     with its approximate index, per column (`alpha_*`, `Hc`, `Hd`, `kl`, `clip`, `skip` included).
+  2. Each break: `.venv/bin/python .claude/skills/analyze-run/scripts/cross_windows.py <run>
+     --at <index>` (every column, mean ± sd per 15 k window); state which columns co-move,
+     which lead, which stay flat. A co-movement is a lead, never a cause (`rl-hypothesis`).
 - The CSV says nothing about trigger selectivity or the emptied reserve. If the question needs
   it, **ask to run the probe** (`probe-checkpoint`; launch gated by `CLAUDE.md` G7) instead of
   concluding or merely suggesting.

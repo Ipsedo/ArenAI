@@ -72,7 +72,7 @@ the attribution, the isolating control run is a tactical training (gate G4).
 1. **Runs**: state, index/D reached, effective commit, throughput.
 2. **Differences**: config, code (summary of the real diff), outside git, metrics; confounds.
 3. **Table at equal D** of the metrics that answer the question (not every column).
-4. **Trajectories**: D milestones, peaks, drifts (where and at which D each run breaks away).
+4. **Trajectories**: D milestones, peaks, drifts (where and at which D each run breaks away); each break cross-read on every column (`analyze-run` §4 « Cross-reading »).
 5. **Verdict** per question: established / within noise / undecided, with numbers.
 6. **To decide**: what it would take (D to reach, probe, control run isolating one variable) —
    options, not decisions.

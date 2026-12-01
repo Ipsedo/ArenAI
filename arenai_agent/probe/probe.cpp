@@ -58,6 +58,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--cuda").default_value(false).implicit_value(true);
     parser.add_argument("--deterministic").default_value(false).implicit_value(true);
     parser.add_argument("--features").default_value(std::string());
+    parser.add_argument("--panorama_features").default_value(std::string());
     parser.add_argument("--frames").default_value(std::string());
     parser.add_argument("--shadow_save").default_value(std::string());
     parser.add_argument("--frames_every").scan<'i', int>().default_value(5);
@@ -92,6 +93,7 @@ int main(const int argc, char **argv) {
     const bool deterministic = parser.get<bool>("--deterministic");
     const int detrend_canon_x_steps = parser.get<int>("--detrend_canon_x_steps");
     const bool swap_panorama = parser.get<bool>("--swap_panorama");
+    const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
     const bool oracle = parser.get<bool>("--oracle");
     const bool oracle_policy_yaw = parser.get<bool>("--oracle_policy_yaw");
@@ -121,6 +123,8 @@ int main(const int argc, char **argv) {
         torch::Tensor mu, sigma, discrete;
         // empty for actors without an exposed feature layer (ppg)
         torch::Tensor features, vision_features;
+        // actor panorama encoding, empty unless --panorama_features (ppo_liquid)
+        torch::Tensor panorama_features;
         // [N, 1] critic state value in scaled-return units, empty without a state-value critic
         torch::Tensor value;
         // second checkpoint fed the same observations, never acting; empty without --shadow_save
@@ -272,7 +276,11 @@ int main(const int argc, char **argv) {
             if (shadow_hidden) shadow_hidden->reset();
             *critic_x = torch::Tensor();
         };
-        act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x](
+        const auto panorama_encoder = panorama_features_path.empty()
+                                          ? nullptr
+                                          : std::dynamic_pointer_cast<PanoramaEncoder>(
+                                              actor->named_children()["panorama_encoder"]);
+        act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x, panorama_encoder](
                   const torch::Tensor &vision, const torch::Tensor &panorama,
                   const torch::Tensor &sensors) {
             const auto x_t = hidden_state->get(vision.size(0));
@@ -300,6 +308,8 @@ int main(const int argc, char **argv) {
                 .discrete = out.discrete,
                 .features = out.features,
                 .vision_features = out.vision_features,
+                .panorama_features =
+                    panorama_encoder ? panorama_encoder->forward(panorama) : torch::Tensor(),
                 .value = value,
                 .shadow_mu = shadow_mu,
                 .shadow_sigma = shadow_sigma,
@@ -343,6 +353,10 @@ int main(const int argc, char **argv) {
     std::ofstream features_out;
     if (!features_path.empty()) features_out.open(features_path, std::ios::binary);
 
+    std::ofstream panorama_features_out;
+    if (!panorama_features_path.empty())
+        panorama_features_out.open(panorama_features_path, std::ios::binary);
+
     const auto frames_path = parser.get<std::string>("--frames");
     const int frames_every = parser.get<int>("--frames_every");
     std::ofstream frames_out;
@@ -371,7 +385,7 @@ int main(const int argc, char **argv) {
 
         while (!is_done) {
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features, value, shadow_mu, shadow_sigma, shadow_discrete;
+                vision_features, panorama_features, value, shadow_mu, shadow_sigma, shadow_discrete;
             {
                 torch::NoGradGuard guard;
 
@@ -396,6 +410,8 @@ int main(const int argc, char **argv) {
                     features = out.features.cpu().contiguous();
                     vision_features = out.vision_features.cpu().contiguous();
                 }
+                if (out.panorama_features.defined())
+                    panorama_features = out.panorama_features.cpu().contiguous();
 
                 auto acted_mu = mu;
                 if (detrend_canon_x_steps > 0) {
@@ -528,6 +544,17 @@ int main(const int argc, char **argv) {
                     features_out.write(
                         reinterpret_cast<const char *>(vision_features[i].data_ptr<float>()),
                         vision_features.size(1) * sizeof(float));
+                }
+
+                if (panorama_features_out.is_open() && panorama_features.defined()) {
+                    const float header[3] = {
+                        static_cast<float>(episode), static_cast<float>(step),
+                        static_cast<float>(i)};
+                    panorama_features_out.write(
+                        reinterpret_cast<const char *>(header), sizeof(header));
+                    panorama_features_out.write(
+                        reinterpret_cast<const char *>(panorama_features[i].data_ptr<float>()),
+                        panorama_features.size(1) * sizeof(float));
                 }
 
                 if (write_frames) {

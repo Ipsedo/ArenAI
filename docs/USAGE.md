@@ -273,6 +273,7 @@ CSV keeps the event reward.
 | `--deterministic` | off | act at the distribution mode |
 | `--zoom` | `policy` | `policy`, `on` or `off` |
 | `--features <file>` | none | dump encoder features (binary) |
+| `--panorama_features <file>` | none | dump the actor's panorama encoding per decision (binary, ppo_liquid) |
 | `--frames <file>` | none | dump vision frames (binary) |
 | `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |

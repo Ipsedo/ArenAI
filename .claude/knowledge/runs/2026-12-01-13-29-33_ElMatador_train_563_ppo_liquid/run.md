@@ -23,3 +23,8 @@
   (2026-12-01): the trigger had not yet learned under the new potential; the early dynamics differ
   from 562 from step 0 (reward and advantage changed), so 562's 210 k turn does not date 563's.
   Game re-read deferred to a later save (developer: « on attend plus longtemps »).
+- Trigger turn continues to 423 k (CSV, 15 k windows, `cross_windows --at 400000`): fire 1.75 → 1.17–1.23,
+  hit 0.143 → 0.176, miss 87 → 80 m from 340 k to 430 k; co-moving: Hd 0.36 → 0.25, `alpha_fire` /
+  `alpha_zoom` on their 1e-4 floor from ≈ 400 k, π 0.008 → 0.016, clip 0.19 → 0.15; kill, ev, v, kl, skip
+  flat. Curriculum still ≡ 562 (D 900 at 403 k both). At D 900 vs 562: hit 0.168 vs 0.233, fire 1.21 vs
+  0.72, kill 25.2 vs 25.2, Hc −0.63 vs −0.45: gap closing, not closed. Train rules only (M7).

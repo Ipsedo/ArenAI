@@ -2,9 +2,12 @@
 
 ## Status
 
-`in progress` — 2026-12-01, tree at `1e4321f8`. F1 committed (`feat(agent): train under the game
-shell rule`, steps 1-5 except the smoke run); F2 and the evaluators remain. E2 deferred by the
-developer (« Passer E2, coder F2 »): it runs after F2, pre-F1 binary vs the F1 + F2 tree.
+`in progress` — 2026-12-01. F1 committed (`feat(agent): train under the game shell rule`), F2
+committed (`feat(core): space the tanks at spawn`). Code steps all done; left: the smoke run, the
+evaluators E2 and E3, then the G4 question of the tactical training. E2 deferred by the developer
+(« Passer E2, coder F2 »): it runs pre-F1 binary vs the F1 + F2 tree. Goldens unaffected by F2:
+at seed 42, side 100, 2 tanks the first two draws are 84 m apart > $d_{min}$ 42 m, so the layout
+and the RNG stream are unchanged.
 
 Decided by the developer (verbatim): « créer moi un plan pour les deux », after the two
 directions were put to them as « entraîner sous la règle du jeu (pas de recharge, tank à sec
@@ -226,21 +229,8 @@ All answered by the developer on 2026-12-01 through `AskUserQuestion`.
 
 ## Steps
 
-F1: done, committed. Left from its step 5: the smoke run in the scratchpad (no NaN, saves load,
-probe reads them) and the two numbers E2 needs — done after F2.
-
-F2 (one commit, `feat(core)`):
-
-6. `arenai_core/src/spawn_placement.{h,cpp}` with `spaced_positions` and `SPACING_FRACTION`
-   0.6; `reset_physics` uses it for the tanks (the props keep their uniform spawn). Verification: unit test — for several $(w, h, N)$ every pair
-   is at least $d_{min}$ apart, all positions inside the rectangle, a fixed seed gives a fixed
-   layout.
-7. Golden images of `arenai_core` and any test asserting spawn positions: re-run
-   `./scripts/goldens_docker.sh`; a change is intended only if the scene of the golden places
-   tanks through `reset` (then `--regenerate`, stated in the commit).
-8. `docs/ARCHITECTURE.md` (line 522 « random positions in the spawn rectangle »),
-   `docs/USAGE.md` (lines 37, 117-119, and every `--spawn_side` row: the side now sets
-   $d_{min}$); skill `final-check`.
+F1, F2: done, committed. Left: the smoke run in the scratchpad (a few minutes: no NaN, saves
+load, probe reads them) and the two numbers E2 needs.
 
 Close (each Feature): row in `docs/decisions.md`; facts about runs to the knowledge base; the
 commit that lands the last step of the last Feature deletes this file, earlier commits remove

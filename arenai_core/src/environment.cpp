@@ -7,6 +7,8 @@
 #include <arenai_model/item_factory.h>
 #include <arenai_model/tank_factory.h>
 
+#include "./spawn_placement.h"
+
 using namespace arenai;
 using namespace arenai::core;
 
@@ -118,14 +120,12 @@ namespace arenai::core {
             "height_map", file_reader, arena_terrain_.height_map, arena_terrain_.position,
             arena_terrain_.scale);
 
-        std::uniform_real_distribution x_pos_u_dist(-new_spawn_width / 2, new_spawn_width / 2);
-        std::uniform_real_distribution y_pos_u_dist(-new_spawn_height / 2, new_spawn_height / 2);
-
         std::uniform_real_distribution<float> mass_u_dist(3, 100);
 
         // add tanks
+        const auto positions = spaced_positions(nb_tanks, new_spawn_width, new_spawn_height, rng);
         for (int i = 0; i < nb_tanks; i++) {
-            const float x = x_pos_u_dist(rng), z = y_pos_u_dist(rng);
+            const float x = positions[i].x, z = positions[i].y;
             tanks.push_back(tank_factory->make_enemy_tank(
                 file_reader, "enemy_" + std::to_string(i),
                 glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economy));

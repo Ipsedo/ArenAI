@@ -517,7 +517,8 @@ enemy tank:
 ### Reset
 
 `reset()` stops the workers, empties the physics world, then rebuilds it: the height-map
-terrain, N enemy tanks at random positions in the spawn rectangle, random props, and whatever
+terrain, N enemy tanks at random positions in the spawn rectangle $w \times h$, at least
+$0.6\sqrt{wh/N}$ apart (dart throwing, `spawn_placement`), random props, and whatever
 the subclass adds in `on_reset_physics` (the game adds the player's tank). It lets the world
 settle for a few physics frames, restarts the workers and renders twice so that the first
 `State`s are valid.
@@ -747,7 +748,8 @@ sequenceDiagram
   armed and no shell is in flight (the living tanks are returned truncated), or after
   `max_episode_steps` frames.
 - **Curriculum.** `ProgressCurriculum` grows the spawn area as the agents get better at killing
-  each other: tanks start close, then further and further apart.
+  each other: tanks start close, then further and further apart (the spawn side sets the minimal
+  distance between tanks, $0.6\sqrt{wh/N}$).
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.
   A checkpoint folder is what the game loads.
 

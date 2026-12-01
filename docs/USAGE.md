@@ -34,7 +34,9 @@ Your own agent: in the menu's AI page, pick the agent type (`ppo`, `ppo_liquid`,
 ## Train
 
 Every training runs 32 tanks driven by the same agent in one arena, each seeing only its own
-camera; the spawn area grows from 250 m to 1000 m as they learn to hit each other.
+camera; the spawn area grows from 250 m to 1000 m as they learn to hit each other. Tanks spawn at
+least $0.6\sqrt{wh/N}$ apart ($w \times h$ spawn area, $N$ tanks): 27 m at 250 m, 106 m at 1000 m
+with 32 tanks.
 
 `ppo` — Proximal Policy Optimization, feed-forward actor and critic (CNN + MLP), default options:
 
@@ -114,8 +116,8 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--shells` | `10` | initial shells per tank |
 | `--shells_per_hit` | `2` | shells gained per hit |
 | `--max_shells` | `30` | shell reserve cap |
-| `--initial_spawn_width` / `_height` | `250` | spawn area at start, metres |
-| `--final_spawn_width` / `_height` | `1000` | spawn area at curriculum end |
+| `--initial_spawn_width` / `_height` | `250` | spawn area at start, metres; sets the minimal distance between tanks |
+| `--final_spawn_width` / `_height` | `1000` | spawn area at curriculum end; sets the minimal distance between tanks |
 | `--curriculum_delta` | `50` | spawn side increment, metres |
 | `--curriculum_ratio_low` | `0.3` | curriculum lower threshold |
 | `--curriculum_ratio_high` | `0.5` | curriculum upper threshold |
@@ -235,7 +237,7 @@ Positional agent: `ppo`, `ppo_liquid` or `ppg`. Writes `<output>_tanks.csv`,
 |---|---|---|
 | `--nb_matches` | `8` | matches to play |
 | `--nb_tanks` | `16` | enemy tanks |
-| `--spawn_side` | `500` | spawn square side, metres |
+| `--spawn_side` | `500` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--max_seconds` | `300` | match time limit |
 | `--seed` | `0` | seed of the first match |
 | `--vision_num_threads` | `8` | vision rendering threads |
@@ -268,7 +270,7 @@ CSV keeps the event reward.
 | option | default | meaning |
 |---|---|---|
 | `--nb_episodes` | `4` | episodes to play |
-| `--spawn_side` | `550` | spawn square side, metres |
+| `--spawn_side` | `550` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--shells` / `--shells_per_hit` / `--max_shells` | `10` / `2` / `30` | shell economy |
 | `--deterministic` | off | act at the distribution mode |
 | `--zoom` | `policy` | `policy`, `on` or `off` |
@@ -303,7 +305,7 @@ CSV keeps the event reward.
 | option | default | meaning |
 |---|---|---|
 | `--nb_episodes` | `2` | episodes to play |
-| `--spawn_side` | `1000` | spawn square side, metres |
+| `--spawn_side` | `1000` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--critic_inputs <file>` | none | dump critic inputs (binary) |
 | `--frames <file>` | none | dump vision frames (binary) |
 | `--frames_every` | `3` | frame dump period, steps |
@@ -329,7 +331,7 @@ Projects the gradient of each actor objective term (policy gradient and entropy 
 | option | default | meaning |
 |---|---|---|
 | `--nb_episodes` | `2` | episodes to play |
-| `--spawn_side` | `1000` | spawn square side, metres |
+| `--spawn_side` | `1000` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--tanks_per_block` | `8` | tanks per GPU block of chunks |
 | `--impact_scales <c…>` | `0` | counterfactual impact reward scales; the first is the reference, each other adds fire terms suffixed `@c` |
 | `--impact_sigma` | `10` | impact reward length scale, metres: `c · exp(−miss / sigma)` per landed shell |
@@ -353,7 +355,7 @@ Replays the actor update of the run from a save on rollouts played by that save,
 | option | default | meaning |
 |---|---|---|
 | `--nb_episodes` | `2` | episodes to play |
-| `--spawn_side` | `1000` | spawn square side, metres |
+| `--spawn_side` | `1000` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--units_per_block` | `8` | (chunk, tank) units per GPU block |
 | `--seed` | `0` | minibatch shuffling seed |
 | `--vision_num_threads` | CPU threads | vision rendering threads |

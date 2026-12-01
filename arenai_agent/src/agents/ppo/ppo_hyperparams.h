@@ -26,7 +26,7 @@ namespace arenai::agent {
         float initial_zoom_proba = 0.5f;
         int metric_window_size = 256;
         float gamma = 0.998f;
-        float gae_lambda = 0.8f;
+        float gae_lambda = 0.95f;
         float clip_epsilon = 0.2f;
         float target_kl = 0.05f;
         float grad_norm_max = 0.5f;

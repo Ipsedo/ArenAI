@@ -13,4 +13,19 @@
 
 - Tests two confounded changes vs 561: scale-free aim potential (knee 15°, `68293724`+`f2d8f44e`) and end-to-end panorama encoder 1024×64 with a 4th conv block, mask learner removed (`c479beec`).
 - At 334 k (D 800): curriculum pace identical to 561/557; fire lower than 561 at D 300–600 (1.05–1.37 vs 1.65–1.96); hit ≈ 561 to D 750 (0.178 vs 0.188), D 800 first rows 0.17 vs 0.23 and miss 70 m vs 56 m; ev 0.69–0.73, no KL regime.
+- Knee potential read on the s12 probe export (2026-12-01, train rules, stochastic, sides 550 / 1000, column `aim_p`, scale 0.30):
+  saturated by the maximum over every enemy in sight — nearest enemy < 60 m: P 0.27 with the gun within 5° of it, 0.20-0.21 with the
+  gun 90-180° away from it (swing 0.07 = 0.23 of one hit, paid once: the shaping telescopes); CSV `aim_p` 0.237 at index 0 (untrained)
+  vs 0.20-0.215 from 50 k to 407 k (not at equal D or equal living enemies).
+- Same export, one-step shaped credit $\gamma P' - P$ vs closing of the yaw to the **nearest** enemy: correlation +0.56 / +0.15-0.18 /
+  +0.06-0.07 with the gun 5-30° / 30-90° / 90-180° off it at < 60 m (mean credit of a > 5° closing step +0.017 / +0.004 / +0.0008);
+  an enemy on the flank or behind at short range is not signalled by the potential. Gun > 90° off the nearest enemy on 37 % of
+  decisions at < 60 m, within 5° on 16-17 % (uniform: 2.8 %).
+- Refuted (same export): « the critic has absorbed the potential, so the shaping cancels in the advantage » — correlation of
+  $\gamma P' - P$ with $\gamma V' - V$ is 0.00-0.01 beyond 100 m, +0.05-0.07 under 60 m (expected strongly negative); $|\gamma P' - P|$ > 0.01
+  on 47-50 % of decisions (the sweep crosses peaks).
+- Probes s0 / s15 (405 k, D 900; `probes/save_15.md`): mean `aim_p` 0.20 at s0, s12 and s15 on sides 550 and 1000 — the
+  shaping never raised it; the turret rotation is learned (μ canon_x ≈ 0 at s0, one direction on 89-92 % of decisions at s12 / s15,
+  median |μ| 0.91 → 0.81); gun within 5° of a < 60 m enemy 3 % → 16-17 % → 19-22 %, 100-200 m 3 % at every save; beyond 30° off or
+  beyond 100 m μ turns toward the nearest enemy at 0.50-0.59. s15 train-rule indicators: hit/shell 0.27 / 0.22, emptied 0.49 / 0.66.
 - Probe s12 (324 k, D 750): trigger selective (p_al 0.89 / 0.85, p_off 0.06 / 0.05), canon σ wide (0.38 / 0.26 vs 557 s14 0.19 / 0.08), turret < 5° 0.08, hit/shell 0.19 / 0.12 vs 557 s14 (D 850) 0.28 / 0.17, reserve emptied 71-81 %.

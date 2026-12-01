@@ -57,9 +57,10 @@ stated is not ready to be presented; say what is missing instead.
 
 ### M2 — Run the fast evaluator before proposing the remedy
 
-Fast evaluators are within Claude's authority (validated 2026-11-23): launch existing probes and
-scripts on existing checkpoints, write new measurements (analysis scripts, probe exports), build
-the binary a probe needs. No question needed. Limits:
+Fast evaluators are Claude's to design, write and read (validated 2026-11-23); **launching** one
+(probe, game match, offline bench, analysis script over 1 min, build of a probe binary) goes
+through gate G7 of `CLAUDE.md` since 2026-12-01: ask first, with duration and clock end time.
+Reading existing CSV and exports with a script under 1 min needs no question. Limits:
 
 - the new measurement touches no shared surface (else `docs/design_doctrine.md` gate) and no
   training code path;

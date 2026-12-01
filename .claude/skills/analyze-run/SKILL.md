@@ -90,7 +90,7 @@ unknown or suspicious column, its definition at the effective commit.
   (ev < 0.2; ev leads hit by 10–20k), trigger off (fire → 0, kill → 0), dump (invisible in the
   CSV: reward decomposition or probe), μ at the bounds, α off its floor.
 - The CSV says nothing about trigger selectivity or the emptied reserve. If the question needs
-  it, **run the probe** (`probe-checkpoint`; fast evaluators need no permission) instead of
+  it, **ask to run the probe** (`probe-checkpoint`; launch gated by `CLAUDE.md` G7) instead of
   concluding or merely suggesting.
 - Every quantitative statement carries its index and D.
 - Any cause or remedy that comes out of the analysis follows `rl-hypothesis` (fast evaluator

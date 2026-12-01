@@ -128,5 +128,5 @@ Cause class → default fix:
 - Free: harness edits that fix a diagnosed miss, implement a `kaizen` row the developer selected or a
   rule the developer stated (wording, routing,
   placement, new procedural skill he asked for).
-- Ask first (`AskUserQuestion`): any change to the gates G1–G6, to the developer's authority, to what
+- Ask first (`AskUserQuestion`): any change to the gates G1–G7, to the developer's authority, to what
   counts as free work, or deleting a rule the developer wrote.

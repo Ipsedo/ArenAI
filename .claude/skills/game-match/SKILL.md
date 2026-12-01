@@ -36,7 +36,7 @@ compiles unchanged back to `db9a825a` (552).
 Sides **1000 and 500**, 8 matches each, seeds 0–7 (default) so two checkpoints face the same
 spawns. Measured 2026-11-25 with a training on the same GPU: ~65 s per match, **~9 min per side
 of 8 matches, ~18 min per checkpoint**; announce it at launch (`CLAUDE.md` « Answers to the developer »).
-Free (fast evaluator).
+Launch gated by `CLAUDE.md` G7 (ask first) unless the developer asked for this match themself.
 
 ## 3. Read
 

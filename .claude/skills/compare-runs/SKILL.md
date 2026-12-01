@@ -62,8 +62,8 @@ the attribution, the isolating control run is a tactical training (gate G4).
 - `ev` in-sample (inflated by more critic epochs), `fire` blind to the dump, `Hd` ≈ H(zoom): do
   not compare these columns naively across configs that change those mechanisms.
 - Read `.claude/knowledge/INDEX.md` and the run notes: no refused lever re-proposed.
-- If the CSV cannot decide and a probe can, run it (`probe-checkpoint` on the matching saves of
-  each run, same side, same mode) — no permission needed.
+- If the CSV cannot decide and a probe can, ask to run it (`probe-checkpoint` on the matching
+  saves of each run, same side, same mode; launch gated by `CLAUDE.md` G7).
 
 ## 5. Write the comparison
 

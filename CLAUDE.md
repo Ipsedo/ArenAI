@@ -46,13 +46,14 @@ recommended one first. An answer validates exactly what was asked, nothing adjac
 | G4 | **Tactical training**: any training run meant to prove or refute a remedy, however short | question carrying hypothesis, variable under test, reference run, decision rule, stopping point, cost. **The developer launches every real run themself, always** (2026-11-24): never start a training into `outputs/`, never offer to launch one — hand them the ready binary/branch and the command |
 | G5 | **Unmeasurable test**: several changes at once, no clean reference, metric redefined, binary mismatch | **not a button**. Explain in chat what is confounded and what cannot be concluded, give the isolating alternative; proceed only if the developer *types in the chat* that they impose it |
 | G6 | Any doubt that a change is right as OOP, functional or modular design | ask |
+| G7 | **Compute launch** (2026-12-01, « Si tu dois lancer des benchs ou sondes tu dois impérativement me demander l'autorisation »): launching a probe, a game match, an offline bench, an analysis script expected to exceed 1 min, or the build of a binary a probe needs — fast evaluators included | `AskUserQuestion` before the launch: what it measures (prediction if true / if false), duration and clock end time, GPU sharing. One question may cover a named batch; nothing outside it. Not gated: reading existing files (CSV, probe or match exports) with a script under 1 min |
 
 ### Free — no question
 
 - Internal fixes in `src/` that change neither a contract nor an intended behaviour.
-- **Fast evaluators**: launching existing probes/scripts on existing checkpoints, writing new
-  measurements (analysis scripts, probe exports, probe executables), building the binary a probe
-  needs — as long as no shared surface and no training code path is touched.
+- **Fast evaluators — writing and reading only**: writing new measurements (analysis scripts,
+  probe exports, probe executables) as long as no shared surface and no training code path is
+  touched; reading existing CSV and exports with a script under 1 min. Launching one ⟹ G7.
 - Reading, analysing, writing run analyses and knowledge-base notes.
 - **Disposable smoke runs**: a few minutes of training into the scratchpad to check that the code
   runs (no NaN, saves load, probe reads them); never in `outputs/`, never read as a result.
@@ -96,7 +97,7 @@ Tempted by a getter, a setter, a flag or one more parameter ⟹ skill `design-ga
 
 - **M1** Every proposed cause or remedy ships with a **fast evaluator** (metric, population,
   prediction if true / if false, noise floor, cost). No evaluator ⟹ not a proposal.
-- **M2** Run the fast evaluator yourself, first; report the verdict even when it refutes you.
+- **M2** Run the fast evaluator yourself, first (launch ⟹ G7); report the verdict even when it refutes you.
 - **M3** Training to decide ⟹ G4. **M4** Not isolable ⟹ G5. **M5** Formulation ⟹ G3.
 - **M6 Remove causes, never patch.** Seek the mathematically and scientifically right solution.
   Name the cause, say how the remedy removes it; if it does not, say so. A floor, ceiling,

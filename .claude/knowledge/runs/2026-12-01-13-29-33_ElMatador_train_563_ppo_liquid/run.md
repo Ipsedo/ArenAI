@@ -31,3 +31,6 @@
 - Game s15 (≈ 405 k, D 900; `matches/save_15.md`): dump halved vs s10 (alive dry at 10 s 0.47 / 0.50 vs
   0.94 / 0.91, all_dry 5/8 / 5/8) but still above 562 s10 (0.30–0.31) beyond sds; kills / tank 0.10 vs 0.20 at
   side 1000; on-target armed time down to 0.11 / 0.17 (s10 0.18 / 0.32, 562 0.07). Worse than 562, one seed.
+- Probe s15 (`probes/save_15.md`): turret still sweeps — μ canon_x one sign on 0.86 / 0.91 of decisions, median |μ|
+  0.70 / 0.77 (562 s15 0.11 / 0.09, 0.82 / 0.80); brakes on the nearest within 5° up to 100 m (|μ| 0.06) vs < 60 m
+  for 562; gun within 5° of nearest < 60 m 0.24 / 0.29 vs 0.19 / 0.22. p_off 0.09–0.12 (×2 vs 562), empty_s 5.7 / 6.9 s.

@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <numeric>
 
@@ -405,17 +406,21 @@ namespace arenai::agent {
                     const auto axis =
                         glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
 
-                    float best = 0.f;
+                    int nearest = -1;
+                    float nearest_distance = std::numeric_limits<float>::infinity();
                     for (int j = 0; j < tanks.size(); j++) {
                         if (j == i || tanks[j]->is_dead()) continue;
 
-                        if (const float quality =
-                                FiringSolution(pivot, positions[j]).aim_quality(axis);
-                            quality > best && in_sight(eyes[i], eyes[j]))
-                            best = quality;
+                        if (const float distance = glm::distance(pivot, positions[j]);
+                            distance < nearest_distance && in_sight(eyes[i], eyes[j])) {
+                            nearest = j;
+                            nearest_distance = distance;
+                        }
                     }
 
-                    result[i] = AIM_POTENTIAL_SCALE * best;
+                    if (nearest >= 0)
+                        result[i] = AIM_POTENTIAL_SCALE
+                                    * FiringSolution(pivot, positions[nearest]).aim_quality(axis);
                 }
 
                 return result;

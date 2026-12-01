@@ -692,7 +692,7 @@ classDiagram
 - the **collector** completes each transition with its reward and termination flags;
 - the **trainer** decides by itself when enough data is stored, then updates the networks;
 - the **aim potential shaping** adds $\gamma P(s')(1-e) - P(s)$ to the event reward, $P$ the
-  alignment of each tank's gun with the firing solution on its best enemy in line of sight
+  alignment of each tank's gun with the firing solution on its nearest living enemy in line of sight
   (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`

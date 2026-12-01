@@ -2,7 +2,9 @@
 
 ## Status
 
-`validated` — 2026-12-01, tree at `1e4321f8`. Execution: a later session (developer: « Terminer ici »).
+`in progress` — 2026-12-01, tree at `1e4321f8`. F1 committed (`feat(agent): train under the game
+shell rule`, steps 1-5 except the smoke run); F2 and the evaluators remain. E2 deferred by the
+developer (« Passer E2, coder F2 »): it runs after F2, pre-F1 binary vs the F1 + F2 tree.
 
 Decided by the developer (verbatim): « créer moi un plan pour les deux », after the two
 directions were put to them as « entraîner sous la règle du jeu (pas de recharge, tank à sec
@@ -198,6 +200,9 @@ All answered by the developer on 2026-12-01 through `AskUserQuestion`.
 - **F1-d** (G1) — refill chain: « Dans le commit F1 » — the five declarations listed in
   **Design**, the private `spawn_width` / `spawn_height`, and their tests rewritten on fresh
   tanks.
+- **F1-e** (G1, 2026-12-01, phase 3) — the `curriculum` constructor parameter of
+  `TrainTankEnvironment` only switched the empty-reserve penalty: « Supprimer dans F1 » — removed
+  with its field and include; only `train.cpp` changes its call.
 - **F2-a** (G1 + G2) — « Loi interne, partout » — signature of **Design**, `reset` unchanged,
   the desktop game included.
 - **F2-b** (G3) — « κ = 0,6 ».
@@ -221,28 +226,8 @@ All answered by the developer on 2026-12-01 through `AskUserQuestion`.
 
 ## Steps
 
-F1 (one commit, `feat(agent)`):
-
-1. `arenai_agent/src/core/train_environment.{h,cpp}`: delete the refill block
-   (`train_environment.cpp:125-134`), `EMPTY_RESERVE_PENALTY`, `empty_reserve_penalty`; add the
-   « all dry » term to `is_episode_terminated()` and, per F1-b, the `truncated` flags of that
-   last step. Verification: new tests in `arenai_agent/tests/src/tests_core/` — a tank emptied
-   stays alive, is not truncated, keeps its position; the episode ends on the step where the
-   last armed living tank is dry with no shell in flight, with `truncated` on the living tanks.
-2. Metrics: `ep` and `dry` added to `get_metrics`; `s` moved to `get_csv_only_metrics`.
-3. Remove the refill chain (five declarations, their definitions, `spawn_width` /
-   `spawn_height`); rewrite the listed tests on fresh tanks.
-4. Probes: `grep -n "truncated" arenai_agent/probe/*.cpp` — exports keep their columns; fix any
-   comment made false. Harness wording that states the refill as a train rule: `CLAUDE.md` (M7
-   line), `docs/rl_method.md` (« Train rules / game rules », first-life reading),
-   `.claude/skills/{analyze-run,compare-runs,probe-checkpoint,probe-timeline,game-match}/SKILL.md`,
-   `.claude/skills/probe-checkpoint/scripts/probe_metrics.py` and its tests,
-   `.claude/skills/rl-hypothesis/scripts/{reward_landscape,aim_hold_credit}.py` — each read,
-   then updated for runs after F1 without breaking the reading of older runs.
-5. `docs/ARCHITECTURE.md` (lines 348, 410, 748: `respawn`, `respawn_tank`, « penalised and
-   respawned »), `docs/USAGE.md` if a described behaviour changes; skill `final-check`; smoke run
-   in the scratchpad (a few minutes): no NaN, saves load, probe reads them, and the two numbers
-   E2 needs.
+F1: done, committed. Left from its step 5: the smoke run in the scratchpad (no NaN, saves load,
+probe reads them) and the two numbers E2 needs — done after F2.
 
 F2 (one commit, `feat(core)`):
 

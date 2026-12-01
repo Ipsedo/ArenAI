@@ -61,6 +61,12 @@ def add_returns(rew, horizon, gamma):
     return rew
 
 
+def refills(m):
+    """Truncated steps the same tank outlives: refills of binaries before the game rule (an all-dry end is the last step)."""
+    last = m.groupby(["episode", "tank"])["step"].transform("max")
+    return m["truncated"].astype(bool) & ~m["done"].astype(bool) & (m["step"] < last)
+
+
 def cluster_stat(df, col, n_boot=300, seed=0):
     # mean of col and its bootstrap se over (episode, tank) clusters
     if len(df) == 0:
@@ -78,7 +84,7 @@ def census(m):
     n = len(m)
     r = m["reward"]
     terminal = m["done"].astype(bool)
-    emptied = m["truncated"].astype(bool) & ~terminal
+    emptied = refills(m)
     plain = ~terminal & ~emptied
     rows = {
         "own hit/kill (r>0)": r[plain & (r > 0)],
@@ -186,7 +192,7 @@ def shell_price(m, shots_with_bands):
     low = live[(live["n_shells"] >= 1) & (live["n_shells"] <= 12)]
     slope_g = np.polyfit(low["n_shells"], low["g_disc"], 1)[0]
     slope_v = np.polyfit(low["n_shells"], low["value"], 1)[0]
-    emptied = m[m["truncated"].astype(bool) & ~m["done"].astype(bool)]
+    emptied = m[refills(m)]
     hits = shots_with_bands["group_hits"].sum()
     own = m.loc[(m["reward"] > 0), "reward"].sum()
     r_hit = own / max(1, hits)

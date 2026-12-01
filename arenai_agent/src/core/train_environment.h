@@ -10,7 +10,6 @@
 #include <arenai_core/environment.h>
 
 #include "../metrics/metric.h"
-#include "./curriculum.h"
 
 namespace arenai::agent {
 
@@ -54,8 +53,7 @@ namespace arenai::agent {
         TrainTankEnvironment(
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend, int nb_tanks,
             const std::filesystem::path &android_assets_path, float wanted_frequency,
-            int max_episode_steps, int vision_num_threads, int action_repeat,
-            const std::shared_ptr<const ProgressCurriculum> &curriculum = nullptr);
+            int max_episode_steps, int vision_num_threads, int action_repeat);
 
         std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
         step(float time_delta, const std::vector<core::Action> &actions) override;
@@ -115,6 +113,10 @@ namespace arenai::agent {
         std::shared_ptr<AbstractMetric> miss_distance_metric;
 
         std::shared_ptr<AbstractMetric> episode_step_mean_nb_metric;
+        // s, one sample per reset
+        std::shared_ptr<AbstractMetric> episode_duration_metric;
+        // share of the living tanks deciding with an empty reserve, one sample per step
+        std::shared_ptr<AbstractMetric> dry_metric;
 
         std::shared_ptr<AbstractMetric> fire_metric;
         std::shared_ptr<AbstractMetric> hit_metric;
@@ -126,13 +128,15 @@ namespace arenai::agent {
 
         std::vector<model::RewardDetail> step_reward_details;
 
-        std::shared_ptr<const ProgressCurriculum> curriculum;
-        float empty_reserve_penalty;
-
         // engine of the current episode
         const model::AbstractPhysicEngine *physic_engine;
 
         bool are_all_done();
+
+        // no living tank armed, no shell in flight
+        bool are_all_dry();
+
+        void add_dry_share();
 
         // clear ray from eye to target, out of the eye's own tank
         bool in_sight(const glm::vec3 &eye, const glm::vec3 &target) const;

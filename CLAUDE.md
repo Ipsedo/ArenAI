@@ -103,7 +103,8 @@ Tempted by a getter, a setter, a flag or one more parameter ⟹ skill `design-ga
   Name the cause, say how the remedy removes it; if it does not, say so. A floor, ceiling,
   threshold, coefficient or special case added to compensate is a patch — acceptable only as an
   announced, disposable diagnostic.
-- **M7 Only the game judges a run.** Train-rule metrics (CSV, probe: refill at empty reserve) are
+- **M7 Only the game judges a run.** Train-rule metrics (CSV, probe: time limit, 32 tanks, sampled
+  actions; refill at empty reserve before `feat(agent): train under the game shell rule`) are
   indicators; « bon / meilleur / progrès » only on game outcomes from a game match, as a prediction
   of the developer's verdict, bad news first.
 - Prior knowledge binds: a lever recorded as refused (`docs/decisions.md`), a cause recorded as

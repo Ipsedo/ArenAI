@@ -218,23 +218,6 @@ TEST_F(AimTest, CanonKeepsItsWorldHeadingBetweenInputEvents) {
     ASSERT_NEAR(std::remainder(heading(tank->get_canon()) - canon_before, 2.f * PI), 0.f, 0.03f);
 }
 
-TEST_F(AimTest, RespawnLaysTheGunWhereTheCanonPoints) {
-    add_ground();
-    const auto tank =
-        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 2.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto *turret = find_part<TurretItem>(*tank);
-    drive(*tank, *engine, aim(0.f, 0.f), 120);
-    drive(*tank, *engine, {.left_joystick = {1.f, 1.f}, .right_joystick = {0.f, 0.f}}, 180);
-    drive(*tank, *engine, aim(0.f, 0.f), 600);
-
-    tank->respawn({50.f, 2.f, 50.f});
-    const float before = turret->get_angle();
-    steer(*turret, aim(0.f, 0.f));
-
-    ASSERT_NEAR(std::remainder(turret->get_angle() - before, 2.f * PI), 0.f, 0.03f)
-        << "the reset chassis rotation must not swing the turret";
-}
-
 TEST_F(AimTest, TurretFollowsItsSetPointWhileTheChassisTurns) {
     add_ground();
     const auto tank =

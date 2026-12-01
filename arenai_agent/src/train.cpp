@@ -102,7 +102,7 @@ namespace arenai::agent {
             std::move(graphics_backend), environment_options.nb_tanks,
             train_options.resources_folder, environment_options.wanted_frequency,
             train_options.max_episode_steps, environment_options.num_threads,
-            environment_options.action_repeat, curriculum);
+            environment_options.action_repeat);
 
         const auto agent = agent_factory->get_agent();
         const auto collector = agent_factory->get_collector();

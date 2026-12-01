@@ -2,7 +2,7 @@
 
 Input: probe export prefix (<prefix>.csv, <prefix>_rewards.csv) and the checkpoint folder (return_scaler.pt).
 Advantage: GAE(gamma, lambda) per tank from the probe's critic value and the rewards scaled as in training
-(r / sqrt(var), emptied-reserve penalty restored), cut at done / truncated / a missing step, then normalised over the file.
+(r / sqrt(var), emptied-reserve penalty restored on pre-game-rule refills), cut at done / truncated / a missing step, then normalised over the file.
 Noise: eps = (atanh(a) - mu) / sigma of canon_x (yaw) and canon_y (pitch), stochastic probes only.
 Per bucket of « nearest enemy < max_distance » x |yaw| of that enemy from the gun:
   toward  = mean(A * eps * dir), dir = sign that lowers the error: the per-sample policy gradient on mu, in sigma
@@ -51,8 +51,8 @@ def load(prefix, save_folder):
     scaler = dict(torch.jit.load(save_folder + "/return_scaler.pt", map_location="cpu").named_buffers())
     factor = 1.0 / float(torch.sqrt(scaler["var"] + 1e-8))
     m = r.merge(d, on=["episode", "step", "tank"], how="inner").sort_values(KEYS + ["step"]).reset_index(drop=True)
-    # the probe plays without the curriculum: restore the training penalty of an emptied reserve
-    emptied = (m.truncated > 0) & (m.step < m.step.max())
+    # refill (binaries before the game rule): a truncated step the same tank outlives; restore its training penalty
+    emptied = (m.truncated > 0) & (m.step < m.groupby(KEYS).step.transform("max"))
     m.loc[emptied, "reward"] -= EMPTY_RESERVE_PENALTY
     m["reward"] *= factor
     gap = m.groupby(KEYS).step.diff(-1).abs() > 1

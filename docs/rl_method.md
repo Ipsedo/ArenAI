@@ -31,11 +31,13 @@ that can refute it, at the lowest cost that can refute it.
   intermediate indicator (sign of μ, a correlation, a corrector gain) is reported as « indicator,
   game effect not established », never as a lever, never as "better".
 - **Train rules / game rules**: the training and probe environment (`TrainTankEnvironment`)
-  refills a dry tank (respawn at empty reserve), cuts episodes at `max_episode_steps`, samples
-  actions, runs 32 tanks without a player. The game (`DesktopGameEnvironment` + `GameSession`)
-  never refills, has no time limit, acts deterministically, runs `nb_tanks` 16 with the player's
-  tank in the arena, `GAME_SHELL_ECONOMY`. Any count that includes actions after a refill does
-  not exist in game.
+  cuts episodes at `max_episode_steps` and when every living tank is dry with no shell in
+  flight, samples actions, runs 32 tanks without a player. The game (`DesktopGameEnvironment` +
+  `GameSession`) has no time limit, acts deterministically, runs `nb_tanks` 16 with the player's
+  tank in the arena, `GAME_SHELL_ECONOMY`. Both keep a dry tank alive and targetable. Binaries
+  before `feat(agent): train under the game shell rule` refilled a dry tank (respawn at empty
+  reserve, `truncated` mid-episode): for those runs any count that includes actions after a
+  refill does not exist in game.
 - **Game match**: the measurement under game rules — `arenai_agent_match` (skill `game-match`).
 - **Game outcome**: a game-match metric of the developer's criteria (2026-11-25, their order): « trouve les
   ennemis », « reste dangereux longtemps », « touche le joueur », « touche et tue les autres
@@ -127,8 +129,8 @@ runs from train-rule kill and `tour<5°`; over half of its hits came after a fre
 - Bad news first: any game outcome worse than the reference (reserve emptied, disarmed share,
   player never hit) opens the analysis, before any favourable indicator.
 - Until a game match exists for a checkpoint, the only admissible proxy from an existing probe
-  is the **first-life reading** (events before each tank's first empty reserve), labelled as an
-  approximation.
+  of a pre-game-rule binary is the **first-life reading** (events before each tank's first empty
+  reserve), labelled as an approximation.
 
 ## Procedure
 

@@ -24,8 +24,8 @@ python3 .claude/skills/probe-checkpoint/scripts/probe_checkpoint.py <save> --che
 ```
 
 The probe replays the checkpoint **with the code compiled into the binary**, not the run's:
-network, distributions, observation and environment (respawn on empty reserve, economy…) come
-from the binary. The script picks the most recent binary among `cmake-build-release/` and
+network, distributions, observation and environment (refill on empty reserve before the game
+shell rule, economy…) come from the binary. The script picks the most recent binary among `cmake-build-release/` and
 `build/` (`--binary` to force one), dates it (mtime → commit) and prints:
 
 - the checkpoint's σ/μ head (`actor_repr.txt`: `Clamp` vs `SoftClamp`, `mu` Linear vs

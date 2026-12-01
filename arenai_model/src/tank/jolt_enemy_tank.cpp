@@ -38,8 +38,7 @@ namespace arenai::model {
             }),
           panorama_cameras(make_panorama_cameras(get_canon())),
           max_frames_upside_down(static_cast<int>(4.f / wanted_frame_frequency)),
-          curr_frame_upside_down(0), has_left_arena(false),
-          initial_nb_shells(shell_economy.initial_shells), nb_shells(initial_nb_shells),
+          curr_frame_upside_down(0), has_left_arena(false), nb_shells(shell_economy.initial_shells),
           max_shells(shell_economy.max_shells),
           fire_cooldown_frames(static_cast<int>(1.f / 6.f / wanted_frame_frequency)),
           curr_cooldown_frame(fire_cooldown_frames),
@@ -306,19 +305,6 @@ namespace arenai::model {
             const auto shell = tracked.shell.lock();
             return shell && !shell->need_destroy();
         });
-    }
-
-    void JoltEnemyTank::respawn(const glm::vec3 chassis_pos) {
-        teleport(chassis_pos);
-        restore_life_items();
-
-        curr_frame_upside_down = 0;
-        has_left_arena = false;
-        nb_shells = initial_nb_shells;
-        curr_cooldown_frame = fire_cooldown_frames;
-        tracked_shells.clear();
-        nb_fired_to_pay = 0;
-        frames_since_hit = hit_direction_frames;
     }
 
     glm::vec3 JoltEnemyTank::get_hit_direction() const {

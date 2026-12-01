@@ -56,9 +56,6 @@ namespace arenai::core {
 
         int nb_reset_frames;
 
-        float spawn_width;
-        float spawn_height;
-
         bool drawing_started_;
 
         ArenaTerrain arena_terrain_;
@@ -101,8 +98,6 @@ namespace arenai::core {
 
         // the agents' observations: the visions of the last render_frame(true)
         std::vector<State> read_states() const;
-
-        void respawn_tank(int index);
 
         template<typename T>
         T apply_on_enemies(std::function<T(const std::vector<std::shared_ptr<model::EnemyTank>> &)>

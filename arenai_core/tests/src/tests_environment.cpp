@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
@@ -343,102 +344,75 @@ TEST_F(EnvironmentTest, SpawnedBodiesStartAboveTerrain) {
     EXPECT_EQ(checked, nb_tanks + 4 * nb_shapes_per_kind);
 }
 
-TEST_F(EnvironmentTest, RespawnTankLandsInSpawnBoxAboveTerrain) {
-    constexpr int nb_tanks = 2;
-    constexpr float frequency = 1.f / 60.f;
-    constexpr float spawn_side = 200.f;
-
-    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
-    env.reset(spawn_side, spawn_side, model::GAME_SHELL_ECONOMY);
-
-    const std::vector<controller::user_input> no_input(
-        nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
-                   .right_joystick = {.x = 0.f, .y = 0.f},
-                   .fire_button = {false}});
-
-    env.step(frequency, no_input);
-    env.respawn_tank(0);
-    const auto respawn_pos = env.chassis_position(0);
-
-    for (int i = 0; i < 5; i++) env.step(frequency, no_input);
-    const auto settled_pos = env.chassis_position(0);
-    env.stop_drawing();
-
-    EXPECT_LE(std::abs(respawn_pos.x), spawn_side / 2.f + 1.f);
-    EXPECT_LE(std::abs(respawn_pos.z), spawn_side / 2.f + 1.f);
-    EXPECT_FALSE(env.out_of_shells(0));
-
-    engine->get_item_factory()->make_height_map_item(
-        "height_map", file_reader, "heightmap/heightmap6.png", glm::vec3(0., 40., 0.),
-        glm::vec3(10., 200., 10.));
-    const auto ground = terrain_hit(engine, settled_pos.x, settled_pos.z);
-    ASSERT_TRUE(ground.has_value());
-    EXPECT_GT(settled_pos.y, ground->y);
-}
+namespace {
+    // a spawn wider than the arena: some tanks start out of it
+    constexpr float OUT_OF_ARENA_SPAWN_SIDE = 6000.f;
+    constexpr int OUT_OF_ARENA_NB_TANKS = 8;
+    constexpr unsigned int OUT_OF_ARENA_SEED = 3;
+}// namespace
 
 TEST_F(EnvironmentTest, TankLeavingArenaDiesAsSuicide) {
-    constexpr int nb_tanks = 2;
+    constexpr int nb_tanks = OUT_OF_ARENA_NB_TANKS;
     constexpr float frequency = 1.f / 60.f;
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
-    env.reset(200.f, 200.f, model::GAME_SHELL_ECONOMY);
+    env.seed(OUT_OF_ARENA_SEED);
+    env.reset(OUT_OF_ARENA_SPAWN_SIDE, OUT_OF_ARENA_SPAWN_SIDE, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> no_input(
         nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
                    .right_joystick = {.x = 0.f, .y = 0.f},
                    .fire_button = {false}});
 
-    env.move_tank(0, {2100.f, 300.f, 0.f});
+    std::vector<bool> in_arena;
+    for (int i = 0; i < nb_tanks; i++) in_arena.push_back(env.in_arena(i));
     const auto results = env.step(frequency, no_input);
-    const bool is_suicide_out = env.is_suicide(0);
-    const bool is_suicide_in = env.is_suicide(1);
+    std::vector<bool> is_suicide;
+    for (int i = 0; i < nb_tanks; i++) is_suicide.push_back(env.is_suicide(i));
     env.stop_drawing();
 
-    EXPECT_TRUE(std::get<2>(results[0]));
-    EXPECT_FLOAT_EQ(std::get<1>(results[0]), -1.f);
-    EXPECT_TRUE(is_suicide_out);
+    ASSERT_TRUE(std::ranges::find(in_arena, false) != in_arena.end());
+    ASSERT_TRUE(std::ranges::find(in_arena, true) != in_arena.end());
 
-    EXPECT_FALSE(std::get<2>(results[1]));
-    EXPECT_FALSE(is_suicide_in);
+    for (int i = 0; i < nb_tanks; i++) {
+        EXPECT_EQ(std::get<2>(results[i]), !in_arena[i]) << i;
+        EXPECT_EQ(is_suicide[i], !in_arena[i]) << i;
+        if (!in_arena[i]) EXPECT_FLOAT_EQ(std::get<1>(results[i]), -1.f) << i;
+    }
 }
 
 TEST_F(EnvironmentTest, DeadTankPartsAreDrawnAsWreck) {
-    constexpr int nb_tanks = 2;
+    constexpr int nb_tanks = OUT_OF_ARENA_NB_TANKS;
     constexpr float frequency = 1.f / 60.f;
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
-    env.reset(200.f, 200.f, model::GAME_SHELL_ECONOMY);
+    env.seed(OUT_OF_ARENA_SEED);
+    env.reset(OUT_OF_ARENA_SPAWN_SIDE, OUT_OF_ARENA_SPAWN_SIDE, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> no_input(
         nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
                    .right_joystick = {.x = 0.f, .y = 0.f},
                    .fire_button = {false}});
 
-    const auto drawn_names = [&env] {
-        std::set<std::string> names;
-        for (const auto &[name, matrix]: env.last_model_matrices) names.insert(name);
-        return names;
-    };
+    int dead = -1, alive = -1;
+    for (int i = 0; i < nb_tanks; i++) (env.in_arena(i) ? alive : dead) = i;
 
-    // tank 0 leaves the arena and dies, tank 1 stays alive
-    env.move_tank(0, {2100.f, 300.f, 0.f});
     env.step(frequency, no_input);
     env.step(frequency, no_input);
-    const auto dead_names = drawn_names();
 
-    env.respawn_tank(0);
-    env.step(frequency, no_input);
-    const auto respawned_names = drawn_names();
+    std::set<std::string> drawn_names;
+    for (const auto &[name, matrix]: env.last_model_matrices) drawn_names.insert(name);
     env.stop_drawing();
 
-    for (const auto &name: env.item_names(0)) {
-        EXPECT_TRUE(dead_names.contains(core::wreck_drawable_name(name))) << name;
-        EXPECT_FALSE(dead_names.contains(name)) << name;
-        EXPECT_TRUE(respawned_names.contains(name)) << name;
-        EXPECT_FALSE(respawned_names.contains(core::wreck_drawable_name(name))) << name;
+    ASSERT_GE(dead, 0);
+    ASSERT_GE(alive, 0);
+
+    for (const auto &name: env.item_names(dead)) {
+        EXPECT_TRUE(drawn_names.contains(core::wreck_drawable_name(name))) << name;
+        EXPECT_FALSE(drawn_names.contains(name)) << name;
     }
-    for (const auto &name: env.item_names(1)) {
-        EXPECT_TRUE(dead_names.contains(name)) << name;
-        EXPECT_FALSE(dead_names.contains(core::wreck_drawable_name(name))) << name;
+    for (const auto &name: env.item_names(alive)) {
+        EXPECT_TRUE(drawn_names.contains(name)) << name;
+        EXPECT_FALSE(drawn_names.contains(core::wreck_drawable_name(name))) << name;
     }
 }

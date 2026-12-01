@@ -84,8 +84,6 @@ namespace arenai::model {
 
         virtual bool is_out_of_shells() const = 0;
         virtual bool has_shells_in_flight() const = 0;
-
-        virtual void respawn(glm::vec3 chassis_pos) = 0;
     };
 
     struct PlayerHits {

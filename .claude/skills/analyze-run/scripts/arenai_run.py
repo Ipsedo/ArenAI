@@ -20,7 +20,7 @@ OUTPUTS = REPO / "outputs"
 KNOWLEDGE_RUNS = REPO / ".claude" / "knowledge" / "runs"
 
 KEY_COLUMNS = [
-    "r", "r_hit", "r_rcv", "r_aim", "hit", "kill", "fire", "s", "miss",
+    "r", "r_hit", "r_rcv", "r_aim", "hit", "kill", "fire", "s", "ep", "dry", "miss",
     "ev", "v", "Hc", "Hd", "kl", "clip", "skip",
 ]
 SOURCE_DIRS = [

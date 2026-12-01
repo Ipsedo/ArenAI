@@ -345,7 +345,6 @@ classDiagram
         +tick(tanks)
         +get_reward() float
         +get_last_reward_detail() RewardDetail
-        +respawn(chassis_pos)
     }
     class PlayerTank {
         <<interface>>
@@ -407,7 +406,6 @@ classDiagram
         #render_frame(with_visions)
         #tick_frame()
         #read_states() State[]
-        #respawn_tank(index)
         #on_draw(model_matrices)*
         #on_reset_physics(engine)*
         #on_reset_drawables(engine)*
@@ -744,8 +742,10 @@ sequenceDiagram
 
 - **One network, N tanks.** All the tanks of the arena are driven by the same agent and fight
   each other (self-play); a step is a batch of N observations.
-- **Episode.** An episode ends when every tank is dead or after `max_episode_steps` frames. A
-  tank that has emptied its shell reserve is penalised and respawned.
+- **Episode.** The game's shell rule: a tank that has emptied its reserve stays alive and
+  targetable, unable to fire. An episode ends when every tank is dead, when no living tank is
+  armed and no shell is in flight (the living tanks are returned truncated), or after
+  `max_episode_steps` frames.
 - **Curriculum.** `ProgressCurriculum` grows the spawn area as the agents get better at killing
   each other: tanks start close, then further and further apart.
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.

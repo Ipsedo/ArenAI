@@ -13,7 +13,6 @@ using namespace arenai;
 class TestTanksEnvironment final : public core::BaseTanksEnvironment {
 public:
     using BaseTanksEnvironment::BaseTanksEnvironment;
-    using BaseTanksEnvironment::respawn_tank;
 
     glm::vec3 chassis_position(const int index) {
         return apply_on_enemies<glm::vec3>([index](const auto &tanks) {
@@ -21,12 +20,7 @@ public:
         });
     }
 
-    void move_tank(const int index, const glm::vec3 position) {
-        apply_on_enemies<int>([&](const auto &tanks) {
-            tanks[index]->respawn(position);
-            return 0;
-        });
-    }
+    bool in_arena(const int index) { return arena_terrain().contains(chassis_position(index)); }
 
     bool is_suicide(const int index) {
         return apply_on_enemies<bool>(
@@ -39,11 +33,6 @@ public:
             for (const auto &item: tanks[index]->get_items()) names.push_back(item->get_name());
             return names;
         });
-    }
-
-    bool out_of_shells(const int index) {
-        return apply_on_enemies<bool>(
-            [index](const auto &tanks) { return tanks[index]->is_out_of_shells(); });
     }
 
     int draw_call_count = 0;

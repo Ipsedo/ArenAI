@@ -284,6 +284,7 @@ CSV keeps the event reward.
 | `--oracle_policy_fire` | off | fire left to the policy |
 | `--oracle_camera_center` | off | oracle aims with the camera centre |
 | `--detrend_canon_x_steps` | `0` | canon yaw detrending window |
+| `--swap_panorama` | off | each tank reads the panorama of the previous one |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 

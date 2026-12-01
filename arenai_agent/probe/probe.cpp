@@ -72,6 +72,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--oracle_camera_center").default_value(false).implicit_value(true);
     parser.add_argument("--oracle_tolerance").scan<'g', float>().default_value(1.f);
     parser.add_argument("--detrend_canon_x_steps").scan<'i', int>().default_value(0);
+    parser.add_argument("--swap_panorama").default_value(false).implicit_value(true);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
         .default_value(static_cast<int>(std::thread::hardware_concurrency()));
@@ -90,6 +91,7 @@ int main(const int argc, char **argv) {
         .max_shells = parser.get<int>("--max_shells")};
     const bool deterministic = parser.get<bool>("--deterministic");
     const int detrend_canon_x_steps = parser.get<int>("--detrend_canon_x_steps");
+    const bool swap_panorama = parser.get<bool>("--swap_panorama");
     const auto zoom_mode = parser.get<std::string>("--zoom");
     const bool oracle = parser.get<bool>("--oracle");
     const bool oracle_policy_yaw = parser.get<bool>("--oracle_policy_yaw");
@@ -373,8 +375,12 @@ int main(const int argc, char **argv) {
             {
                 torch::NoGradGuard guard;
 
+                // each tank reads the panorama of the previous one
+                const auto panorama =
+                    swap_panorama ? state.get_panorama().roll(1, 0) : state.get_panorama();
+
                 auto out =
-                    act(state.get_vision().to(device), state.get_panorama().to(device),
+                    act(state.get_vision().to(device), panorama.to(device),
                         state.get_state().to(device));
 
                 mu = out.mu.cpu();

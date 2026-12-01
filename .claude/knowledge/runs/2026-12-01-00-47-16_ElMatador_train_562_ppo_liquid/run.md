@@ -24,6 +24,12 @@
 - Refuted (same export): « the critic has absorbed the potential, so the shaping cancels in the advantage » — correlation of
   $\gamma P' - P$ with $\gamma V' - V$ is 0.00-0.01 beyond 100 m, +0.05-0.07 under 60 m (expected strongly negative); $|\gamma P' - P|$ > 0.01
   on 47-50 % of decisions (the sweep crosses peaks).
+- Origin of the sweep, four measurements (`probes/sweep_origin.md`): turret oracle with the agent's trigger at s15 side 1000 gives
+  ×2.1-2.7 hits with a 360° field and ×1.2-1.4 with 45° (the event reward pays turning to the nearest enemy anywhere; the sweep is
+  a local optimum); sweep removed (`--detrend_canon_x_steps 30`) ÷5-7 hits (the sweep makes the alignments); panoramas swapped
+  between tanks (`--swap_panorama`) leave the turret command and the time on target unchanged (the actor's turret does not use the
+  panorama's bearings; hits −9 to −19 % at the noise floor); sweep speed grows continuously with D from s1 (tanh |μ| 0.12 at D 250 →
+  0.72 at D 750) and precedes the trigger selectivity (ratio 1.1-1.5 to s4, 6.4 at s9); the short-range brake exists at s1 and plateaus.
 - Turret credit on the s12 / s15 exports (`turret_credit.py`, critic-free λ-return, events and events + shaping, armed decisions):
   correlation of the canon_x action noise with the return is +0.001 / −0.003 / −0.005 along the sweep (s12 side 1000, s15 sides
   1000 / 550) and within ±0.04 toward the nearest enemy in every distance × bearing cell (cell noise floor 0.007-0.03), no sign

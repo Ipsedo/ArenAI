@@ -1,0 +1,96 @@
+# 562 — origin of the turret sweep: four measurements (2026-12-01)
+
+Run 562 (`48b3ac5f`), train rules, 32 tanks, 4 episodes, stochastic, GPU shared with the running training. All launches
+authorised by the developer (G7). Binary = run code for measurements 1-3 (built 00:41); measurement 4 uses the same sources
+plus the probe-only option `--swap_panorama`. Scripts: `.claude/skills/rl-hypothesis/scripts/{first_life,turret_credit,aim_potential_readings}.py`.
+Decision rules written before the launches (chat, 2026-12-01).
+
+## 1. Birth of the sweep — probes s1, s2, s3, s4, s6, s9 (side 550), with s0, s12, s15
+
+| save | index, D | one direction | tanh of median \|μ canon_x\| | trigger ratio (p_al / p_off) | nearest < 60 m: gun within 5° / > 90° off | μ toward it at 5-30° | ρ(z along sweep, A) |
+|---|---|---|---|---|---|---|---|
+| s0 | 0, 250 | 0.56 | 0.00 | 1.0 (0.50 / 0.50) | 0.03 / 0.49 | 0.53 | −0.003 |
+| s1 | 26 k, 250 | 0.71 | 0.12 | 1.1 (0.62 / 0.55) | 0.10 / 0.44 | 0.64 | +0.009 |
+| s2 | 53 k, 300 | 0.73 | 0.13 | 1.2 (0.73 / 0.61) | 0.14 / 0.42 | 0.63 | +0.000 |
+| s3 | 80 k, 350 | 0.78 | 0.26 | 1.3 (0.73 / 0.54) | 0.12 / 0.42 | 0.62 | +0.004 |
+| s4 | 107 k, 350 | 0.78 | 0.25 | 1.5 (0.73 / 0.49) | 0.13 / 0.41 | 0.59 | −0.006 |
+| s6 | 161 k, 450 | 0.81 | 0.33 | 2.0 (0.82 / 0.40) | 0.12 / 0.43 | 0.61 | +0.004 |
+| s9 | 242 k, 600 | 0.92 | 0.54 | 6.4 (0.80 / 0.13) | 0.14 / 0.40 | 0.61 | −0.003 |
+| s12 | 323 k, 750 | 0.91 | 0.72 | 15.6 (0.89 / 0.06) | 0.17 / 0.37 | 0.66 | ≈ 0 |
+| s15 | 405 k, 900 | 0.89 | 0.67 | 14.8 (0.80 / 0.05) | 0.19 / 0.38 | 0.64 | −0.005 |
+
+ρ = correlation of the canon_x action noise z = (atanh a − μ)/σ, signed along the sweep, with the critic-free λ-return
+(events; identical with the shaping added); noise floor ≈ 0.005 (n 40-60 k armed decisions).
+
+- The sweep has no birth date: its speed grows continuously from s1, with the curriculum bound D (0.12 at D 250-300 → 0.26 at
+  D 350 → 0.33 at D 450 → 0.54 at D 600 → 0.72 at D 750).
+- The short-range brake exists at s1 (26 k) and plateaus: gun within 5° of a < 60 m enemy 0.10 → 0.19 in 380 k index; gun
+  > 90° off it 0.44 → 0.38; μ toward it at 5-30° 0.59-0.66 throughout.
+- The rotation precedes the trigger selectivity (ratio 1.1-1.5 until s4, 6.4 at s9): « the trigger sorts first, then the sweep
+  feeds it » is refuted on the order.
+- ρ along the sweep is within noise at every save. Rule outcome: undecided — the instrument cannot see a push under ρ ≈ 0.005-0.01,
+  and a speed growing ×6 over 300 k index needs no more; « drift, not the reward » is not established.
+
+## 2. Turret oracle with the agent's trigger — s15, side 1000 (`--oracle --oracle_policy_fire`)
+
+The oracle servoes yaw and elevation on the nearest enemy within its field (any line of sight); with no enemy in the field the
+policy's command stays.
+
+| | s15 as is | oracle 45° | oracle 360° |
+|---|---|---|---|
+| hit events per tank-second, first life | 0.127 | 0.182 (×1.4) | **0.346 (×2.7)** |
+| reward per tank-second, first life | 0.029 | 0.042 | **0.097** |
+| hits per tank-second, all lives | 0.130 | 0.153 (×1.2) | **0.267 (×2.1)** |
+| hit/shell | 0.224 | 0.259 | **0.371** |
+| nearest < 60 m: gun within 5° / > 90° off | 0.20 / 0.36 | 0.18 / 0.54 | **0.78 / 0.04** |
+
+- Rule (≥ ×2 ⟹ local optimum; < ×1.2 ⟹ the reward does not pay aiming): **×2.1-2.7 ⟹ the event reward pays aiming, with the
+  agent's own trigger; the sweep is a local optimum, not the optimum of the reward.**
+- A perfect lock on what enters the main field (45°) yields ×1.2-1.4 only: what the reward pays is turning to the nearest enemy
+  wherever it is — the panorama's information — not a better brake.
+
+## 3. Sweep removed — s15, side 1000 (`--detrend_canon_x_steps 30`, disposable diagnostic, not a remedy)
+
+| | s15 as is | sweep removed |
+|---|---|---|
+| hit events per tank-second, first life | 0.127 | 0.025 (÷5) |
+| hits per tank-second, all lives | 0.130 | 0.019 (÷6.7) |
+| hit/shell | 0.224 | 0.075 |
+| nearest < 60 m: gun within 5° | 0.20 | 0.05 |
+
+- Rule (hits fall ⟹ the sweep makes the alignments; unchanged ⟹ useless habit): **÷5-7 ⟹ the sweep makes the alignments;** any
+  reduction of it without a tracking skill is punished by the event reward.
+
+## 4. Panoramas swapped between tanks — s15, side 1000 (`--swap_panorama`, disposable diagnostic, not a remedy)
+
+Each tank's networks read the panorama of the previous tank (natural statistics, wrong bearings). Probe target rebuilt
+(16 s), probe 4 min 03 s.
+
+| | s15 as is | panoramas swapped |
+|---|---|---|
+| turret in one direction / median \|μ canon_x\| | 0.905 / 0.82 | 0.922 / 0.82 |
+| nearest < 60 m: gun within 5° / > 90° off | 0.198 / 0.361 | 0.205 / 0.367 |
+| nearest 60-100 m: gun within 5° | 0.109 | 0.091 |
+| trigger p_al / p_off | 0.769 / 0.044 | 0.802 / 0.042 |
+| canon σ x / y | 0.374 / 0.194 | 0.380 / 0.201 |
+| hit events per tank-second, first life | 0.127 | 0.116 (−9 %) |
+| hits per tank-second, all lives; hit/shell | 0.126; 0.217 | 0.103 (−19 %); 0.197 |
+| critic value, mean / sd | −0.127 / 0.373 | −0.147 / 0.307 |
+
+- Rule (nothing changes ⟹ panorama not read; aim or hits fall ⟹ read, sweep chosen anyway): **the turret command and the time
+  on target do not change ⟹ the actor's turret does not use the bearings of the panorama.** Hits −9 to −19 % and hit/shell −2
+  points sit at the noise floor of one probe (hit/shell ±1 point, emptied reserve ×2): undecided, small at most.
+- The swap does reach the networks: the critic's value distribution moves (sd 0.37 → 0.31) at unchanged behaviour.
+
+## Reading of the four measurements
+
+Measured links: the event reward pays turning to the nearest enemy wherever it is (×2.1-2.7 hits with the agent's trigger, §2);
+the actor's turret ignores where the panorama says the enemies are (§4); without the rotation the alignments disappear (÷5-7,
+§3); the rotation speed grows with the curriculum bound (§1); the per-decision credit of turning toward an off-field enemy is
+nil (potential: −0.0003 to +0.0008 at 90-180° off a < 60 m enemy; events: within ±0.04, `run.md`).
+
+Chain (the last link is inferred, not tested by intervention): panorama not read ⟹ an enemy outside the main field does not
+exist for the turret ⟹ rotating is the only source of alignments ⟹ the reward keeps the rotation (÷5-7 without it) and speeds it
+up as enemies get sparser ⟹ sweep at every range, brake only on a target entering ±30° under 60 m. Open: why the panorama is
+not read — nil credit of the off-field turn, or the actor's panorama encoding not carrying the bearing (not decoded here).
+One checkpoint for §2-4, one seed, train rules.

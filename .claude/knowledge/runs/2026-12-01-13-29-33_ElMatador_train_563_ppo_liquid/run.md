@@ -28,3 +28,6 @@
   `alpha_zoom` on their 1e-4 floor from ≈ 400 k, π 0.008 → 0.016, clip 0.19 → 0.15; kill, ev, v, kl, skip
   flat. Curriculum still ≡ 562 (D 900 at 403 k both). At D 900 vs 562: hit 0.168 vs 0.233, fire 1.21 vs
   0.72, kill 25.2 vs 25.2, Hc −0.63 vs −0.45: gap closing, not closed. Train rules only (M7).
+- Game s15 (≈ 405 k, D 900; `matches/save_15.md`): dump halved vs s10 (alive dry at 10 s 0.47 / 0.50 vs
+  0.94 / 0.91, all_dry 5/8 / 5/8) but still above 562 s10 (0.30–0.31) beyond sds; kills / tank 0.10 vs 0.20 at
+  side 1000; on-target armed time down to 0.11 / 0.17 (s10 0.18 / 0.32, 562 0.07). Worse than 562, one seed.

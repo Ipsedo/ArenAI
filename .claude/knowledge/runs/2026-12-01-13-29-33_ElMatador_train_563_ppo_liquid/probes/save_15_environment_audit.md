@@ -66,6 +66,23 @@ Everything below is a train-rule indicator (M7): no game verdict.
   (γλ)^(10·d/250): 0.41 at 100 m, 0.11 at 250 m, 0.012 at 500 m, the rest through the critic.
 - Hidden state of the actor is not reset at a refill teleport.
 
+## Sizing of candidate life rules (existing exports, no launch)
+
+- First-life reading of the probe (before each tank's first refill; side 550 / 1000): first life
+  ends dry for 60 % / 73 % of tanks; time to first dry, quartiles 3.7 / 8.7 / 15.2 s and
+  4.5 / 11.9 / 20.4 s; first life over (dry or dead) by 30 s for 98 % / 95 % of tanks. Tanks with
+  at least one hit in their first life: 56 % / 31 % (start nearest < 100 m: 59 % / 41 %,
+  ≥ 100 m: 22 % / 15 %).
+- A death after N s without a hit would remove 46 / 44 / 44 % (side 550) and 73 / 69 / 69 %
+  (side 1000) of tanks at N = 10 / 20 / 30 s: nearly independent of N, the tanks without a hit at
+  10 s do not get one later.
+- Game rules (`matches/save_15_side{500,1000}_tanks.csv`, 8 matches per side, no refill): living
+  tanks dry at 10 / 30 / 120 s: 51 / 83 / 84 % (side 500), 47 / 64 / 86 % (side 1000); 5 of 8
+  matches end `all_dry` on each side. Hits fired in the first 10 s: 88 % / 61 % of all hits.
+  After 30 s, the tanks still armed land 0.44 / 0.96 hit per armed tank-minute, their nearest
+  enemy at a median 190 / 242 m: staying armed earns almost nothing at this checkpoint, for lack
+  of approach and far aim, not for lack of shells.
+
 ## Open
 
 Causality of fact 6 on facts 1-4 (cheap shells ⟹ unselective trigger ⟹ refill transport ⟹ no need

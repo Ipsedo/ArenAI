@@ -30,6 +30,11 @@
   between tanks (`--swap_panorama`) leave the turret command and the time on target unchanged (the actor's turret does not use the
   panorama's bearings; hits −9 to −19 % at the noise floor); sweep speed grows continuously with D from s1 (tanh |μ| 0.12 at D 250 →
   0.72 at D 750) and precedes the trigger selectivity (ratio 1.1-1.5 to s4, 6.4 at s9); the short-range brake exists at s1 and plateaus.
+- Credit replays at s15 (`probes/sweep_origin.md` §6): a turret gesture toward the nearest enemy (< 100 m) has no credit from the
+  potential at the training λ 0.95 whatever the potential (−0.008 to +0.018); a nearest-enemy potential restores it only with a
+  shorter horizon (λ 0.5-0.8: +0.04 to +0.10 in every bearing band, 90-180° included, vs ≤ 0.002 there for the code's maximum over
+  enemies); trigger credit not lowered at λ 0.5-0.8 (+0.07 vs +0.04). 561 s33 (mask-trained encoder): turret toward the off-field
+  nearest at 0.50-0.52.
 - Actor panorama encoding decoded at s15 and s0 (`probes/sweep_origin.md` §5, linear, AUC): gun world heading 0.95 (s0 0.93), nearest
   enemy < 60 m vs > 200 m 0.50 (s0 0.49), side of the off-field nearest enemy 0.47-0.50 at every range (s0 0.51-0.52): at 405 k the
   actor's end-to-end panorama encoder carries the landscape and no enemy information, as an untrained one (third time after 554 / 555).

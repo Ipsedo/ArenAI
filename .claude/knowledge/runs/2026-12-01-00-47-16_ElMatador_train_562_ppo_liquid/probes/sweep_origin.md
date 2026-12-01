@@ -111,6 +111,39 @@ Rule written beforehand: panorama encoding ≈ s0 or ≈ 0.50 ⟹ the loss is in
 - Limits: linear decoder; one seed; nearest enemy only; the cell may guess the side of an enemy that just left the field of a
   one-directional sweep (head inputs, side < 60 m 0.57).
 
+## 6. Credit side: saturation and credit horizon — offline replays on existing exports (free readings)
+
+`potential_horizon_replay.py <probe prefix> <save folder>`; z = canon_x action noise signed toward the nearest enemy; credit =
+critic-free $\sum_l (\gamma\lambda)^l (\gamma P_{l+1} - P_l)$ of the potential term alone; nearest enemy < 100 m; cell noise floor
+0.009-0.015. `p_near` = knee potential of the nearest living enemy only (line of sight not checked; on the axis it averages
+0.287 vs 0.283 for the code).
+
+| gun offset to the nearest | nearest-enemy potential, λ 0 / 0.5 / 0.8 / 0.95 | potential of the code, λ 0 / 0.5 / 0.8 / 0.95 |
+|---|---|---|
+| 5-30° (side 1000) | +0.132 / +0.051 / −0.007 / −0.005 | +0.087 / +0.031 / −0.006 / −0.005 |
+| 30-90° | +0.122 / +0.100 / +0.038 / +0.010 | +0.025 / +0.038 / +0.016 / −0.002 |
+| 90-180° | +0.104 / +0.083 / +0.039 / −0.000 | +0.001 / −0.002 / −0.003 / −0.008 |
+| 5-30° (side 550) | +0.109 / +0.057 / +0.014 / −0.015 | +0.102 / +0.069 / +0.029 / +0.002 |
+| 30-90° | +0.109 / +0.103 / +0.057 / +0.018 | +0.039 / +0.049 / +0.027 / +0.011 |
+| 90-180° | +0.060 / +0.060 / +0.037 / +0.002 | −0.010 / −0.003 / +0.002 / −0.005 |
+
+- Two causes compound. Saturation: with the code's potential the gesture toward an enemy 90-180° off has no credit at any
+  horizon. Horizon: with either potential the credit is nil at the training λ 0.95 —
+  $\hat A^{shape}_t = -P_t + \gamma(1-\lambda)\sum_l (\gamma\lambda)^l P_{t+l+1}$, so a gesture is paid by the future average of
+  P over ≈ 19 decisions (0.7 turn of the sweep), which a 1.5° shift of the phase does not change (one unit of z closes 1.5°,
+  the sweep's own step has an sd of 13°).
+- « Nearest-enemy potential » alone is refuted as a sufficient remedy (credit −0.000 to +0.018 at λ 0.95); with λ 0.5-0.8 the
+  credit appears in every band (+0.04 to +0.10).
+- Trigger credit vs horizon (corr of fire − p_fire with the GAE of the probe's critic, aligned < 5° and < 100 m, n 1 926,
+  floor 0.023): λ 0 / 0.5 / 0.8 / 0.95 = +0.026 / +0.074 / +0.073 / +0.044 (side 1000), +0.084 / +0.117 / +0.097 / +0.057
+  (side 550): not lowered by a shorter horizon.
+- Run 561 s33 (mask-trained shared panorama encoder, export `save_33_side1000_e2knee15`): μ turns toward the nearest enemy at
+  0.50-0.52 beyond 30° off (0.59-0.65 within 30°), as 562: an encoder carrying the bearings was not enough (its in-run
+  quality was not decoded).
+- Limits: on-policy trajectories of a sweeping policy, potential term alone (event noise and the critic not included), one
+  checkpoint, one seed. The oracle 45° of §2 locks on the nearest enemy in its field, far ones included, and never sweeps: its
+  ×1.2-1.4 does not measure « sweep + perfect brake », and the 360° / 45° gap does not isolate the panorama's information.
+
 ## Reading of the four measurements
 
 Measured links: the event reward pays turning to the nearest enemy wherever it is (×2.1-2.7 hits with the agent's trigger, §2);

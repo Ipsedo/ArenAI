@@ -8,7 +8,15 @@
 #include <vector>
 
 #include <argparse/argparse.hpp>
+
+#if defined(_WIN32)
+// clang-format off
+#include <windows.h>
+#include <psapi.h>
+// clang-format on
+#else
 #include <sys/resource.h>
+#endif
 
 #include <arenai_model/shell_economy.h>
 #include <arenai_view/backend.h>
@@ -24,9 +32,15 @@ namespace {
     }
 
     long max_rss_mib() {
+#if defined(_WIN32)
+        PROCESS_MEMORY_COUNTERS counters{};
+        GetProcessMemoryInfo(GetCurrentProcess(), &counters, sizeof(counters));
+        return static_cast<long>(counters.PeakWorkingSetSize / (1024 * 1024));
+#else
         rusage usage{};
         getrusage(RUSAGE_SELF, &usage);
         return usage.ru_maxrss / 1024;
+#endif
     }
 
     void write_states(std::ofstream &out, const std::vector<core::State> &states) {

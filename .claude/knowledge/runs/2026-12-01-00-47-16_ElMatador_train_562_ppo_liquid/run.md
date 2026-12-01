@@ -30,6 +30,9 @@
   between tanks (`--swap_panorama`) leave the turret command and the time on target unchanged (the actor's turret does not use the
   panorama's bearings; hits −9 to −19 % at the noise floor); sweep speed grows continuously with D from s1 (tanh |μ| 0.12 at D 250 →
   0.72 at D 750) and precedes the trigger selectivity (ratio 1.1-1.5 to s4, 6.4 at s9); the short-range brake exists at s1 and plateaus.
+- Actor panorama encoding decoded at s15 and s0 (`probes/sweep_origin.md` §5, linear, AUC): gun world heading 0.95 (s0 0.93), nearest
+  enemy < 60 m vs > 200 m 0.50 (s0 0.49), side of the off-field nearest enemy 0.47-0.50 at every range (s0 0.51-0.52): at 405 k the
+  actor's end-to-end panorama encoder carries the landscape and no enemy information, as an untrained one (third time after 554 / 555).
 - Turret credit on the s12 / s15 exports (`turret_credit.py`, critic-free λ-return, events and events + shaping, armed decisions):
   correlation of the canon_x action noise with the return is +0.001 / −0.003 / −0.005 along the sweep (s12 side 1000, s15 sides
   1000 / 550) and within ±0.04 toward the nearest enemy in every distance × bearing cell (cell noise floor 0.007-0.03), no sign

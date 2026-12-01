@@ -1,4 +1,4 @@
-# 562 — origin of the turret sweep: four measurements (2026-12-01)
+# 562 — origin of the turret sweep: five measurements (2026-12-01)
 
 Run 562 (`48b3ac5f`), train rules, 32 tanks, 4 episodes, stochastic, GPU shared with the running training. All launches
 authorised by the developer (G7). Binary = run code for measurements 1-3 (built 00:41); measurement 4 uses the same sources
@@ -82,6 +82,35 @@ Each tank's networks read the panorama of the previous tank (natural statistics,
   points sit at the noise floor of one probe (hit/shell ±1 point, emptied reserve ×2): undecided, small at most.
 - The swap does reach the networks: the critic's value distribution moves (sd 0.37 → 0.31) at unchanged behaviour.
 
+## 5. What the actor's panorama encoding carries — s15 and s0, side 1000 (`--panorama_features`, `--features`)
+
+Probe export of the actor's panorama encoder output (256 values, read through the module registry, no network surface
+touched) and of the head inputs (liquid cell output, 128) plus the main-view encoding (256). Linear decoder,
+cross-validated by tank-episode, 6 000 rows per class (`panorama_bearing_decoding.py`); AUC, chance 0.50 (shuffled labels
+0.49-0.51). Labels on the nearest living enemy, yaw in the gun frame (the panorama's frame), line of sight not checked.
+Rule written beforehand: panorama encoding ≈ s0 or ≈ 0.50 ⟹ the loss is in the encoder; encoding above s0 and head inputs
+≈ 0.50 ⟹ lost in the cell; both above ⟹ carried to the heads and unused (credit).
+
+| target | panorama encoding s15 | same, s0 (untrained) | head inputs s15 | main-view encoding s15 |
+|---|---|---|---|---|
+| gun world heading north / south (known answer: sky, relief) | **0.951** | 0.926 | 0.912 | 0.591 |
+| gun world heading east / west | **0.951** | — | 0.920 | 0.564 |
+| nearest enemy < 60 m vs > 200 m, any bearing | 0.503 | 0.493 | 0.712 | 0.647 |
+| side (left / right, 30-150° off), nearest < 60 m | 0.499 | 0.521 | 0.567 | 0.510 |
+| side, 60-100 m / 100-200 m / 200-400 m | 0.473 / 0.503 / 0.486 | 0.513 / 0.522 / — | 0.508 / 0.527 / 0.493 | 0.524 / 0.485 / 0.487 |
+| rear (> 120°) vs front (< 60°), nearest < 60 m | 0.501 | 0.520 | 0.789 | 0.754 |
+
+- Instrument valid: the same decoder reads the gun heading from the panorama encoding at 0.95; the encoding is alive
+  (per-feature sd median 0.29, no dead feature, top 10 components 57 % of the variance).
+- **Rule outcome: the loss is in the encoder.** At 405 k the actor's panorama encoder carries the landscape and nothing about
+  the enemies — neither their side, nor their presence at short range — exactly like the untrained one (0.47-0.50 vs 0.49-0.52).
+  Third occurrence after runs 554 / 555 (policy gradient alone, 512×32): the 1024×64, 4-block, learned-fold design of
+  2026-11-30 does not change it.
+- What the heads know of the enemy (presence 0.71, rear 0.79) is at the level of the main-view encoding (0.65, 0.75): it comes
+  from the main view; the front / rear task is contaminated by enemies visible in the main field.
+- Limits: linear decoder; one seed; nearest enemy only; the cell may guess the side of an enemy that just left the field of a
+  one-directional sweep (head inputs, side < 60 m 0.57).
+
 ## Reading of the four measurements
 
 Measured links: the event reward pays turning to the nearest enemy wherever it is (×2.1-2.7 hits with the agent's trigger, §2);
@@ -91,6 +120,7 @@ nil (potential: −0.0003 to +0.0008 at 90-180° off a < 60 m enemy; events: wit
 
 Chain (the last link is inferred, not tested by intervention): panorama not read ⟹ an enemy outside the main field does not
 exist for the turret ⟹ rotating is the only source of alignments ⟹ the reward keeps the rotation (÷5-7 without it) and speeds it
-up as enemies get sparser ⟹ sweep at every range, brake only on a target entering ±30° under 60 m. Open: why the panorama is
-not read — nil credit of the off-field turn, or the actor's panorama encoding not carrying the bearing (not decoded here).
+up as enemies get sparser ⟹ sweep at every range, brake only on a target entering ±30° under 60 m. §5 locates the loss: the actor's
+panorama encoder carries no enemy information (= untrained). Inferred, untested: the policy gradient never asks it to, since the
+off-field turn has no credit while the encoding is empty, and the encoding stays empty while the turn is never made.
 One checkpoint for §2-4, one seed, train rules.

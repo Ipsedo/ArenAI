@@ -13,7 +13,16 @@ de 1m à 100m de distance, que de 1m à 10m de distance, c'est pas bon ».
 `in progress` — 2026-11-30: piece 6 answered at phase 3; steps 1–6 coded (`68293724`), E2 run.
 2026-12-01: piece 2 replaced on E2 evidence (log → knee θc = 15°). Remaining: piece 7 only.
 
-Not decided: the tactical training (G4, piece 7).
+`validated` (second round; plan committed on the developer's « Commiter le plan », execution left to a later session: « Finir la session ici ») — 2026-12-01 (run 562 = pieces 1–6 + end-to-end panorama, played by the
+developer: « l'agent balaie du canon sans cesse […] même à faible distance il ne vise pas le joueur
+ou les ennemis »). Decided by the developer on the measurements of **Why (2026-12-01)**:
+- piece 8, principle: « Oui sur le principe » to « le potentiel de visée ne compte plus que l'ennemi
+  vivant en vue le plus proche, au lieu du maximum sur tous les ennemis en vue » — re-opens pieces
+  4 and 5 on new evidence;
+- piece 9, principle: « Oui, vers 0,8 » to « baisser gae_lambda (0,95 aujourd'hui) »;
+- refused: re-opening the panorama mask supervision (« Non, on reste de bout en bout »).
+
+Not decided: the tactical training (G4 / G5, piece 7).
 The panorama end-to-end rework (resolution, CNN, vectorisation) is another Feature, not in this
 plan.
 
@@ -51,6 +60,40 @@ Measurements carrying the direction:
   the panorama mask detects (AUC 0.94 / 0.93 / 0.85 / 0.78 at 0-60 / 60-100 / 100-200 /
   200-400 m), the cell drops it at range (0.61 / 0.45).
 
+### Why (2026-12-01) — run 562, all in `.claude/knowledge/runs/2026-12-01-00-47-16_ElMatador_train_562_ppo_liquid/`
+
+Notes `probes/save_15.md`, `probes/sweep_origin.md` (§1–6), `run.md`; scripts in
+`.claude/skills/rl-hypothesis/scripts/` (`aim_potential_readings.py`, `turret_credit.py`,
+`first_life.py`, `panorama_bearing_decoding.py`, `potential_horizon_replay.py`). Train rules, one seed.
+
+- **Saturation of the maximum** (s0, s12, s15, sides 550 / 1000): mean `aim_p` 0.20 at every save,
+  the untrained one included; nearest enemy < 60 m: $P$ 0.27–0.28 with the gun within 5° of it,
+  0.20–0.21 with the gun 90–180° off it; one-step credit of a > 5° step toward it at 90–180° off:
+  −0.0003 to +0.0008 (+0.016–0.017 within 30°).
+- **Credit horizon** (s15, `potential_horizon_replay.py`): with
+  $\hat A^{pot}_t = -P_t + \gamma(1-\lambda)\sum_l(\gamma\lambda)^l P_{t+l+1}$ a gesture is paid by the
+  future average of $P$ over ≈ 19 decisions (0.7 turn of the sweep). Correlation of the canon_x
+  noise toward the nearest enemy (< 100 m) with the λ-return of the potential term, side 1000,
+  bands 5–30° / 30–90° / 90–180°: code's potential at λ 0.95: −0.005 / −0.002 / −0.008;
+  nearest-enemy potential at λ 0.95: −0.005 / +0.010 / −0.000; at λ 0.8: −0.007 / +0.038 / +0.039;
+  at λ 0.5: +0.051 / +0.100 / +0.083; at λ 0: +0.132 / +0.122 / +0.104 (code at λ 0: +0.087 /
+  +0.025 / +0.001). Side 550 agrees. Cell noise floor 0.009–0.015.
+- **Trigger credit vs horizon** (same script, corr of fire − p_fire with the GAE of the probe's
+  critic, aligned < 5° and < 100 m): λ 0 / 0.5 / 0.8 / 0.95 = +0.026 / +0.074 / +0.073 / +0.044
+  (side 1000), +0.084 / +0.117 / +0.097 / +0.057 (side 550).
+- **The sweep is a local optimum** (s15, side 1000): turret oracle on the nearest enemy with the
+  agent's trigger ×2.1–2.7 hits; sweep removed ÷5–7 hits; sweep speed grows with D from s1.
+- **The actor does not read the panorama** (s15): panoramas swapped between tanks change neither the
+  turret command nor the time on target; the actor's panorama encoding decodes the gun heading
+  (AUC 0.95) and no enemy presence or side (0.47–0.50, as s0). Piece 8 and 9 do not remove this
+  cause; the developer keeps the end-to-end encoder (2026-12-01).
+- Refuted on the way: « the critic absorbed the potential » (corr of γP′−P with γV′−V ≈ 0);
+  « the trigger sorts first, then the sweep feeds it » (rotation precedes selectivity);
+  « nearest-enemy potential alone suffices » (credit nil at λ 0.95).
+- Limits: replays on the trajectories of a sweeping policy, potential term alone (event noise and
+  the critic's share of the advantage not included), `p_near` recomputed from the probe's yaw /
+  pitch of the nearest living enemy without the line-of-sight test.
+
 Counter-evidence and limits, kept in view:
 
 - 555 s17 offline replay (run 555 `run.md`, 2026-11-26): a potential on the best-aligned enemy,
@@ -62,7 +105,9 @@ Counter-evidence and limits, kept in view:
   stops at ±39.5°).
 - No game effect of the new shape is established.
 
-Refused levers not re-opened: separate aim credit (2026-11-24), supervised range (2026-11-28).
+Refused levers not re-opened: separate aim credit (2026-11-24), supervised range (2026-11-28),
+panorama mask supervision (2026-12-01), position command (2026-09-24), coloured exploration noise
+(removed 2026-11-21; 2026-11-19: the policy cancels its own coloured noise).
 
 ## Design
 
@@ -74,18 +119,35 @@ flowchart TB
     LOS -- yes --> FS["firing solution u_ij<br/>launch direction that hits j"]
     FS --> ERR["Δyaw_ij, Δelev_ij<br/>gun axis vs u_ij"]
     ERR --> G["g_ij = ½ [ g(|Δyaw|) + g(|Δelev|) ]"]
-    G --> MAX["P_i = 0.3 · max_j g_ij<br/>0 if nobody in sight"]
+    G --> MAX["piece 8: P_i = 0.3 · g_ij*<br/>j* = nearest counted enemy<br/>0 if nobody counted"]
     MAX --> SH["AimPotentialShaping (unchanged)<br/>r' = r + γ P(s')(1−e) − P(s)"]
-    SH --> ADV["single advantage (unchanged)"]
+    SH --> GAE["piece 9: GAE λ 0.95 → 0.8"]
+    GAE --> ADV["single advantage (unchanged)"]
 
     classDef changed fill:#EEEDFE,stroke:#534AB7,color:#26215C
+    classDef round2 fill:#E1F5EE,stroke:#0F6E56,color:#04342C
     classDef kept fill:#F1EFE8,stroke:#5F5E5A,color:#2C2C2A
-    class LOS,FS,ERR,G,MAX changed
+    class LOS,FS,ERR,G changed
+    class MAX,GAE round2
     class T,E,X,SH,ADV kept
 ```
 
-Legend: purple = changed by this plan; grey = unchanged; diamond = test; arrows = data flow. No
-gradient flows here: $P$ is a number added to the reward.
+Legend: purple = changed by the first round (coded, `68293724` + `f2d8f44e`); green = changed by
+the second round (pieces 8 and 9, not coded); grey = unchanged; diamond = test; arrows = data
+flow. No gradient flows here: $P$ is a number added to the reward.
+
+Second round, per agent tank $i$ and state $s$ (replaces the maximum of the formula below):
+
+```math
+j^\ast(s) = \arg\min_{j \in S_i(s)} d_{ij},\qquad P_i(s) = 0.3\, g_{ij^\ast},\quad P_i(s) = 0 \text{ if } S_i(s)=\emptyset
+```
+
+- $d_{ij}$: distance from the gun pivot of tank $i$ to the chassis origin of enemy $j$ (m, 3D).
+- $S_i(s)$: living enemies in line of sight of tank $i$ (piece 8).
+- $P$ stays a function of the state alone (no memory of the previous target): the shaping stays
+  potential-based; $P$ jumps when the nearest counted enemy changes or dies.
+- `gae_lambda`: $\lambda$ of $\hat A_t = \sum_l (\gamma\lambda)^l \delta_{t+l}$ in the trainers;
+  default 0.8 for the three PPO-family agents (piece 9).
 
 Formulas, per agent tank $i$ and state $s$:
 
@@ -172,9 +234,30 @@ Surfaces touched:
    `aim_potentials()`. Set aside: speed injected in the constructor, `ShellTrajectory` kept,
    free function in the .cpp, duplicated ray.
 
+8. **Target of the potential (G3)** — the nearest living enemy in line of sight, in place of the
+   maximum over the enemies in sight: $P_i = 0.3\,g_{ij^\ast}$, $j^\ast = \arg\min_{j\in S_i} d_{ij}$,
+   $S_i$ = living enemies in line of sight (the `in_sight` test of piece 5), 0 when $S_i$ is empty.
+   Developer, 2026-12-01: « Oui sur le principe », then « Vivants et en vue ». Re-opens pieces 4
+   and 5 on the saturation measured on run 562. Set aside: every living enemy, sight ignored.
+   No shared surface: `std::vector<float> aim_potentials();` unchanged, body only.
+9. **Credit horizon (G2)** — default `gae_lambda` 0.95 → 0.8 for `ppo`, `ppo_liquid` and `ppg`
+   (`arenai_agent/src/agents/{ppo/ppo,ppo_liquid/liquid_ppo,ppg/ppg}_hyperparams.h`). Developer,
+   2026-12-01: « Oui, vers 0,8 », then « Défaut des trois agents PPO ». Set aside: 0.5, command
+   line only, `ppo_liquid` alone. The tests set `.gae_lambda = 0.95f` explicitly and stay as they are.
+
 ## Open pieces
 
-7. **Tactical training (G4)** — asked once the binary exists; the developer launches it. Draft of
+7. **Tactical training (G4 / G5)** — second-round draft, replaces the first-round draft below.
+   Reference: run 562 (`48b3ac5f`, one seed, already confounded vs 561). Pieces 8 + 9 in one run
+   are two variables: their effects are not separable, and the replay predicts that neither works
+   alone (piece 8 at λ 0.95: credit nil; piece 9 with the maximum: credit ≤ 0.04 beyond 30°).
+   Isolating design: run X = 562's commit `48b3ac5f` with `--gae_lambda 0.8` (no code needed), run Y =
+   the new binary (piece 8, λ 0.8 by default); piece 9 read on X vs 562, piece 8 on Y vs X. One run Y alone ⟹ G5: the developer must type
+   that they impose it. Decision rule to propose on game matches (sides 1000 / 500, 8 matches,
+   seeds 0–7, saves at equal index): gun within 5° of the nearest enemy < 100 m and kills/tank
+   above the reference beyond both sds, without more living tanks dry at 10 s / 30 s. The
+   developer launches every run.
+   First-round draft, kept for the record: asked once the binary exists; the developer launches it. Draft of
    the question: hypothesis = the potential's $1/d^2$ peak and ±30° cone cause the missing far
    aim and flank reaction; variable = potential shape only (pieces 1–5); reference = run 561
    (`bff34760`, one seed); decision rule to propose on game matches (sides 1000 / 500, 8 matches,
@@ -184,9 +267,17 @@ Surfaces touched:
 
 ## Steps
 
-Steps 1–6 done (`97217cc3`, `68293724`, knee profile on top). E2 done.
+First-round steps 1–6 done (`97217cc3`, `68293724`, knee profile on top). E2 done. Second round:
 
-1. Piece 7 (G4): hand the binary and the command to the developer.
+1. Piece 8: `arenai_agent/src/core/train_environment.cpp` `aim_potentials()` — nearest counted
+   enemy in place of the running maximum; verification: E4.
+2. `docs/ARCHITECTURE.md:694-696` (« its best enemy in line of sight » → nearest), `docs/USAGE.md:265`
+   if the `aim_p` wording names the target.
+3. Piece 9: `gae_lambda = 0.8f` in the three `*_hyperparams.h`; `docs/USAGE.md:132` row `0.95` → `0.8`.
+4. `docs/decisions.md`: rows for pieces 8 and 9 (the refusal of the mask supervision is recorded
+   on 2026-12-01 already).
+5. `final-check`, then E4.
+6. Piece 7 (G4 / G5): hand the binary and the commands to the developer.
 
 ## Evaluators
 
@@ -208,6 +299,17 @@ Steps 1–6 done (`97217cc3`, `68293724`, knee profile on top). E2 done.
   `…/runs/2026-11-30-08-14-20_ElMatador_train_561_ppo_liquid/probes/e2_aim_credit_replay.md`):
   old ρ 0.00–0.03 beyond 100 m and 30° (prediction holds); log profile ≥ 0.3 in 8/12 bands, 0.12–0.16
   beyond 90° (rule not met); knee θc = 15° ≥ 0.3 in 12/12 bands (0.37–0.84) — piece 2 replaced.
+- **E3 — offline replay of pieces 8 and 9** (seconds, existing exports of 562 s15). **Done
+  2026-12-01**, figures in **Why (2026-12-01)**: saturation removed by piece 8 at the one-step
+  level (corr of the credit with the closing of the yaw 0.03 → 0.70 at 90–180° off a < 60 m
+  enemy), advantage-level credit only with a shorter horizon (+0.04 at λ 0.8).
+- **E4 — implementation check on a probe** (G7: ask; ≈ 4 min 30 for one side, GPU shared).
+  Population: stochastic probe of 562 s15, side 1000, 4 episodes, with the new binary. Metric: the
+  exported `aim_p` against `p_near` recomputed by `potential_horizon_replay.py` on the rows where
+  the nearest living enemy is in sight, and the turret table of that script. Prediction if the
+  code is right: mean |`aim_p` − `p_near`| < 0.01 on those rows; `aim_p` 0.13–0.15 with the gun
+  90–180° off a < 60 m enemy (0.20–0.21 today); λ 0.8 credit +0.03 to +0.05 at 30–180°. A band at
+  0.00 ± 0.015 ⟹ the implementation or the sight test differs from the replay: read the rows.
 - **Game** — only a training decides (M7): piece 7.
 
 `aim_p` (CSV) and the probe's potential column change meaning at this commit: never compared
@@ -219,4 +321,6 @@ across it.
   Feature and separate run; in the same run as this plan the effect would not be attributable.
 - `AIM_POTENTIAL_SCALE`, the event reward, the shell economy.
 - Trigger oscillation of 561 (s30 collapse, s33 recovery).
-- Any distance preference between targets.
+- Any distance weighting of the potential's peak (piece 1 stands: peak 0.3 at any distance; piece 8
+  only selects the target).
+- The actor's unread panorama encoder (end-to-end kept, 2026-12-01).

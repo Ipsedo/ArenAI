@@ -33,8 +33,10 @@ Vulkan rendering is the agent's vision.
 The developer owns every design decision. Claude owns execution, measurement and analysis. When a
 choice is the developer's, **stop and ask before writing code** — through `AskUserQuestion`, never as
 prose at the end of an answer: one question per independent choice, concrete options, the
-recommended one first. An answer validates exactly what was asked, nothing adjacent. A global
-"do you validate?" validates nothing.
+recommended one first. A question stands on its own (the chat above it may be hidden while it is
+open): every symbol, acronym or option letter it uses is spelled out in its own text, question
+and options (2026-12-02, « c'est quoi ρ ? »). An answer validates exactly what was asked, nothing
+adjacent. A global "do you validate?" validates nothing.
 
 ### Gates — stop and ask
 

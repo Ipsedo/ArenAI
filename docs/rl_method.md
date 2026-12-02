@@ -176,7 +176,8 @@ runs from train-rule kill and `tour<5°`; over half of its hits came after a fre
 - The code that matters is the code *of the run* (effective commit, binary mtime), not the
   working tree.
 - Every quantitative statement carries its index and D.
-- **Cruise reading (D = 1000)**, in this order: game outcomes from a game match (M7); then, as
+- **Cruise reading (D at the final side: 1000, 1414 from the 2026-12-02 default)**, in this
+  order: game outcomes from a game match (M7); then, as
   indicators only, hits/tank-s per distance band (probe, sides 550 and 1000) in first life, dump
   (emptied reserve: median, share emptying, share disarmed), hit/shell, trigger selectivity
   (`p_al` / `p_off`); CSV kill/hit, D, fire, Hc/σ only to explain.

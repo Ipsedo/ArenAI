@@ -34,8 +34,8 @@ Your own agent: in the menu's AI page, pick the agent type (`ppo`, `ppo_liquid`,
 ## Train
 
 Every training runs 32 tanks driven by the same agent in one arena, each seeing only its own
-camera; the spawn area grows from 250 m to 1000 m as they learn to hit each other. Tanks spawn at
-least $0.6\sqrt{wh/N}$ apart ($w \times h$ spawn area, $N$ tanks): 27 m at 250 m, 106 m at 1000 m
+camera; the spawn area grows from 250 m to 1414 m as they learn to hit each other. Tanks spawn at
+least $0.6\sqrt{wh/N}$ apart ($w \times h$ spawn area, $N$ tanks): 27 m at 250 m, 150 m at 1414 m
 with 32 tanks.
 
 `ppo` — Proximal Policy Optimization, feed-forward actor and critic (CNN + MLP), default options:
@@ -117,7 +117,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--shells_per_hit` | `2` | shells gained per hit |
 | `--max_shells` | `30` | shell reserve cap |
 | `--initial_spawn_width` / `_height` | `250` | spawn area at start, metres; sets the minimal distance between tanks |
-| `--final_spawn_width` / `_height` | `1000` | spawn area at curriculum end; sets the minimal distance between tanks |
+| `--final_spawn_width` / `_height` | `1414` | spawn area at curriculum end; sets the minimal distance between tanks |
 | `--curriculum_delta` | `50` | spawn side increment, metres |
 | `--curriculum_ratio_low` | `0.3` | curriculum lower threshold |
 | `--curriculum_ratio_high` | `0.5` | curriculum upper threshold |

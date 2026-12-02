@@ -21,4 +21,3 @@
 - Scale: $d_{min}$ 26.5 / 37 / 42 m at D 250 / 350 / 400 with 32 tanks; game (side 500, 16 tanks) 75 m = side 707 at 32 tanks; match side 1000 150 m = side 1414. Default final side raised to 1414 on 2026-12-02 (`docs/decisions.md`), not in this run.
 - Probe s0 at sides 707 / 1414 (game $d_{min}$ 75 / 150 m with 32 tanks): random floor 3 / 1286 and 2 / 1284 hits per shell (0.23 / 0.16 %), under one hit per episode, no kill ⟹ a fixed share of episodes on the game distribution from index 0 carries almost no hit signal (bar written beforehand: 1 %). See `probes/save_0.md`.
 - Probe s9 side 350 (D 350, in distribution): hit/shell 0.359, trigger 0.778 aligned-and-close vs 0.268 off-axis, emptied 0.695, disarmed 0.389; aligned-shot ceiling beyond 80 m unchanged vs s8 (pooled < 2°: 0.385 → 0.400, < 5°: 0.313 → 0.284; per-band moves of ± 0.1–0.2 within noise). See `probes/save_9.md`.
-

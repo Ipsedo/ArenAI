@@ -258,7 +258,7 @@ jobs:
     needs: release-gate
     if: needs.release-gate.outputs.should_release == 'true'
     # oldest arm64 image: the bundled Homebrew libraries set the minimum macOS
-    runs-on: macos-14
+    runs-on: macos-15
     continue-on-error: true
 
     steps:

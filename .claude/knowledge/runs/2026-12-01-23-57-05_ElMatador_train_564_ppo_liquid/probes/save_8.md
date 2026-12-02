@@ -50,11 +50,38 @@ previous runs; 563 s15 (D 900) numbers below are context, not a comparison.
 
 Established (train rules, one seed, D 300): reserve dumped in ≈ 4 s on ≈ 98 % of tank-episodes;
 trigger selective at 550 with a 0.30 off-axis floor; no long-range competence at 1000.
-Undecided: whether the dump also happens at the training side (300); whether the weaker sweep
-holds as D grows.
+Undecided: whether the weaker sweep holds as D grows (the dump question is settled by the
+side 300 section below).
 
 ## Next
 
-- Probe save_8 at side 300 (in-distribution): does the dump/off-axis floor persist where the
-  policy is trained? (~2 min).
 - Later saves at D ≥ 550 to read 550 in distribution.
+
+## Side 300 (in distribution, D 300) — 07:21 → 07:22, asked by the developer
+
+| measure | side 300 | side 550 | side 1000 |
+|---|---|---|---|
+| p_fire 0–2° / ≥ 45° | **0.73** / 0.35 | 0.63 / 0.31 | 0.36 / 0.29 |
+| p_al / p_off (n al) | **0.875** / 0.356 (286) | 0.865 / 0.310 (9) | – / 0.294 |
+| deterministic aligned / off | **0.729** / 0.162 | 0.585 / 0.116 | 0.143 / 0.096 |
+| hit / shell; at 0–5° | **0.367; 0.505** | 0.178; 0.287 | 0.007; 0.019 |
+| % emptied, empty_s median (p90) | **0.688, 5.3 s (16.9)** | 0.969, 3.9 s (7.2) | 0.992, 4.0 s (6.0) |
+| disarmed share | **0.362** | 0.729 | 0.805 |
+| median life | 11.4 s | 23.7 s | 23.9 s |
+| turret < 5° | 0.482 | **0.530** | 0.289 |
+| share μ canon_x > 0, median \|μ\| | 0.60, 0.28 | 0.65, 0.34 | 0.79, 0.48 |
+| \|μ\| nearest < 60 m: < 5° / > 5° off | 0.21 / 0.30–0.31 | 0.20 / 0.27–0.39 | — |
+
+Reading:
+- The off-axis floor is **learnt**, not an out-of-distribution artefact: p_off 0.356 at the
+  training side (≥ the 0.29–0.31 of 550 / 1000).
+- The dump is mostly an **out-of-distribution** effect: at side 300 hits refund shells
+  (+2 per hit, hit/shell 0.37 ⟹ net cost ≈ $1 - 2 \times 0.37 = 0.26$ shell per shot), 31 % of
+  tank-episodes never empty the reserve and disarmed falls to 0.36. At 550 / 1000 the same
+  trigger misses (0.18 / 0.007) and empties the reserve in ≈ 4 s.
+- Sweep: weakest at the training side (one sign 0.60, |μ| 0.28); one-directionality grows with
+  side (0.60 → 0.65 → 0.79), as 562's sweep grew with D.
+
+Established (one seed, D 300): off-axis trigger floor ≈ 0.35 learnt; reserve held at the
+training side through hit refunds, dumped in ≈ 4 s beyond it; sweep weak in distribution,
+growing with range.

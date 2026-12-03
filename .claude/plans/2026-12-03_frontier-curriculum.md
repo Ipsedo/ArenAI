@@ -2,7 +2,7 @@
 
 ## Status
 
-`validated` — 2026-12-03. The developer asked « le run avec le nouveau curriculum a pas l'air top […]
+`in progress` — 2026-12-03. Step 1 (opening rule, its tests and docs) committed. The developer asked « le run avec le nouveau curriculum a pas l'air top […]
 Trouve pourquoi et quelle solution envisager », chose the direction « A — front qui s'ouvre » and
 answered the four pieces through `AskUserQuestion` on 2026-12-03 (answers under **Validated
 pieces**). Not decided: the tactical training (E4) — a G4 question at its own time, and a G5
@@ -142,22 +142,13 @@ $\max(m, M)$ pairs, bin edges, frontier index.
 
 ## Steps
 
-1. `arenai_agent/src/core/curriculum.{h,cpp}`: frontier index, opening test, sampling restricted
-   to open bins, ring of $\max(m, M)$ pairs per bin with the slope computed on the last $n$;
-   constructor parameter `plateau_window`. `arenai_agent/src/train.{h,cpp}`, `main.cpp`:
-   `curriculum_plateau_window` option, `save_run_config`. Tests (step 3) for this part. Commit
-   « opening rule ». Verification: `final-check`.
 2. `curriculum.{h,cpp}`: geometric bin edges (private). Tests for the edges. Separate commit
    « geometric bins ». Verification: `final-check`.
-3. `arenai_agent/tests/src/tests_curriculum/tests_curriculum.cpp`: sides inside bin 0 until the
-   first opening; a rising series fed for ≥ $M$ episodes keeps the frontier closed; a flat or
-   falling series opens once $n_f \ge M$; closed bins have `p_bin` 0; after an opening the draw is
-   uniform over open bins until the new bin holds $m$; the last bin never opens anything;
-   zero-shell episode ignored; seeded determinism; edges = $s_0 (s_1/s_0)^{b/K}$.
-4. Docs in the same commits: `docs/USAGE.md` (`--curriculum_plateau_window`, wording of
-   `--curriculum_bins` / `_slope_window`), `docs/ARCHITECTURE.md` if it describes the rule,
-   `docs/decisions.md` (row: uniform start and linear bins replaced, why, run 566 evidence),
-   `.claude/skills/analyze-run/SKILL.md` if it describes `p_bin_*`.
+3. `arenai_agent/tests/src/tests_curriculum/tests_curriculum.cpp`: opening-rule tests done in
+   step 1; left: edges = $s_0 (s_1/s_0)^{b/K}$, `bin_of` helper on geometric edges.
+4. Docs for step 2 (step 1's done): `docs/USAGE.md` `--curriculum_bins` wording (geometric),
+   `docs/decisions.md` row for geometric bins, `.claude/skills/analyze-run/SKILL.md` `p_bin_b`
+   bin edges.
 5. Disposable smoke run into the scratchpad: no NaN, `side` within 250–334, `p_bin_0` 1 and
    `p_bin_1..5` 0, `config.json` holds `curriculum_plateau_window`.
 

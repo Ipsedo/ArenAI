@@ -45,6 +45,7 @@ int main(const int argc, char **argv) {
         .default_value(model::GAME_SHELL_ECONOMY.max_shells);
     parser.add_argument("--curriculum_bins").scan<'i', int>().default_value(6);
     parser.add_argument("--curriculum_slope_window").scan<'i', int>().default_value(32);
+    parser.add_argument("--curriculum_plateau_window").scan<'i', int>().default_value(128);
     parser.add_argument("--curriculum_uniform_proba").scan<'g', float>().default_value(0.2f);
     parser.add_argument("--action_repeat").scan<'i', int>().default_value(3);
     parser.add_argument("--vision_num_threads")
@@ -80,6 +81,7 @@ int main(const int argc, char **argv) {
               .max_shells = parser.get<int>("--max_shells")},
          .curriculum_bins = parser.get<int>("--curriculum_bins"),
          .curriculum_slope_window = parser.get<int>("--curriculum_slope_window"),
+         .curriculum_plateau_window = parser.get<int>("--curriculum_plateau_window"),
          .curriculum_uniform_proba = parser.get<float>("--curriculum_uniform_proba"),
          .num_threads = parser.get<int>("--vision_num_threads"),
          .action_repeat = parser.get<int>("--action_repeat")},

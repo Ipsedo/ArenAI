@@ -4,6 +4,7 @@
 #include <cmath>
 #include <iterator>
 #include <numeric>
+#include <ranges>
 #include <string>
 
 #include "../metrics/last_metric.h"
@@ -11,38 +12,49 @@
 namespace arenai::agent {
 
     namespace {
-        // |least-squares slope| of hit/shell against episode index
-        float absolute_learning_progress(const std::deque<std::pair<long, float>> &bin) {
-            const auto n = static_cast<double>(bin.size());
+        // least-squares slope of hit/shell against episode index over the last nb_last episodes
+        float slope(const std::deque<std::pair<long, float>> &bin, const int nb_last) {
+            const auto first = bin.end() - std::min(static_cast<long>(nb_last), std::ssize(bin));
+            const auto n = static_cast<double>(std::distance(first, bin.end()));
 
             double mean_t = 0.;
             double mean_x = 0.;
-            for (const auto &[t, x]: bin) {
-                mean_t += static_cast<double>(t);
-                mean_x += static_cast<double>(x);
+            for (auto it = first; it != bin.end(); ++it) {
+                mean_t += static_cast<double>(it->first);
+                mean_x += static_cast<double>(it->second);
             }
             mean_t /= n;
             mean_x /= n;
 
             double covariance = 0.;
             double variance = 0.;
-            for (const auto &[t, x]: bin) {
-                const double centered_t = static_cast<double>(t) - mean_t;
-                covariance += centered_t * (static_cast<double>(x) - mean_x);
+            for (auto it = first; it != bin.end(); ++it) {
+                const double centered_t = static_cast<double>(it->first) - mean_t;
+                covariance += centered_t * (static_cast<double>(it->second) - mean_x);
                 variance += centered_t * centered_t;
             }
 
-            return variance > 0. ? static_cast<float>(std::abs(covariance / variance)) : 0.f;
+            return variance > 0. ? static_cast<float>(covariance / variance) : 0.f;
+        }
+
+        std::vector<float>
+        linear_edges(const float min_side, const float max_side, const int nb_bins) {
+            std::vector<float> edges;
+            for (int b = 0; b <= nb_bins; b++)
+                edges.push_back(
+                    min_side
+                    + (max_side - min_side) * static_cast<float>(b) / static_cast<float>(nb_bins));
+            return edges;
         }
     }// namespace
 
     LearningProgressCurriculum::LearningProgressCurriculum(
         const float min_side, const float max_side, const int nb_bins, const int slope_window,
-        const float uniform_proba, const std::uint64_t seed)
-        : min_side(min_side), bin_width((max_side - min_side) / static_cast<float>(nb_bins)),
-          slope_window(slope_window), uniform_proba(uniform_proba), bins(nb_bins),
-          probabilities(nb_bins, 1.f / static_cast<float>(nb_bins)), nb_episodes(0), last_bin(0),
-          rng(seed) {
+        const int plateau_window, const float uniform_proba, const std::uint64_t seed)
+        : edges(linear_edges(min_side, max_side, nb_bins)), slope_window(slope_window),
+          plateau_window(plateau_window), uniform_proba(uniform_proba), bins(nb_bins),
+          probabilities(nb_bins, 0.f), frontier(0), nb_episodes(0), last_bin(0), rng(seed) {
+        probabilities[0] = 1.f;
         for (int b = 0; b < nb_bins; b++)
             probability_metrics.push_back(
                 std::make_shared<LastMetric>("p_bin_" + std::to_string(b), 3));
@@ -53,8 +65,7 @@ namespace arenai::agent {
             probabilities.begin(), probabilities.end());
         last_bin = bin_distribution(rng);
 
-        const float bin_start = min_side + static_cast<float>(last_bin) * bin_width;
-        std::uniform_real_distribution side_distribution(bin_start, bin_start + bin_width);
+        std::uniform_real_distribution side_distribution(edges[last_bin], edges[last_bin + 1]);
         return side_distribution(rng);
     }
 
@@ -66,33 +77,47 @@ namespace arenai::agent {
             bin.emplace_back(
                 episode_index,
                 static_cast<float>(shooting.nb_hits) / static_cast<float>(shooting.nb_shells));
-            if (static_cast<int>(bin.size()) > slope_window) bin.pop_front();
+            if (static_cast<int>(bin.size()) > std::max(slope_window, plateau_window))
+                bin.pop_front();
 
+            if (frontier_plateaued()) frontier++;
             probabilities = bin_probabilities();
         }
 
         for (std::size_t b = 0; b < bins.size(); b++) probability_metrics[b]->add(probabilities[b]);
     }
 
-    std::vector<float> LearningProgressCurriculum::bin_probabilities() const {
-        const auto nb_bins = static_cast<float>(bins.size());
-        const std::vector uniform(bins.size(), 1.f / nb_bins);
+    bool LearningProgressCurriculum::frontier_plateaued() const {
+        const auto &bin = bins[frontier];
+        return frontier < static_cast<int>(bins.size()) - 1
+               && static_cast<int>(bin.size()) >= plateau_window
+               && slope(bin, plateau_window) <= 0.f;
+    }
 
-        if (std::ranges::any_of(bins, [this](const auto &bin) {
+    std::vector<float> LearningProgressCurriculum::bin_probabilities() const {
+        const auto open_bins = bins | std::views::take(frontier + 1);
+        const auto nb_open = static_cast<float>(frontier + 1);
+
+        std::vector result(bins.size(), 0.f);
+        const auto uniform = [&] {
+            std::fill_n(result.begin(), frontier + 1, 1.f / nb_open);
+            return result;
+        };
+
+        if (std::ranges::any_of(open_bins, [this](const auto &bin) {
                 return static_cast<int>(bin.size()) < slope_window;
             }))
-            return uniform;
+            return uniform();
 
         std::vector<float> progress;
-        std::ranges::transform(bins, std::back_inserter(progress), [](const auto &bin) {
-            return absolute_learning_progress(bin);
+        std::ranges::transform(open_bins, std::back_inserter(progress), [this](const auto &bin) {
+            return std::abs(slope(bin, slope_window));
         });
         const float sum_progress = std::accumulate(progress.begin(), progress.end(), 0.f);
-        if (sum_progress <= 0.f) return uniform;
+        if (sum_progress <= 0.f) return uniform();
 
-        std::vector<float> result;
-        std::ranges::transform(progress, std::back_inserter(result), [&](const float alp) {
-            return (1.f - uniform_proba) * alp / sum_progress + uniform_proba / nb_bins;
+        std::ranges::transform(progress, result.begin(), [&](const float alp) {
+            return (1.f - uniform_proba) * alp / sum_progress + uniform_proba / nb_open;
         });
         return result;
     }

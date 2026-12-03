@@ -29,6 +29,7 @@ namespace arenai::agent {
         model::ShellEconomy shell_economy;
         int curriculum_bins;
         int curriculum_slope_window;
+        int curriculum_plateau_window;
         float curriculum_uniform_proba;
         int num_threads;
         // physics frames per agent decision

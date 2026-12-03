@@ -49,6 +49,7 @@ namespace arenai::agent {
                   {"max_shells", environment_options.shell_economy.max_shells},
                   {"curriculum_bins", environment_options.curriculum_bins},
                   {"curriculum_slope_window", environment_options.curriculum_slope_window},
+                  {"curriculum_plateau_window", environment_options.curriculum_plateau_window},
                   {"curriculum_uniform_proba", environment_options.curriculum_uniform_proba},
                   {"vision_num_threads", environment_options.num_threads},
                   {"action_repeat", environment_options.action_repeat}}},
@@ -89,6 +90,7 @@ namespace arenai::agent {
         const auto curriculum = std::make_shared<LearningProgressCurriculum>(
             initial_spawn_side, final_spawn_side, environment_options.curriculum_bins,
             environment_options.curriculum_slope_window,
+            environment_options.curriculum_plateau_window,
             environment_options.curriculum_uniform_proba, curriculum_seed);
 
         const auto env = std::make_unique<TrainTankEnvironment>(

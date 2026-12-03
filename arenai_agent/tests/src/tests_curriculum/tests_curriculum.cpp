@@ -1,6 +1,8 @@
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <random>
+#include <ranges>
 
 #include <core/curriculum.h>
 #include <gtest/gtest.h>
@@ -13,12 +15,13 @@ namespace {
     constexpr float MAX_SIDE = 1414.f;
     constexpr int NB_BINS = 6;
     constexpr int SLOPE_WINDOW = 32;
+    constexpr int PLATEAU_WINDOW = 128;
     constexpr float UNIFORM_PROBA = 0.2f;
     constexpr std::uint64_t SEED = 42;
     constexpr int NB_SHELLS = 100000;
 
     LearningProgressCurriculum make_curriculum() {
-        return {MIN_SIDE, MAX_SIDE, NB_BINS, SLOPE_WINDOW, UNIFORM_PROBA, SEED};
+        return {MIN_SIDE, MAX_SIDE, NB_BINS, SLOPE_WINDOW, PLATEAU_WINDOW, UNIFORM_PROBA, SEED};
     }
 
     int bin_of(const float side) {
@@ -39,6 +42,11 @@ namespace {
         return result;
     }
 
+    int nb_open_bins(const LearningProgressCurriculum &curriculum) {
+        return static_cast<int>(std::ranges::count_if(
+            probabilities(curriculum), [](const float p) { return p > 0.f; }));
+    }
+
     // play nb_episodes episodes, hit/shell given by (bin, episode index)
     void play(
         LearningProgressCurriculum &curriculum, const int first_episode, const int nb_episodes,
@@ -55,7 +63,7 @@ namespace {
 TEST(LearningProgressCurriculumTest, SidesStayInsideRange) {
     auto curriculum = make_curriculum();
 
-    for (int i = 0; i < 2000; i++) {
+    for (int i = 0; i < 5000; i++) {
         const float side = curriculum.sample_side();
         ASSERT_GE(side, MIN_SIDE);
         ASSERT_LE(side, MAX_SIDE);
@@ -63,19 +71,80 @@ TEST(LearningProgressCurriculumTest, SidesStayInsideRange) {
     }
 }
 
-TEST(LearningProgressCurriculumTest, BootstrapIsUniform) {
+TEST(LearningProgressCurriculumTest, RisingFirstBinKeepsFrontierClosed) {
     auto curriculum = make_curriculum();
-    std::vector visits(NB_BINS, 0);
 
-    for (int i = 0; i < SLOPE_WINDOW; i++) {
-        visits[bin_of(curriculum.sample_side())]++;
-        curriculum.on_episode_end(shooting_of(0.01f * static_cast<float>(i)));
+    for (int i = 0; i < 4 * PLATEAU_WINDOW; i++) {
+        ASSERT_EQ(bin_of(curriculum.sample_side()), 0);
+        curriculum.on_episode_end(shooting_of(0.1f + 1e-3f * static_cast<float>(i)));
 
-        for (const float p: probabilities(curriculum))
-            ASSERT_FLOAT_EQ(p, 1.f / static_cast<float>(NB_BINS));
+        const auto p = probabilities(curriculum);
+        ASSERT_FLOAT_EQ(p[0], 1.f);
+        for (int b = 1; b < NB_BINS; b++) ASSERT_FLOAT_EQ(p[b], 0.f);
+    }
+}
+
+TEST(LearningProgressCurriculumTest, FlatFirstBinOpensAtPlateauWindow) {
+    auto curriculum = make_curriculum();
+
+    for (int i = 0; i < PLATEAU_WINDOW - 1; i++) {
+        curriculum.sample_side();
+        curriculum.on_episode_end(shooting_of(0.3f));
+        ASSERT_EQ(nb_open_bins(curriculum), 1);
     }
 
-    for (const int nb_visits: visits) ASSERT_GT(nb_visits, 0);
+    curriculum.sample_side();
+    curriculum.on_episode_end(shooting_of(0.3f));
+    ASSERT_EQ(nb_open_bins(curriculum), 2);
+}
+
+TEST(LearningProgressCurriculumTest, FallingFirstBinOpens) {
+    auto curriculum = make_curriculum();
+
+    play(curriculum, 0, PLATEAU_WINDOW, [](int, const int e) {
+        return 0.5f - 1e-3f * static_cast<float>(e);
+    });
+
+    ASSERT_EQ(nb_open_bins(curriculum), 2);
+}
+
+TEST(LearningProgressCurriculumTest, NewBinDrawnUniformlyUntilSlopeWindow) {
+    auto curriculum = make_curriculum();
+    const auto hit_ratio = [](const int bin, const int e) {
+        return bin == 0 ? 0.5f - 1e-3f * static_cast<float>(e) : 3e-3f * static_cast<float>(e);
+    };
+
+    play(curriculum, 0, PLATEAU_WINDOW, hit_ratio);
+    ASSERT_EQ(nb_open_bins(curriculum), 2);
+
+    int nb_new_bin = 0;
+    int e = PLATEAU_WINDOW;
+    while (nb_new_bin < SLOPE_WINDOW - 1) {
+        const int bin = bin_of(curriculum.sample_side());
+        ASSERT_LE(bin, 1);
+        nb_new_bin += bin == 1;
+        curriculum.on_episode_end(shooting_of(hit_ratio(bin, e++)));
+
+        const auto p = probabilities(curriculum);
+        ASSERT_FLOAT_EQ(p[0], 0.5f);
+        ASSERT_FLOAT_EQ(p[1], 0.5f);
+    }
+
+    while (nb_new_bin < SLOPE_WINDOW) {
+        const int bin = bin_of(curriculum.sample_side());
+        nb_new_bin += bin == 1;
+        curriculum.on_episode_end(shooting_of(hit_ratio(bin, e++)));
+    }
+    ASSERT_NE(probabilities(curriculum)[0], 0.5f);
+}
+
+TEST(LearningProgressCurriculumTest, FlatEverywhereOpensEveryBinThenStaysUniform) {
+    auto curriculum = make_curriculum();
+
+    play(curriculum, 0, 20000, [](int, int) { return 0.3f; });
+
+    for (const float p: probabilities(curriculum))
+        ASSERT_FLOAT_EQ(p, 1.f / static_cast<float>(NB_BINS));
 }
 
 TEST(LearningProgressCurriculumTest, EpisodeWithoutShellIsIgnored) {
@@ -86,38 +155,34 @@ TEST(LearningProgressCurriculumTest, EpisodeWithoutShellIsIgnored) {
         curriculum.on_episode_end({.nb_hits = 0, .nb_shells = 0});
     }
 
-    for (const float p: probabilities(curriculum))
-        ASSERT_FLOAT_EQ(p, 1.f / static_cast<float>(NB_BINS));
+    ASSERT_EQ(nb_open_bins(curriculum), 1);
 }
 
-TEST(LearningProgressCurriculumTest, NoProgressAnywhereStaysUniform) {
-    auto curriculum = make_curriculum();
-
-    play(curriculum, 0, 1000, [](int, int) { return 0.3f; });
-
-    for (const float p: probabilities(curriculum))
-        ASSERT_FLOAT_EQ(p, 1.f / static_cast<float>(NB_BINS));
-}
-
-// E1: one bin progresses at the run 565 rate (4e-4 per episode), five stay flat, noise sd 0.017
+// E1: once every bin is open, one bin progresses at the run 565 rate (4e-4 per episode), five stay
+// flat, noise sd 0.017
 TEST(LearningProgressCurriculumTest, ProgressingBinDominates) {
     constexpr int RISING_BIN = 2;
     constexpr int NB_BOOTSTRAP = 400;
     constexpr int NB_MEASURED = 200;
 
     auto curriculum = make_curriculum();
+    int e = 0;
+    do {
+        ASSERT_LT(e, 20000);
+        play(curriculum, e++, 1, [](int, int) { return 0.1f; });
+    } while (nb_open_bins(curriculum) < NB_BINS);
+
     std::mt19937 rng(SEED);
     std::normal_distribution noise(0.f, 0.017f);
-
     const auto hit_ratio = [&](const int bin, const int episode) {
-        const float trend = bin == RISING_BIN ? 4e-4f * static_cast<float>(episode) : 0.f;
+        const float trend = bin == RISING_BIN ? 4e-4f * static_cast<float>(episode - e) : 0.f;
         return 0.1f + trend + noise(rng);
     };
 
-    play(curriculum, 0, NB_BOOTSTRAP, hit_ratio);
+    play(curriculum, e, NB_BOOTSTRAP, hit_ratio);
 
     std::vector mean_probabilities(NB_BINS, 0.f);
-    play(curriculum, NB_BOOTSTRAP, NB_MEASURED, hit_ratio, [&](const auto &p) {
+    play(curriculum, e + NB_BOOTSTRAP, NB_MEASURED, hit_ratio, [&](const auto &p) {
         for (int b = 0; b < NB_BINS; b++)
             mean_probabilities[b] += p[b] / static_cast<float>(NB_MEASURED);
     });
@@ -131,7 +196,7 @@ TEST(LearningProgressCurriculumTest, SameSeedSameSides) {
     auto first = make_curriculum();
     auto second = make_curriculum();
 
-    for (int i = 0; i < 500; i++) {
+    for (int i = 0; i < 5000; i++) {
         const float side = first.sample_side();
         ASSERT_FLOAT_EQ(side, second.sample_side());
 

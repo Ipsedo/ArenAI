@@ -16,3 +16,4 @@
 - D 400 stall from 287 k, same signature as 564 (stalled 257–614 k): hit 0.34–0.36 and kill/ep 14.3–16.0 flat ($\rho$ 0.45–0.50), fire 0.97 → 0.61, ep 40 → 80 s, s 8 → 13 s, r ÷1.7 from longer episodes. See `analysis.md`.
 - D 450 at 408 k (hit 0.37); run stopped at ≈ 423 k on 2026-12-03 by the developer, after Claude wrongly predicted it would not leave D 400.
 - Probe s15 (≈ 405 k) at sides 400 / 707 / 1000 / 1414: kills per tank 0.54 / 0.12 / 0 / 0, hit/shell 0.374 / 0.199 / 0.047 / 0.012, reserve emptied 0.66 / 0.96 / 0.98 / 0.98, trigger selective at every side (off-axis 0.04–0.06). See `probes/save_15.md`.
+- Probe s7 (189 k, D 250) at sides 250 / 444: hit/shell 0.333 / 0.186, p_al 0.82 / 0.79, emptied 0.82 / 0.98; reference of the 566 s7 probe. See `probes/save_7.md`.

@@ -748,7 +748,7 @@ sequenceDiagram
   armed and no shell is in flight (the living tanks are returned truncated), or after
   `max_episode_steps` frames.
 - **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
-  final side into bins, opened from near to far: the next bin opens once the hit/shell of the
+  final side into geometric bins (constant side ratio), opened from near to far: the next bin opens once the hit/shell of the
   farthest open bin stops rising (least-squares slope ≤ 0 over its last episodes). Among open bins
   it plays most where hit/shell is changing fastest (absolute slope, plus a uniform share); the
   spawn side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.

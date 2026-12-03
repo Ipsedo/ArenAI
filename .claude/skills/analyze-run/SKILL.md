@@ -75,7 +75,7 @@ unknown or suspicious column, its definition at the effective commit.
 | `kill` | kills per episode, 16-episode window |
 | `side` | spawn side played this episode |
 | `D` | upper bound of the progress curriculum (runs before the learning-progress curriculum only) |
-| `p_bin_b` | learning-progress curriculum: probability of side bin $b$ (CSV only; bins of $(s_1-s_0)/K$ from the initial side); 0 = bin not open yet, the highest $b$ with $p > 0$ is the frontier (frontier rule since `--curriculum_plateau_window`); windows table |
+| `p_bin_b` | learning-progress curriculum: probability of side bin $b$ (CSV only; bin edges $s_0 (s_1/s_0)^{b/K}$ since `feat(agent): use geometric spawn curriculum bins`, $s_0 + b(s_1-s_0)/K$ before); 0 = bin not open yet, the highest $b$ with $p > 0$ is the frontier (frontier rule since `--curriculum_plateau_window`); windows table |
 | `π`, `v` | actor / critic losses |
 | `ev` | explained variance **in-sample** (all minibatches of all epochs): more critic epochs inflate it |
 | `Hc` | mean continuous entropy over dims (hides one saturated dim) |

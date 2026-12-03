@@ -38,12 +38,13 @@ namespace arenai::agent {
         }
 
         std::vector<float>
-        linear_edges(const float min_side, const float max_side, const int nb_bins) {
+        geometric_edges(const float min_side, const float max_side, const int nb_bins) {
             std::vector<float> edges;
             for (int b = 0; b <= nb_bins; b++)
                 edges.push_back(
                     min_side
-                    + (max_side - min_side) * static_cast<float>(b) / static_cast<float>(nb_bins));
+                    * std::pow(
+                        max_side / min_side, static_cast<float>(b) / static_cast<float>(nb_bins)));
             return edges;
         }
     }// namespace
@@ -51,7 +52,7 @@ namespace arenai::agent {
     LearningProgressCurriculum::LearningProgressCurriculum(
         const float min_side, const float max_side, const int nb_bins, const int slope_window,
         const int plateau_window, const float uniform_proba, const std::uint64_t seed)
-        : edges(linear_edges(min_side, max_side, nb_bins)), slope_window(slope_window),
+        : edges(geometric_edges(min_side, max_side, nb_bins)), slope_window(slope_window),
           plateau_window(plateau_window), uniform_proba(uniform_proba), bins(nb_bins),
           probabilities(nb_bins, 0.f), frontier(0), nb_episodes(0), last_bin(0), rng(seed) {
         probabilities[0] = 1.f;

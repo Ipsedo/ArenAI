@@ -24,9 +24,15 @@ namespace {
         return {MIN_SIDE, MAX_SIDE, NB_BINS, SLOPE_WINDOW, PLATEAU_WINDOW, UNIFORM_PROBA, SEED};
     }
 
+    float edge(const int b) {
+        return MIN_SIDE
+               * std::pow(MAX_SIDE / MIN_SIDE, static_cast<float>(b) / static_cast<float>(NB_BINS));
+    }
+
     int bin_of(const float side) {
-        const float width = (MAX_SIDE - MIN_SIDE) / static_cast<float>(NB_BINS);
-        return std::min(static_cast<int>((side - MIN_SIDE) / width), NB_BINS - 1);
+        int b = 0;
+        while (b < NB_BINS - 1 && side >= edge(b + 1)) b++;
+        return b;
     }
 
     EpisodeShooting shooting_of(const float hit_ratio) {
@@ -145,6 +151,28 @@ TEST(LearningProgressCurriculumTest, FlatEverywhereOpensEveryBinThenStaysUniform
 
     for (const float p: probabilities(curriculum))
         ASSERT_FLOAT_EQ(p, 1.f / static_cast<float>(NB_BINS));
+}
+
+TEST(LearningProgressCurriculumTest, BinsAreGeometric) {
+    auto curriculum = make_curriculum();
+    play(curriculum, 0, 20000, [](int, int) { return 0.3f; });
+
+    std::vector lowest(NB_BINS, MAX_SIDE);
+    std::vector highest(NB_BINS, MIN_SIDE);
+    for (int i = 0; i < 20000; i++) {
+        const float side = curriculum.sample_side();
+        const int b = bin_of(side);
+        lowest[b] = std::min(lowest[b], side);
+        highest[b] = std::max(highest[b], side);
+        curriculum.on_episode_end(shooting_of(0.3f));
+    }
+
+    ASSERT_NEAR(edge(1), 333.7f, 0.1f);
+    ASSERT_NEAR(edge(NB_BINS - 1), 1059.3f, 0.1f);
+    for (int b = 0; b < NB_BINS; b++) {
+        ASSERT_NEAR(lowest[b], edge(b), 0.02f * (edge(b + 1) - edge(b)));
+        ASSERT_NEAR(highest[b], edge(b + 1), 0.02f * (edge(b + 1) - edge(b)));
+    }
 }
 
 TEST(LearningProgressCurriculumTest, EpisodeWithoutShellIsIgnored) {

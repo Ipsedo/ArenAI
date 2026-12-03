@@ -33,7 +33,7 @@ D milestones (index of first appearance):
 | 300 | **148 k** | 232 k |
 | 350 | **220 k** | 259 k |
 | 400 | **257 k** | 287 k |
-| 450 | never (stopped 614 k) | not yet (406 k) |
+| 450 | never (stopped 614 k) | 408 k |
 
 Means per D level, 565 vs 564:
 
@@ -91,3 +91,14 @@ $d_{min}$ ≈ 42 m (564 s8/s9 probes: aligned < 2° hit 0.48–0.55 at 60–110 
   and G3/G4; the curriculum signal choice is recorded in `docs/decisions.md` 2026-12-02.
 
 Markers: D 450 before 500 k (564 never); ep > 100 s and fire < 0.35 (564's end state at 550 k+).
+
+## Update — run stopped at ≈ 423 k (2026-12-03 ~08:10)
+
+Bad news first: D 450 appeared at 408 k, two rows after the 406 k reading above; the run was stopped
+at ≈ 423 k by the developer on Claude's recommendation (« il rejoue 564, ne dépassera pas D 400 »),
+which was wrong for 565. At 408–422 k hit 0.366–0.384, kill/ep 16.9–18.2. 564 also showed 20 k
+windows with $\rho$ > 0.5 at D 400 (537–557 k, 0.51–0.54) without advancing: at $h \approx 0.35$
+the 8-episode probe crosses 0.5 by fluctuation, so leaving D 400 is a draw, not a mastery signal.
+Offline replay of a plateau rule (advance when two consecutive 20 k means of $\rho$ differ by
+< their sd, approximated on the 16-episode CSV `kill`): fires at 140 k / 120 k (D 250) and
+317 k / 326 k (D 400) in 564 / 565.

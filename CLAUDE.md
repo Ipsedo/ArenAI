@@ -137,6 +137,11 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   when available, else Mermaid; ASCII as last resort); the text is its caption, a table of
   numbers never replaces it. Every diagram carries its legend inside the figure (each colour,
   line style and symbol named; developer, 2026-11-27: « tes schémas devraient avoir une légende »).
+  Every diagram and chart carries its **title inside the figure**, first line at the top: what is
+  shown, on which run / save / index, and the unit of what is drawn (2026-12-03, « pourquoi tu ne
+  mets jamais de titre sur les schémas / graphes ? »); a row, bar or axis label that needs the
+  chat to be understood is rewritten until it does not. This overrides the visualize tool's own
+  guidance (« no titles inside the tool output »).
   Also drawn: architecture, gradient flow, data flow, class
   collaboration, causal chain, timeline. A design question shows the collaboration; a
   formulation proposal shows where the piece plugs in and where gradients stop.

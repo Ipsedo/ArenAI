@@ -118,11 +118,9 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--max_shells` | `30` | shell reserve cap |
 | `--initial_spawn_width` / `_height` | `250` | spawn area at start, metres; sets the minimal distance between tanks |
 | `--final_spawn_width` / `_height` | `1414` | spawn area at curriculum end; sets the minimal distance between tanks |
-| `--curriculum_delta` | `50` | spawn side increment, metres |
-| `--curriculum_ratio_low` | `0.3` | curriculum lower threshold |
-| `--curriculum_ratio_high` | `0.5` | curriculum upper threshold |
-| `--curriculum_probe_window` | `8` | episodes per curriculum decision |
-| `--curriculum_boundary_proba` | `0.5` | probability to play the bound |
+| `--curriculum_bins` | `6` | spawn side bins between the initial and the final side |
+| `--curriculum_slope_window` | `32` | last episodes per bin used to fit the hit/shell progress slope |
+| `--curriculum_uniform_proba` | `0.2` | share of the bin draw kept uniform |
 
 ### Agent options — `ppo`, `ppo_liquid`, `ppg`
 

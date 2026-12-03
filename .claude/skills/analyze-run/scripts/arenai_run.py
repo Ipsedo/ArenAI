@@ -323,6 +323,10 @@ def alpha_columns(run):
     return [c for c in run.columns if c.startswith("alpha_")]
 
 
+def bin_columns(run):
+    return [c for c in run.columns if c.startswith("p_bin_")]
+
+
 def signals(run):
     out = []
     n = len(run.rows)
@@ -387,7 +391,7 @@ def summary(run):
         "config": run.config,
         "d_milestones": d_milestones(run),
         "per_d_level": per_d_level(run, cols + alphas),
-        "windows": windows(run, cols + alphas),
+        "windows": windows(run, cols + alphas + bin_columns(run)),
         "extremes": extremes(run, cols + alphas),
         "signals": signals(run),
     }

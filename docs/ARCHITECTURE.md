@@ -704,7 +704,7 @@ by the game and the probes): the game runs exactly the code that was trained.
 sequenceDiagram
     autonumber
     participant Main as train_main
-    participant Curriculum as ProgressCurriculum
+    participant Curriculum as LearningProgressCurriculum
     participant Env as TrainTankEnvironment
     participant Agent as AbstractTorchAgent
     participant Collector as AbstractStepCollector
@@ -715,9 +715,9 @@ sequenceDiagram
     Main->>Out: config.json (options and hyper-parameters)
 
     loop every episode
-        Main->>Curriculum: sample_progress()
-        Curriculum-->>Main: spawn area for this episode
-        Main->>Env: reset(spawn_width, spawn_height, shell_economy)
+        Main->>Curriculum: sample_side()
+        Curriculum-->>Main: spawn side for this episode
+        Main->>Env: reset(side, side, shell_economy)
         Env-->>Main: first states
         Main->>Shaping: reset(aim_potentials())
 
@@ -737,7 +737,7 @@ sequenceDiagram
 
         Main->>Collector: on_episode_end(final state)
         Main->>Env: stop_drawing()
-        Main->>Curriculum: on_episode_end(nb_tanks, kills)
+        Main->>Curriculum: on_episode_end(episode_shooting())
     end
 ```
 
@@ -747,9 +747,10 @@ sequenceDiagram
   targetable, unable to fire. An episode ends when every tank is dead, when no living tank is
   armed and no shell is in flight (the living tanks are returned truncated), or after
   `max_episode_steps` frames.
-- **Curriculum.** `ProgressCurriculum` grows the spawn area as the agents get better at killing
-  each other: tanks start close, then further and further apart (the spawn side sets the minimal
-  distance between tanks, $0.6\sqrt{wh/N}$).
+- **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
+  final side into bins and plays most where the agents' hit/shell is changing fastest (absolute
+  least-squares slope over each bin's last episodes, plus a uniform share); the spawn side sets the
+  minimal distance between tanks, $0.6\sqrt{wh/N}$.
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.
   A checkpoint folder is what the game loads.
 

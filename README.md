@@ -26,7 +26,7 @@
 - 👁️ **Pixels in, actions out** — each agent sees only what its tank sees: a 256×128 canon camera and a 360° panorama, rendered offscreen with Vulkan.
 - ⚙️ **Real physics** — [Jolt Physics](https://github.com/jrouwe/JoltPhysics) for terrain, tracks, turret and ballistic shells.
 - 🧠 **From-scratch RL in C++** — PPO, PPO with a liquid time-constant (LTC) recurrent core, and PPG, written on LibTorch; no Python in the training loop.
-- 📈 **Self-play curriculum** — 32 tanks driven by the same agent; the arena grows from 250 m to 1414 m as they learn to hit each other.
+- 📈 **Self-play curriculum** — 32 tanks driven by the same agent; the arena side (250 m to 1414 m) is drawn where their hit rate is progressing fastest.
 - 📦 **Bundled agents** — pretrained `ppo`, `ppo_liquid` and `ppg` checkpoints ship with the game.
 
 ## How it works

@@ -10,6 +10,7 @@
 #include <arenai_core/environment.h>
 
 #include "../metrics/metric.h"
+#include "./episode_shooting.h"
 
 namespace arenai::agent {
 
@@ -74,7 +75,7 @@ namespace arenai::agent {
         std::vector<model::RewardDetail> last_step_reward_details() const;
 
         // totals across every tank since the last reset, for the spawn curriculum
-        int episode_nb_kills() const;
+        EpisodeShooting episode_shooting() const;
 
         static void reset_singleton();
 

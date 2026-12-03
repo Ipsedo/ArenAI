@@ -432,7 +432,9 @@ namespace arenai::agent {
         return true;
     }
 
-    int TrainTankEnvironment::episode_nb_kills() const { return nb_kills_episode; }
+    EpisodeShooting TrainTankEnvironment::episode_shooting() const {
+        return {.nb_hits = nb_hits_episode, .nb_shells = nb_fires_episode};
+    }
 
     bool TrainTankEnvironment::are_all_done() {
         return std::accumulate(

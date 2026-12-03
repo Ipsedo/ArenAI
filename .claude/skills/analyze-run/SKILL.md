@@ -73,7 +73,9 @@ unknown or suspicious column, its definition at the effective commit.
 | `fire` | shots/s per living tank, 256-decision window; **blind to the dump** at episode start |
 | `hit` | hits/shots per episode, 16-episode window (≠ the probe's hit/shell) |
 | `kill` | kills per episode, 16-episode window |
-| `side`, `D` | spawn side played / upper bound of the curriculum |
+| `side` | spawn side played this episode |
+| `D` | upper bound of the progress curriculum (runs before the learning-progress curriculum only) |
+| `p_bin_b` | learning-progress curriculum: probability of side bin $b$ (CSV only; bins of $(s_1-s_0)/K$ from the initial side); windows table |
 | `π`, `v` | actor / critic losses |
 | `ev` | explained variance **in-sample** (all minibatches of all epochs): more critic epochs inflate it |
 | `Hc` | mean continuous entropy over dims (hides one saturated dim) |

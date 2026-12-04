@@ -1,0 +1,15 @@
+# train_567_ppo_liquid
+
+| | |
+|---|---|
+| machine | ElMatador |
+| launch | 2026-12-03 22:19:28 |
+| commit at launch | `1d6d7c31` — feat(agent): use geometric spawn curriculum bins |
+| commits ≤ 90 min after | none |
+| diff at launch | none (clean tree, run in progress) |
+| raw data | `outputs/train_567_ppo_liquid` on ElMatador |
+
+## Established facts
+
+- Single run of the frontier-opening curriculum (`579eab76`) + geometric bins (`1d6d7c31`), confounded vs 566 (plan E4). Effective commit `1d6d7c31` (binary built 22:19:27 = launch, clean tree).
+- CSV 250 k: bin 1 (334–445) opened at 105.2 k with hit 0.288 over the 15 k before ⟹ E4 CSV criterion met; no further opening to 250 k while hit keeps rising 0.281 → 0.367 (105–255 k) ⟹ frontier held by positive bin-1 slope, not stalled. Hit ×3 vs 566 at equal index; ≈ 565 hit/kill at equal index on larger sides (mean 330–380 vs 250–277). skip 0.08–0.12 from 180 k, α floored, Hc −0.5. See `analysis.md`.

@@ -59,3 +59,32 @@ outcomes, sd ≥ mean; (3) no impacts on the player by distance (« de loin »);
 
 Prediction of the developer's verdict: s32 the most dangerous to the player of 567 for the first 10–30 s
 (aims, hits early), then mute (dry). Not better than 565 s15 on staying dangerous. One seed per run.
+
+## Replay with impact distance and sweep (binary `9cfdae6a`, 2026-12-05 00:01–00:37, 36 min as announced)
+
+Exports `outputs/train_{567,565}_ppo_liquid/matches/rec/`. Same seeds, yet outcomes differ from the first play
+(565 player killed 0.12 vs 0.25 at 1000): matches are not bit-reproducible on GPU; read within sds.
+
+| metric | side | 567 s32 | 565 s15 |
+|---|---|---|---|
+| player impacts received | 1000 | 10.8 ± 10.6 | 3.1 ± 7.0 |
+| | 500 | 13.1 ± 9.4 | 7.8 ± 8.0 |
+| impact distance, per-match median (m, n matches) | 1000 | 69 ± 35 (5) | 54 ± 28 (3) |
+| | 500 | 62 ± 46 (7) | 41 ± 39 (5) |
+| impact distance pooled p25 / p50 / p90 (m, n impacts) | 1000 | 25 / 60 / 80 (86) | 24 / 25 / 79 (25) |
+| | 500 | 24 / 32 / 90 (105) | 14 / 26 / 43 (62) |
+| sweep one-direction share | 1000 | 0.66 ± 0.04 | 0.64 ± 0.02 |
+| | 500 | 0.63 ± 0.02 | 0.61 ± 0.03 |
+| turret \|command\| median | 1000 | 0.17 ± 0.04 | 0.21 ± 0.02 |
+| | 500 | 0.17 ± 0.03 | 0.24 ± 0.04 |
+| gun elevation armed (°) | 1000 | −2.0 ± 1.4 | **+2.8 ± 1.8** |
+| | 500 | −0.8 ± 1.5 | **+4.0 ± 2.2** |
+| alive dry at 30 s | 1000 | 0.62 ± 0.05 | **0.32 ± 0.13** |
+| | 500 | 0.84 ± 0.10 | **0.53 ± 0.12** |
+
+Reading, labels check continued:
+- « touche de loin »: agrees in direction — s32 hits the idle player 1.7–3.5× more and from farther (pooled
+  median 60 / 32 m vs 25 / 26 m, p90 at 500 90 vs 43 m); per-match medians within sds (n 3–7 matches).
+- « balaie très lentement voir quasi pas »: agrees — no one-way sweep for either (0.61–0.66, vs 562's 0.89–0.92
+  in probe), turret command 0.17 vs 0.21–0.24 (slower, at the edge of the sds).
+- Gun and reserve rows reproduce the first play.

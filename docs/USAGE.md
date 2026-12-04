@@ -230,7 +230,7 @@ mkdir -p outputs/train_001_ppo_liquid/matches
 ```
 
 Positional agent: `ppo`, `ppo_liquid` or `ppg`. Writes `<output>_tanks.csv`,
-`<output>_player.csv`, `<output>_matches.csv`.
+`<output>_player.csv`, `<output>_impacts.csv` (shooter-to-impact distance of each shell hitting the player), `<output>_matches.csv`.
 
 | option | default | meaning |
 |---|---|---|

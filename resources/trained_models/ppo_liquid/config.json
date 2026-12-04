@@ -50,16 +50,18 @@
             [
                 32,
                 64
+            ],
+            [
+                64,
+                64
             ]
         ],
         "panorama_group_norm_nums": [
             2,
             4,
+            8,
             8
         ],
-        "panorama_mask_batch_size": 512,
-        "panorama_mask_epochs": 1,
-        "panorama_mask_learning_rate": 0.0003000000142492354,
         "panorama_output_channels": 4,
         "rollout_size": 300,
         "target_kl": 0.05000000074505806,
@@ -97,13 +99,12 @@
     },
     "environment": {
         "action_repeat": 3,
-        "curriculum_boundary_proba": 0.5,
-        "curriculum_delta": 50.0,
-        "curriculum_probe_window": 8,
-        "curriculum_ratio_high": 0.5,
-        "curriculum_ratio_low": 0.30000001192092896,
-        "final_spawn_height": 1000.0,
-        "final_spawn_width": 1000.0,
+        "curriculum_bins": 6,
+        "curriculum_plateau_window": 128,
+        "curriculum_slope_window": 32,
+        "curriculum_uniform_proba": 0.20000000298023224,
+        "final_spawn_height": 1414.0,
+        "final_spawn_width": 1414.0,
         "initial_spawn_height": 250.0,
         "initial_spawn_width": 250.0,
         "max_shells": 30,
@@ -117,7 +118,7 @@
         "cuda": true,
         "max_episode_steps": 5400,
         "nb_episodes": 30000,
-        "output_folder": "./outputs/train_561_ppo_liquid",
+        "output_folder": "./outputs/train_567_ppo_liquid",
         "resources_folder": "/home/samuel/CLionProjects/ArenAI/resources",
         "save_every": 27000
     }

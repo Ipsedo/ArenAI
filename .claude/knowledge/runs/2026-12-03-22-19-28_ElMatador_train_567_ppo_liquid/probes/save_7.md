@@ -41,6 +41,22 @@ p_off column: lower is better (unbolded, mixed with p_al). p_al at 444 rests on 
 - Unchanged problem: at 444 the reserve is still emptied in 91 % of tank-episodes (median 4.6 s),
   disarmed 64 % of decisions.
 
+## Turret sweep (offline, from the probe CSVs)
+
+One direction = per tank-episode, share of armed-or-not decisions (step ≥ 10) whose $\mathrm{sign}(\mu_{canon\_x})$ equals
+the tank-episode majority sign, pooled; reproduces the recorded 564 s8 values (0.61 / 0.66 / 0.79 vs 0.60 / 0.65 / 0.79).
+Random reference 562 s0 0.56.
+
+| probe | side 250 | side 444 | tanh median \|μ canon_x\| 250 / 444 |
+|---|---|---|---|
+| 567 s7 | 0.65 | 0.62 | 0.27 / 0.26 |
+| 565 s7 | **0.55** | **0.55** | 0.28 / 0.28 |
+| 566 s7 | **0.55** | **0.55** | 0.17 / 0.16 |
+
+Context: 565 s15 0.62 / 0.65 at 400 / 707; 564 s8 0.61 / 0.66 / 0.79 at 300 / 550 / 1000; 562 0.89–0.92 at s9–s15.
+567 s7 has a weak one-directional bias (≈ 564 s8 and 565 s15 levels), none at 565 / 566 s7; far from 562's sweep.
+The sweep grew with side and D in 562 / 564: re-measure at s15 and at sides ≥ 595.
+
 ## Next
 
 - Game verdict only via `game-match` once bin 3 (595–794) is open, against 565 s15 (plan E4).

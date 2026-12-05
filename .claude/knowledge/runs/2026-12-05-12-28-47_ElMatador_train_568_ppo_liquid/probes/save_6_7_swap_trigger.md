@@ -57,3 +57,21 @@ Nearest enemy < 60 m: gun within 5° (per-episode mean ± sd) / gun > 90° off:
 - Cheap confirmation of the < 60 m lead: same swap at s7 with 16 episodes (≈ 3 min per pass) to bring the
   per-episode sd down ×2; prediction if read: Δ < −0.10 beyond 2 sd; if not: Δ → 0.
 - Plan decision point unchanged (save ≈ 25: swap + bearing decoding + game match).
+
+## Confirmation at s7, 16 episodes (2026-12-05 18:57–19:03, same setup, files `save_7_side500_ep16[_swappano]`)
+
+Prediction written before: read at short range ⟹ < 60 m Δ < −0.10 beyond 2 sd; not read ⟹ Δ → 0.
+± = per-episode sd (16 episodes); se of Δ from the two per-episode sds.
+
+| band (nearest enemy) | as is | swap | Δ | Δ / se |
+|---|---|---|---|---|
+| < 60 m: gun < 5° | 0.374 ± 0.118 | 0.339 ± 0.105 | −0.036 | −0.9 |
+| 60–100 m: gun < 5° | 0.278 ± 0.048 | 0.225 ± 0.058 | −0.053 | −2.8 |
+| 100–200 m: gun < 5° | 0.159 ± 0.103 | 0.114 ± 0.109 | −0.046 | −1.2 |
+| turret<5° (best target) | 0.674 ± 0.058 | 0.622 ± 0.056 | −0.052 | −2.6 |
+
+- **< 60 m lead refuted**: Δ −0.036 (0.9 se); the 4-episode Δ −0.15 was sampling noise (per-episode sd 0.12, not 0.05).
+- A small uniform swap effect (≈ −0.05 on turret<5° and 60–100 m, ≈ 2.7 se) is resolved with 16 episodes. It is the
+  same size as 567's 4-episode Δ (−0.06 at s3, −0.05 at s32), so it is not attributable to the shaping change;
+  measuring it in 567 with 16 episodes would tell whether both runs read the panorama weakly.
+- Verdict at s7: no panorama reading specific to 568.

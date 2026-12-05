@@ -10,23 +10,22 @@
 
 namespace arenai::agent {
 
-    // potential-based shaping of the event reward by the hit probability of the theoretical shell
+    // potential-based shaping by the hit probability of the theoretical shell, kept apart from the event reward
     class AimPotentialShaping {
     public:
-        explicit AimPotentialShaping(float gamma);
+        AimPotentialShaping(float gamma, float scale);
 
         // [N] potentials of the episode's first state
         void reset(const torch::Tensor &potentials);
 
-        // [N, 1] rewards and life ends, [N] potentials; returns rewards + gamma * next * (1 - end) - previous
-        torch::Tensor shape(
-            const torch::Tensor &rewards, const torch::Tensor &life_ends,
-            const torch::Tensor &next_potentials);
+        // [N, 1] life ends, [N] potentials; returns scale * (gamma * next * (1 - end) - previous)
+        torch::Tensor shape(const torch::Tensor &life_ends, const torch::Tensor &next_potentials);
 
         std::vector<std::shared_ptr<AbstractMetric>> get_metrics() const;
 
     private:
         float gamma;
+        float scale;
         torch::Tensor previous_potentials;
 
         std::shared_ptr<AbstractMetric> potential_metric;

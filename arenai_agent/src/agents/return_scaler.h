@@ -12,6 +12,9 @@ namespace arenai::agent {
         torch::Tensor scale(
             const torch::Tensor &rewards, const torch::Tensor &dones, const torch::Tensor &valids);
 
+        // values divided by the return sd, statistics unchanged
+        torch::Tensor in_return_units(const torch::Tensor &values) const;
+
     private:
         float gamma;
 

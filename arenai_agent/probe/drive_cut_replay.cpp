@@ -421,7 +421,8 @@ int main(const int argc, char **argv) {
             const auto steps = env->step(wanted_frequency, action.to_actions());
             const TorchStep torch_step(steps);
             collector->on_transition(
-                torch_step.get_rewards(), torch_step.get_is_done(), torch_step.get_is_truncated());
+                torch_step.get_rewards(), torch::zeros_like(torch_step.get_rewards()),
+                torch_step.get_is_done(), torch_step.get_is_truncated());
             if (rollout_buffer->nb_complete_steps() >= static_cast<size_t>(params.rollout_size))
                 consume_rollout();
             is_done = env->is_episode_terminated();

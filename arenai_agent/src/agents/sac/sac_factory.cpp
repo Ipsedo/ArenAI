@@ -30,7 +30,7 @@ namespace arenai::agent {
               params.initial_alpha, params.target_sigma, params.discrete_target_entropy_ratio,
               params.learning_starts, params.gradient_steps, params.batch_size,
               params.gpu_batch_size)),
-          aim_potential_shaping(std::make_shared<AimPotentialShaping>(params.gamma)) {}
+          aim_potential_shaping(std::make_shared<AimPotentialShaping>(params.gamma, 1.f)) {}
 
     std::shared_ptr<AbstractTorchAgent> SacTorchAgentFactory::get_agent() { return agent; }
 

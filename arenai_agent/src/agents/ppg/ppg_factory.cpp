@@ -30,7 +30,8 @@ namespace arenai::agent {
               params.rollout_size, params.actor_batch_size, params.actor_gpu_batch_size,
               params.critic_batch_size, params.critic_gpu_batch_size, params.actor_aux_epochs,
               params.critic_aux_epochs, params.beta_clone, params.n_pi)),
-          aim_potential_shaping(std::make_shared<AimPotentialShaping>(params.gamma)) {}
+          aim_potential_shaping(
+              std::make_shared<AimPotentialShaping>(params.gamma, params.aim_shaping_scale)) {}
 
     std::shared_ptr<AbstractTorchAgent> PpgTorchAgentFactory::get_agent() { return agent; }
 

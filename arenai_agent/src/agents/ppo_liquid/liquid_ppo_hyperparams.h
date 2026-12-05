@@ -30,6 +30,8 @@ namespace arenai::agent {
         int metric_window_size = 256;
         float gamma = 0.998f;
         float gae_lambda = 0.95f;
+        // c of the one-step aim shaping c F added to the advantage after the GAE
+        float aim_shaping_scale = 100.f;
         float clip_epsilon = 0.2f;
         float target_kl = 0.05f;
         float grad_norm_max = 0.5f;

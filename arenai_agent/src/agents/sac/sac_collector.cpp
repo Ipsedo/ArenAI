@@ -14,11 +14,12 @@ namespace arenai::agent {
     }
 
     void SacStepCollector::on_transition(
-        const torch::Tensor &rewards, const torch::Tensor &done, const torch::Tensor &truncated) {
+        const torch::Tensor &rewards, const torch::Tensor &aim_shaping, const torch::Tensor &done,
+        const torch::Tensor &truncated) {
         replay_buffer->add(
             {.state = last_state,
              .action = last_action,
-             .reward = rewards,
+             .reward = rewards + aim_shaping,
              .done = done,
              .truncated = truncated});
     }

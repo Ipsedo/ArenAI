@@ -421,9 +421,11 @@ namespace arenai::agent {
 
         const auto deltas = rewards + gamma * next_values * (1.f - cuts) - values;
 
-        const auto advantages = generalized_advantages(deltas, segment_ends, gamma * gae_lambda);
+        const auto [advantages, returns] = shaped_advantages(
+            generalized_advantages(deltas, segment_ends, gamma * gae_lambda),
+            return_scaler->in_return_units(rollout.aim_shapings), values, valids);
 
-        return {.advantages = normalized(advantages, valids), .returns = advantages + values};
+        return {.advantages = advantages, .returns = returns};
     }
 
     std::vector<std::shared_ptr<AbstractMetric>> PpgTrainer::get_metrics() {

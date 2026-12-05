@@ -31,7 +31,8 @@ namespace arenai::agent {
               params.discrete_target_proba, params.actor_epochs, params.critic_epochs,
               params.rollout_size, params.actor_batch_size, params.actor_gpu_batch_size,
               params.critic_batch_size, params.critic_gpu_batch_size, params.chunk_size)),
-          aim_potential_shaping(std::make_shared<AimPotentialShaping>(params.gamma)) {}
+          aim_potential_shaping(
+              std::make_shared<AimPotentialShaping>(params.gamma, params.aim_shaping_scale)) {}
 
     std::shared_ptr<AbstractTorchAgent> LiquidPpoTorchAgentFactory::get_agent() { return agent; }
 

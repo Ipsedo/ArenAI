@@ -654,7 +654,7 @@ classDiagram
     }
     class AimPotentialShaping {
         +reset(potentials)
-        +shape(rewards, life_ends, next_potentials) Tensor
+        +shape(life_ends, next_potentials) Tensor
         +get_metrics()
     }
     class AbstractTorchAgent {
@@ -663,7 +663,7 @@ classDiagram
     }
     class AbstractStepCollector {
         <<interface>>
-        +on_transition(rewards, done, truncated)
+        +on_transition(rewards, aim_shaping, done, truncated)
         +on_episode_end(final_state)
     }
     class AbstractTrainer {
@@ -683,16 +683,20 @@ classDiagram
     AbstractTorchAgentFactory ..> AbstractTorchAgent : acts
     AbstractTorchAgentFactory ..> AbstractStepCollector : stores
     AbstractTorchAgentFactory ..> AbstractTrainer : learns
-    AbstractTorchAgentFactory ..> AimPotentialShaping : shapes the reward with the agent's discount
+    AbstractTorchAgentFactory ..> AimPotentialShaping : aim shaping with the agent's discount and scale
     AbstractAgent <.. AbstractTorchAgent : same class implements both
 ```
 
 - the **agent** chooses actions (and, while training, records what it did);
 - the **collector** completes each transition with its reward and termination flags;
 - the **trainer** decides by itself when enough data is stored, then updates the networks;
-- the **aim potential shaping** adds $\gamma P(s')(1-e) - P(s)$ to the event reward, $P$ the
+- the **aim potential shaping** computes $c\,F$, $F = \gamma P(s')(1-e) - P(s)$, $P$ the
   alignment of each tank's gun with the firing solution on its nearest living enemy in line of sight
-  (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation).
+  (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation),
+  $c$ the agent's `--aim_shaping_scale`. It travels apart from the event reward $r$: `ppo`,
+  `ppo_liquid`, `ppg` add it to the advantage after the GAE, one step only,
+  $\hat A_t = \mathrm{norm}\big(\mathrm{GAE}_\lambda(r/\sigma_R)_t + c F_t/\sigma_R\big)$ ($\sigma_R$ the
+  return scaler's sd, `shaped_advantages`), and the critic learns the event return only; `sac` stores $r + F$ ($c = 1$).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used
@@ -727,9 +731,9 @@ sequenceDiagram
             Main->>Env: step(dt, actions)
             Note over Env: action_repeat physics frames<br/>(advance_frame + tick_frame, rewards summed),<br/>then one render_frame and read_states
             Env-->>Main: states, rewards, done, truncated
-            Main->>Shaping: shape(rewards, done or truncated, aim_potentials())
-            Shaping-->>Main: shaped rewards
-            Main->>Collector: on_transition(shaped rewards, done, truncated)
+            Main->>Shaping: shape(done or truncated, aim_potentials())
+            Shaping-->>Main: aim shaping c F
+            Main->>Collector: on_transition(rewards, aim shaping, done, truncated)
             Main->>Trainer: step()
             Note over Trainer: updates the networks<br/>when its buffer is ready
             Main->>Out: save_K/ every save_every steps, metrics.csv rows

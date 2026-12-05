@@ -95,3 +95,29 @@ TEST(PpoObjective, EpisodeEndTakesItsClosingValueAndStopsTheRecursion) {
     ASSERT_FLOAT_EQ(advantages[1][0].item<float>(), 1.f);
     ASSERT_FLOAT_EQ(advantages[0][0].item<float>(), 1.5f);
 }
+
+TEST(PpoObjective, AimShapingEntersTheAdvantageOneStepOnly) {
+    // [T = 3, nb_tanks = 1, 1], shaping only on the last step
+    const auto event_advantages = generalized_advantages(
+        torch::tensor({1.f, 2.f, 4.f}).reshape({3, 1, 1}), torch::zeros({3, 1, 1}), 0.5f);
+    const auto aim_shaping = torch::tensor({0.f, 0.f, 6.f}).reshape({3, 1, 1});
+    const auto valids = torch::ones({3, 1, 1});
+
+    const auto shaped =
+        shaped_advantages(event_advantages, aim_shaping, torch::zeros({3, 1, 1}), valids);
+
+    // event GAE (3, 4, 4), plus 6 on the last step alone
+    const auto expected = normalized(torch::tensor({3.f, 4.f, 10.f}).reshape({3, 1, 1}), valids);
+    ASSERT_TRUE(torch::allclose(shaped.advantages, expected));
+}
+
+TEST(PpoObjective, AimShapingLeavesTheValueTargetUnchanged) {
+    const auto event_advantages = torch::tensor({1.f, -2.f}).reshape({2, 1, 1});
+    const auto values = torch::tensor({0.5f, 3.f}).reshape({2, 1, 1});
+    const auto valids = torch::ones({2, 1, 1});
+
+    const auto with_shaping = shaped_advantages(
+        event_advantages, torch::tensor({7.f, -9.f}).reshape({2, 1, 1}), values, valids);
+
+    ASSERT_TRUE(torch::allclose(with_shaping.returns, event_advantages + values));
+}

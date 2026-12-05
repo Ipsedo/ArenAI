@@ -1,0 +1,16 @@
+# train_568_ppo_liquid
+
+| | |
+|---|---|
+| machine | ElMatador |
+| launch | 2026-12-05 12:28:47 |
+| commit at launch | `801b4d17` — feat(agent): train the aim shaping out of the GAE |
+| commits ≤ 90 min after | none |
+| diff at launch | none (clean tree, run in progress) |
+| raw data | `outputs/train_568_ppo_liquid` on ElMatador |
+
+## Established facts
+
+- 2026-12-05, CSV at 104 k ([analysis](analysis.md)): single variable vs 567 (aim shaping one-step, out of GAE and critic, c 100). Bin 0 at equal index: hit 0.337 vs 0.288, kill/ep 16.5 vs 11.0 (one seed, within seed spread); kl 0.035 vs 0.021, skip 0.11 vs 0.004 (KL regime from ≈ 30 k); `alpha_canon_x` turns up at ≈ 67 k (turret-yaw entropy under target; 567 decayed monotonically); no bin-1 opening yet (hit still rising).
+
+- 2026-12-05, probe save_3 side 500 with swapped panoramas, vs 567 save_3 ([probe](probes/save_3.md)): panorama not read by the turret in either run (turret<5° −0.04 / −0.06 ≈ 1 episode sd); at equal index 568 aims and hits more (turret<5° 0.63 vs 0.49, hits/tank-s 0.22 vs 0.07, hit/shell 0.21 vs 0.11) with turret-yaw σ ×3.9 narrower (0.074 vs 0.285).

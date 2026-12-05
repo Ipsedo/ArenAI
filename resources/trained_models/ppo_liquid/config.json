@@ -4,6 +4,7 @@
         "actor_epochs": 4,
         "actor_gpu_batch_size": 512,
         "actor_learning_rate": 9.999999747378752e-05,
+        "aim_shaping_scale": 100.0,
         "alpha_learning_rate": 0.0003000000142492354,
         "chunk_size": 30,
         "clip_epsilon": 0.20000000298023224,
@@ -118,7 +119,7 @@
         "cuda": true,
         "max_episode_steps": 5400,
         "nb_episodes": 30000,
-        "output_folder": "./outputs/train_567_ppo_liquid",
+        "output_folder": "./outputs/train_568_ppo_liquid",
         "resources_folder": "/home/samuel/CLionProjects/ArenAI/resources",
         "save_every": 27000
     }

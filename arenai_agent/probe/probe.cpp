@@ -8,6 +8,7 @@
 #include <numbers>
 #include <string>
 #include <thread>
+#include <vector>
 
 #include <argparse/argparse.hpp>
 #include <nlohmann/json.hpp>
@@ -582,13 +583,23 @@ int main(const int argc, char **argv) {
                         frames[i].numel());
                 }
 
-                // episode, step, tank, nearest m, its yaw (gun frame) and gun yaw (chassis), deg
+                // header v2, see panorama_export.py: nearest, gun yaw and heading, tanks alive/x/z
                 if (write_panoramas) {
-                    const float header[6] = {
-                        static_cast<float>(episode),  static_cast<float>(step),
-                        static_cast<float>(i),        geometry[i].distance,
-                        geometry[i].yaw * to_degrees, geometry[i].turret_yaw * to_degrees};
-                    panoramas_out.write(reinterpret_cast<const char *>(header), sizeof(header));
+                    std::vector<float> header = {
+                        static_cast<float>(episode),
+                        static_cast<float>(step),
+                        static_cast<float>(i),
+                        geometry[i].distance,
+                        geometry[i].yaw * to_degrees,
+                        geometry[i].turret_yaw * to_degrees,
+                        geometry[i].canon_heading * to_degrees};
+                    for (const auto &other: geometry)
+                        header.insert(
+                            header.end(),
+                            {other.alive ? 1.f : 0.f, other.position_x, other.position_z});
+                    panoramas_out.write(
+                        reinterpret_cast<const char *>(header.data()),
+                        static_cast<std::streamsize>(header.size() * sizeof(float)));
                     panoramas_out.write(
                         reinterpret_cast<const char *>(panoramas[i].data_ptr<uint8_t>()),
                         panoramas[i].numel());

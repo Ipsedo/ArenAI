@@ -59,3 +59,23 @@ at the save of 567 s25's index (≈ 675 k), then s32.
   (σ collapse risk on that dim); probe canon σ at the next probe.
 - Marker C: skip > 0.2 ⟹ updates mostly skipped (KL regime eating the budget).
 - Plan read point: save ≈ 25 (≈ 675 k) expected ≈ 10:15 on 2026-12-06 at 31.1 k steps/h.
+
+## Update at 306 k (2026-12-05 21:44, running, save_11)
+
+| window | side 567 / 568 | hit | kill/ep | fire | ep s | Hd | skip | α canon_x | α canon_y |
+|---|---|---|---|---|---|---|---|---|---|
+| 150–180 k | 332 / 314 | 0.313 / 0.351 | 13.6 / 17.4 | 0.96 / 1.42 | 29 / 23 | 0.58 / 0.65 | 0.08 / 0.12 | 1.5e-4 / 8.2e-4 | 1.4e-4 / 3.3e-4 |
+| 240–270 k | 357 / 434 | 0.368 / 0.330 | 17.0 / 15.7 | 0.92 / 1.14 | 41 / 24 | 0.46 / 0.58 | 0.07 / 0.17 | 1.0e-4 / 2.3e-3 | 1.0e-4 / 7.6e-4 |
+| 300–330 k | 340 / 424 | 0.404 / 0.353 | 19.5 / 16.7 | 0.69 / 1.39 | 64 / 25 | 0.37 / 0.58 | 0.07 / 0.17 | 1.0e-4 / 3.3e-3 | 1.0e-4 / 1.2e-3 |
+
+- Curriculum ahead of 567: bin 1 at 134.9 k (567 105.2 k), **bin 2 at 224.8 k (567 375.8 k)**; teacher share of bin 2
+  0.41–0.53 over 245–306 k, side 424 vs 340. Hit 0.35 on sides +25 % larger; not comparable at equal side.
+- **567's episode-lengthening regime absent**: episodes 24–25 s (567 41 → 64 s), fire 1.39 vs 0.69, Hd 0.58 vs 0.37 at
+  300–330 k. Hd stays at the zoom entropy (probe s7: p_zoom 0.71 ⟹ 0.60).
+- **Turret-yaw entropy pressure runaway**: α canon_x rises monotonically from ≈ 130 k to 3.3e-3 (×3.3 its init, ×33
+  567's floor), α canon_y follows from ≈ 150 k (1.2e-3); the entropy target ($-1$ per dim) is not restored while
+  α grows ⟹ the turret σ pull from $cF$ outweighs the entropy bonus. Hc −0.62. skip 0.165 (KL regime, 1/6 of
+  minibatches skipped). Undecided without a probe: actual σ canon at save_11 (s7: 0.056).
+- Miss 28–31 m vs 21–22 m in 567: larger sides, confounded.
+- Markers: α canon_x growth rate (3.3e-3 at 306 k; ×1.4 per 30 k) — a plateau means σ restored; continued growth
+  ⟹ entropy term dominates the turret's gradient. skip > 0.2 ⟹ KL budget eaten.

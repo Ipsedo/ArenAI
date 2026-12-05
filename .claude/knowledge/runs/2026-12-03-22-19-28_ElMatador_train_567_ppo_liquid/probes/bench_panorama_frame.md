@@ -27,3 +27,23 @@ Accuracy, test, bands 0–60 / 60–100 / 100–200 m (n 518 / 1024 / 699; binom
 - Low-ρ rows: chassis − canon differences all inside the seed spread (seed 1 vs 0 up to ±0.12); nothing can be concluded on the
   frame.
 - Next: fix the reference (A = ξ·s scaled at ρ 1, record train accuracy, more panoramas or fewer epochs) before any frame verdict.
+
+## Second run (2026-12-05 08:57–09:50): A = ρ·ξs + noise, train accuracy recorded
+
+Files `outputs/train_567_ppo_liquid/features/bench_frame2_{rho1,low}.csv`. Train accuracy on 2 000 training panoramas; test
+bands 0–60 / 60–100 / 100–200 m; end of training (834 k decisions).
+
+| frame | ρ | train | test |
+|---|---|---|---|
+| canon | 1 | 0.66 (0.65 from 208 k) | 0.51 / 0.54 / 0.55 |
+| chassis | 1 | 0.65 | 0.53 / 0.55 / 0.54 |
+| canon / chassis | 0.05, both seeds | 0.59–0.60 | 0.537 / 0.572 / 0.545 = majority class |
+| canon / chassis | 0.015 | 0.40–0.59, oscillating | 0.38–0.57 |
+
+- **Still invalid**: with the exact gesture signal (ρ 1) the encoder fits only 0.65 of its own training panoramas, flat from
+  208 k. At ρ 0.05 every run outputs one constant sign (test = class prior to three decimals).
+- Cause found in the bench: A = ξs carries no restoring term in μ, so the loss −A·ξ·μ/σ is linear and unbounded in μ; the head
+  drifts to one saturated sign. The first run's dense advantage had the restoring term but did not reach corr 1 with ξs.
+- Labels checked by eye (scratchpad `pano_check.png`, 6 panoramas, nearest < 50 m at 90–115°): the enemy sits at column
+  W/2 − yaw·W/360 in 4 / 6, hidden by relief in 2 / 6 ⟹ export and label convention are right; line of sight not filtered.
+- Successive exports of one tank (every 5 decisions) are near duplicates: effective sample ≪ 7 993.

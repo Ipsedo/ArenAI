@@ -60,6 +60,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--features").default_value(std::string());
     parser.add_argument("--panorama_features").default_value(std::string());
     parser.add_argument("--frames").default_value(std::string());
+    parser.add_argument("--panoramas").default_value(std::string());
     parser.add_argument("--shadow_save").default_value(std::string());
     parser.add_argument("--frames_every").scan<'i', int>().default_value(5);
     parser.add_argument("--zoom")
@@ -361,6 +362,9 @@ int main(const int argc, char **argv) {
     const int frames_every = parser.get<int>("--frames_every");
     std::ofstream frames_out;
     if (!frames_path.empty()) frames_out.open(frames_path, std::ios::binary);
+    std::ofstream panoramas_out;
+    if (const auto panoramas_path = parser.get<std::string>("--panoramas"); !panoramas_path.empty())
+        panoramas_out.open(panoramas_path, std::ios::binary);
     constexpr float frames_half_yaw = 39.5f * std::numbers::pi_v<float> / 180.f;
 
     struct PendingShot {
@@ -444,6 +448,9 @@ int main(const int argc, char **argv) {
                 write_frames ? env->aim_geometry(frames_half_yaw) : std::vector<AimGeometry>();
             const auto frames =
                 write_frames ? state.get_vision().cpu().contiguous() : torch::Tensor();
+            const bool write_panoramas = panoramas_out.is_open() && step % frames_every == 0;
+            const auto panoramas =
+                write_panoramas ? state.get_panorama().cpu().contiguous() : torch::Tensor();
 
             // oracle: the canon servoes on the nearest enemy in view and fires once aligned
             if (oracle) {
@@ -573,6 +580,18 @@ int main(const int argc, char **argv) {
                     frames_out.write(
                         reinterpret_cast<const char *>(frames[i].data_ptr<uint8_t>()),
                         frames[i].numel());
+                }
+
+                // episode, step, tank, nearest m, its yaw (gun frame) and gun yaw (chassis), deg
+                if (write_panoramas) {
+                    const float header[6] = {
+                        static_cast<float>(episode),  static_cast<float>(step),
+                        static_cast<float>(i),        geometry[i].distance,
+                        geometry[i].yaw * to_degrees, geometry[i].turret_yaw * to_degrees};
+                    panoramas_out.write(reinterpret_cast<const char *>(header), sizeof(header));
+                    panoramas_out.write(
+                        reinterpret_cast<const char *>(panoramas[i].data_ptr<uint8_t>()),
+                        panoramas[i].numel());
                 }
 
                 if (mask_acc[i][0] > 0.5f && disc_acc[i][0] > 0.5f)

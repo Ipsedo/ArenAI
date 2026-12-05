@@ -276,6 +276,7 @@ CSV keeps the event reward.
 | `--features <file>` | none | dump encoder features (binary) |
 | `--panorama_features <file>` | none | dump the actor's panorama encoding per decision (binary, ppo_liquid) |
 | `--frames <file>` | none | dump vision frames (binary) |
+| `--panoramas <file>` | none | dump raw panoramas with nearest-enemy and gun-yaw header (binary, every `--frames_every` steps) |
 | `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--oracle` | off | scripted aim and fire |

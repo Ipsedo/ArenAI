@@ -1,0 +1,70 @@
+name: ArenAI Release
+
+# a pushed v* tag orders a release, unless its name contains "snapshot"
+on:
+  push:
+    tags: ['v*']
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  version:
+    # contains() ignores case
+    if: ${{ !contains(github.ref_name, 'snapshot') }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.strip.outputs.version }}
+    steps:
+      - name: Strip the tag prefix
+        id: strip
+        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: version
+    uses: ./.github/workflows/arenai-ci.yml
+
+  linux:
+    needs: [version, tests]
+    uses: ./.github/workflows/arenai-cd-linux.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  windows:
+    needs: [version, tests]
+    uses: ./.github/workflows/arenai-cd-windows.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  macos:
+    needs: [version, tests]
+    uses: ./.github/workflows/arenai-cd-macos.yml
+    with:
+      version: ${{ needs.version.outputs.version }}
+
+  publish:
+    needs: [linux, windows, macos]
+    # the macOS zip may be missing: only Linux and Windows gate the release
+    if: >-
+      !cancelled()
+      && needs.linux.result == 'success'
+      && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: >
+          gh release create "$GITHUB_REF_NAME" dist/*.zip
+          --repo "$GITHUB_REPOSITORY"
+          --verify-tag
+          --title "ArenAI $GITHUB_REF_NAME"
+          --generate-notes

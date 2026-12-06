@@ -133,4 +133,4 @@ gnome-extensions disable system-monitor@gnome-shell-extensions.gcampax.github.co
 ## Contributing
 
 Bug reports, build failures and ideas are welcome — [open an issue](https://github.com/Ipsedo/ArenAI/issues).
-Code style is enforced with pre-commit (clang-format); see [docs/BUILD.md](docs/BUILD.md).
+Code style is enforced with clang-format through a CMake target; see [docs/BUILD.md](docs/BUILD.md).

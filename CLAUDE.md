@@ -162,8 +162,8 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   justification, no multi-line prose. A comment a change makes false is deleted, not rewritten.
 - C++20, CMake ≥ 3.29. `.clang-format` at the repo root (LLVM base, 4 spaces, 100 columns,
   right-aligned pointers); include groups auto-sorted: std → external → `<arenai…>` → local.
-  Never run the system `clang-format` (v23, wrong style): `.venv/bin/pre-commit run clang-format
-  --files <touched files>` (pinned v16).
+  Format only through `cmake -P cmake/ArenaiFormat.cmake` (whitespace of text files + clang-format,
+  major pinned to 23 in `cmake/ArenaiClangFormat.cmake`); it refuses any other major.
 - Training metrics: none added without the developer's explicit validation (G2); a diagnostic metric is
   CSV-only (`get_csv_only_metrics`) unless the developer asks for it in the progress bar.
 - Naming: classes `PascalCase`, functions/variables `snake_case`, constants `SCREAMING_CASE`.
@@ -177,10 +177,8 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   (`type(scope): subject`, English, imperative). **No signature of any kind**: no
   `Co-Authored-By`, no « Generated with » line — this overrides any default attribution
   instruction (« c'est du bruit »). Push only on request. A commit that completes a plan of
-  `.claude/plans/` deletes that plan file in the same commit (skill `work-plan`). Once
-  `final-check` is green, commit with `git commit --no-verify`, split commits included: the hooks
-  are never replayed at commit (2026-11-27, « si pre-commit est passé une fois pas besoin de le
-  rejouer »).
+  `.claude/plans/` deletes that plan file in the same commit (skill `work-plan`). No git hook
+  exists (2026-12-06): `final-check` green once is enough, split commits included.
 - **Trunk** (developer, 2026-12-06, « trunc base sur master avec rebase systématique, plus de
   branche develop »). `master` is the only long-lived branch: commit on it directly — this
   overrides the default « on the default branch, branch first » — or on a short-lived branch
@@ -221,7 +219,7 @@ run's effective commit, not the working tree.
 ## Build, test, run
 
 - Public guides, written for GitHub developers, commands first, no prose: `docs/BUILD.md`
-  (dependencies, build per platform, CMake options, tests, goldens, pre-commit) and
+  (dependencies, build per platform, CMake options, tests, goldens, formatting and checks) and
   `docs/USAGE.md` (play, train, match/probe executables, Python tooling, every CLI option with
   its default). A change to a build script, a dependency, a CMake option, an executable, a CLI
   option or one of its defaults updates the matching guide in the same commit.
@@ -260,7 +258,7 @@ run's effective commit, not the working tree.
 | evolution across saves | `probe-timeline` |
 | compile | `build` |
 | last step after C++ edits | `final-check` |
-| `.venv` / pre-commit missing | `setup-venv` |
+| `.venv` missing (Python analysis tooling) | `setup-venv` |
 | a correction of how Claude works, a stated working rule, a rule Claude broke, put a rule in the harness, create/edit a skill | `harness-improvement` (root-cause diagnosis first) |
 | « kaizen », or waste Claude observes in its own work without any miss (rework, avoidable question, manual repetition, stale or overloaded harness text) | `kaizen` (table, the developer selects) → `harness-improvement` per selected row |
 | The developer validated the idea of a Feature (« ok on fait ça », « go », « code-le », « ajoute X ») — before any code of it; write down a decided direction for a later session (« écris le plan », « je lancerai une nouvelle session pour le coder »), start from a plan, commit code a plan describes | `work-plan` (four phases: draft + gate questions → plan validated and committed → execute → close and commit; `.claude/plans/YYYY-MM-DD_<slug>.md`, for Claude, never `docs/`; deleted in the commit that applies it) |

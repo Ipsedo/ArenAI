@@ -66,3 +66,20 @@ add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/arenai_agent/tests")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/arenai_model/tests")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/arenai_core/tests")
 add_subdirectory("${CMAKE_CURRENT_SOURCE_DIR}/arenai_desktop/tests")
+
+# Repository checks, usable with any generator
+include(ProcessorCount)
+ProcessorCount(ARENAI_JOBS)
+if (ARENAI_JOBS EQUAL 0)
+    set(ARENAI_JOBS 1)
+endif ()
+add_custom_target(format
+        COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ArenaiFormat.cmake"
+        VERBATIM USES_TERMINAL)
+add_custom_target(check
+        COMMAND "${CMAKE_COMMAND}" -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ArenaiFormat.cmake"
+        COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --config $<CONFIG>
+                --parallel ${ARENAI_JOBS}
+        COMMAND "${CMAKE_CTEST_COMMAND}" --test-dir "${CMAKE_BINARY_DIR}" -C $<CONFIG>
+                --output-on-failure
+        VERBATIM USES_TERMINAL)

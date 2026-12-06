@@ -1,13 +1,13 @@
 ---
 name: final-check
-description: Final verification of code modifications via `pre-commit run --all-files` — formats (clang-format, whitespace), builds the project and runs every module's tests. ALWAYS the last step after modifying C++ code, before declaring the work done or committing (« vérifie », « final check », « lance pre-commit », « assure-toi que tout passe »).
+description: Final verification of code modifications via the CMake `check` target — formats (whitespace, clang-format), builds the project and runs every module's tests. ALWAYS the last step after modifying C++ code, before declaring the work done or committing (« vérifie », « final check », « lance le check », « assure-toi que tout passe »).
 ---
 
 # Final check
 
-Hooks (`.pre-commit-config.yaml` at the repo root, `fail_fast: true`), in order:
-`end-of-file-fixer`, `trailing-whitespace`, `clang-format`, `build` (`./build_linux.sh`),
-`tests` (`ctest --build-dir ./build --output-on-failure`).
+Target `check` (root `CMakeLists.txt`), in order, stops at the first failure:
+`cmake -P cmake/ArenaiFormat.cmake` (whitespace + end of file of every text file, then
+clang-format 23 on C/C++ sources), build of the tree, `ctest --output-on-failure`.
 
 ## 0. Self-review first
 
@@ -21,21 +21,21 @@ Before running it, re-read the diff against `CLAUDE.md`:
 
 ## 1. Run
 
-From the repo root; `pre-commit` lives in `./.venv` (missing ⟹ skill `setup-venv`):
+From the repo root, on the `build/` tree (absent or never configured ⟹ skill `build` first):
 
 ```shell
-git add -A <files you changed>
-./.venv/bin/pre-commit run --all-files
+cmake --build build --target check
 ```
 
-New files must be staged, otherwise pre-commit does not see them. Bash timeout ≥ 10 min (cold
-build).
+Untracked files are formatted too (ignored ones are not): no staging needed. Bash timeout
+≥ 10 min (cold build) or `run_in_background`; announce the duration first (CLAUDE.md).
 
 ## 2. Read failures
 
-- **Formatting hooks** report `Failed` because they *fixed* files in place. Re-run; the second
-  pass is green. Their fixes are part of the change: keep and re-stage them.
-- **`build` / `tests`**: a real failure. Read the error, fix the cause, re-run from step 1.
+- **Format step**: fixes files in place and returns 0; its fixes are part of the change. It
+  fails only on a real error — `clang-format 23 is required` ⟹ the machine lacks the pinned
+  major: report it, never format with another version.
+- **Build / tests**: a real failure. Read the error, fix the cause, re-run from step 1.
   Configure failure after a system update: see skill `build`, do not repair.
 - **Golden-image tests** (`arenai_view`, `arenai_core`) compare against lavapipe/Ubuntu
   references and may fail on the local GPU for that reason alone. Distinguish: a failure that
@@ -45,5 +45,5 @@ build).
 
 ## 3. Done criterion
 
-Every hook `Passed` (or `Skipped` for no matching file) in one full run. Otherwise the work is
-not done: quote the failing hook's output and say what remains.
+The target ends with exit code 0 in one full run: `100% tests passed`. Otherwise the work is
+not done: quote the failing step's output and say what remains.

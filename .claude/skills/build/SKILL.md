@@ -12,8 +12,8 @@ From the repo root (directory of the top-level `CMakeLists.txt`):
 ```
 
 Equivalent to `cmake -DCMAKE_BUILD_TYPE=Release -DCMAKE_CXX_FLAGS_RELEASE="-O3" ..` then
-`make -j "$(nproc)"` inside `build/`. Incremental. This is the tree the pre-commit hooks and
-`ctest` use.
+`make -j "$(nproc)"` inside `build/`. Incremental. This is the tree skill `final-check` uses
+(`cmake --build build --target check`).
 
 - **LibTorch** expected in `/opt/libtorch`; elsewhere: configure by hand with
   `-DLIBTORCH_PATH=/path/to/libtorch`.

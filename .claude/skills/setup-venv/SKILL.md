@@ -1,22 +1,21 @@
 ---
 name: setup-venv
-description: Create the Python virtualenv (.venv) at the repo root and install pre-commit if missing. Run when `./.venv/bin/pre-commit` is absent or a pre-commit command fails for lack of it.
+description: Create the Python virtualenv (.venv) at the repo root used by the Python analysis tooling (analyze-run scripts, arenai_agent/python). Run when `./.venv/bin/python` is absent. Not needed to format, check or commit.
 ---
 
-# Setup venv + pre-commit
+# Setup venv
 
 Idempotent. From the repo root:
 
 ```shell
 [ -d .venv ] || python -m venv .venv
-./.venv/bin/python -m pip install --upgrade pip pre-commit
-[ -f .pre-commit-config.yaml ] && ./.venv/bin/pre-commit install
-./.venv/bin/pre-commit --version
+./.venv/bin/python -m pip install --upgrade pip
+./.venv/bin/python --version
 ```
 
 - Never recreate an existing `.venv`.
 - Call `./.venv/bin/…` directly; never `source` the activate script (non-interactive shell).
-- Windows: `.venv\Scripts\python.exe`, `.venv\Scripts\pre-commit.exe`.
-- The Python tooling under `arenai_agent/python/` has its own environment and requirements;
-  this venv is for the C++ pre-commit pipeline only.
-- Report: venv created or already present, pre-commit version, hooks installed or not.
+- Windows: `.venv\Scripts\python.exe`.
+- Packages of the Python tooling: `docs/USAGE.md` (`arenai_agent/python/requirements.txt`).
+- Formatting and checks need no Python: skill `final-check`.
+- Report: venv created or already present, Python version.

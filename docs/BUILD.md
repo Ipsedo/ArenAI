@@ -185,25 +185,28 @@ Build tree: `cmake-build-docker/`. Cache: `${XDG_CACHE_HOME:-~/.cache}/arenai-ci
 ARENAI_VK_DEVICE=0 ARENAI_VK_DEVICE_WINDOW=NVIDIA ARENAI_VK_VALIDATION=1 <executable> …
 ```
 
-## Formatting and pre-commit
+## Formatting and checks
+
+Needs CMake, git and clang-format 23 on `PATH` (Arch: `sudo pacman -S clang`; Windows and macOS:
+LLVM 23). Any other major version is refused. No Python, no git hook, any platform.
+
+Format the repository — trailing whitespace and final newline of every text file, clang-format on
+C and C++ sources; untracked files included, ignored files skipped:
 
 ```bash
-python -m venv .venv
-./.venv/bin/python -m pip install --upgrade pip pre-commit
-./.venv/bin/pre-commit install
+cmake -P cmake/ArenaiFormat.cmake
 ```
 
-Format touched files (pinned clang-format 16; do not use the system one):
+Same, from a configured build tree:
 
 ```bash
-git add <files>
-./.venv/bin/pre-commit run clang-format --files <files>
+cmake --build build --target format
 ```
 
-Full check — format, `./build_linux.sh`, `ctest`:
+Full check — format, build, `ctest`:
 
 ```bash
-./.venv/bin/pre-commit run --all-files
+cmake --build build --target check
 ```
 
 ---

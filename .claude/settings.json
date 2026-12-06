@@ -25,7 +25,7 @@
       "Bash(mkdir -p build && cd build)",
       "Bash(./arenai_core/tests/arenai_core_tests)",
       "Bash(./arenai_view/tests/arenai_view_tests)",
-      "Bash(./.venv/bin/pre-commit run *)"
+      "Bash(cmake -P cmake/ArenaiFormat.cmake)"
     ]
   },
   "hooks": {
@@ -36,7 +36,7 @@
           {
             "type": "command",
             "command": "sh .claude/scripts/run_format.sh",
-            "statusMessage": "Running pre-commit format hooks...",
+            "statusMessage": "Formatting (cmake -P cmake/ArenaiFormat.cmake)...",
             "timeout": 180
           }
         ]

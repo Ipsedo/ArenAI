@@ -22,7 +22,7 @@ finding, proposed fix, class). Only rows of class **libre** are accepted.
 - Stop on a row that turns out to need more than its stated fix, to touch a shared surface
   (`docs/design_doctrine.md` vocabulary), or to change behaviour: skip it, report it as
   « reclassé gate Gx » with the reason. Never resolve a gate yourself.
-- Verification: `.venv/bin/pre-commit run --files <touched files>` for formatting; if C++
+- Verification: `cmake -P cmake/ArenaiFormat.cmake` for formatting; if C++
   changed, build and run the tests (`ctest`) of the touched modules (skill `build` /
   `final-check` procedures). A failing check is reported as such, with its output.
 - Never commit: leave the changes uncommitted in the worktree; the main session asks the developer.

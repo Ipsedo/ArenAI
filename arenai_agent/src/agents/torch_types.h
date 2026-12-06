@@ -56,8 +56,9 @@ namespace arenai::agent {
 
     class TorchStep {
     public:
-        TorchStep(const std::vector<
-                  std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>> &steps);
+        TorchStep(
+            const std::vector<
+                std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>> &steps);
 
         const TorchState &get_states() const;
 

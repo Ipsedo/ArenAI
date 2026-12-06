@@ -40,8 +40,9 @@ namespace arenai::agent {
 
         algorithms.push_back(
             make_agent_cli<PpoHyperParams, PpoTorchAgentFactory>("ppo", ppo_cli_fields()));
-        algorithms.push_back(make_agent_cli<LiquidPpoHyperParams, LiquidPpoTorchAgentFactory>(
-            "ppo_liquid", liquid_ppo_cli_fields()));
+        algorithms.push_back(
+            make_agent_cli<LiquidPpoHyperParams, LiquidPpoTorchAgentFactory>(
+                "ppo_liquid", liquid_ppo_cli_fields()));
         algorithms.push_back(
             make_agent_cli<PpgHyperParams, PpgTorchAgentFactory>("ppg", ppg_cli_fields()));
         algorithms.push_back(

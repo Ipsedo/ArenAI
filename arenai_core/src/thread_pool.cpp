@@ -20,7 +20,8 @@ namespace arenai::core {
 
     PanoramaDoubleBuffer::PanoramaDoubleBuffer()
         : DoubleBuffer(
-            view::image<uint8_t>{std::vector<uint8_t>(3 * PANORAMA_HEIGHT * PANORAMA_WIDTH, 0)}) {}
+              view::image<uint8_t>{std::vector<uint8_t>(3 * PANORAMA_HEIGHT * PANORAMA_WIDTH, 0)}) {
+    }
 
     ModelMatricesDoubleBuffer::ModelMatricesDoubleBuffer()
         : DoubleBuffer(std::vector<std::tuple<std::string, glm::mat4>>()) {}

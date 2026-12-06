@@ -46,8 +46,9 @@ TEST_F(GaussianTanhEdgeTest, SampleWithVeryLargeMu) {
 
     ASSERT_TRUE(torch::all(torch::isfinite(action)).item<bool>())
         << "Action should be finite with large mu";
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::ge(action, -1.0f), torch::le(action, 1.0f)))
-                    .item<bool>())
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::ge(action, -1.0f), torch::le(action, 1.0f)))
+            .item<bool>())
         << "Action should still be bounded by tanh";
 }
 

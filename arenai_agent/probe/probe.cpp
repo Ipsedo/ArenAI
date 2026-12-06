@@ -281,7 +281,7 @@ int main(const int argc, char **argv) {
         const auto panorama_encoder = panorama_features_path.empty()
                                           ? nullptr
                                           : std::dynamic_pointer_cast<PanoramaEncoder>(
-                                              actor->named_children()["panorama_encoder"]);
+                                                actor->named_children()["panorama_encoder"]);
         act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x, panorama_encoder](
                   const torch::Tensor &vision, const torch::Tensor &panorama,
                   const torch::Tensor &sensors) {

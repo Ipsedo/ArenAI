@@ -25,17 +25,17 @@ namespace arenai::model {
         const std::string &tank_prefix_name, const glm::vec3 chassis_pos,
         const float wanted_frame_frequency, const ShellEconomy &shell_economy)
         : JoltTank(
-            engine, file_reader, tank_prefix_name, chassis_pos, wanted_frame_frequency,
-            ENEMY_TURRET_RADIAL_VELOCITY, ENEMY_CANON_RADIAL_VELOCITY,
-            [this](const ShellItem *shell, const ShellContactInfo &info, Item *item) {
-                on_shell_contact(shell, info, item);
-            },
-            [this](const std::shared_ptr<ShellItem> &shell) { on_shell_fired(shell); },
-            [this] {
-                const bool can_fire = get_can_fire();
-                if (can_fire) curr_cooldown_frame = 0;
-                return can_fire;
-            }),
+              engine, file_reader, tank_prefix_name, chassis_pos, wanted_frame_frequency,
+              ENEMY_TURRET_RADIAL_VELOCITY, ENEMY_CANON_RADIAL_VELOCITY,
+              [this](const ShellItem *shell, const ShellContactInfo &info, Item *item) {
+                  on_shell_contact(shell, info, item);
+              },
+              [this](const std::shared_ptr<ShellItem> &shell) { on_shell_fired(shell); },
+              [this] {
+                  const bool can_fire = get_can_fire();
+                  if (can_fire) curr_cooldown_frame = 0;
+                  return can_fire;
+              }),
           panorama_cameras(make_panorama_cameras(get_canon())),
           max_frames_upside_down(static_cast<int>(4.f / wanted_frame_frequency)),
           curr_frame_upside_down(0), has_left_arena(false), nb_shells(shell_economy.initial_shells),

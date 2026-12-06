@@ -70,12 +70,13 @@ namespace arenai::desktop::gui {
             }
             if (!complete) continue;
 
-            parsed.push_back(Instance{
-                .center = {fields[0], fields[1]},
-                .size = fields[2],
-                .shape = fields[3] >= 1.5f ? 2 : 1,
-                .spin = fields[4],
-                .phase = fields[5]});
+            parsed.push_back(
+                Instance{
+                    .center = {fields[0], fields[1]},
+                    .size = fields[2],
+                    .shape = fields[3] >= 1.5f ? 2 : 1,
+                    .spin = fields[4],
+                    .phase = fields[5]});
         }
         return parsed;
     }

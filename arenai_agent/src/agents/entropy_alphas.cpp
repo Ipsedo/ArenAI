@@ -47,10 +47,11 @@ namespace arenai::agent {
         const float learning_rate, const std::vector<float> &continuous_target_entropy,
         const float discrete_target_proba)
         : continuous_alphas(
-            std::make_shared<AlphaParameters>(initial_alpha, nb_continuous_actions)),
+              std::make_shared<AlphaParameters>(initial_alpha, nb_continuous_actions)),
           discrete_alphas(std::make_shared<AlphaParameters>(initial_alpha, nb_discrete_actions)),
-          optim(std::make_unique<torch::optim::Adam>(
-              all_parameters(continuous_alphas, discrete_alphas), learning_rate)),
+          optim(
+              std::make_unique<torch::optim::Adam>(
+                  all_parameters(continuous_alphas, discrete_alphas), learning_rate)),
           continuous_target_entropy(torch::tensor(continuous_target_entropy)),
           discrete_target_entropy(
               bernoulli_entropy(torch::tensor(discrete_target_proba)).item<float>()),

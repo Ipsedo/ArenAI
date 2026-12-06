@@ -32,8 +32,9 @@ TEST_F(TruncatedNormalEdgeTest, SampleWithMuAtBoundary) {
     const auto samples = truncated_normal_sample(mu, sigma, -1.f, 1.f);
 
     ASSERT_TRUE(torch::all(torch::isfinite(samples)).item<bool>());
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::ge(samples, -1.f), torch::le(samples, 1.f)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::ge(samples, -1.f), torch::le(samples, 1.f)))
+            .item<bool>());
 }
 
 TEST_F(TruncatedNormalEdgeTest, SampleWithMuOutsideBounds) {
@@ -43,8 +44,9 @@ TEST_F(TruncatedNormalEdgeTest, SampleWithMuOutsideBounds) {
     const auto samples = truncated_normal_sample(mu, sigma, -1.f, 1.f);
 
     ASSERT_TRUE(torch::all(torch::isfinite(samples)).item<bool>());
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::ge(samples, -1.f), torch::le(samples, 1.f)))
-                    .item<bool>())
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::ge(samples, -1.f), torch::le(samples, 1.f)))
+            .item<bool>())
         << "Samples must stay within bounds even when mu is outside";
 }
 

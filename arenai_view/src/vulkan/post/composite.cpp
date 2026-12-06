@@ -14,7 +14,7 @@ namespace arenai::view {
         const std::shared_ptr<VulkanDevice> &device, DescriptorAllocator *descriptors,
         const int width, const int height, const float gamma_exponent)
         : VulkanPostEffect(
-            device, descriptors, "post_fs.glsl", 4, sizeof(CompositePush), {}, width, height),
+              device, descriptors, "post_fs.glsl", 4, sizeof(CompositePush), {}, width, height),
           gamma_exponent_(gamma_exponent) {}
 
     void CompositeEffect::render(FrameContext &context) {

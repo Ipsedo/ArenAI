@@ -30,8 +30,9 @@ namespace arenai::agent {
         }
 
         fold = register_module(
-            "fold", torch::nn::Conv2d(torch::nn::Conv2dOptions(
-                        std::get<1>(channels.back()), output_channels, {rows, 1})));
+            "fold", torch::nn::Conv2d(
+                        torch::nn::Conv2dOptions(
+                            std::get<1>(channels.back()), output_channels, {rows, 1})));
 
         output_size = output_channels * columns;
 

@@ -58,13 +58,15 @@ namespace arenai::agent {
         const int actor_batch_size, const int actor_gpu_batch_size, const int critic_batch_size,
         const int critic_gpu_batch_size)
         : actor(actor), rollout_buffer(rollout_buffer),
-          alphas(std::make_unique<EntropyAlphas>(
-              nb_continuous_actions, nb_discrete_actions, initial_alpha, alpha_learning_rate,
-              continuous_target_entropy, discrete_target_proba)),
-          critic(std::make_shared<ValueFunction>(
-              nb_sensors, hidden_size_sensors, critic_hidden_sizes, vision_channels,
-              group_norm_nums, panorama_channels, panorama_group_norm_nums,
-              panorama_output_channels)),
+          alphas(
+              std::make_unique<EntropyAlphas>(
+                  nb_continuous_actions, nb_discrete_actions, initial_alpha, alpha_learning_rate,
+                  continuous_target_entropy, discrete_target_proba)),
+          critic(
+              std::make_shared<ValueFunction>(
+                  nb_sensors, hidden_size_sensors, critic_hidden_sizes, vision_channels,
+                  group_norm_nums, panorama_channels, panorama_group_norm_nums,
+                  panorama_output_channels)),
           actor_optim(
               std::make_unique<torch::optim::Adam>(this->actor->parameters(), actor_learning_rate)),
           critic_optim(

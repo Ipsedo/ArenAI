@@ -37,13 +37,14 @@ namespace arenai::agent {
         const std::filesystem::path &android_assets_path, const float wanted_frequency,
         const int max_episode_steps, const int vision_num_threads, const int action_repeat)
         : BaseTanksEnvironment(
-            std::make_shared<DesktopAssetFileReader>(android_assets_path), graphics_backend,
-            nb_tanks, wanted_frequency, vision_num_threads, false),
+              std::make_shared<DesktopAssetFileReader>(android_assets_path), graphics_backend,
+              nb_tanks, wanted_frequency, vision_num_threads, false),
           wanted_frequency(wanted_frequency), action_repeat(action_repeat), nb_tanks(nb_tanks),
           nb_steps(0), done(nb_tanks, false), already_done(nb_tanks, false),
           max_episode_steps(max_episode_steps), nb_hits_per_tanks(nb_tanks, 0),
-          nb_kills_per_tanks(nb_tanks, 0), reward_metric(std::make_shared<MeanMetric>(
-                                               "r", 4 * nb_tanks * max_episode_steps, 1, true)),
+          nb_kills_per_tanks(nb_tanks, 0),
+          reward_metric(
+              std::make_shared<MeanMetric>("r", 4 * nb_tanks * max_episode_steps, 1, true)),
           reward_hit_metric(
               std::make_shared<MeanMetric>("r_hit", 4 * nb_tanks * max_episode_steps, 1, true)),
           reward_received_metric(
@@ -277,8 +278,9 @@ namespace arenai::agent {
                     const auto chassis_right =
                         glm::normalize(glm::vec3(chassis_matrix * glm::vec4(1.f, 0.f, 0.f, 0.f)));
                     geometry.canon_elevation = std::asin(std::clamp(canon_forward.y, -1.f, 1.f));
-                    geometry.canon_relative_elevation = std::asin(std::clamp(
-                        glm::normalize(glm::vec3(canon_forward_in_chassis)).y, -1.f, 1.f));
+                    geometry.canon_relative_elevation = std::asin(
+                        std::clamp(
+                            glm::normalize(glm::vec3(canon_forward_in_chassis)).y, -1.f, 1.f));
                     geometry.chassis_pitch = std::asin(std::clamp(chassis_forward.y, -1.f, 1.f));
                     geometry.chassis_roll = std::asin(std::clamp(chassis_right.y, -1.f, 1.f));
                     const auto canon_pos = glm::vec3(canon_matrix * origin);

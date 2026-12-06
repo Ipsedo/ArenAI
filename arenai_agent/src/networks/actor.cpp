@@ -20,8 +20,8 @@ namespace arenai::agent {
         const std::vector<int> &panorama_group_norm_nums, const int &panorama_output_channels,
         const float &initial_sigma, const std::vector<float> &initial_discrete_probas)
         : vision_encoder(register_module(
-            "vision_encoder",
-            std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
+              "vision_encoder",
+              std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
           panorama_encoder(register_module(
               "panorama_encoder",
               std::make_shared<PanoramaEncoder>(
@@ -45,11 +45,12 @@ namespace arenai::agent {
                               torch::nn::Sigmoid()))) {
 
         head->push_back(
-            torch::nn::Linear(torch::nn::LinearOptions(
-                                  hidden_size_sensors + vision_encoder->get_output_size()
-                                      + panorama_encoder->get_output_size(),
-                                  hidden_sizes.front())
-                                  .bias(false)));
+            torch::nn::Linear(
+                torch::nn::LinearOptions(
+                    hidden_size_sensors + vision_encoder->get_output_size()
+                        + panorama_encoder->get_output_size(),
+                    hidden_sizes.front())
+                    .bias(false)));
         head->push_back(torch::nn::LayerNorm(torch::nn::LayerNormOptions({hidden_sizes.front()})));
         head->push_back(torch::nn::SiLU());
 
@@ -104,10 +105,10 @@ namespace arenai::agent {
         const std::vector<int> &panorama_group_norm_nums, const int &panorama_output_channels,
         const float &initial_sigma, const std::vector<float> &initial_discrete_probas)
         : Actor(
-            nb_sensors, nb_continuous_actions, nb_discrete_actions, hidden_size_sensors,
-            hidden_sizes, vision_channels, group_norm_nums, panorama_channels,
-            panorama_group_norm_nums, panorama_output_channels, initial_sigma,
-            initial_discrete_probas),
+              nb_sensors, nb_continuous_actions, nb_discrete_actions, hidden_size_sensors,
+              hidden_sizes, vision_channels, group_norm_nums, panorama_channels,
+              panorama_group_norm_nums, panorama_output_channels, initial_sigma,
+              initial_discrete_probas),
           to_value(register_module("value", torch::nn::Linear(hidden_sizes.back(), 1))) {
 
         to_value->apply(init_value_output_weights);
@@ -136,15 +137,17 @@ namespace arenai::agent {
                               torch::nn::Linear(hidden_sizes.back(), nb_discrete_actions),
                               torch::nn::Sigmoid()))) {
 
-        head->push_back(torch::nn::Linear(
-            torch::nn::LinearOptions(encoder->get_output_size(), hidden_sizes.front())
-                .bias(false)));
+        head->push_back(
+            torch::nn::Linear(
+                torch::nn::LinearOptions(encoder->get_output_size(), hidden_sizes.front())
+                    .bias(false)));
         head->push_back(torch::nn::LayerNorm(torch::nn::LayerNormOptions({hidden_sizes.front()})));
         head->push_back(torch::nn::SiLU());
 
         for (size_t i = 1; i < hidden_sizes.size(); i++) {
-            head->push_back(torch::nn::Linear(
-                torch::nn::LinearOptions(hidden_sizes[i - 1], hidden_sizes[i]).bias(false)));
+            head->push_back(
+                torch::nn::Linear(
+                    torch::nn::LinearOptions(hidden_sizes[i - 1], hidden_sizes[i]).bias(false)));
             head->push_back(torch::nn::LayerNorm(torch::nn::LayerNormOptions({hidden_sizes[i]})));
             head->push_back(torch::nn::SiLU());
         }

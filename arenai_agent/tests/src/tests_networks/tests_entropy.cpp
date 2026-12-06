@@ -156,10 +156,12 @@ TEST_F(EntropyAlphasTest, StepKeepsEveryAlphaAboveTheFloor) {
         alphas.step();
     }
 
-    ASSERT_TRUE(torch::allclose(
-        alphas.continuous(), torch::full({2}, AlphaParameters::MIN_ALPHA), 1e-4, 1e-7));
-    ASSERT_TRUE(torch::allclose(
-        alphas.discrete(), torch::full({2}, AlphaParameters::MIN_ALPHA), 1e-4, 1e-7));
+    ASSERT_TRUE(
+        torch::allclose(
+            alphas.continuous(), torch::full({2}, AlphaParameters::MIN_ALPHA), 1e-4, 1e-7));
+    ASSERT_TRUE(
+        torch::allclose(
+            alphas.discrete(), torch::full({2}, AlphaParameters::MIN_ALPHA), 1e-4, 1e-7));
     for (const auto &metric: alphas.get_metrics())
         ASSERT_NEAR(metric->compute_metric(), AlphaParameters::MIN_ALPHA, 1e-6f);
 }

@@ -61,17 +61,20 @@ namespace arenai::desktop::gui {
                     [this](const bool gamepad) { set_gamepad_nav(gamepad); });
 
                 std::vector<std::unique_ptr<MenuPage>> pages;
-                pages.push_back(std::make_unique<MainPage>(
-                    state_, [this](const MenuOutcome outcome) { main_menu_.finish(outcome); }));
+                pages.push_back(
+                    std::make_unique<MainPage>(
+                        state_, [this](const MenuOutcome outcome) { main_menu_.finish(outcome); }));
                 pages.push_back(std::make_unique<ParametersPage>(state_));
-                pages.push_back(std::make_unique<GraphicsPage>(
-                    state_, window_,
-                    [backend = backend_](const bool vsync) { backend->set_vsync(vsync); },
-                    options.gpus));
+                pages.push_back(
+                    std::make_unique<GraphicsPage>(
+                        state_, window_,
+                        [backend = backend_](const bool vsync) { backend->set_vsync(vsync); },
+                        options.gpus));
                 pages.push_back(std::make_unique<ControlsPage>(state_, window_, *input_adapter_));
-                pages.push_back(std::make_unique<AiPage>(
-                    state_, std::move(options.presets), std::move(options.agent_validator),
-                    options.cuda_available));
+                pages.push_back(
+                    std::make_unique<AiPage>(
+                        state_, std::move(options.presets), std::move(options.agent_validator),
+                        options.cuda_available));
                 navigator_ = std::make_unique<Navigator>(*context_, std::move(pages), PageId::Main);
 
                 pause_ = std::make_unique<PopupPage>(PopupKind::Pause, state_);
@@ -240,10 +243,11 @@ namespace arenai::desktop::gui {
             }
 
             void update_dp_ratio() const {
-                context_->SetDensityIndependentPixelRatio(std::max(
-                    0.5f, std::min(
-                              static_cast<float>(width_) / 1280.0f,
-                              static_cast<float>(height_) / 720.0f)));
+                context_->SetDensityIndependentPixelRatio(
+                    std::max(
+                        0.5f, std::min(
+                                  static_cast<float>(width_) / 1280.0f,
+                                  static_cast<float>(height_) / 720.0f)));
             }
 
             std::shared_ptr<view::AbstractWindowedGraphicBackend> backend_;

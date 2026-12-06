@@ -23,8 +23,8 @@ namespace arenai::view {
         const glm::vec3 light_pos, const std::shared_ptr<AbstractCamera> &camera,
         const PlayerRendererSettings &settings)
         : VulkanRenderer(
-            device, make_scene_pipelines(device, settings), light_pos, camera, settings.shadows,
-            ShadowSettings{.map_size = settings.shadow_map_size}),
+              device, make_scene_pipelines(device, settings), light_pos, camera, settings.shadows,
+              ShadowSettings{.map_size = settings.shadow_map_size}),
           width_(width), height_(height),
           render_scale_(std::clamp(settings.render_scale, 0.5f, 1.f)),
           post_process_settings_{

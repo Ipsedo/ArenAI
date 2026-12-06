@@ -20,8 +20,8 @@ namespace arenai::agent {
         const int &neuron_number, const int &unfolding_steps, const float &delta_t,
         const float &initial_sigma, const std::vector<float> &initial_discrete_probas)
         : vision_encoder(register_module(
-            "vision_encoder",
-            std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
+              "vision_encoder",
+              std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
           panorama_encoder(register_module(
               "panorama_encoder",
               std::make_shared<PanoramaEncoder>(

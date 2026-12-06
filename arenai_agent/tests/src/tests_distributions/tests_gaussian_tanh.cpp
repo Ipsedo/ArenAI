@@ -11,8 +11,9 @@ TEST_F(GaussianTanhTest, ActionBoundedByTanh) {
 
     const auto [action, u] = gaussian_tanh_sample(mu, sigma);
 
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::gt(action, -1.0f), torch::lt(action, 1.0f)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::gt(action, -1.0f), torch::lt(action, 1.0f)))
+            .item<bool>());
 }
 
 TEST_F(GaussianTanhTest, LogPdfConsistentWithSample) {
@@ -49,8 +50,9 @@ TEST_P(GaussianTanhShapeParamTest, SampleShapeAndBounds) {
 
     ASSERT_EQ(action.sizes(), mu.sizes());
     ASSERT_EQ(u.sizes(), mu.sizes());
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::gt(action, -1.0f), torch::lt(action, 1.0f)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::gt(action, -1.0f), torch::lt(action, 1.0f)))
+            .item<bool>());
 }
 
 TEST_P(GaussianTanhShapeParamTest, LogPdfShapeAndFinite) {

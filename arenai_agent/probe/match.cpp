@@ -59,8 +59,9 @@ namespace {
             const std::filesystem::path &resources_folder, const int nb_tanks,
             const float wanted_frequency, const int vision_num_threads)
             : BaseTanksEnvironment(
-                std::make_shared<agent::DesktopAssetFileReader>(resources_folder),
-                view::make_vulkan_backend(), nb_tanks, wanted_frequency, vision_num_threads, false),
+                  std::make_shared<agent::DesktopAssetFileReader>(resources_folder),
+                  view::make_vulkan_backend(), nb_tanks, wanted_frequency, vision_num_threads,
+                  false),
               player_dead(false) {}
 
         // same sequence as DesktopGameEnvironment::play_frame

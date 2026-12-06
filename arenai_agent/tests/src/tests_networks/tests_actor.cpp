@@ -39,10 +39,12 @@ TEST_P(ActorTestParam, TestActorAct) {
     ASSERT_EQ(sigma.ndimension(), 2);
     ASSERT_EQ(sigma.size(0), batch_size);
     ASSERT_EQ(sigma.size(1), cont_actions_nb);
-    ASSERT_TRUE(torch::all(torch::logical_and(
-                               torch::ge(sigma, std::exp(LOG_SIGMA_MIN)),
-                               torch::le(sigma, std::exp(LOG_SIGMA_MAX))))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(
+            torch::logical_and(
+                torch::ge(sigma, std::exp(LOG_SIGMA_MIN)),
+                torch::le(sigma, std::exp(LOG_SIGMA_MAX))))
+            .item<bool>());
     // the log-sigma head starts at the wanted initial sigma, whatever the state
     ASSERT_TRUE(torch::all(torch::abs(sigma - 0.1f) < 0.02f).item<bool>());
 
@@ -50,8 +52,9 @@ TEST_P(ActorTestParam, TestActorAct) {
     ASSERT_EQ(discrete.size(0), batch_size);
     ASSERT_EQ(discrete.size(1), discrete_actions_nb);
     // independent Bernoulli probabilities: each in (0, 1), no sum constraint
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::gt(discrete, 0.0), torch::lt(discrete, 1.0)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::gt(discrete, 0.0), torch::lt(discrete, 1.0)))
+            .item<bool>());
 }
 
 INSTANTIATE_TEST_SUITE_P(

@@ -22,8 +22,9 @@ namespace arenai::core {
         float wanted_frequency, const int vision_num_threads, const bool vision_thread_sleep)
         : wanted_frequency(wanted_frequency), nb_tanks(nb_tanks),
           vision_num_threads(vision_num_threads), vision_thread_sleep(vision_thread_sleep),
-          vision_pool_(std::make_unique<EnemyVisionThreadPool>(
-              nb_tanks, vision_num_threads, wanted_frequency, vision_thread_sleep)),
+          vision_pool_(
+              std::make_unique<EnemyVisionThreadPool>(
+                  nb_tanks, vision_num_threads, wanted_frequency, vision_thread_sleep)),
           physic_engine(model::make_physic_engine(wanted_frequency)),
           nb_reset_frames(static_cast<int>(4.f / wanted_frequency)), drawing_started_(false),
           arena_terrain_{

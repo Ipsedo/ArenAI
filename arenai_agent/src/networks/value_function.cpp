@@ -12,7 +12,8 @@ ValueFunction::ValueFunction(
     const std::vector<std::tuple<int, int>> &panorama_channels,
     const std::vector<int> &panorama_group_norm_nums, const int &panorama_output_channels)
     : vision_encoder(register_module(
-        "vision_encoder", std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
+          "vision_encoder",
+          std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
       panorama_encoder(register_module(
           "panorama_encoder",
           std::make_shared<PanoramaEncoder>(
@@ -27,11 +28,13 @@ ValueFunction::ValueFunction(
       head(register_module("head", torch::nn::Sequential())),
       to_value(register_module("to_value", torch::nn::Linear(hidden_sizes.back(), 1))) {
 
-    head->push_back(torch::nn::Linear(torch::nn::LinearOptions(
-                                          hidden_size_sensors + vision_encoder->get_output_size()
-                                              + panorama_encoder->get_output_size(),
-                                          hidden_sizes.front())
-                                          .bias(false)));
+    head->push_back(
+        torch::nn::Linear(
+            torch::nn::LinearOptions(
+                hidden_size_sensors + vision_encoder->get_output_size()
+                    + panorama_encoder->get_output_size(),
+                hidden_sizes.front())
+                .bias(false)));
     head->push_back(torch::nn::LayerNorm(torch::nn::LayerNormOptions({hidden_sizes.front()})));
     head->push_back(torch::nn::SiLU());
 

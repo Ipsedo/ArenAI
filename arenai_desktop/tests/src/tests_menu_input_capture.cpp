@@ -12,8 +12,7 @@ namespace {
 
     // no Rml::Context needed: the capture path never touches it
     gui::MenuInputAdapter make_adapter() {
-        return gui::MenuInputAdapter(
-            nullptr, [] {}, [](bool) {});
+        return gui::MenuInputAdapter(nullptr, [] {}, [](bool) {});
     }
 
 }// namespace

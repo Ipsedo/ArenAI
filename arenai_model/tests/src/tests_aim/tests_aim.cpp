@@ -231,8 +231,9 @@ TEST_F(AimTest, TurretFollowsItsSetPointWhileTheChassisTurns) {
         const glm::vec4 forward = glm::inverse(tank->get_chassis()->get_model_matrix())
                                   * turret->get_model_matrix() * glm::vec4(0.f, 0.f, 1.f, 0.f);
         max_lag = std::max(
-            max_lag, std::abs(std::remainder(
-                         turret->get_angle() - std::atan2(forward.x, forward.z), 2.f * PI)));
+            max_lag,
+            std::abs(
+                std::remainder(turret->get_angle() - std::atan2(forward.x, forward.z), 2.f * PI)));
     }
 
     ASSERT_LT(max_lag, glm::radians(1.5f));

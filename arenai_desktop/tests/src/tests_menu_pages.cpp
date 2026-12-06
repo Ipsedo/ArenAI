@@ -38,8 +38,7 @@ namespace {
             state_.settings.agent_folder = agent_dir_;
 
             window_ = std::make_shared<FakeWindow>();
-            adapter_ = std::make_unique<gui::MenuInputAdapter>(
-                &context(), [] {}, [](bool) {});
+            adapter_ = std::make_unique<gui::MenuInputAdapter>(&context(), [] {}, [](bool) {});
         }
 
         void TearDown() override {
@@ -52,15 +51,18 @@ namespace {
         // the real page set, with the dry-run validator replaced by `validator`
         void build_menu(AgentValidator validator) {
             std::vector<std::unique_ptr<gui::MenuPage>> pages;
-            pages.push_back(std::make_unique<gui::MainPage>(
-                state_, [this](const gui::MenuOutcome outcome) { outcome_ = outcome; }));
+            pages.push_back(
+                std::make_unique<gui::MainPage>(
+                    state_, [this](const gui::MenuOutcome outcome) { outcome_ = outcome; }));
             pages.push_back(std::make_unique<gui::ParametersPage>(state_));
-            pages.push_back(std::make_unique<gui::GraphicsPage>(
-                state_, window_, [this](const bool vsync) { applied_vsync_ = vsync; },
-                std::vector<std::string>{"GPU A", "GPU B"}));
+            pages.push_back(
+                std::make_unique<gui::GraphicsPage>(
+                    state_, window_, [this](const bool vsync) { applied_vsync_ = vsync; },
+                    std::vector<std::string>{"GPU A", "GPU B"}));
             pages.push_back(std::make_unique<gui::ControlsPage>(state_, window_, *adapter_));
-            pages.push_back(std::make_unique<gui::AiPage>(
-                state_, std::vector<AgentPreset>{}, std::move(validator), true));
+            pages.push_back(
+                std::make_unique<gui::AiPage>(
+                    state_, std::vector<AgentPreset>{}, std::move(validator), true));
             navigator_ =
                 std::make_unique<gui::Navigator>(context(), std::move(pages), gui::PageId::Main);
             navigator_->show_root();

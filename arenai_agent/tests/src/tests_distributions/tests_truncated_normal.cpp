@@ -20,8 +20,9 @@ TEST_P(TruncatedNormalTestParam, TruncatedNormalSample) {
     for (int i = 0; i < shape.size(); i++) ASSERT_EQ(cont_action.size(i), shape[i]);
 
     ASSERT_TRUE(
-        torch::all(torch::logical_and(
-                       torch::ge(cont_action, lower_bound), torch::le(cont_action, upper_bound)))
+        torch::all(
+            torch::logical_and(
+                torch::ge(cont_action, lower_bound), torch::le(cont_action, upper_bound)))
             .item<bool>());
 }
 

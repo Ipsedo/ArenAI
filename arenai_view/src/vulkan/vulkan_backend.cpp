@@ -9,22 +9,24 @@ namespace arenai::view {
 
     VulkanBackend::VulkanBackend(const std::string &gpu_name)
         : VulkanBackend(
-            std::make_shared<VulkanInstance>(), DeviceCriteria{
-                                                    .prefer_integrated = true,
-                                                    .surface = VK_NULL_HANDLE,
-                                                    .device_env_var = "ARENAI_VK_DEVICE",
-                                                    .preferred_device = gpu_name}) {}
+              std::make_shared<VulkanInstance>(), DeviceCriteria{
+                                                      .prefer_integrated = true,
+                                                      .surface = VK_NULL_HANDLE,
+                                                      .device_env_var = "ARENAI_VK_DEVICE",
+                                                      .preferred_device = gpu_name}) {}
 
     VulkanBackend::VulkanBackend(
         const std::shared_ptr<VulkanInstance> &instance, const DeviceCriteria &criteria)
-        : context_(std::make_shared<VulkanRenderContext>(
-            instance, std::make_shared<VulkanDevice>(instance, criteria))),
+        : context_(
+              std::make_shared<VulkanRenderContext>(
+                  instance, std::make_shared<VulkanDevice>(instance, criteria))),
           drawable_factory_(std::make_shared<VulkanDrawableFactory>(context_->device())),
-          offscreen_pipelines_(std::make_shared<const ScenePipelines>(
-              context_->device(), SceneFormat{
-                                      .color = VK_FORMAT_R8G8B8A8_UNORM,
-                                      .depth = context_->device()->find_depth_format(false),
-                                      .samples = VK_SAMPLE_COUNT_1_BIT})) {}
+          offscreen_pipelines_(
+              std::make_shared<const ScenePipelines>(
+                  context_->device(), SceneFormat{
+                                          .color = VK_FORMAT_R8G8B8A8_UNORM,
+                                          .depth = context_->device()->find_depth_format(false),
+                                          .samples = VK_SAMPLE_COUNT_1_BIT})) {}
 
     std::shared_ptr<AbstractRenderContext> VulkanBackend::render_context() { return context_; }
 

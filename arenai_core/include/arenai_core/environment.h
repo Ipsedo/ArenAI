@@ -100,8 +100,9 @@ namespace arenai::core {
         std::vector<State> read_states() const;
 
         template<typename T>
-        T apply_on_enemies(std::function<T(const std::vector<std::shared_ptr<model::EnemyTank>> &)>
-                               apply_function) {
+        T apply_on_enemies(
+            std::function<T(const std::vector<std::shared_ptr<model::EnemyTank>> &)>
+                apply_function) {
             return apply_function(tanks);
         }
 

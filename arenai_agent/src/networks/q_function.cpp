@@ -14,15 +14,18 @@ namespace arenai::agent {
           to_q(register_module(
               "to_q", torch::nn::Linear(hidden_sizes.back(), 1 << nb_discrete_actions))) {
 
-        head->push_back(torch::nn::Linear(
-            torch::nn::LinearOptions(encoding_size + nb_continuous_actions, hidden_sizes.front())
-                .bias(false)));
+        head->push_back(
+            torch::nn::Linear(
+                torch::nn::LinearOptions(
+                    encoding_size + nb_continuous_actions, hidden_sizes.front())
+                    .bias(false)));
         head->push_back(torch::nn::LayerNorm(torch::nn::LayerNormOptions({hidden_sizes.front()})));
         head->push_back(torch::nn::SiLU());
 
         for (size_t i = 1; i < hidden_sizes.size(); i++) {
-            head->push_back(torch::nn::Linear(
-                torch::nn::LinearOptions(hidden_sizes[i - 1], hidden_sizes[i]).bias(false)));
+            head->push_back(
+                torch::nn::Linear(
+                    torch::nn::LinearOptions(hidden_sizes[i - 1], hidden_sizes[i]).bias(false)));
             head->push_back(torch::nn::LayerNorm(torch::nn::LayerNormOptions({hidden_sizes[i]})));
             head->push_back(torch::nn::SiLU());
         }

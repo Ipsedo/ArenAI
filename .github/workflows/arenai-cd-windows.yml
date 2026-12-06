@@ -47,4 +47,3 @@ jobs:
           name: arenai-windows-x86_64
           path: dist/*.zip
           if-no-files-found: error
-

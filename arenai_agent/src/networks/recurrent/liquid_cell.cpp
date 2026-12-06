@@ -25,8 +25,8 @@ namespace {
 CellModel::CellModel(
     const int neuron_number, const int input_size, torch::nn::AnyModule activation_function)
     : weights(register_module(
-        "weights",
-        torch::nn::Linear(torch::nn::LinearOptions(input_size, neuron_number).bias(false)))),
+          "weights",
+          torch::nn::Linear(torch::nn::LinearOptions(input_size, neuron_number).bias(false)))),
       recurrent_weights(register_module(
           "recurrent_weights",
           torch::nn::Linear(torch::nn::LinearOptions(neuron_number, neuron_number).bias(false)))),

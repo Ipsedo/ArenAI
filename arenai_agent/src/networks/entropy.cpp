@@ -11,8 +11,9 @@ namespace arenai::agent {
 
     AlphaParameters::AlphaParameters(const float initial_alpha, const int nb_alphas)
         : log_alpha(register_parameter(
-            "log_alpha",
-            torch::full({nb_alphas}, std::log(std::clamp(initial_alpha, MIN_ALPHA, MAX_ALPHA))))) {}
+              "log_alpha",
+              torch::full(
+                  {nb_alphas}, std::log(std::clamp(initial_alpha, MIN_ALPHA, MAX_ALPHA))))) {}
 
     torch::Tensor AlphaParameters::alpha() const { return torch::exp(log_alpha); }
 
@@ -27,7 +28,7 @@ namespace arenai::agent {
 
     SacAlpha::SacAlpha(const float initial_alpha, const int nb_alphas)
         : log_alpha(
-            register_parameter("log_alpha", torch::full({nb_alphas}, std::log(initial_alpha)))) {}
+              register_parameter("log_alpha", torch::full({nb_alphas}, std::log(initial_alpha)))) {}
 
     torch::Tensor SacAlpha::alpha() const { return torch::exp(log_alpha); }
 

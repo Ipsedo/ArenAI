@@ -58,10 +58,14 @@ namespace arenai::model {
             body_settings.mOverrideMassProperties =
                 JPH::EOverrideMassProperties::MassAndInertiaProvided;
             body_settings.mMassPropertiesOverride.mMass = mass;
-            body_settings.mMassPropertiesOverride.mInertia = JPH::Mat44::sScale(JPH::Vec3(
-                mass / 12.f * (full_extents.y * full_extents.y + full_extents.z * full_extents.z),
-                mass / 12.f * (full_extents.x * full_extents.x + full_extents.z * full_extents.z),
-                mass / 12.f * (full_extents.x * full_extents.x + full_extents.y * full_extents.y)));
+            body_settings.mMassPropertiesOverride.mInertia = JPH::Mat44::sScale(
+                JPH::Vec3(
+                    mass / 12.f
+                        * (full_extents.y * full_extents.y + full_extents.z * full_extents.z),
+                    mass / 12.f
+                        * (full_extents.x * full_extents.x + full_extents.z * full_extents.z),
+                    mass / 12.f
+                        * (full_extents.x * full_extents.x + full_extents.y * full_extents.y)));
         }
 
         body = engine.get_body_interface().CreateBody(body_settings);
@@ -79,35 +83,36 @@ namespace arenai::model {
         const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
         const glm::vec3 position, const glm::vec3 scale, const float mass)
         : ConvexItem(
-            std::move(name), engine,
-            std::make_shared<ObjShape>(file_reader, std::filesystem::path("obj") / "cube.obj"),
-            position, scale, mass) {}
+              std::move(name), engine,
+              std::make_shared<ObjShape>(file_reader, std::filesystem::path("obj") / "cube.obj"),
+              position, scale, mass) {}
 
     SphereItem::SphereItem(
         std::string name, JoltPhysicEngine &engine,
         const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
         const glm::vec3 position, const glm::vec3 scale, const float mass)
         : ConvexItem(
-            std::move(name), engine,
-            std::make_shared<ObjShape>(file_reader, std::filesystem::path("obj") / "sphere.obj"),
-            position, scale, mass) {}
+              std::move(name), engine,
+              std::make_shared<ObjShape>(file_reader, std::filesystem::path("obj") / "sphere.obj"),
+              position, scale, mass) {}
 
     CylinderItem::CylinderItem(
         std::string name, JoltPhysicEngine &engine,
         const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
         const glm::vec3 position, const glm::vec3 scale, const float mass)
         : ConvexItem(
-            std::move(name), engine,
-            std::make_shared<ObjShape>(file_reader, std::filesystem::path("obj") / "cylinder.obj"),
-            position, scale, mass) {}
+              std::move(name), engine,
+              std::make_shared<ObjShape>(
+                  file_reader, std::filesystem::path("obj") / "cylinder.obj"),
+              position, scale, mass) {}
 
     TetraItem::TetraItem(
         std::string name, JoltPhysicEngine &engine,
         const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
         const glm::vec3 position, const glm::vec3 scale, const float mass)
         : ConvexItem(
-            std::move(name), engine,
-            std::make_shared<ObjShape>(file_reader, std::filesystem::path("obj") / "tetra.obj"),
-            position, scale, mass) {}
+              std::move(name), engine,
+              std::make_shared<ObjShape>(file_reader, std::filesystem::path("obj") / "tetra.obj"),
+              position, scale, mass) {}
 
 }// namespace arenai::model

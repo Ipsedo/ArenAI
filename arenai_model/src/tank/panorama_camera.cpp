@@ -40,9 +40,11 @@ namespace arenai::model {
         cameras.reserve(PANORAMA_VIEWS);
 
         for (int view = 0; view < PANORAMA_VIEWS; view++)
-            cameras.push_back(std::make_shared<PanoramaCamera>(
-                canon, (static_cast<float>(PANORAMA_VIEWS - 1) / 2.f - static_cast<float>(view))
-                           * 2.f * std::numbers::pi_v<float> / static_cast<float>(PANORAMA_VIEWS)));
+            cameras.push_back(
+                std::make_shared<PanoramaCamera>(
+                    canon, (static_cast<float>(PANORAMA_VIEWS - 1) / 2.f - static_cast<float>(view))
+                               * 2.f * std::numbers::pi_v<float>
+                               / static_cast<float>(PANORAMA_VIEWS)));
 
         return cameras;
     }

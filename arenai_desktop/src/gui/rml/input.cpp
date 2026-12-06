@@ -105,10 +105,11 @@ namespace arenai::desktop::gui {
         // local copy: the sink uninstalls itself from inside the call
         const auto sink = capture_sink_;
         if (!sink) return;
-        sink(std::make_pair(
-            trigger == controller::GamepadTrigger::Left ? GamepadAxis::LeftTrigger
-                                                        : GamepadAxis::RightTrigger,
-            z));
+        sink(
+            std::make_pair(
+                trigger == controller::GamepadTrigger::Left ? GamepadAxis::LeftTrigger
+                                                            : GamepadAxis::RightTrigger,
+                z));
     }
 
     void MenuInputAdapter::to_gamepad_mode() {

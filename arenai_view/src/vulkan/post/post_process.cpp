@@ -28,8 +28,9 @@ namespace arenai::view {
         }
         if (settings.sun_rays)
             effects.push_back(std::make_shared<GodRaysEffect>(device, descriptors, width, height));
-        effects.push_back(std::make_shared<CompositeEffect>(
-            device, descriptors, width, height, std::exp2(-0.5f * settings.brightness)));
+        effects.push_back(
+            std::make_shared<CompositeEffect>(
+                device, descriptors, width, height, std::exp2(-0.5f * settings.brightness)));
         return effects;
     }
 
@@ -39,14 +40,16 @@ namespace arenai::view {
         const SceneFormat &format)
         : device_(std::move(device)), descriptors_(descriptors), width_(width), height_(height),
           frame_(0), format_(format), ordered_effects_(std::move(ordered_effects)),
-          neutral_white_(std::make_unique<Target>(
-              device_, 1, 1, VK_FORMAT_R8G8B8A8_UNORM,
-              VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-              VK_IMAGE_ASPECT_COLOR_BIT)),
-          neutral_black_(std::make_unique<Target>(
-              device_, 1, 1, VK_FORMAT_R8G8B8A8_UNORM,
-              VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
-              VK_IMAGE_ASPECT_COLOR_BIT)),
+          neutral_white_(
+              std::make_unique<Target>(
+                  device_, 1, 1, VK_FORMAT_R8G8B8A8_UNORM,
+                  VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                  VK_IMAGE_ASPECT_COLOR_BIT)),
+          neutral_black_(
+              std::make_unique<Target>(
+                  device_, 1, 1, VK_FORMAT_R8G8B8A8_UNORM,
+                  VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                  VK_IMAGE_ASPECT_COLOR_BIT)),
           neutral_cleared_(false) {
         create_scene_targets();
     }

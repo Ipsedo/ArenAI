@@ -139,7 +139,7 @@ TEST(DesktopAgentInputEndToEnd, AgentInputMatchesGoldenImages) {
                      "golden_desktop_step" + std::to_string(NB_STEPS) + "_tank_"
                      + std::to_string(tank_idx)),
                  &agent.received_states.back()[tank_idx].vision.pixels},
-            };
+        };
 
         for (const auto &[golden_path, pixels]: goldens) {
 #ifdef ARENAI_REGENERATE_GOLDEN_IMAGES

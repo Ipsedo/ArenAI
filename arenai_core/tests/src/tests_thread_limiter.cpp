@@ -59,8 +59,7 @@ TEST_F(ThreadLimiterTest, ConcurrencyNeverExceedsK) {
                 int prev_max = max_concurrent.load(std::memory_order_relaxed);
                 while (prev_max < current
                        && !max_concurrent.compare_exchange_weak(
-                           prev_max, current, std::memory_order_relaxed))
-                    ;
+                           prev_max, current, std::memory_order_relaxed));
 
                 std::this_thread::yield();
 
@@ -179,8 +178,7 @@ TEST_F(ThreadLimiterTest, LargeKAllThreadsProceedImmediately) {
             int prev_max = max_concurrent.load(std::memory_order_relaxed);
             while (prev_max < current
                    && !max_concurrent.compare_exchange_weak(
-                       prev_max, current, std::memory_order_relaxed))
-                ;
+                       prev_max, current, std::memory_order_relaxed));
 
             sync_point.arrive_and_wait();
 

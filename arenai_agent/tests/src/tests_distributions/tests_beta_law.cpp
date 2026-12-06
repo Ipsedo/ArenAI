@@ -68,8 +68,9 @@ TEST_P(BetaLawParamTest, SampleBounds) {
     const auto samples = beta_law_sample(mode, concentration);
 
     ASSERT_EQ(samples.sizes(), mode.sizes());
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::ge(samples, -1.0f), torch::le(samples, 1.0f)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::ge(samples, -1.0f), torch::le(samples, 1.0f)))
+            .item<bool>());
 }
 
 TEST_P(BetaLawParamTest, LogProbaShape) {
@@ -107,8 +108,9 @@ TEST_P(BetaLawParamTest, SampleNoNaNBelowUniformConcentration) {
     const auto samples = beta_law_sample(mode, concentration);
 
     ASSERT_TRUE(torch::all(torch::isfinite(samples)).item<bool>());
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::ge(samples, -1.0f), torch::le(samples, 1.0f)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::ge(samples, -1.0f), torch::le(samples, 1.0f)))
+            .item<bool>());
 }
 
 TEST_P(BetaLawParamTest, SampleNoNaNWithLargeConcentration) {

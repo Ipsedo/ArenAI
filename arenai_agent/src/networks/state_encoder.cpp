@@ -14,8 +14,8 @@ namespace arenai::agent {
         const std::vector<std::tuple<int, int>> &panorama_channels,
         const std::vector<int> &panorama_group_norm_nums, int panorama_output_channels)
         : vision_encoder(register_module(
-            "vision_encoder",
-            std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
+              "vision_encoder",
+              std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
           panorama_encoder(register_module(
               "panorama_encoder",
               std::make_shared<PanoramaEncoder>(

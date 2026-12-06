@@ -51,17 +51,21 @@ namespace arenai::agent {
         const float discrete_target_entropy_ratio, const int learning_starts,
         const int gradient_steps, const int batch_size, const int gpu_batch_size)
         : actor(actor), replay_buffer(replay_buffer),
-          critic(std::make_shared<TwinQNetwork>(
-              encoder, nb_continuous_actions, nb_discrete_actions, critic_hidden_sizes)),
-          target_critic(std::make_shared<TwinQNetwork>(
-              std::make_shared<StateEncoder>(
-                  nb_sensors, hidden_size_sensors, vision_channels, group_norm_nums,
-                  panorama_channels, panorama_group_norm_nums, panorama_output_channels),
-              nb_continuous_actions, nb_discrete_actions, critic_hidden_sizes)),
-          alphas(std::make_shared<SacAlpha>(
-              initial_alpha, nb_continuous_actions + nb_discrete_actions)),
-          actor_optim(std::make_unique<torch::optim::Adam>(
-              this->actor->head_parameters(), actor_learning_rate)),
+          critic(
+              std::make_shared<TwinQNetwork>(
+                  encoder, nb_continuous_actions, nb_discrete_actions, critic_hidden_sizes)),
+          target_critic(
+              std::make_shared<TwinQNetwork>(
+                  std::make_shared<StateEncoder>(
+                      nb_sensors, hidden_size_sensors, vision_channels, group_norm_nums,
+                      panorama_channels, panorama_group_norm_nums, panorama_output_channels),
+                  nb_continuous_actions, nb_discrete_actions, critic_hidden_sizes)),
+          alphas(
+              std::make_shared<SacAlpha>(
+                  initial_alpha, nb_continuous_actions + nb_discrete_actions)),
+          actor_optim(
+              std::make_unique<torch::optim::Adam>(
+                  this->actor->head_parameters(), actor_learning_rate)),
           critic_optim(
               std::make_unique<torch::optim::Adam>(critic->parameters(), critic_learning_rate)),
           alpha_optim(
@@ -77,11 +81,13 @@ namespace arenai::agent {
           learning_starts(learning_starts), gradient_steps(gradient_steps), batch_size(batch_size),
           gpu_batch_size(gpu_batch_size) {
         for (int i = 0; i < nb_continuous_actions; i++)
-            alpha_metrics.push_back(std::make_shared<MeanMetric>(
-                "αc" + std::to_string(i), metric_window_size, 2, true));
+            alpha_metrics.push_back(
+                std::make_shared<MeanMetric>(
+                    "αc" + std::to_string(i), metric_window_size, 2, true));
         for (int i = 0; i < nb_discrete_actions; i++)
-            alpha_metrics.push_back(std::make_shared<MeanMetric>(
-                "αd" + std::to_string(i), metric_window_size, 2, true));
+            alpha_metrics.push_back(
+                std::make_shared<MeanMetric>(
+                    "αd" + std::to_string(i), metric_window_size, 2, true));
 
         hard_update(target_critic, critic);
         for (auto &parameter: target_critic->parameters()) parameter.set_requires_grad(false);

@@ -14,8 +14,9 @@ TEST_P(ClampModuleParamTest, ClampsWithinBounds) {
     const auto result = clamp.forward(input);
 
     ASSERT_EQ(result.sizes(), input.sizes());
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::ge(result, lower), torch::le(result, upper)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::ge(result, lower), torch::le(result, upper)))
+            .item<bool>());
 }
 
 TEST_P(ClampModuleParamTest, ValuesInsideBoundsUnchanged) {
@@ -47,8 +48,9 @@ TEST_P(SoftClampModuleParamTest, StaysStrictlyWithinBounds) {
     const auto result = soft_clamp.forward(input);
 
     ASSERT_EQ(result.sizes(), input.sizes());
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::gt(result, lower), torch::lt(result, upper)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::gt(result, lower), torch::lt(result, upper)))
+            .item<bool>());
 }
 
 TEST_P(SoftClampModuleParamTest, ZeroMapsToMidpoint) {

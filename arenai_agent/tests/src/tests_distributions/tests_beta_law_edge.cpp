@@ -58,8 +58,9 @@ TEST_F(BetaLawEdgeTest, NegativeParamsHandledGracefully) {
 
     ASSERT_TRUE(torch::all(torch::isfinite(samples)).item<bool>())
         << "Samples should be finite with negative params (clamped to EPSILON)";
-    ASSERT_TRUE(torch::all(torch::logical_and(torch::ge(samples, -1.f), torch::le(samples, 1.f)))
-                    .item<bool>());
+    ASSERT_TRUE(
+        torch::all(torch::logical_and(torch::ge(samples, -1.f), torch::le(samples, 1.f)))
+            .item<bool>());
 }
 
 TEST_F(BetaLawEdgeTest, LogProbAtBoundaryValues) {

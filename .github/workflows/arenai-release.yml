@@ -45,11 +45,6 @@ jobs:
 
   publish:
     needs: [linux, windows, macos]
-    # the macOS zip may be missing: only Linux and Windows gate the release
-    if: >-
-      !cancelled()
-      && needs.linux.result == 'success'
-      && needs.windows.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       contents: write

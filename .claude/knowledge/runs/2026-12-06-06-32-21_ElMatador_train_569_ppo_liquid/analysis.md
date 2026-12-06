@@ -26,3 +26,10 @@ length 23 s, curriculum pace). Undecided: anything about the turret, trigger sel
 **Options / markers.** Game match 569 s6 vs 568 s6 (G7) — the only verdict; probe s6 turret<5° / σ canon
 vs 568 s6; watch bin 2 opening (568: 225 k) and `alpha_canon_x` (568 rising from 67 k; 569 0.66e-3 at 166 k
 vs 0.76e-3).
+
+**Addendum — Hd (developer's remark).** Hd falls far earlier than 568 and 567 (Hd ≈ H(zoom), fire masked outside armed
+states): first Hd < 0.60 at 56 k vs 193 k (568) / 132 k (567); < 0.55 at 90 k vs 345 k / 182 k; 83–100 k window
+0.554 ± 0.019 vs 0.677 ± 0.003 (568). Beyond noise, code-attributable (single variable). Lead: in 568 the aim shaping
+term entered the advantage of the zoom/fire heads, which cannot affect it ⟹ noise in their gradient; 569 removes it,
+so zoom converges sooner. Unknown from the CSV: which zoom state wins, and whether the trigger (masked in Hd)
+also sharpens — probe s6 vs 568 s6.

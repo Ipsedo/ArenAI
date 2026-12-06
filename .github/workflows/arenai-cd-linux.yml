@@ -1,0 +1,87 @@
+name: ArenAI CD Linux
+
+# called by arenai-release.yml
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+env:
+  LIBTORCH_VERSION: 2.12.0
+
+jobs:
+  package-linux:
+    strategy:
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: arm64
+            runner: ubuntu-24.04-arm
+    runs-on: ${{ matrix.runner }}
+
+    # ubuntu:22.04, not 24.04: the released binaries inherit the glibc they are
+    # linked against (2.35 here), which decides which distros can run them.
+    # Everything above glibc is bundled into the zip (package_linux.sh).
+    container: ubuntu:22.04
+
+    steps:
+      - name: Bootstrap checkout
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends ca-certificates git
+
+      - uses: actions/checkout@v4
+
+      - name: Install system dependencies
+        run: scripts/ci/install_ubuntu_release_deps.sh
+
+      - name: Cache LibTorch
+        uses: actions/cache@v4
+        with:
+          path: ~/libtorch
+          key: libtorch-cpu-${{ env.LIBTORCH_VERSION }}-${{ matrix.arch }}
+
+      - name: Download LibTorch (CPU)
+        run: scripts/ci/fetch_libtorch.sh "$LIBTORCH_VERSION" "$HOME/libtorch"
+
+      - name: Configure
+        run: >
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Release
+          -DCMAKE_C_COMPILER=gcc-13
+          -DCMAKE_CXX_COMPILER=g++-13
+          -DLIBTORCH_PATH="$HOME/libtorch"
+          -DARENAI_PORTABLE_RPATH=ON
+
+      - name: Build
+        run: cmake --build build -j"$(nproc)" --target arenai_desktop arenai_agent_train
+
+      - name: Package
+        run: >
+          scripts/ci/package_linux.sh build
+          "${{ inputs.version }}" dist
+
+      # Prove the zip is self-contained: with the build tree and libtorch gone,
+      # only the bundled lib/ (via the $ORIGIN RPATH) and system libraries can
+      # satisfy the executables.
+      - name: Verify the zip resolves on its own
+        run: |
+          mkdir /tmp/verify
+          unzip -q dist/*.zip -d /tmp/verify
+          mv "$HOME/libtorch" "$HOME/libtorch.away"
+          mv build build.away
+          for exe in arenai_desktop arenai_agent_train; do
+            if ldd "/tmp/verify/$exe" | grep "not found"; then
+              echo "$exe is not self-contained" >&2
+              exit 1
+            fi
+          done
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arenai-linux-${{ matrix.arch }}
+          path: dist/*.zip
+          if-no-files-found: error

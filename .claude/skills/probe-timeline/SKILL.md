@@ -14,8 +14,8 @@ Role: establish facts, expose options; the developer decides. Vocabulary: `docs/
 
 - **Probes**: results of `probe-checkpoint` (`<run>/probes/save_K_side<S>.json`). Fewer than two
   saves probed on the same side ⟹ no chronology. Choose the saves that discriminate (at D
-  changes, around a CSV peak or break, plus `save_0` as random reference) and **probe them
-  yourself** — fast evaluators need no permission; state the GPU cost.
+  changes, around a CSV peak or break, plus `save_0` as random reference) and **ask to probe
+  them** — launch gated by `CLAUDE.md` G7; state the GPU cost.
 - **CSV analysis**: `<kdir>/analysis.md` from `analyze-run`. Missing or older than the last row
   of `metrics.csv` ⟹ apply `analyze-run` first. It provides the effective commit, what the run
   tests, the phases and regimes of the CSV.

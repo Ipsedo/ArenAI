@@ -47,6 +47,15 @@ namespace arenai::agent {
         return (advantages - mean) / (std + EPSILON);
     }
 
+    ShapedAdvantages shaped_advantages(
+        const torch::Tensor &event_advantages, const torch::Tensor &aim_shaping_in_return_units,
+        const torch::Tensor &values, const torch::Tensor &valids) {
+        return {
+            .advantages =
+                normalized(event_advantages + aim_shaping_in_return_units * valids, valids),
+            .returns = event_advantages + values};
+    }
+
     ClippedSurrogate clipped_surrogate(
         const torch::Tensor &log_probs, const torch::Tensor &old_log_probs,
         const torch::Tensor &advantages, const float clip_epsilon) {

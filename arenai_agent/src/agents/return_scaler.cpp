@@ -56,7 +56,11 @@ namespace arenai::agent {
             count.copy_(total);
         }
 
-        return float_rewards / torch::sqrt(var + EPSILON).to(torch::kFloat);
+        return in_return_units(float_rewards);
+    }
+
+    torch::Tensor ReturnScaler::in_return_units(const torch::Tensor &values) const {
+        return values.to(torch::kFloat) / torch::sqrt(var + EPSILON).to(torch::kFloat);
     }
 
 }// namespace arenai::agent

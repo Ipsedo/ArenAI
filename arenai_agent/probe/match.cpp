@@ -6,6 +6,7 @@
 #include <limits>
 #include <numbers>
 #include <string>
+#include <vector>
 
 #include <argparse/argparse.hpp>
 #include <nlohmann/json.hpp>
@@ -14,6 +15,7 @@
 #include <arenai_agent/file_reader.h>
 #include <arenai_core/environment.h>
 #include <arenai_model/constants.h>
+#include <arenai_model/item.h>
 #include <arenai_model/shell_economy.h>
 #include <arenai_model/tank_factory.h>
 #include <arenai_view/backend.h>
@@ -47,7 +49,7 @@ namespace {
     struct PlayerFrame {
         bool alive;
         float health_ratio;
-        int impacts;
+        std::vector<model::ImpactInfo> impacts;
     };
 
     // the desktop game's rules: no refill of a dry tank, no time limit, the player's tank idle
@@ -87,7 +89,7 @@ namespace {
             return {
                 .alive = !player_dead,
                 .health_ratio = ratio,
-                .impacts = static_cast<int>(player_tank->consume_received_impacts().size())};
+                .impacts = player_tank->consume_received_impacts()};
         }
 
         std::vector<TankFrame> tank_frames() {
@@ -350,10 +352,13 @@ int main(const int argc, char **argv) {
     std::ofstream tanks_csv(parser.get<std::string>("--output") + "_tanks.csv");
     tanks_csv << "match;second;tank;alive;out_of_shells;shells;fired;hits;kills;x;z;"
                  "canon_elevation;nearest_distance;best_angle;best_distance;best_is_player;"
-                 "nearest_yaw;nearest_pitch\n";
+                 "nearest_yaw;nearest_pitch;turret\n";
 
     std::ofstream player_csv(parser.get<std::string>("--output") + "_player.csv");
     player_csv << "match;second;alive;health;impacts\n";
+
+    std::ofstream impacts_csv(parser.get<std::string>("--output") + "_impacts.csv");
+    impacts_csv << "match;second;distance;damages\n";
 
     std::ofstream matches_csv(parser.get<std::string>("--output") + "_matches.csv");
     matches_csv << "match;seconds;end;enemies_alive;enemies_armed;player_alive\n";
@@ -402,7 +407,11 @@ int main(const int argc, char **argv) {
             const auto tank_frames = env.tank_frames();
             const auto player = env.player_frame();
 
-            impacts += player.impacts;
+            impacts += static_cast<int>(player.impacts.size());
+            for (const auto &impact: player.impacts)
+                impacts_csv << match << ';' << static_cast<float>(frame + 1) * wanted_frequency
+                            << ';' << glm::length(impact.impact_position - impact.fire_position)
+                            << ';' << impact.damages << '\n';
             player_alive = player.alive;
             enemies_alive = 0;
             enemies_armed = 0;
@@ -429,7 +438,8 @@ int main(const int argc, char **argv) {
                               << tank.position.z << ';' << tank.canon_elevation << ';'
                               << tank.nearest_distance << ';' << tank.best_angle << ';'
                               << tank.best_distance << ';' << tank.best_is_player << ';'
-                              << tank.nearest_yaw << ';' << tank.nearest_pitch << '\n';
+                              << tank.nearest_yaw << ';' << tank.nearest_pitch << ';'
+                              << held_actions[i].right_joystick.x << '\n';
                     fired[i] = hits[i] = kills[i] = 0;
                 }
 

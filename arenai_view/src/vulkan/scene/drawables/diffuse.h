@@ -16,7 +16,7 @@ namespace arenai::view {
     // std140 layout of the Material block of the diffuse shaders
     struct DiffuseMaterial {
         glm::vec4 color;
-        // light kept in a hatch band (1 = no hatching), hatch periods per render height
+        // light kept in a hatch band (1 = no hatching), hatch period in pixels
         glm::vec4 hatch;
     };
 

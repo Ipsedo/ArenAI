@@ -1,6 +1,6 @@
 ---
 name: probe-checkpoint
-description: Run the probe (arenai_agent_probe) on an ArenAI checkpoint (outputs/train_NNN_*/save_K) after checking that the binary matches the run's code, then analyse its metrics (trigger vs alignment, hit/shell, emptied reserve, turret, σ/μ) and write <kdir>/probes/save_K.md. The standard fast evaluator of a hypothesis — launch it without asking. Use for « sonde save_9 de 504 », « lance la sonde sur ce checkpoint », « est-ce que la gâchette est sélective à save_12 ».
+description: Run the probe (arenai_agent_probe) on an ArenAI checkpoint (outputs/train_NNN_*/save_K) after checking that the binary matches the run's code, then analyse its metrics (trigger vs alignment, hit/shell, emptied reserve, turret, σ/μ) and write <kdir>/probes/save_K.md. The standard fast evaluator of a hypothesis — its launch is asked first (CLAUDE.md G7). Use for « sonde save_9 de 504 », « lance la sonde sur ce checkpoint », « est-ce que la gâchette est sélective à save_12 ».
 ---
 
 # Checkpoint probe
@@ -14,7 +14,8 @@ and a chat summary.
 a verdict on the run needs skill `game-match`.
 
 Role: establish facts, expose options. A probe is a **fast evaluator** (`docs/rl_method.md` M2):
-launching it, and building the binary it needs, requires no permission.
+launching it, and building the binary it needs, goes through `CLAUDE.md` G7 (ask first, with
+duration and clock end time) unless the developer asked for this probe themself.
 
 ## 1. Binary ↔ checkpoint compatibility (before any launch)
 
@@ -23,8 +24,8 @@ python3 .claude/skills/probe-checkpoint/scripts/probe_checkpoint.py <save> --che
 ```
 
 The probe replays the checkpoint **with the code compiled into the binary**, not the run's:
-network, distributions, observation and environment (respawn on empty reserve, economy…) come
-from the binary. The script picks the most recent binary among `cmake-build-release/` and
+network, distributions, observation and environment (refill on empty reserve before the game
+shell rule, economy…) come from the binary. The script picks the most recent binary among `cmake-build-release/` and
 `build/` (`--binary` to force one), dates it (mtime → commit) and prints:
 
 - the checkpoint's σ/μ head (`actor_repr.txt`: `Clamp` vs `SoftClamp`, `mu` Linear vs

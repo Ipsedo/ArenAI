@@ -345,7 +345,6 @@ classDiagram
         +tick(tanks)
         +get_reward() float
         +get_last_reward_detail() RewardDetail
-        +respawn(chassis_pos)
     }
     class PlayerTank {
         <<interface>>
@@ -407,7 +406,6 @@ classDiagram
         #render_frame(with_visions)
         #tick_frame()
         #read_states() State[]
-        #respawn_tank(index)
         #on_draw(model_matrices)*
         #on_reset_physics(engine)*
         #on_reset_drawables(engine)*
@@ -441,7 +439,7 @@ classDiagram
 
 A `Step` is the tuple `(State, Reward, IsDone, IsTruncated)`, one per tank. The compile-time
 sizes of the two images are in `types.h`: the **vision** (256 × 128, camera on the canon) and
-the **panorama** (512 × 32, four 90° views around the turret).
+the **panorama** (1024 × 64, four 90° views around the turret).
 
 ### The frame
 
@@ -510,7 +508,7 @@ enemy tank:
   them, so GPU memory does not grow with the number of tanks.
 - Each worker draws the scene with its own random colours: an agent cannot rely on the colour of
   an object. A wreck keeps its part's colour, crossed by dark diagonal screen-space hatching of
-  period render height / 32 (4 px on the vision; uniform dark on the 32 px panorama).
+  period 4 px on every render (the vision and the panorama views alike).
 - The main thread publishes the frame's model matrices in a double buffer and opens a start
   barrier; workers render, write their images into per-tank double buffers, then meet the main
   thread on a loop barrier. `step()` therefore returns images of the frame it just simulated.
@@ -519,7 +517,8 @@ enemy tank:
 ### Reset
 
 `reset()` stops the workers, empties the physics world, then rebuilds it: the height-map
-terrain, N enemy tanks at random positions in the spawn rectangle, random props, and whatever
+terrain, N enemy tanks at random positions in the spawn rectangle $w \times h$, at least
+$0.6\sqrt{wh/N}$ apart (dart throwing, `spawn_placement`), random props, and whatever
 the subclass adds in `on_reset_physics` (the game adds the player's tank). It lets the world
 settle for a few physics frames, restarts the workers and renders twice so that the first
 `State`s are valid.
@@ -650,19 +649,12 @@ classDiagram
         +get_agent() AbstractTorchAgent
         +get_collector() AbstractStepCollector
         +get_trainer() AbstractTrainer
-        +get_panorama_mask_learner() PanoramaMaskLearner
         +get_aim_potential_shaping() AimPotentialShaping
         +get_config() json
     }
     class AimPotentialShaping {
         +reset(potentials)
-        +shape(rewards, life_ends, next_potentials) Tensor
-        +get_metrics()
-    }
-    class PanoramaMaskLearner {
-        +observe(panorama, sightings)
-        +fit()
-        +save(output_folder)
+        +shape(life_ends, next_potentials) Tensor
         +get_metrics()
     }
     class AbstractTorchAgent {
@@ -671,7 +663,7 @@ classDiagram
     }
     class AbstractStepCollector {
         <<interface>>
-        +on_transition(rewards, done, truncated)
+        +on_transition(rewards, aim_shaping, done, truncated)
         +on_episode_end(final_state)
     }
     class AbstractTrainer {
@@ -691,21 +683,20 @@ classDiagram
     AbstractTorchAgentFactory ..> AbstractTorchAgent : acts
     AbstractTorchAgentFactory ..> AbstractStepCollector : stores
     AbstractTorchAgentFactory ..> AbstractTrainer : learns
-    AbstractTorchAgentFactory ..> PanoramaMaskLearner : trains the panorama encoder
-    AbstractTrainer ..> PanoramaMaskLearner : fit() after its own update
-    AbstractTorchAgentFactory ..> AimPotentialShaping : shapes the reward with the agent's discount
+    AbstractTorchAgentFactory ..> AimPotentialShaping : aim shaping with the agent's discount and scale
     AbstractAgent <.. AbstractTorchAgent : same class implements both
 ```
 
 - the **agent** chooses actions (and, while training, records what it did);
 - the **collector** completes each transition with its reward and termination flags;
 - the **trainer** decides by itself when enough data is stored, then updates the networks;
-- the **panorama mask learner** trains the panorama encoder shared by the actor and the critic,
-  on labels the simulator gives at training time only (which bearing columns hold a visible
-  enemy). Nothing else trains that encoder;
-- the **aim potential shaping** adds $\gamma P(s')(1-e) - P(s)$ to the event reward, $P$ the hit
-  probability of each tank's theoretical shell (`TrainTankEnvironment::aim_potentials`, simulator
-  poses, training only), $e$ the episode cut (death or truncation).
+- the **aim potential shaping** computes $c\,F$, $F = \gamma P(s')(1-e) - P(s)$, $P$ the
+  alignment of each tank's gun with the firing solution on its nearest living enemy in line of sight
+  (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation),
+  $c$ the agent's `--aim_shaping_scale`. It travels apart from the event reward $r$: `ppo`,
+  `ppo_liquid`, `ppg` add it to the advantage after the GAE, one step only,
+  $\hat A_t = \mathrm{norm}\big(\mathrm{GAE}_\lambda(r/\sigma_R)_t + c F_t/\sigma_R\big)$ ($\sigma_R$ the
+  return scaler's sd, `shaped_advantages`), and the critic learns the event return only; `sac` stores $r + F$ ($c = 1$).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used
@@ -717,54 +708,54 @@ by the game and the probes): the game runs exactly the code that was trained.
 sequenceDiagram
     autonumber
     participant Main as train_main
-    participant Curriculum as ProgressCurriculum
+    participant Curriculum as LearningProgressCurriculum
     participant Env as TrainTankEnvironment
     participant Agent as AbstractTorchAgent
     participant Collector as AbstractStepCollector
     participant Trainer as AbstractTrainer
-    participant Mask as PanoramaMaskLearner
     participant Shaping as AimPotentialShaping
     participant Out as Output folder
 
     Main->>Out: config.json (options and hyper-parameters)
 
     loop every episode
-        Main->>Curriculum: sample_progress()
-        Curriculum-->>Main: spawn area for this episode
-        Main->>Env: reset(spawn_width, spawn_height, shell_economy)
+        Main->>Curriculum: sample_side()
+        Curriculum-->>Main: spawn side for this episode
+        Main->>Env: reset(side, side, shell_economy)
         Env-->>Main: first states
         Main->>Shaping: reset(aim_potentials())
 
         loop every decision, until the episode ends
-            Main->>Env: enemy_sightings()
-            Env-->>Main: per tank, the enemies and whether each is in sight
-            Main->>Mask: observe(panorama, sightings)
             Main->>Agent: act(state, sample = true)
             Agent-->>Main: one action per tank
             Main->>Env: step(dt, actions)
             Note over Env: action_repeat physics frames<br/>(advance_frame + tick_frame, rewards summed),<br/>then one render_frame and read_states
             Env-->>Main: states, rewards, done, truncated
-            Main->>Shaping: shape(rewards, done or truncated, aim_potentials())
-            Shaping-->>Main: shaped rewards
-            Main->>Collector: on_transition(shaped rewards, done, truncated)
+            Main->>Shaping: shape(done or truncated, aim_potentials())
+            Shaping-->>Main: aim shaping c F
+            Main->>Collector: on_transition(rewards, aim shaping, done, truncated)
             Main->>Trainer: step()
             Note over Trainer: updates the networks<br/>when its buffer is ready
-            Trainer->>Mask: fit(), after an update
             Main->>Out: save_K/ every save_every steps, metrics.csv rows
         end
 
         Main->>Collector: on_episode_end(final state)
         Main->>Env: stop_drawing()
-        Main->>Curriculum: on_episode_end(nb_tanks, kills)
+        Main->>Curriculum: on_episode_end(episode_shooting())
     end
 ```
 
 - **One network, N tanks.** All the tanks of the arena are driven by the same agent and fight
   each other (self-play); a step is a batch of N observations.
-- **Episode.** An episode ends when every tank is dead or after `max_episode_steps` frames. A
-  tank that has emptied its shell reserve is penalised and respawned.
-- **Curriculum.** `ProgressCurriculum` grows the spawn area as the agents get better at killing
-  each other: tanks start close, then further and further apart.
+- **Episode.** The game's shell rule: a tank that has emptied its reserve stays alive and
+  targetable, unable to fire. An episode ends when every tank is dead, when no living tank is
+  armed and no shell is in flight (the living tanks are returned truncated), or after
+  `max_episode_steps` frames.
+- **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
+  final side into geometric bins (constant side ratio), opened from near to far: the next bin opens once the hit/shell of the
+  farthest open bin stops rising (least-squares slope ≤ 0 over its last episodes). Among open bins
+  it plays most where hit/shell is changing fastest (absolute slope, plus a uniform share); the
+  spawn side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.
   A checkpoint folder is what the game loads.
 

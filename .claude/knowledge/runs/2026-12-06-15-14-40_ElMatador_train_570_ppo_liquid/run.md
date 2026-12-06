@@ -1,0 +1,17 @@
+# train_570_ppo_liquid
+
+| | |
+|---|---|
+| machine | ElMatador |
+| launch | 2026-12-06 15:14:40 |
+| commit at launch | `37d5f521` — feat(agent): default the aim shaping scale to 1 |
+| commits ≤ 90 min after | none |
+| diff at launch | none (clean tree, run in progress) |
+| raw data | `outputs/train_570_ppo_liquid` on ElMatador |
+
+## Established facts
+
+- 2026-12-06, CSV 75 k ([analysis](analysis.md)): 568 + aim shaping scale 100 → 1 (single variable). KL regime, Hc drop and α canon_x rise of 568 absent (skip 0 vs 0.07, Hc −0.06 vs −0.34 at 60–76 k) — optimisation statistics on 567's trajectory; hit / kill/ep 0.276 / 9.5 between 567 (0.261 / 8.9) and 568 (0.316 / 14.5); bin 1 not open. Sweep not measurable from the CSV.
+- 2026-12-06, probe s2 vs 568 s2, side 500 ([probe](probes/save_2.md)): no sweep (one-sign 0.58 vs 0.55, random 0.56); turret aims worse than 568 (turret<5° 0.41 vs 0.61, σ canon_x 0.27 vs 0.12, hit/shell 0.13 vs 0.21); both dump the reserve in ≈ 3 s.
+- 2026-12-06, CSV 133 k: bin 1 still closed (567 opened 105 k, 568 135 k); hit 0.344 ≈ 568 0.348, kill/ep 15.2 vs 17.4 / 567 11.1 at 110–134 k; Hc −0.35 and kl 0.024 rising since ≈ 90 k (skip ≤ 0.002, no KL regime); single-row ev −6.3 at 111 k after a fire dip (0.18) — isolated, recovered next row.
+- 2026-12-06, probe s0 / s4 side 500, 8 episodes ([probe](probes/save_4_panorama.md)): no sweep (one-sign 0.558); panorama encodes the side of the nearest enemy at AUC 0.844 < 60 m and 0.689 at 60–100 m (s0 0.616 / 0.551; 568 s11 0.741 / 0.534) and the turret reads it (swap Δ turret<5° −0.084, ≈ 3.3 se; hits/tank-s −32 %); aim still below 568 s4 (turret<5° 0.51 vs 0.61).

@@ -25,6 +25,17 @@ namespace arenai::agent {
     // zero mean and unit variance over the live transitions
     torch::Tensor normalized(const torch::Tensor &advantages, const torch::Tensor &valids);
 
+    struct ShapedAdvantages {
+        // [T, nb_tanks, 1] normalised event GAE plus the one-step aim shaping
+        torch::Tensor advantages;
+        // [T, nb_tanks, 1] value targets of the event return only
+        torch::Tensor returns;
+    };
+
+    ShapedAdvantages shaped_advantages(
+        const torch::Tensor &event_advantages, const torch::Tensor &aim_shaping_in_return_units,
+        const torch::Tensor &values, const torch::Tensor &valids);
+
     struct ClippedSurrogate {
         // [N, 1]
         torch::Tensor surrogate;

@@ -18,6 +18,8 @@ namespace arenai::agent {
         torch::Tensor continuous_log_prob;
         torch::Tensor discrete_log_prob;
         torch::Tensor reward;
+        // [nb_tanks, 1] scaled aim potential shaping, out of the GAE
+        torch::Tensor aim_shaping;
         torch::Tensor done;
         // segment end that is not a death: cuts the return like a done, the tank plays on
         torch::Tensor truncated;
@@ -31,6 +33,7 @@ namespace arenai::agent {
         torch::Tensor continuous_log_probs;
         torch::Tensor discrete_log_probs;
         torch::Tensor rewards;
+        torch::Tensor aim_shapings;
         torch::Tensor dones;
         // segment ends that are not deaths: cut the return like dones, the tanks play on
         torch::Tensor truncateds;

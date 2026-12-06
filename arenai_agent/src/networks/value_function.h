@@ -3,7 +3,7 @@
 
 #include <torch/torch.h>
 
-#include "./panorama_mask.h"
+#include "./panorama_encoder.h"
 #include "./vision.h"
 
 namespace arenai::agent {
@@ -14,14 +14,15 @@ namespace arenai::agent {
             const std::vector<int> &hidden_sizes,
             const std::vector<std::tuple<int, int>> &vision_channels,
             const std::vector<int> &group_norm_nums,
-            const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder);
+            const std::vector<std::tuple<int, int>> &panorama_channels,
+            const std::vector<int> &panorama_group_norm_nums, const int &panorama_output_channels);
         torch::Tensor value(
             const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors);
 
     private:
         std::shared_ptr<ConvolutionNetwork> vision_encoder;
-        std::shared_ptr<PanoramaMaskNetwork> panorama_encoder;
+        std::shared_ptr<PanoramaEncoder> panorama_encoder;
         torch::nn::Sequential sensors_encoder;
         torch::nn::Sequential head;
         torch::nn::Linear to_value;

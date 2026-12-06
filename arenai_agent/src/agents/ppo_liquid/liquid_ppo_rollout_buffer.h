@@ -18,6 +18,8 @@ namespace arenai::agent {
         torch::Tensor continuous_log_prob;
         torch::Tensor discrete_log_prob;
         torch::Tensor reward;
+        // [nb_tanks, 1] scaled aim potential shaping, out of the GAE
+        torch::Tensor aim_shaping;
         torch::Tensor done;
         torch::Tensor truncated;
         // [nb_tanks, neuron_number] actor liquid state opening the step
@@ -34,6 +36,7 @@ namespace arenai::agent {
         torch::Tensor continuous_log_probs;
         torch::Tensor discrete_log_probs;
         torch::Tensor rewards;
+        torch::Tensor aim_shapings;
         torch::Tensor dones;
         torch::Tensor truncateds;
         // [nb_tanks, ...] observation closing the last step, for the value bootstrap

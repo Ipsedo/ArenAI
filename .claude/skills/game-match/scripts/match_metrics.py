@@ -2,10 +2,11 @@
 """Game outcomes of arenai_agent_match exports. Stdlib only.
 
 usage: match_metrics.py <name>=<prefix> [<name>=<prefix> ...] [--json out.json]
-<prefix> is the --output of arenai_agent_match (files <prefix>_{tanks,player,matches}.csv).
+<prefix> is the --output of arenai_agent_match (files <prefix>_{tanks,player,matches,impacts}.csv;
+_impacts.csv and the tanks `turret` column exist since the match records them, else nan).
 Each metric is a per-match value; printed as mean ± sd over the matches.
 """
-import csv, json, statistics, sys
+import csv, json, os, statistics, sys
 from collections import defaultdict
 
 DRY_TIMES = (10, 30, 60, 120)
@@ -20,7 +21,7 @@ def median(values):
     return statistics.median(values) if values else float("nan")
 
 
-def one_match(tanks, player, info):
+def one_match(tanks, player, shots, info):
     by_tank = defaultdict(list)
     for r in tanks:
         by_tank[r["tank"]].append(r)
@@ -58,6 +59,11 @@ def one_match(tanks, player, info):
     m["player: 1st impact (s)"] = impacts[0][0] if impacts else float("nan")
     m["player: killed"] = float(death is not None)
     m["player: died at (s)"] = death if death is not None else float("nan")
+    # shooter-to-impact distance of the shells that hit the player
+    distances = [float(r["distance"]) for r in shots]
+    m["player: impact distance (m, median)"] = median(distances)
+    m["player: impacts from > 100 m"] = (
+        sum(d > 100 for d in distances) / len(distances) if distances else float("nan"))
 
     # 4. hits and kills the other tanks (player included in hits)
     fired = sum(int(r["fired"]) for r in tanks)
@@ -76,16 +82,31 @@ def one_match(tanks, player, info):
     m["hold: gun elevation dry (°, median)"] = median(dry)
     m["hold: armed gun < -5°"] = (
         sum(float(r["canon_elevation"]) < -5 for r in armed) / len(armed) if armed else float("nan"))
+
+    # 6. visible sweep: turret command of living tanks after the first second
+    sweep, speed = [], []
+    for rs in by_tank.values():
+        cmd = [float(r["turret"]) for r in rs
+               if "turret" in r and r["alive"] == "1" and float(r["second"]) > 1]
+        signs = [c > 0 for c in cmd if c != 0]
+        if signs:
+            sweep.append(max(sum(signs), len(signs) - sum(signs)) / len(signs))
+        speed += [abs(c) for c in cmd]
+    m["sweep: one-direction share"] = statistics.fmean(sweep) if sweep else float("nan")
+    m["sweep: turret |command| (median)"] = median(speed)
     return m
 
 
 def checkpoint(prefix):
-    tanks, player = defaultdict(list), defaultdict(list)
+    tanks, player, shots = defaultdict(list), defaultdict(list), defaultdict(list)
+    if os.path.exists(prefix + "_impacts.csv"):
+        for r in rows(prefix + "_impacts.csv"):
+            shots[r["match"]].append(r)
     for r in rows(prefix + "_tanks.csv"):
         tanks[r["match"]].append(r)
     for r in rows(prefix + "_player.csv"):
         player[r["match"]].append(r)
-    return [one_match(tanks[i["match"]], player[i["match"]], i)
+    return [one_match(tanks[i["match"]], player[i["match"]], shots[i["match"]], i)
             for i in rows(prefix + "_matches.csv")]
 
 

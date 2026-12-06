@@ -1,45 +1,54 @@
-#ifndef ARENAI_AGENT_HOST_SPAWN_CURRICULUM_H
-#define ARENAI_AGENT_HOST_SPAWN_CURRICULUM_H
+#ifndef ARENAI_AGENT_HOST_CURRICULUM_H
+#define ARENAI_AGENT_HOST_CURRICULUM_H
 
 #include <cstdint>
+#include <deque>
+#include <memory>
 #include <random>
+#include <utility>
+#include <vector>
+
+#include "../metrics/metric.h"
+#include "./episode_shooting.h"
 
 namespace arenai::agent {
 
-    class ProgressCurriculum {
+    class LearningProgressCurriculum {
     public:
-        ProgressCurriculum(
-            float delta_progress, float ratio_low, float ratio_high, int probe_window,
-            float boundary_proba, std::uint64_t seed);
+        LearningProgressCurriculum(
+            float min_side, float max_side, int nb_bins, int slope_window, int plateau_window,
+            float uniform_proba, std::uint64_t seed);
 
-        float sample_progress();
+        float sample_side();
 
-        void on_episode_end(int nb_tanks, int nb_kills);
+        void on_episode_end(const EpisodeShooting &shooting);
 
-        float upper_bound() const;
-
-        // whether the last sampled episode probes the upper bound
-        bool is_probe() const;
+        std::vector<std::shared_ptr<AbstractMetric>> get_csv_only_metrics() const;
 
     private:
-        void attempt_update();
+        bool frontier_plateaued() const;
+        std::vector<float> bin_probabilities() const;
 
-        float upper;
+        // nb_bins + 1 side edges
+        std::vector<float> edges;
+        int slope_window;
+        int plateau_window;
+        float uniform_proba;
 
-        float delta_progress;
-        float ratio_low;
-        float ratio_high;
-        int probe_window;
-        float boundary_proba;
+        // per bin: (episode index, hit/shell) of its last max(slope_window, plateau_window)
+        std::vector<std::deque<std::pair<long, float>>> bins;
+        std::vector<float> probabilities;
 
-        bool last_was_probe;
-        int nb_probe_episodes;
-        long sum_kills;
-        long sum_tanks;
+        // index of the farthest open bin
+        int frontier;
+        long nb_episodes;
+        int last_bin;
 
         std::mt19937 rng;
+
+        std::vector<std::shared_ptr<AbstractMetric>> probability_metrics;
     };
 
 }// namespace arenai::agent
 
-#endif// ARENAI_AGENT_HOST_SPAWN_CURRICULUM_H
+#endif// ARENAI_AGENT_HOST_CURRICULUM_H

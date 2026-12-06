@@ -9,15 +9,10 @@ namespace arenai::agent {
         const int nb_sensors, const int nb_continuous_actions, const int nb_discrete_actions,
         const torch::Device device, const SacHyperParams &params)
         : config(cli_fields_to_json(sac_cli_fields(), params)),
-          panorama_encoder(std::make_shared<PanoramaMaskNetwork>(
-              params.panorama_channels, params.panorama_group_norm_nums,
-              params.panorama_output_channels)),
-          panorama_mask_learner(std::make_shared<PanoramaMaskLearner>(
-              panorama_encoder, params.panorama_mask_learning_rate, params.panorama_mask_batch_size,
-              params.panorama_mask_epochs, device)),
           encoder(std::make_shared<StateEncoder>(
               nb_sensors, params.hidden_size_sensors, params.vision_channels,
-              params.group_norm_nums, panorama_encoder)),
+              params.group_norm_nums, params.panorama_channels, params.panorama_group_norm_nums,
+              params.panorama_output_channels)),
           actor(std::make_shared<SacActor>(
               encoder, nb_continuous_actions, nb_discrete_actions, params.actor_hidden_sizes,
               params.initial_sigma,
@@ -27,14 +22,15 @@ namespace arenai::agent {
           collector(std::make_shared<SacStepCollector>(replay_buffer)),
           agent(std::make_shared<TorchSacAgent>(actor, device, collector)),
           trainer(std::make_shared<SacTrainer>(
-              actor, encoder, panorama_encoder, panorama_mask_learner, replay_buffer, nb_sensors,
-              nb_continuous_actions, nb_discrete_actions, params.actor_learning_rate,
-              params.critic_learning_rate, params.alpha_learning_rate, params.hidden_size_sensors,
-              params.critic_hidden_sizes, params.vision_channels, params.group_norm_nums, device,
-              params.metric_window_size, params.tau, params.initial_alpha, params.target_sigma,
-              params.discrete_target_entropy_ratio, params.learning_starts, params.gradient_steps,
-              params.batch_size, params.gpu_batch_size)),
-          aim_potential_shaping(std::make_shared<AimPotentialShaping>(params.gamma)) {}
+              actor, encoder, replay_buffer, nb_sensors, nb_continuous_actions, nb_discrete_actions,
+              params.actor_learning_rate, params.critic_learning_rate, params.alpha_learning_rate,
+              params.hidden_size_sensors, params.critic_hidden_sizes, params.vision_channels,
+              params.group_norm_nums, params.panorama_channels, params.panorama_group_norm_nums,
+              params.panorama_output_channels, device, params.metric_window_size, params.tau,
+              params.initial_alpha, params.target_sigma, params.discrete_target_entropy_ratio,
+              params.learning_starts, params.gradient_steps, params.batch_size,
+              params.gpu_batch_size)),
+          aim_potential_shaping(std::make_shared<AimPotentialShaping>(params.gamma, 1.f)) {}
 
     std::shared_ptr<AbstractTorchAgent> SacTorchAgentFactory::get_agent() { return agent; }
 
@@ -43,10 +39,6 @@ namespace arenai::agent {
     }
 
     std::shared_ptr<AbstractTrainer> SacTorchAgentFactory::get_trainer() { return trainer; }
-
-    std::shared_ptr<PanoramaMaskLearner> SacTorchAgentFactory::get_panorama_mask_learner() {
-        return panorama_mask_learner;
-    }
 
     std::shared_ptr<AimPotentialShaping> SacTorchAgentFactory::get_aim_potential_shaping() {
         return aim_potential_shaping;

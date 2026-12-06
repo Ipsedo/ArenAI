@@ -34,7 +34,9 @@ Your own agent: in the menu's AI page, pick the agent type (`ppo`, `ppo_liquid`,
 ## Train
 
 Every training runs 32 tanks driven by the same agent in one arena, each seeing only its own
-camera; the spawn area grows from 250 m to 1000 m as they learn to hit each other.
+camera; the spawn area grows from 250 m to 1414 m as they learn to hit each other. Tanks spawn at
+least $0.6\sqrt{wh/N}$ apart ($w \times h$ spawn area, $N$ tanks): 27 m at 250 m, 150 m at 1414 m
+with 32 tanks.
 
 `ppo` — Proximal Policy Optimization, feed-forward actor and critic (CNN + MLP), default options:
 
@@ -114,13 +116,12 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--shells` | `10` | initial shells per tank |
 | `--shells_per_hit` | `2` | shells gained per hit |
 | `--max_shells` | `30` | shell reserve cap |
-| `--initial_spawn_width` / `_height` | `250` | spawn area at start, metres |
-| `--final_spawn_width` / `_height` | `1000` | spawn area at curriculum end |
-| `--curriculum_delta` | `50` | spawn side increment, metres |
-| `--curriculum_ratio_low` | `0.3` | curriculum lower threshold |
-| `--curriculum_ratio_high` | `0.5` | curriculum upper threshold |
-| `--curriculum_probe_window` | `8` | episodes per curriculum decision |
-| `--curriculum_boundary_proba` | `0.5` | probability to play the bound |
+| `--initial_spawn_width` / `_height` | `250` | spawn area at start, metres; sets the minimal distance between tanks |
+| `--final_spawn_width` / `_height` | `1414` | spawn area at curriculum end; sets the minimal distance between tanks |
+| `--curriculum_bins` | `6` | spawn side bins between the initial and the final side, geometric (constant side ratio); only the nearest is open at start |
+| `--curriculum_slope_window` | `32` | last episodes per open bin used to fit the hit/shell progress slope that shares episodes among open bins |
+| `--curriculum_plateau_window` | `128` | last episodes of the farthest open bin whose hit/shell slope ≤ 0 opens the next bin |
+| `--curriculum_uniform_proba` | `0.2` | share of the bin draw kept uniform |
 
 ### Agent options — `ppo`, `ppo_liquid`, `ppg`
 
@@ -129,7 +130,8 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--actor_learning_rate` | `1e-4` | actor learning rate |
 | `--critic_learning_rate` | `3e-4` | critic learning rate |
 | `--gamma` | `0.998` | discount factor |
-| `--gae_lambda` | `0.95` | GAE λ |
+| `--gae_lambda` | `0.95` | GAE λ of the event rewards |
+| `--aim_shaping_scale` | `1` | scale $c$ of the aim potential shaping $c\,F$, added to the advantage after the GAE, one step only |
 | `--clip_epsilon` | `0.2` | PPO clip range |
 | `--target_kl` | `0.05` | KL early-stop threshold |
 | `--grad_norm_max` | `0.5` | gradient norm clip |
@@ -152,12 +154,9 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--critic_hidden_sizes` | `[256,128]` | critic MLP (`ppo`, `ppg`) |
 | `--vision_channels` | 7 conv layers | vision CNN `[in,out]` pairs |
 | `--group_norm_nums` | `[2,4,8,16,16,16,16]` | groups per vision layer |
-| `--panorama_channels` | `[[3,16],[16,32],[32,64]]` | panorama CNN `[in,out]` pairs |
-| `--panorama_group_norm_nums` | `[2,4,8]` | groups per panorama layer |
-| `--panorama_output_channels` | `4` | panorama channels kept per bearing column before its logit |
-| `--panorama_mask_learning_rate` | `3e-4` | learning rate of the panorama mask loss |
-| `--panorama_mask_batch_size` | `512` | panorama mask optimisation batch |
-| `--panorama_mask_epochs` | `1` | passes over the new panoramas per update |
+| `--panorama_channels` | `[[3,16],[16,32],[32,64],[64,64]]` | panorama CNN `[in,out]` pairs |
+| `--panorama_group_norm_nums` | `[2,4,8,8]` | groups per panorama layer |
+| `--panorama_output_channels` | `4` | panorama channels kept per bearing column by the height fold |
 | `--metric_window_size` | `256` | metric averaging window |
 
 `ppo_liquid` only:
@@ -180,7 +179,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 
 ### Agent options — `sac`
 
-Shares the network, `--panorama_mask_*` and `--initial_*` options above.
+Shares the network and `--initial_*` options above.
 
 | option | default | meaning |
 |---|---|---|
@@ -210,7 +209,7 @@ List options are JSON:
         --group_norm_nums '[2,4,8]'
 ```
 
-Vision size (256×128) and panorama size (512×32) are compile-time constants
+Vision size (256×128) and panorama size (1024×64) are compile-time constants
 (`arenai_core/include/arenai_core/types.h`).
 
 Resuming a training from a checkpoint is not supported by the CLI.
@@ -232,13 +231,13 @@ mkdir -p outputs/train_001_ppo_liquid/matches
 ```
 
 Positional agent: `ppo`, `ppo_liquid` or `ppg`. Writes `<output>_tanks.csv`,
-`<output>_player.csv`, `<output>_matches.csv`.
+`<output>_player.csv`, `<output>_impacts.csv` (shooter-to-impact distance of each shell hitting the player), `<output>_matches.csv`.
 
 | option | default | meaning |
 |---|---|---|
 | `--nb_matches` | `8` | matches to play |
 | `--nb_tanks` | `16` | enemy tanks |
-| `--spawn_side` | `500` | spawn square side, metres |
+| `--spawn_side` | `500` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--max_seconds` | `300` | match time limit |
 | `--seed` | `0` | seed of the first match |
 | `--vision_num_threads` | `8` | vision rendering threads |
@@ -265,19 +264,20 @@ mkdir -p outputs/train_001_ppo_liquid/probes
 
 Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 `save_10_shots.csv` and `save_10_rewards.csv` next to `--output`. The per-decision CSV ends with
-`aim_p`, the training reward's hit-probability potential $P(s)$ of the state acted on; the rewards
+`aim_p`, the training reward's aim potential $P(s)$ of the state acted on; the rewards
 CSV keeps the event reward.
 
 | option | default | meaning |
 |---|---|---|
 | `--nb_episodes` | `4` | episodes to play |
-| `--spawn_side` | `550` | spawn square side, metres |
+| `--spawn_side` | `550` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--shells` / `--shells_per_hit` / `--max_shells` | `10` / `2` / `30` | shell economy |
 | `--deterministic` | off | act at the distribution mode |
 | `--zoom` | `policy` | `policy`, `on` or `off` |
 | `--features <file>` | none | dump encoder features (binary) |
+| `--panorama_features <file>` | none | dump the actor's panorama encoding per decision (binary, ppo_liquid) |
 | `--frames <file>` | none | dump vision frames (binary) |
-| `--sightings <file>` | none | dump panorama mask probabilities and per-enemy bearing, distance, visibility (binary, ppo_liquid) |
+| `--panoramas <file>` | none | dump raw panoramas (binary, every `--frames_every` steps); header: nearest enemy, gun yaw and heading, then alive and position of every tank |
 | `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--oracle` | off | scripted aim and fire |
@@ -288,6 +288,7 @@ CSV keeps the event reward.
 | `--oracle_policy_fire` | off | fire left to the policy |
 | `--oracle_camera_center` | off | oracle aims with the camera centre |
 | `--detrend_canon_x_steps` | `0` | canon yaw detrending window |
+| `--swap_panorama` | off | each tank reads the panorama of the previous one |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 
@@ -305,7 +306,7 @@ CSV keeps the event reward.
 | option | default | meaning |
 |---|---|---|
 | `--nb_episodes` | `2` | episodes to play |
-| `--spawn_side` | `1000` | spawn square side, metres |
+| `--spawn_side` | `1000` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--critic_inputs <file>` | none | dump critic inputs (binary) |
 | `--frames <file>` | none | dump vision frames (binary) |
 | `--frames_every` | `3` | frame dump period, steps |
@@ -331,7 +332,7 @@ Projects the gradient of each actor objective term (policy gradient and entropy 
 | option | default | meaning |
 |---|---|---|
 | `--nb_episodes` | `2` | episodes to play |
-| `--spawn_side` | `1000` | spawn square side, metres |
+| `--spawn_side` | `1000` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--tanks_per_block` | `8` | tanks per GPU block of chunks |
 | `--impact_scales <c…>` | `0` | counterfactual impact reward scales; the first is the reference, each other adds fire terms suffixed `@c` |
 | `--impact_sigma` | `10` | impact reward length scale, metres: `c · exp(−miss / sigma)` per landed shell |
@@ -355,7 +356,7 @@ Replays the actor update of the run from a save on rollouts played by that save,
 | option | default | meaning |
 |---|---|---|
 | `--nb_episodes` | `2` | episodes to play |
-| `--spawn_side` | `1000` | spawn square side, metres |
+| `--spawn_side` | `1000` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--units_per_block` | `8` | (chunk, tank) units per GPU block |
 | `--seed` | `0` | minibatch shuffling seed |
 | `--vision_num_threads` | CPU threads | vision rendering threads |

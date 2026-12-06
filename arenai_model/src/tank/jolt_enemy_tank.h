@@ -53,7 +53,6 @@ namespace arenai::model {
 
         bool is_out_of_shells() const override;
         bool has_shells_in_flight() const override;
-        void respawn(glm::vec3 chassis_pos) override;
 
         void tick(const std::vector<std::shared_ptr<EnemyTank>> &tanks) override;
 
@@ -81,7 +80,6 @@ namespace arenai::model {
         int curr_frame_upside_down;
         bool has_left_arena;
 
-        int initial_nb_shells;
         int nb_shells;
         int max_shells;
         int fire_cooldown_frames;

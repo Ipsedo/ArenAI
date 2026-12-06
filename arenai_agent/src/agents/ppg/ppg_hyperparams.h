@@ -17,18 +17,18 @@ namespace arenai::agent {
         std::vector<std::tuple<int, int>> vision_channels = {
             {3, 16}, {16, 32}, {32, 64}, {64, 128}, {128, 128}, {128, 128}, {128, 128}};
         std::vector<int> group_norm_nums = {2, 4, 8, 16, 16, 16, 16};
-        std::vector<std::tuple<int, int>> panorama_channels = {{3, 16}, {16, 32}, {32, 64}};
-        std::vector<int> panorama_group_norm_nums = {2, 4, 8};
+        std::vector<std::tuple<int, int>> panorama_channels =
+            {{3, 16}, {16, 32}, {32, 64}, {64, 64}};
+        std::vector<int> panorama_group_norm_nums = {2, 4, 8, 8};
         int panorama_output_channels = 4;
-        float panorama_mask_learning_rate = 3e-4f;
-        int panorama_mask_batch_size = 512;
-        int panorama_mask_epochs = 1;
         float initial_sigma = 0.3f;
         float initial_fire_proba = 0.5f;
         float initial_zoom_proba = 0.5f;
         int metric_window_size = 256;
         float gamma = 0.998f;
         float gae_lambda = 0.95f;
+        // c of the one-step aim shaping c F added to the advantage after the GAE
+        float aim_shaping_scale = 1.f;
         float clip_epsilon = 0.2f;
         float target_kl = 0.05f;
         float grad_norm_max = 0.5f;

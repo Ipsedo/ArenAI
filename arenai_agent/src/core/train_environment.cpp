@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <numeric>
 
@@ -13,7 +14,7 @@
 #include <arenai_view/camera.h>
 
 #include "../metrics/mean_metric.h"
-#include "./shell_trajectory.h"
+#include "./firing_solution.h"
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -21,20 +22,12 @@ using namespace arenai::agent;
 namespace {
     constexpr float HIT_REWARD_SCALE = 3.f;
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
-    constexpr float EMPTY_RESERVE_PENALTY = 0.25f;
     // m
-    constexpr float TANK_HALF_LENGTH = 4.f;
     constexpr float SIGHT_TOLERANCE = 8.f;
     // m, where a sight ray starts: out of the tank's own bodies
     constexpr float OWN_TANK_CLEARANCE = 6.f;
-    // m along the canon axis, as CanonItem::get_fire_pose
-    constexpr float MUZZLE_OFFSET = 10.f;
     // the reward of a hit
     constexpr float AIM_POTENTIAL_SCALE = 0.3f;
-    // rad
-    constexpr float AIM_DISPERSION = 10.f * std::numbers::pi_v<float> / 180.f;
-    // below it an enemy moves the potential by less than 3e-7: its path is not ray-cast
-    constexpr float NEGLIGIBLE_HIT_PROBABILITY = 1e-6f;
 }// namespace
 
 namespace arenai::agent {
@@ -42,8 +35,7 @@ namespace arenai::agent {
     TrainTankEnvironment::TrainTankEnvironment(
         const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend, const int nb_tanks,
         const std::filesystem::path &android_assets_path, const float wanted_frequency,
-        const int max_episode_steps, const int vision_num_threads, const int action_repeat,
-        const std::shared_ptr<const ProgressCurriculum> &curriculum)
+        const int max_episode_steps, const int vision_num_threads, const int action_repeat)
         : BaseTanksEnvironment(
             std::make_shared<DesktopAssetFileReader>(android_assets_path), graphics_backend,
             nb_tanks, wanted_frequency, vision_num_threads, false),
@@ -58,11 +50,12 @@ namespace arenai::agent {
               std::make_shared<MeanMetric>("r_rcv", 4 * nb_tanks * max_episode_steps, 1, true)),
           miss_distance_metric(std::make_shared<MeanMetric>("miss", 1024 * nb_tanks, 1)),
           episode_step_mean_nb_metric(std::make_shared<MeanMetric>("s", 32, 1)),
+          episode_duration_metric(std::make_shared<MeanMetric>("ep", 16, 1)),
+          dry_metric(std::make_shared<MeanMetric>("dry", 256, 2)),
           fire_metric(std::make_shared<MeanMetric>("fire", 256, 2)),
           hit_metric(std::make_shared<MeanMetric>("hit", 16, 2, true)),
           kill_metric(std::make_shared<MeanMetric>("kill", 16, 1)), nb_kills_episode(0),
-          nb_fires_episode(0), nb_hits_episode(0), curriculum(curriculum),
-          empty_reserve_penalty(0.f), physic_engine(nullptr) {}
+          nb_fires_episode(0), nb_hits_episode(0), physic_engine(nullptr) {}
 
     std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
     TrainTankEnvironment::step(const float time_delta, const std::vector<core::Action> &actions) {
@@ -74,6 +67,8 @@ namespace arenai::agent {
         std::vector<model::RewardDetail> reward_details(nb_tanks);
         std::vector nb_fires_per_tank(nb_tanks, 0);
         std::vector nb_hits_per_tank(nb_tanks, 0);
+
+        add_dry_share();
 
         int nb_frames = 0;
 
@@ -128,16 +123,10 @@ namespace arenai::agent {
             });
         }
 
-        apply_on_enemies<int>([&](const auto &tanks) {
-            for (int i = 0; i < nb_tanks; i++) {
-                if (done[i] || !tanks[i]->is_out_of_shells() || tanks[i]->has_shells_in_flight())
-                    continue;
-                rewards[i] -= empty_reserve_penalty;
-                truncated[i] = true;
-                respawn_tank(i);
-            }
-            return 0;
-        });
+        // no hit can happen any more: the living tanks' values are cut
+        if (are_all_dry())
+            for (int i = 0; i < nb_tanks; i++)
+                if (!done[i]) truncated[i] = true;
 
         for (int i = 0; i < nb_tanks; i++) {
             if (already_done[i]) continue;
@@ -202,6 +191,7 @@ namespace arenai::agent {
 
         // close the previous episode's counters (skip the very first reset)
         if (nb_steps > 0) {
+            episode_duration_metric->add(static_cast<float>(nb_steps) * wanted_frequency);
             kill_metric->add(static_cast<float>(nb_kills_episode));
 
             // hit accuracy is undefined on an episode without a single fire
@@ -221,8 +211,6 @@ namespace arenai::agent {
 
         nb_fires_episode = 0;
         nb_hits_episode = 0;
-
-        empty_reserve_penalty = curriculum ? EMPTY_RESERVE_PENALTY : 0.f;
 
         physic_engine = engine.get();
     }
@@ -386,72 +374,21 @@ namespace arenai::agent {
             });
     }
 
-    std::vector<std::optional<std::vector<EnemySighting>>> TrainTankEnvironment::enemy_sightings() {
-        return apply_on_enemies<std::vector<std::optional<std::vector<EnemySighting>>>>(
-            [this](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
-                constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
-                constexpr float two_pi = 2.f * std::numbers::pi_v<float>;
-
-                // half vertical field of a panorama view
-                const float half_pitch = std::atan(
-                    std::tan(std::numbers::pi_v<float> / static_cast<float>(model::PANORAMA_VIEWS))
-                    / model::PANORAMA_VIEW_ASPECT);
-
-                std::vector<glm::vec3> positions;
-                positions.reserve(tanks.size());
-                for (const auto &tank: tanks)
-                    positions.push_back(
-                        glm::vec3(tank->get_canon()->get_model_matrix() * origin)
-                        + glm::vec3(0.f, model::PANORAMA_CAMERA_HEIGHT, 0.f));
-
-                std::vector<std::optional<std::vector<EnemySighting>>> result(tanks.size());
-
-                for (int i = 0; i < tanks.size(); i++) {
-                    if (tanks[i]->is_dead()) continue;
-
-                    const auto canon_matrix = tanks[i]->get_canon()->get_model_matrix();
-                    const auto eye = glm::vec3(canon_matrix * origin)
-                                     + glm::vec3(0.f, model::PANORAMA_CAMERA_HEIGHT, 0.f);
-                    const auto axis = glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f));
-                    const float heading = std::atan2(axis.x, axis.z);
-
-                    auto &sightings = result[i].emplace();
-
-                    for (int j = 0; j < tanks.size(); j++) {
-                        if (j == i || tanks[j]->is_dead()) continue;
-
-                        const auto to_enemy = positions[j] - eye;
-                        const float distance = glm::length(to_enemy);
-                        const float pitch = std::asin(std::clamp(to_enemy.y / distance, -1.f, 1.f));
-
-                        bool in_sight = distance > OWN_TANK_CLEARANCE;
-                        if (in_sight)
-                            if (const auto hit = physic_engine->ray_cast(
-                                    eye + to_enemy * (OWN_TANK_CLEARANCE / distance), positions[j]))
-                                in_sight = glm::length(*hit - positions[j]) < SIGHT_TOLERANCE;
-
-                        sightings.push_back(
-                            {.bearing = std::remainder(
-                                 std::atan2(to_enemy.x, to_enemy.z) - heading, two_pi),
-                             .angular_half_width = std::atan(TANK_HALF_LENGTH / distance),
-                             .distance = distance,
-                             .visible = in_sight && std::abs(pitch) <= half_pitch});
-                    }
-                }
-
-                return result;
-            });
-    }
-
     std::vector<float> TrainTankEnvironment::aim_potentials() {
         return apply_on_enemies<std::vector<float>>(
             [this](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
                 constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
 
                 std::vector<glm::vec3> positions;
+                std::vector<glm::vec3> eyes;
                 positions.reserve(tanks.size());
-                for (const auto &tank: tanks)
+                eyes.reserve(tanks.size());
+                for (const auto &tank: tanks) {
                     positions.emplace_back(tank->get_chassis()->get_model_matrix() * origin);
+                    eyes.push_back(
+                        glm::vec3(tank->get_canon()->get_model_matrix() * origin)
+                        + glm::vec3(0.f, model::PANORAMA_CAMERA_HEIGHT, 0.f));
+                }
 
                 std::vector result(tanks.size(), 0.f);
 
@@ -459,30 +396,45 @@ namespace arenai::agent {
                     if (tanks[i]->is_dead()) continue;
 
                     const auto canon_matrix = tanks[i]->get_canon()->get_model_matrix();
+                    const auto pivot = glm::vec3(canon_matrix * origin);
                     const auto axis =
                         glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
-                    const ShellTrajectory trajectory(
-                        glm::vec3(canon_matrix * origin) + MUZZLE_OFFSET * axis,
-                        model::SHELL_SPEED * axis);
 
-                    float miss_probability = 1.f;
+                    int nearest = -1;
+                    float nearest_distance = std::numeric_limits<float>::infinity();
                     for (int j = 0; j < tanks.size(); j++) {
                         if (j == i || tanks[j]->is_dead()) continue;
 
-                        const float p = trajectory.hit_probability(positions[j], AIM_DISPERSION);
-                        if (p > NEGLIGIBLE_HIT_PROBABILITY
-                            && trajectory.is_clear(positions[j], *physic_engine, SIGHT_TOLERANCE))
-                            miss_probability *= 1.f - p;
+                        if (const float distance = glm::distance(pivot, positions[j]);
+                            distance < nearest_distance && in_sight(eyes[i], eyes[j])) {
+                            nearest = j;
+                            nearest_distance = distance;
+                        }
                     }
 
-                    result[i] = AIM_POTENTIAL_SCALE * (1.f - miss_probability);
+                    if (nearest >= 0)
+                        result[i] = AIM_POTENTIAL_SCALE
+                                    * FiringSolution(pivot, positions[nearest]).aim_quality(axis);
                 }
 
                 return result;
             });
     }
 
-    int TrainTankEnvironment::episode_nb_kills() const { return nb_kills_episode; }
+    bool TrainTankEnvironment::in_sight(const glm::vec3 &eye, const glm::vec3 &target) const {
+        const auto to_target = target - eye;
+        const float distance = glm::length(to_target);
+        if (distance <= OWN_TANK_CLEARANCE) return false;
+
+        if (const auto hit =
+                physic_engine->ray_cast(eye + to_target * (OWN_TANK_CLEARANCE / distance), target))
+            return glm::length(*hit - target) < SIGHT_TOLERANCE;
+        return true;
+    }
+
+    EpisodeShooting TrainTankEnvironment::episode_shooting() const {
+        return {.nb_hits = nb_hits_episode, .nb_shells = nb_fires_episode};
+    }
 
     bool TrainTankEnvironment::are_all_done() {
         return std::accumulate(
@@ -490,8 +442,33 @@ namespace arenai::agent {
             [](const int acc, const bool curr_done) { return acc && curr_done; });
     }
 
+    bool TrainTankEnvironment::are_all_dry() {
+        return apply_on_enemies<bool>([](const auto &tanks) {
+            return std::ranges::none_of(tanks, [](const auto &tank) {
+                return tank->has_shells_in_flight()
+                       || (!tank->is_dead() && !tank->is_out_of_shells());
+            });
+        });
+    }
+
+    void TrainTankEnvironment::add_dry_share() {
+        const auto [nb_living, nb_dry] =
+            apply_on_enemies<std::pair<int, int>>([](const auto &tanks) {
+                int living = 0, dry = 0;
+                for (const auto &tank: tanks) {
+                    if (tank->is_dead()) continue;
+                    living++;
+                    if (tank->is_out_of_shells()) dry++;
+                }
+                return std::pair{living, dry};
+            });
+
+        if (nb_living > 0)
+            dry_metric->add(static_cast<float>(nb_dry) / static_cast<float>(nb_living));
+    }
+
     bool TrainTankEnvironment::is_episode_terminated() {
-        return are_all_done() || nb_steps > max_episode_steps;
+        return are_all_done() || are_all_dry() || nb_steps > max_episode_steps;
     }
 
     void TrainTankEnvironment::on_reset_drawables(
@@ -508,15 +485,16 @@ namespace arenai::agent {
             reward_hit_metric,
             reward_received_metric,
             miss_distance_metric,
-            episode_step_mean_nb_metric,
             fire_metric,
             hit_metric,
-            kill_metric};
+            kill_metric,
+            episode_duration_metric,
+            dry_metric};
     }
 
     std::vector<std::shared_ptr<AbstractMetric>>
     TrainTankEnvironment::get_csv_only_metrics() const {
-        return {};
+        return {episode_step_mean_nb_metric};
     }
 
 }// namespace arenai::agent

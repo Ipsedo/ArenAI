@@ -1,4 +1,7 @@
+#include <filesystem>
+
 #include <arenai_agent_tests/tests_agents/tests_ppg_training.h>
+#include <arenai_agent_tests/tests_utils/saved_parameter.h>
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -47,25 +50,25 @@ TorchState PpgTrainingTest::make_state(const PpgTrainingTestConfig &cfg, const i
 PpgTriad PpgTrainingTest::make_triad(const PpgTrainingTestConfig &cfg, const int n_pi) const {
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
-    const auto panorama_encoder = std::make_shared<PanoramaMaskNetwork>(
-        std::vector<std::tuple<int, int>>{{3, 4}}, std::vector{2}, 2);
-    const auto panorama_mask_learner =
-        std::make_shared<PanoramaMaskLearner>(panorama_encoder, 1e-3f, 8, 1, device);
+    const std::vector<std::tuple<int, int>> panorama_channels{{3, 4}};
+    const std::vector panorama_group_norm_nums{2};
+    constexpr int panorama_output_channels = 2;
 
     PpgTriad triad;
     triad.actor = std::make_shared<DistillationActor>(
         cfg.nb_sensors, cfg.nb_continuous_actions, cfg.nb_discrete_actions, 8, std::vector{16},
-        vision_channels, group_norm_nums, panorama_encoder, 0.1f,
-        std::vector(cfg.nb_discrete_actions, 0.2f));
+        vision_channels, group_norm_nums, panorama_channels, panorama_group_norm_nums,
+        panorama_output_channels, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     triad.rollout_buffer = std::make_shared<PpgRolloutBuffer>();
     triad.collector = std::make_shared<PpgStepCollector>(triad.rollout_buffer);
     triad.agent = std::make_shared<TorchPpgAgent>(triad.actor, device, triad.collector);
     triad.trainer = std::make_shared<PpgTrainer>(
-        triad.actor, panorama_encoder, panorama_mask_learner, triad.rollout_buffer,
-        cfg.nb_continuous_actions, cfg.nb_discrete_actions, cfg.nb_sensors, 1e-3f, 1e-3f, 8,
-        std::vector{16}, vision_channels, group_norm_nums, device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f,
-        0.001f, 3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
-        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, 2, 2, 1.f, n_pi);
+        triad.actor, triad.rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions,
+        cfg.nb_sensors, 1e-3f, 1e-3f, 8, std::vector{16}, vision_channels, group_norm_nums,
+        panorama_channels, panorama_group_norm_nums, panorama_output_channels, device, 10, 0.99f,
+        0.95f, 0.2f, 0.f, 1.f, 0.001f, 3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f,
+        2, 2, ROLLOUT_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, 2, 2,
+        1.f, n_pi);
     return triad;
 }
 
@@ -83,7 +86,8 @@ void PpgTrainingTest::run_env_loop(
 
         triad.agent->act(state, true);
         triad.collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+            torch::zeros({nb_tanks, 1}));
         triad.trainer->step();
     }
 }
@@ -124,7 +128,8 @@ TEST_F(PpgTrainingTest, FactoryTrainingRunsWithoutError) {
 
         factory->get_agent()->act(make_state(cfg, nb_tanks), true);
         factory->get_collector()->on_transition(
-            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+            torch::zeros({nb_tanks, 1}));
         ASSERT_NO_THROW(factory->get_trainer()->step());
     }
 }
@@ -226,4 +231,38 @@ TEST_F(PpgTrainingTest, MaskedFireReceivesNoUpdate) {
     ASSERT_TRUE(torch::equal(weight[0], initial_weight[0]));
     ASSERT_TRUE(torch::equal(bias[0], initial_bias[0]));
     ASSERT_FALSE(torch::equal(weight[1], initial_weight[1]));
+}
+
+TEST_F(PpgTrainingTest, EachNetworkTrainsItsOwnPanoramaEncoder) {
+    constexpr PpgTrainingTestConfig cfg{
+        .nb_sensors = 3, .nb_continuous_actions = 2, .nb_discrete_actions = 2};
+    const auto factory = make_factory(cfg);
+
+    const auto folder = std::filesystem::temp_directory_path() / "arenai_ppg_panorama";
+    const auto before = folder / "before", after = folder / "after";
+    std::filesystem::create_directories(before);
+    std::filesystem::create_directories(after);
+    factory->get_trainer()->save(before);
+
+    for (int t = 0; t < ROLLOUT_SIZE + 2; t++) {
+        constexpr int nb_tanks = 2;
+
+        factory->get_agent()->act(make_state(cfg, nb_tanks), true);
+        factory->get_collector()->on_transition(
+            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+            torch::zeros({nb_tanks, 1}));
+        factory->get_trainer()->step();
+    }
+    factory->get_trainer()->save(after);
+
+    const auto fold = [](const std::filesystem::path &file) {
+        return read_saved_parameter(file, {"panorama_encoder", "fold"}, "weight");
+    };
+    const auto actor_before = fold(before / "actor.pt"), actor_after = fold(after / "actor.pt");
+    const auto critic_before = fold(before / "critic.pt"), critic_after = fold(after / "critic.pt");
+    std::filesystem::remove_all(folder);
+
+    ASSERT_FALSE(torch::equal(actor_before, actor_after)) << "the policy loss trains the actor's";
+    ASSERT_FALSE(torch::equal(critic_before, critic_after)) << "the value loss trains the critic's";
+    ASSERT_FALSE(torch::equal(actor_after, critic_after)) << "two instances, not one shared";
 }

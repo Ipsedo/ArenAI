@@ -9,8 +9,8 @@ namespace arenai::agent {
         constexpr int POTENTIAL_WINDOW_SIZE = 16384;
     }// namespace
 
-    AimPotentialShaping::AimPotentialShaping(const float gamma)
-        : gamma(gamma),
+    AimPotentialShaping::AimPotentialShaping(const float gamma, const float scale)
+        : gamma(gamma), scale(scale),
           potential_metric(std::make_shared<MeanMetric>("aim_p", POTENTIAL_WINDOW_SIZE, 2, true)) {}
 
     void AimPotentialShaping::reset(const torch::Tensor &potentials) {
@@ -18,13 +18,11 @@ namespace arenai::agent {
     }
 
     torch::Tensor AimPotentialShaping::shape(
-        const torch::Tensor &rewards, const torch::Tensor &life_ends,
-        const torch::Tensor &next_potentials) {
-        const auto alive = 1.f - life_ends.to(torch::kFloat).reshape_as(rewards);
-        const auto next = next_potentials.reshape_as(rewards);
+        const torch::Tensor &life_ends, const torch::Tensor &next_potentials) {
+        const auto alive = 1.f - life_ends.to(torch::kFloat);
+        const auto next = next_potentials.reshape_as(alive);
 
-        const auto shaped =
-            rewards + gamma * next * alive - previous_potentials.reshape_as(rewards);
+        const auto shaped = scale * (gamma * next * alive - previous_potentials.reshape_as(alive));
 
         const auto live_next = next.masked_select(alive > 0.5f);
         for (int64_t i = 0; i < live_next.size(0); i++)

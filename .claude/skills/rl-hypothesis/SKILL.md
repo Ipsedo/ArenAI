@@ -1,6 +1,6 @@
 ---
 name: rl-hypothesis
-description: Mandatory method before proposing any cause or remedy for a learning problem of the ArenAI agents (PPO, PPO liquid, PPG, SAC) — the agent does not aim, trigger not selective, hit flat, entropy collapse, critic blind, curriculum stuck, regression after a peak. Turns the idea into a refutable hypothesis with a fast evaluator (probe, offline analysis, gradient/representation probe, oracle), runs that evaluator autonomously, and applies the gates for tactical trainings and confounded changes. Use for « pourquoi il n'apprend pas », « qu'est-ce qu'on essaie », « propose une solution », « quelle piste », « comment vérifier que X marche », and before suggesting any change to reward, network, loss, input, credit signal or hyperparameter.
+description: Mandatory method before proposing any cause or remedy for a learning problem of the ArenAI agents (PPO, PPO liquid, PPG, SAC) — the agent does not aim, trigger not selective, hit flat, entropy collapse, critic blind, curriculum stuck, regression after a peak. Turns the idea into a refutable hypothesis with a fast evaluator (probe, offline analysis, gradient/representation probe, oracle), runs that evaluator once the developer authorised its launch (CLAUDE.md G7), and applies the gates for tactical trainings and confounded changes. Use for « pourquoi il n'apprend pas », « qu'est-ce qu'on essaie », « propose une solution », « quelle piste », « comment vérifier que X marche », and before suggesting any change to reward, network, loss, input, credit signal or hyperparameter.
 ---
 
 # RL hypothesis → evaluator → remedy
@@ -32,12 +32,14 @@ floor, credit horizon, exploration, optimisation budget, representation…). For
 measurement whose outcome differs from its competitors'. Pick by eliminations per unit of cost.
 Instruments: `docs/rl_method.md` §Procedure 4.
 
-## 4. Run the fast evaluators — no permission needed
+## 4. Run the fast evaluators — launch through G7
 
-Authorised without asking: launching `arenai_agent_probe` / `arenai_agent_sigma_gradients` and
-the skills' scripts on existing checkpoints; writing new analysis scripts over existing exports;
-adding a probe export or a new probe executable; building the binary a probe needs (worktree at
-the run's effective commit when the inference code differs).
+Free: writing new analysis scripts over existing exports, adding a probe export or a new probe
+executable, reading existing CSV and exports with a script under 1 min. Gated by `CLAUDE.md` G7
+(`AskUserQuestion` first, with duration and clock end time): launching `arenai_agent_probe` /
+`arenai_agent_sigma_gradients` / `arenai_agent_match`, an offline bench, a script over 1 min,
+building the binary a probe needs (worktree at the run's effective commit when the inference
+code differs). Exhaust the free readings before asking.
 
 Constraints:
 - no shared surface touched (else `design-gate`), nothing a training reads;

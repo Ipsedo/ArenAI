@@ -25,6 +25,7 @@ PpoInputStep PpoRolloutBufferTest::make_step(const TorchState &state, const torc
         .continuous_log_prob = torch::randn({NB_TANKS, 1}),
         .discrete_log_prob = torch::randn({NB_TANKS, 1}),
         .reward = torch::randn({NB_TANKS, 1}),
+        .aim_shaping = torch::randn({NB_TANKS, 1}),
         .done = done,
         .truncated = torch::zeros({NB_TANKS, 1})};
 }
@@ -96,6 +97,7 @@ TEST_F(PpoRolloutBufferTest, RolloutShapes) {
 
     const auto expected_scalar = std::vector<int64_t>{nb_steps, NB_TANKS, 1};
     ASSERT_EQ(rollout.rewards.sizes().vec(), expected_scalar);
+    ASSERT_EQ(rollout.aim_shapings.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.continuous_log_probs.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.discrete_log_probs.sizes().vec(), expected_scalar);
     ASSERT_EQ(rollout.valids.sizes().vec(), expected_scalar);

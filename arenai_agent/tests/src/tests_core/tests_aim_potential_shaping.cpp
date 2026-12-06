@@ -8,6 +8,7 @@ using namespace arenai::agent;
 
 namespace {
     constexpr float GAMMA = 0.998f;
+    constexpr float SCALE = 3.f;
     constexpr int NB_STEPS = 6;
 
     // potentials[t] of the state before step t, potentials[NB_STEPS] the final state
@@ -17,23 +18,23 @@ namespace {
     };
 
     std::vector<float> discounted_shaping(const Episode &episode) {
-        AimPotentialShaping shaping(GAMMA);
+        AimPotentialShaping shaping(GAMMA, SCALE);
         shaping.reset(torch::tensor(episode.potentials[0]));
 
         const auto nb_tanks = static_cast<int64_t>(episode.potentials[0].size());
-        const auto rewards = torch::rand({nb_tanks, 1});
 
         std::vector<std::vector<float>> terms;
         for (int t = 0; t < NB_STEPS; t++) {
             std::vector<int> ends(episode.life_ends[t].begin(), episode.life_ends[t].end());
-            const auto shaped = shaping.shape(
-                rewards, torch::tensor(ends).to(torch::kBool).reshape({nb_tanks, 1}),
-                torch::tensor(episode.potentials[t + 1]));
-            const auto term = (shaped - rewards).reshape({-1});
+            const auto term = (shaping.shape(
+                                   torch::tensor(ends).to(torch::kBool).reshape({nb_tanks, 1}),
+                                   torch::tensor(episode.potentials[t + 1]))
+                               / SCALE)
+                                  .reshape({-1});
             terms.emplace_back(term.data_ptr<float>(), term.data_ptr<float>() + nb_tanks);
         }
 
-        // sum per tank of gamma^k (r' - r), k restarting after each life end
+        // sum per tank of gamma^k F / scale, k restarting after each life end
         std::vector sums(nb_tanks, 0.f);
         std::vector discounts(nb_tanks, 1.f);
         for (int t = 0; t < NB_STEPS; t++)

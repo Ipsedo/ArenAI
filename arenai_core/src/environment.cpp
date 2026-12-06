@@ -7,6 +7,8 @@
 #include <arenai_model/item_factory.h>
 #include <arenai_model/tank_factory.h>
 
+#include "./spawn_placement.h"
+
 using namespace arenai;
 using namespace arenai::core;
 
@@ -23,8 +25,7 @@ namespace arenai::core {
           vision_pool_(std::make_unique<EnemyVisionThreadPool>(
               nb_tanks, vision_num_threads, wanted_frequency, vision_thread_sleep)),
           physic_engine(model::make_physic_engine(wanted_frequency)),
-          nb_reset_frames(static_cast<int>(4.f / wanted_frequency)), spawn_width(0.f),
-          spawn_height(0.f), drawing_started_(false),
+          nb_reset_frames(static_cast<int>(4.f / wanted_frequency)), drawing_started_(false),
           arena_terrain_{
               "heightmap/heightmap6.png", glm::vec3(0., 40., 0.), glm::vec3(10., 200., 10.),
               2000.f},
@@ -112,9 +113,6 @@ namespace arenai::core {
         physic_engine->remove_bodies_and_constraints();
         tanks.clear();
 
-        spawn_width = new_spawn_width;
-        spawn_height = new_spawn_height;
-
         const auto item_factory = physic_engine->get_item_factory();
         const auto tank_factory = physic_engine->get_tank_factory();
 
@@ -122,14 +120,12 @@ namespace arenai::core {
             "height_map", file_reader, arena_terrain_.height_map, arena_terrain_.position,
             arena_terrain_.scale);
 
-        std::uniform_real_distribution x_pos_u_dist(-new_spawn_width / 2, new_spawn_width / 2);
-        std::uniform_real_distribution y_pos_u_dist(-new_spawn_height / 2, new_spawn_height / 2);
-
         std::uniform_real_distribution<float> mass_u_dist(3, 100);
 
         // add tanks
+        const auto positions = spaced_positions(nb_tanks, new_spawn_width, new_spawn_height, rng);
         for (int i = 0; i < nb_tanks; i++) {
-            const float x = x_pos_u_dist(rng), z = y_pos_u_dist(rng);
+            const float x = positions[i].x, z = positions[i].y;
             tanks.push_back(tank_factory->make_enemy_tank(
                 file_reader, "enemy_" + std::to_string(i),
                 glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economy));
@@ -188,14 +184,6 @@ namespace arenai::core {
                     glm::vec3(x + offset, -300.f, z + offset)))
                 return hit->y;
         return terrain_max_y;
-    }
-
-    void BaseTanksEnvironment::respawn_tank(const int index) {
-        std::uniform_real_distribution x_pos_u_dist(-spawn_width / 2, spawn_width / 2);
-        std::uniform_real_distribution z_pos_u_dist(-spawn_height / 2, spawn_height / 2);
-
-        const float x = x_pos_u_dist(rng), z = z_pos_u_dist(rng);
-        tanks[index]->respawn(glm::vec3(x, ground_height(x, z) + 3.f, z));
     }
 
     std::vector<State> BaseTanksEnvironment::reset(

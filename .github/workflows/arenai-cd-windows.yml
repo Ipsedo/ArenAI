@@ -1,0 +1,50 @@
+name: ArenAI CD Windows
+
+# called by arenai-release.yml
+on:
+  workflow_call:
+    inputs:
+      version:
+        required: true
+        type: string
+
+jobs:
+  package-windows:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      # libs\ holds vcpkg (glfw, freetype, glslang... built from source, the
+      # expensive part) and libtorch, exactly as install_dependencies.ps1 lays
+      # them out; the script skips whatever is already present.
+      - name: Cache dependencies
+        uses: actions/cache@v4
+        with:
+          path: libs
+          key: windows-deps-${{ hashFiles('install_dependencies.ps1') }}
+
+      - name: Install dependencies
+        run: .\install_dependencies.ps1
+
+      - name: Prune vcpkg intermediates before caching
+        run: |
+          foreach ($dir in "buildtrees", "downloads", "packages") {
+            $path = "libs\vcpkg\$dir"
+            if (Test-Path $path) { Remove-Item -Recurse -Force $path }
+          }
+
+      - name: Build
+        run: .\build_windows.ps1
+
+      - name: Package
+        run: >
+          .\scripts\ci\package_windows.ps1 -BuildDir build
+          -Version "${{ inputs.version }}" -OutDir dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: arenai-windows-x86_64
+          path: dist/*.zip
+          if-no-files-found: error
+

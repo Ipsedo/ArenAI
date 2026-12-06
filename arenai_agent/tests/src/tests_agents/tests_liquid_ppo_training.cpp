@@ -1,4 +1,7 @@
+#include <filesystem>
+
 #include <arenai_agent_tests/tests_agents/tests_liquid_ppo_training.h>
+#include <arenai_agent_tests/tests_utils/saved_parameter.h>
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -79,15 +82,14 @@ TEST_F(LiquidPpoTrainingTest, HiddenStateAdvancesAndResetsAcrossEpisodes) {
     constexpr int nb_tanks = 2;
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
-    const auto panorama_encoder = std::make_shared<PanoramaMaskNetwork>(
-        std::vector<std::tuple<int, int>>{{3, 4}}, std::vector{2}, 2);
-    const auto panorama_mask_learner =
-        std::make_shared<PanoramaMaskLearner>(panorama_encoder, 1e-3f, 8, 1, device);
+    const std::vector<std::tuple<int, int>> panorama_channels{{3, 4}};
+    const std::vector panorama_group_norm_nums{2};
+    constexpr int panorama_output_channels = 2;
 
     const auto actor = std::make_shared<LiquidActor>(
         cfg.nb_sensors, cfg.nb_continuous_actions, cfg.nb_discrete_actions, 8, vision_channels,
-        group_norm_nums, panorama_encoder, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f,
-        std::vector(cfg.nb_discrete_actions, 0.2f));
+        group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
+        NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
     const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
@@ -97,16 +99,19 @@ TEST_F(LiquidPpoTrainingTest, HiddenStateAdvancesAndResetsAcrossEpisodes) {
     // first episode: two steps
     agent->act(make_state(cfg, nb_tanks), true);
     collector->on_transition(
-        torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
+        torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+        torch::zeros({nb_tanks, 1}));
     agent->act(make_state(cfg, nb_tanks), true);
     collector->on_transition(
-        torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
+        torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+        torch::zeros({nb_tanks, 1}));
     collector->on_episode_end(make_state(cfg, nb_tanks));
 
     // second episode: one step
     agent->act(make_state(cfg, nb_tanks), true);
     collector->on_transition(
-        torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
+        torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+        torch::zeros({nb_tanks, 1}));
     collector->on_episode_end(make_state(cfg, nb_tanks));
 
     const auto rollout = rollout_buffer->get_rollout();
@@ -127,15 +132,14 @@ TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
 
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
-    const auto panorama_encoder = std::make_shared<PanoramaMaskNetwork>(
-        std::vector<std::tuple<int, int>>{{3, 4}}, std::vector{2}, 2);
-    const auto panorama_mask_learner =
-        std::make_shared<PanoramaMaskLearner>(panorama_encoder, 1e-3f, 8, 1, device);
+    const std::vector<std::tuple<int, int>> panorama_channels{{3, 4}};
+    const std::vector panorama_group_norm_nums{2};
+    constexpr int panorama_output_channels = 2;
 
     const auto actor = std::make_shared<LiquidActor>(
         cfg.nb_sensors, cfg.nb_continuous_actions, cfg.nb_discrete_actions, 8, vision_channels,
-        group_norm_nums, panorama_encoder, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f,
-        std::vector(cfg.nb_discrete_actions, 0.2f));
+        group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
+        NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
     const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
@@ -143,11 +147,12 @@ TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
         std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
     // target_kl = 0 : early stop disabled so every optimizer batch applies its update
     const auto trainer = std::make_shared<LiquidPpoTrainer>(
-        actor, panorama_encoder, panorama_mask_learner, rollout_buffer, cfg.nb_continuous_actions,
-        cfg.nb_discrete_actions, cfg.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums,
-        NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f,
-        3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
-        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
+        actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions, cfg.nb_sensors,
+        1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
+        panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
+        device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f, 3e-4f,
+        std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE, MINIBATCH_SIZE,
+        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
 
     std::vector<torch::Tensor> initial_parameters;
     for (const auto &parameter: actor->parameters())
@@ -158,7 +163,8 @@ TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
 
         agent->act(make_state(cfg, nb_tanks), true);
         collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+            torch::zeros({nb_tanks, 1}));
         trainer->step();
     }
 
@@ -185,15 +191,14 @@ TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
 
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
-    const auto panorama_encoder = std::make_shared<PanoramaMaskNetwork>(
-        std::vector<std::tuple<int, int>>{{3, 4}}, std::vector{2}, 2);
-    const auto panorama_mask_learner =
-        std::make_shared<PanoramaMaskLearner>(panorama_encoder, 1e-3f, 8, 1, device);
+    const std::vector<std::tuple<int, int>> panorama_channels{{3, 4}};
+    const std::vector panorama_group_norm_nums{2};
+    constexpr int panorama_output_channels = 2;
 
     const auto actor = std::make_shared<LiquidActor>(
         cfg.nb_sensors, cfg.nb_continuous_actions, cfg.nb_discrete_actions, 8, vision_channels,
-        group_norm_nums, panorama_encoder, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f,
-        std::vector(cfg.nb_discrete_actions, 0.2f));
+        group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
+        NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
     const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
@@ -201,11 +206,12 @@ TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
         std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
     // target_kl = 0 : early stop disabled so every optimizer batch applies its update
     const auto trainer = std::make_shared<LiquidPpoTrainer>(
-        actor, panorama_encoder, panorama_mask_learner, rollout_buffer, cfg.nb_continuous_actions,
-        cfg.nb_discrete_actions, cfg.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums,
-        NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f,
-        3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
-        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
+        actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions, cfg.nb_sensors,
+        1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
+        panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
+        device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f, 3e-4f,
+        std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE, MINIBATCH_SIZE,
+        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
 
     auto named_parameters = actor->named_parameters();
     const auto weight = named_parameters["discrete.0.weight"];
@@ -223,7 +229,8 @@ TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
 
         agent->act(state, true);
         collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+            torch::zeros({nb_tanks, 1}));
         trainer->step();
     }
 
@@ -242,15 +249,14 @@ TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
 
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
-    const auto panorama_encoder = std::make_shared<PanoramaMaskNetwork>(
-        std::vector<std::tuple<int, int>>{{3, 4}}, std::vector{2}, 2);
-    const auto panorama_mask_learner =
-        std::make_shared<PanoramaMaskLearner>(panorama_encoder, 1e-3f, 8, 1, device);
+    const std::vector<std::tuple<int, int>> panorama_channels{{3, 4}};
+    const std::vector panorama_group_norm_nums{2};
+    constexpr int panorama_output_channels = 2;
 
     const auto actor = std::make_shared<LiquidActor>(
         cfg.nb_sensors, cfg.nb_continuous_actions, cfg.nb_discrete_actions, 8, vision_channels,
-        group_norm_nums, panorama_encoder, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f,
-        std::vector(cfg.nb_discrete_actions, 0.2f));
+        group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
+        NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
     const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
@@ -258,10 +264,10 @@ TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
         std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
     const auto make_trainer = [&] {
         return std::make_shared<LiquidPpoTrainer>(
-            actor, panorama_encoder, panorama_mask_learner, rollout_buffer,
-            cfg.nb_continuous_actions, cfg.nb_discrete_actions, cfg.nb_sensors, 1e-3f, 1e-3f, 8,
-            vision_channels, group_norm_nums, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, device, 10,
-            0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f, 3e-4f,
+            actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions,
+            cfg.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
+            panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS,
+            DELTA_T, device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f, 3e-4f,
             std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE, MINIBATCH_SIZE,
             MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
     };
@@ -272,7 +278,8 @@ TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
 
         agent->act(make_state(cfg, nb_tanks), true);
         collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+            torch::zeros({nb_tanks, 1}));
         trainer->step();
     }
 
@@ -285,4 +292,38 @@ TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
     ASSERT_NO_THROW(make_trainer()->load(folder));
 
     std::filesystem::remove_all(folder);
+}
+
+TEST_F(LiquidPpoTrainingTest, EachNetworkTrainsItsOwnPanoramaEncoder) {
+    constexpr LiquidPpoTrainingTestConfig cfg{
+        .nb_sensors = 3, .nb_continuous_actions = 2, .nb_discrete_actions = 2};
+    const auto factory = make_factory(cfg);
+
+    const auto folder = std::filesystem::temp_directory_path() / "arenai_liquid_ppo_panorama";
+    const auto before = folder / "before", after = folder / "after";
+    std::filesystem::create_directories(before);
+    std::filesystem::create_directories(after);
+    factory->get_trainer()->save(before);
+
+    for (int t = 0; t < ROLLOUT_SIZE + 2; t++) {
+        constexpr int nb_tanks = 2;
+
+        factory->get_agent()->act(make_state(cfg, nb_tanks), true);
+        factory->get_collector()->on_transition(
+            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
+            torch::zeros({nb_tanks, 1}));
+        factory->get_trainer()->step();
+    }
+    factory->get_trainer()->save(after);
+
+    const auto fold = [](const std::filesystem::path &file) {
+        return read_saved_parameter(file, {"panorama_encoder", "fold"}, "weight");
+    };
+    const auto actor_before = fold(before / "actor.pt"), actor_after = fold(after / "actor.pt");
+    const auto critic_before = fold(before / "critic.pt"), critic_after = fold(after / "critic.pt");
+    std::filesystem::remove_all(folder);
+
+    ASSERT_FALSE(torch::equal(actor_before, actor_after)) << "the policy loss trains the actor's";
+    ASSERT_FALSE(torch::equal(critic_before, critic_after)) << "the value loss trains the critic's";
+    ASSERT_FALSE(torch::equal(actor_after, critic_after)) << "two instances, not one shared";
 }

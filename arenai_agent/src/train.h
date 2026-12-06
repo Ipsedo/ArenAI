@@ -27,11 +27,10 @@ namespace arenai::agent {
         float final_spawn_width;
         float final_spawn_height;
         model::ShellEconomy shell_economy;
-        float curriculum_delta;
-        float curriculum_ratio_low;
-        float curriculum_ratio_high;
-        int curriculum_probe_window;
-        float curriculum_boundary_proba;
+        int curriculum_bins;
+        int curriculum_slope_window;
+        int curriculum_plateau_window;
+        float curriculum_uniform_proba;
         int num_threads;
         // physics frames per agent decision
         int action_repeat;

@@ -20,7 +20,7 @@ is to be done and disappears once done. A plan validates nothing by itself: a pi
 only by the developer's answer to its own gate question, recorded in the plan (date, their words).
 
 Phases, in order, none skipped. **No code of the Feature is written before phase 3.** Reading
-code, running fast evaluators and disposable smoke checks are allowed in every phase.
+code, running fast evaluators (launch ⟹ `CLAUDE.md` G7) and disposable smoke checks are allowed in every phase.
 
 ## 1. Draft — on the developer's validation of the idea
 

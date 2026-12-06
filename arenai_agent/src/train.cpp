@@ -47,11 +47,10 @@ namespace arenai::agent {
                   {"shells", environment_options.shell_economy.initial_shells},
                   {"shells_per_hit", environment_options.shell_economy.shells_per_hit},
                   {"max_shells", environment_options.shell_economy.max_shells},
-                  {"curriculum_delta", environment_options.curriculum_delta},
-                  {"curriculum_ratio_low", environment_options.curriculum_ratio_low},
-                  {"curriculum_ratio_high", environment_options.curriculum_ratio_high},
-                  {"curriculum_probe_window", environment_options.curriculum_probe_window},
-                  {"curriculum_boundary_proba", environment_options.curriculum_boundary_proba},
+                  {"curriculum_bins", environment_options.curriculum_bins},
+                  {"curriculum_slope_window", environment_options.curriculum_slope_window},
+                  {"curriculum_plateau_window", environment_options.curriculum_plateau_window},
+                  {"curriculum_uniform_proba", environment_options.curriculum_uniform_proba},
                   {"vision_num_threads", environment_options.num_threads},
                   {"action_repeat", environment_options.action_repeat}}},
                 {"agent", agent_config}};
@@ -87,27 +86,22 @@ namespace arenai::agent {
         const float final_spawn_side = std::sqrt(
             environment_options.final_spawn_width * environment_options.final_spawn_height);
 
-        const float curriculum_delta_progress =
-            final_spawn_side > initial_spawn_side
-                ? environment_options.curriculum_delta / (final_spawn_side - initial_spawn_side)
-                : 0.f;
-
         constexpr std::uint64_t curriculum_seed = 1337;
-        const auto curriculum = std::make_shared<ProgressCurriculum>(
-            curriculum_delta_progress, environment_options.curriculum_ratio_low,
-            environment_options.curriculum_ratio_high, environment_options.curriculum_probe_window,
-            environment_options.curriculum_boundary_proba, curriculum_seed);
+        const auto curriculum = std::make_shared<LearningProgressCurriculum>(
+            initial_spawn_side, final_spawn_side, environment_options.curriculum_bins,
+            environment_options.curriculum_slope_window,
+            environment_options.curriculum_plateau_window,
+            environment_options.curriculum_uniform_proba, curriculum_seed);
 
         const auto env = std::make_unique<TrainTankEnvironment>(
             std::move(graphics_backend), environment_options.nb_tanks,
             train_options.resources_folder, environment_options.wanted_frequency,
             train_options.max_episode_steps, environment_options.num_threads,
-            environment_options.action_repeat, curriculum);
+            environment_options.action_repeat);
 
         const auto agent = agent_factory->get_agent();
         const auto collector = agent_factory->get_collector();
         const auto trainer = agent_factory->get_trainer();
-        const auto mask_learner = agent_factory->get_panorama_mask_learner();
         const auto aim_shaping = agent_factory->get_aim_potential_shaping();
 
         std::cout << "Parameters : " << trainer->count_parameters() << std::endl;
@@ -119,29 +113,29 @@ namespace arenai::agent {
         // metrics
 
         auto trainer_metrics = trainer->get_metrics();
-        const auto mask_metrics = mask_learner->get_metrics();
-        trainer_metrics.insert(trainer_metrics.end(), mask_metrics.begin(), mask_metrics.end());
         const auto aim_metrics = aim_shaping->get_metrics();
         trainer_metrics.insert(trainer_metrics.end(), aim_metrics.begin(), aim_metrics.end());
         const auto env_metrics = env->get_metrics();
 
-        // curriculum observability: the side played this episode and the current bound
+        // curriculum observability: the side played this episode
         const auto spawn_side_metric = std::make_shared<LastMetric>("side", 0);
-        const auto spawn_bound_metric = std::make_shared<LastMetric>("D", 0);
 
         std::vector<std::shared_ptr<AbstractMetric>> metrics;
         metrics.insert(metrics.end(), env_metrics.begin(), env_metrics.end());
         metrics.push_back(spawn_side_metric);
-        metrics.push_back(spawn_bound_metric);
         metrics.insert(metrics.end(), trainer_metrics.begin(), trainer_metrics.end());
 
         const auto env_csv_only_metrics = env->get_csv_only_metrics();
         const auto trainer_csv_only_metrics = trainer->get_csv_only_metrics();
+        const auto curriculum_csv_only_metrics = curriculum->get_csv_only_metrics();
         auto csv_metrics = metrics;
         csv_metrics.insert(
             csv_metrics.end(), env_csv_only_metrics.begin(), env_csv_only_metrics.end());
         csv_metrics.insert(
             csv_metrics.end(), trainer_csv_only_metrics.begin(), trainer_csv_only_metrics.end());
+        csv_metrics.insert(
+            csv_metrics.end(), curriculum_csv_only_metrics.begin(),
+            curriculum_csv_only_metrics.end());
 
         MetricCsvSaver metric_csv_saver(
             train_options.output_folder, csv_metrics,
@@ -169,32 +163,20 @@ namespace arenai::agent {
         int print_counter = 0;
 
         for (int episode_index = 0; episode_index < train_options.nb_episodes; episode_index++) {
-            const float progress = curriculum->sample_progress();
-
-            const float spawn_width = std::lerp(
-                environment_options.initial_spawn_width, environment_options.final_spawn_width,
-                progress);
-            const float spawn_height = std::lerp(
-                environment_options.initial_spawn_height, environment_options.final_spawn_height,
-                progress);
-            const float spawn_side = std::sqrt(spawn_width * spawn_height);
+            const float spawn_side = curriculum->sample_side();
 
             spawn_side_metric->add(spawn_side);
-            spawn_bound_metric->add(
-                std::lerp(initial_spawn_side, final_spawn_side, curriculum->upper_bound()));
 
             // set variable for episode
             bool is_done = false;
 
-            auto state = TorchState(
-                env->reset(spawn_width, spawn_height, environment_options.shell_economy));
+            auto state =
+                TorchState(env->reset(spawn_side, spawn_side, environment_options.shell_economy));
             aim_shaping->reset(torch::tensor(env->aim_potentials()));
 
             while (!is_done) {
 
                 std::vector<core::Action> actions_for_env;
-
-                mask_learner->observe(state.get_panorama(), env->enemy_sightings());
 
                 actions_for_env = agent->act(state.to(torch_device), true).to_actions();
 
@@ -205,8 +187,8 @@ namespace arenai::agent {
 
                 // complete the pending transition - maybe train
                 collector->on_transition(
+                    torch_step.get_rewards(),
                     aim_shaping->shape(
-                        torch_step.get_rewards(),
                         torch_step.get_is_done().logical_or(torch_step.get_is_truncated()),
                         torch::tensor(env->aim_potentials())),
                     torch_step.get_is_done(), torch_step.get_is_truncated());
@@ -239,7 +221,7 @@ namespace arenai::agent {
 
             env->stop_drawing();
 
-            curriculum->on_episode_end(environment_options.nb_tanks, env->episode_nb_kills());
+            curriculum->on_episode_end(env->episode_shooting());
 
             p_bar.tick();
         }

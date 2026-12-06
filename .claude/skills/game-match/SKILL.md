@@ -36,7 +36,7 @@ compiles unchanged back to `db9a825a` (552).
 Sides **1000 and 500**, 8 matches each, seeds 0–7 (default) so two checkpoints face the same
 spawns. Measured 2026-11-25 with a training on the same GPU: ~65 s per match, **~9 min per side
 of 8 matches, ~18 min per checkpoint**; announce it at launch (`CLAUDE.md` « Answers to the developer »).
-Free (fast evaluator).
+Launch gated by `CLAUDE.md` G7 (ask first) unless the developer asked for this match themself.
 
 ## 3. Read
 
@@ -50,9 +50,10 @@ Mean ± sd over matches, per criterion, in the developer's order (2026-11-25):
 |---|---|
 | trouve les ennemis | armed time with the canon axis < 5° of a living target; time to first target < 5° |
 | reste dangereux longtemps | share of living tanks with an empty reserve at 10 / 30 / 60 / 120 s; living time spent dry; armed tanks at the end; matches ending `all_dry` |
-| touche le joueur | impacts on the idle player, first impact, player killed, time of death |
+| touche le joueur | impacts on the idle player, first impact, player killed, time of death, shooter-to-impact distance (median, share > 100 m) |
 | touche et tue les autres | hits / tank, kills / tank, shells / tank, hit / shell, tanks without a hit |
 | tenue visible | canon elevation armed and dry, armed share with canon < −5° |
+| balayage | per tank-match share of turret commands in the majority direction (1 = one-way sweep), median \|turret command\| (sweep speed) |
 
 ## 4. Verdict rules
 

@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from arenai_run import (  # noqa: E402
-    KEY_COLUMNS, alpha_columns, build_context, code_diff, config_diff, fmt, fmt_value, load_run,
+    KEY_COLUMNS, alpha_columns, bin_columns, build_context, code_diff, config_diff, fmt, fmt_value, load_run,
     previous_run, summary, table,
 )
 
@@ -89,6 +89,10 @@ def main():
         show = ["to"] + alphas
         print(table(["to"] + [a.replace("alpha_", "α_") for a in alphas],
                     [[w[c] for c in show] for w in s["windows"]], width=10))
+    if bins := bin_columns(run):
+        print()
+        show = ["to"] + bins
+        print(table(show, [[w[c] for c in show] for w in s["windows"]]))
 
     print("\n## Extremes (value @ index, D)")
     for c, e in s["extremes"].items():

@@ -13,12 +13,11 @@ layout(set = 0, binding = 2) uniform sampler2DShadow u_shadow_map;
 
 layout(set = 1, binding = 0, std140) uniform Material {
     vec4 u_color;
-    vec4 u_hatch;// light kept in a hatch band (x), hatch periods per render height (y)
+    vec4 u_hatch;// light kept in a hatch band (x), hatch period in pixels (y)
 };
 
 layout(location = 0) in vec3 v_position;
 layout(location = 1) in vec4 v_shadow_coord;
-layout(location = 2) in vec4 v_clip_position;
 
 layout(location = 0) out vec4 fragColor;
 
@@ -105,10 +104,7 @@ float fog_amount() {
 
 // light factor of the screen-space diagonal hatching: u_hatch.x in a band, 1 between bands
 float hatch_light() {
-    // render height in pixels: NDC y spans 2 over the target height
-    float height = round(2.0 / abs(dFdy(v_clip_position.y / v_clip_position.w)));
-    float period = height / u_hatch.y;
-    return mod(gl_FragCoord.x + gl_FragCoord.y, period) < 0.5 * period ? u_hatch.x : 1.0;
+    return mod(gl_FragCoord.x + gl_FragCoord.y, u_hatch.y) < 0.5 * u_hatch.y ? u_hatch.x : 1.0;
 }
 
 void main() {

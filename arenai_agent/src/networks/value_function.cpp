@@ -9,10 +9,14 @@ ValueFunction::ValueFunction(
     const int &nb_sensors, const int &hidden_size_sensors, const std::vector<int> &hidden_sizes,
     const std::vector<std::tuple<int, int>> &vision_channels,
     const std::vector<int> &group_norm_nums,
-    const std::shared_ptr<PanoramaMaskNetwork> &panorama_encoder)
+    const std::vector<std::tuple<int, int>> &panorama_channels,
+    const std::vector<int> &panorama_group_norm_nums, const int &panorama_output_channels)
     : vision_encoder(register_module(
         "vision_encoder", std::make_shared<ConvolutionNetwork>(vision_channels, group_norm_nums))),
-      panorama_encoder(register_module("panorama_encoder", panorama_encoder)),
+      panorama_encoder(register_module(
+          "panorama_encoder",
+          std::make_shared<PanoramaEncoder>(
+              panorama_channels, panorama_group_norm_nums, panorama_output_channels))),
       sensors_encoder(register_module(
           "sensors_encoder",
           torch::nn::Sequential(

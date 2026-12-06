@@ -1,6 +1,6 @@
 ---
 name: analyze-run
-description: Analyse the metrics.csv of an ArenAI training folder (outputs/train_NNN_*) against the exact code of the run (effective commit, diff vs the previous run) and its config.json, then write <kdir>/analysis.md. Use whenever a run or its CSV must be read (« analyse 504 », « où en est le run », « regarde le CSV de train_503 », « qu'est-ce qui s'est passé dans ce run »).
+description: Analyse the metrics.csv of an ArenAI training folder (outputs/train_NNN_*) against the exact code of the run (effective commit, diff vs the previous run) and its config.json, then write <kdir>/analysis.md. Use whenever a run or its CSV must be read (« analyse 504 », « où en est le run », « regarde le CSV de train_503 », « qu'est-ce qui s'est passé dans ce run »), and for any question answered from a run's CSV columns (« fire commence à descendre », « ça correspond à quand les alpha… », « regarde à la fin », a turn, a break, a trend).
 ---
 
 # Run analysis
@@ -67,11 +67,15 @@ unknown or suspicious column, its definition at the effective commit.
 |---|---|
 | `r`, `r_hit`, `r_rcv`, `r_aim` | mean reward per tank-decision, very long window (4 × nb_tanks × max_episode_steps) ⟹ smoothed, lagging |
 | `miss` | mean miss distance (m) of landed shells |
-| `s` | lifetime (s) of dead tanks |
+| `s` | lifetime (s) of dead tanks (CSV only since the game shell rule) |
+| `ep` | episode duration (s), one sample per reset, 16-episode window (game shell rule onward) |
+| `dry` | share of living tanks deciding with an empty reserve, 256-decision window (game shell rule onward) |
 | `fire` | shots/s per living tank, 256-decision window; **blind to the dump** at episode start |
 | `hit` | hits/shots per episode, 16-episode window (≠ the probe's hit/shell) |
 | `kill` | kills per episode, 16-episode window |
-| `side`, `D` | spawn side played / upper bound of the curriculum |
+| `side` | spawn side played this episode |
+| `D` | upper bound of the progress curriculum (runs before the learning-progress curriculum only) |
+| `p_bin_b` | learning-progress curriculum: probability of side bin $b$ (CSV only; bin edges $s_0 (s_1/s_0)^{b/K}$ since `feat(agent): use geometric spawn curriculum bins`, $s_0 + b(s_1-s_0)/K$ before); 0 = bin not open yet, the highest $b$ with $p > 0$ is the frontier (frontier rule since `--curriculum_plateau_window`); windows table |
 | `π`, `v` | actor / critic losses |
 | `ev` | explained variance **in-sample** (all minibatches of all epochs): more critic epochs inflate it |
 | `Hc` | mean continuous entropy over dims (hides one saturated dim) |
@@ -89,8 +93,17 @@ unknown or suspicious column, its definition at the effective commit.
 - Regimes to recognise: KL regime (skip ↑, kl ≥ target), σ collapse (Hc ↓ < 0), weak critic
   (ev < 0.2; ev leads hit by 10–20k), trigger off (fire → 0, kill → 0), dump (invisible in the
   CSV: reward decomposition or probe), μ at the bounds, α off its floor.
+- **Cross-reading, every time the CSV is read** (analysis or ad hoc question; developer,
+  2026-12-01: « Analyses-tu de manière croisée les métriques ? »). **Break** = a change of level
+  or slope of any column beyond its window sd. Never read a subset of columns:
+  1. Overview: `cd arenai_agent/python && ../../.venv/bin/python -m arenai_visualize_metrics
+     <run>/metrics.csv -o <scratchpad>/m<NNN>.png` (≈ 2 s), then `Read` the PNG; list every break
+     with its approximate index, per column (`alpha_*`, `Hc`, `Hd`, `kl`, `clip`, `skip` included).
+  2. Each break: `.venv/bin/python .claude/skills/analyze-run/scripts/cross_windows.py <run>
+     --at <index>` (every column, mean ± sd per 15 k window); state which columns co-move,
+     which lead, which stay flat. A co-movement is a lead, never a cause (`rl-hypothesis`).
 - The CSV says nothing about trigger selectivity or the emptied reserve. If the question needs
-  it, **run the probe** (`probe-checkpoint`; fast evaluators need no permission) instead of
+  it, **ask to run the probe** (`probe-checkpoint`; launch gated by `CLAUDE.md` G7) instead of
   concluding or merely suggesting.
 - Every quantitative statement carries its index and D.
 - Any cause or remedy that comes out of the analysis follows `rl-hypothesis` (fast evaluator

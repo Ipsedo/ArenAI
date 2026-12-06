@@ -33,8 +33,10 @@ Vulkan rendering is the agent's vision.
 The developer owns every design decision. Claude owns execution, measurement and analysis. When a
 choice is the developer's, **stop and ask before writing code** — through `AskUserQuestion`, never as
 prose at the end of an answer: one question per independent choice, concrete options, the
-recommended one first. An answer validates exactly what was asked, nothing adjacent. A global
-"do you validate?" validates nothing.
+recommended one first. A question stands on its own (the chat above it may be hidden while it is
+open): every symbol, acronym or option letter it uses is spelled out in its own text, question
+and options (2026-12-02, « c'est quoi ρ ? »). An answer validates exactly what was asked, nothing
+adjacent. A global "do you validate?" validates nothing.
 
 ### Gates — stop and ask
 
@@ -46,13 +48,14 @@ recommended one first. An answer validates exactly what was asked, nothing adjac
 | G4 | **Tactical training**: any training run meant to prove or refute a remedy, however short | question carrying hypothesis, variable under test, reference run, decision rule, stopping point, cost. **The developer launches every real run themself, always** (2026-11-24): never start a training into `outputs/`, never offer to launch one — hand them the ready binary/branch and the command |
 | G5 | **Unmeasurable test**: several changes at once, no clean reference, metric redefined, binary mismatch | **not a button**. Explain in chat what is confounded and what cannot be concluded, give the isolating alternative; proceed only if the developer *types in the chat* that they impose it |
 | G6 | Any doubt that a change is right as OOP, functional or modular design | ask |
+| G7 | **Compute launch** (2026-12-01, « Si tu dois lancer des benchs ou sondes tu dois impérativement me demander l'autorisation »): launching a probe, a game match, an offline bench, an analysis script expected to exceed 1 min, or the build of a binary a probe needs — fast evaluators included | `AskUserQuestion` before the launch: what it measures (prediction if true / if false), duration and clock end time, GPU sharing. One question may cover a named batch; nothing outside it. Not gated: reading existing files (CSV, probe or match exports) with a script under 1 min |
 
 ### Free — no question
 
 - Internal fixes in `src/` that change neither a contract nor an intended behaviour.
-- **Fast evaluators**: launching existing probes/scripts on existing checkpoints, writing new
-  measurements (analysis scripts, probe exports, probe executables), building the binary a probe
-  needs — as long as no shared surface and no training code path is touched.
+- **Fast evaluators — writing and reading only**: writing new measurements (analysis scripts,
+  probe exports, probe executables) as long as no shared surface and no training code path is
+  touched; reading existing CSV and exports with a script under 1 min. Launching one ⟹ G7.
 - Reading, analysing, writing run analyses and knowledge-base notes.
 - **Disposable smoke runs**: a few minutes of training into the scratchpad to check that the code
   runs (no NaN, saves load, probe reads them); never in `outputs/`, never read as a result.
@@ -96,13 +99,14 @@ Tempted by a getter, a setter, a flag or one more parameter ⟹ skill `design-ga
 
 - **M1** Every proposed cause or remedy ships with a **fast evaluator** (metric, population,
   prediction if true / if false, noise floor, cost). No evaluator ⟹ not a proposal.
-- **M2** Run the fast evaluator yourself, first; report the verdict even when it refutes you.
+- **M2** Run the fast evaluator yourself, first (launch ⟹ G7); report the verdict even when it refutes you.
 - **M3** Training to decide ⟹ G4. **M4** Not isolable ⟹ G5. **M5** Formulation ⟹ G3.
 - **M6 Remove causes, never patch.** Seek the mathematically and scientifically right solution.
   Name the cause, say how the remedy removes it; if it does not, say so. A floor, ceiling,
   threshold, coefficient or special case added to compensate is a patch — acceptable only as an
   announced, disposable diagnostic.
-- **M7 Only the game judges a run.** Train-rule metrics (CSV, probe: refill at empty reserve) are
+- **M7 Only the game judges a run.** Train-rule metrics (CSV, probe: time limit, 32 tanks, sampled
+  actions; refill at empty reserve before `feat(agent): train under the game shell rule`) are
   indicators; « bon / meilleur / progrès » only on game outcomes from a game match, as a prediction
   of the developer's verdict, bad news first.
 - Prior knowledge binds: a lever recorded as refused (`docs/decisions.md`), a cause recorded as
@@ -114,12 +118,16 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
 
 - French. **Conclusion first, one sentence**, then only the numbers that carry it. No filler, no
   hedging, no repetition.
-- **Default length: ≤ 10 lines** (« pas de blah blah », 2026-11-25): the reasoning as a chain
-  (finding → consequence → next step), one diagram and at most one table. More tables, limits,
-  file lists, method detail: only when the developer explicitly asks for the detail (« tu ne détailles que si je te le demande
-  explicitement »). This bound wins over the form
-  bullets below and over `docs/rl_method.md` §Output shape, except in the technical detail a gate
-  (G1–G5) requires.
+- **Default length: ≤ 10 lines of prose** (« pas de blah blah », 2026-11-25): the reasoning as a
+  chain (finding → consequence → next step) and at most one table. Diagrams are neither counted
+  nor capped: **one diagram per proposal, option set or mechanism** the answer carries, its
+  caption ≤ 2 lines, formulas included (2026-11-30, « fais aussi des schémas là y'a trop de blah
+  blah encore », after six proposals delivered as prose sections and a table). More tables,
+  limits, file lists, method detail: only when the developer explicitly asks for the detail
+  (« tu ne détailles que si je te le demande explicitement »); a request for ideas or proposals
+  asks for their diagrams, not for the detail. This bound wins over the form bullets below and
+  over `docs/rl_method.md` §Output shape; the technical detail a gate (G1–G5) requires is
+  delivered as diagrams and formulas, never as prose sections beyond the bound.
 - **Mathematics in LaTeX**: any explanation of a solution, a loss, a gradient, an estimator, a
   distribution, a geometry is given as formulas (`$…$`, `$$…$$`) with every symbol defined once
   — never a formula paraphrased in prose.
@@ -129,6 +137,11 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   when available, else Mermaid; ASCII as last resort); the text is its caption, a table of
   numbers never replaces it. Every diagram carries its legend inside the figure (each colour,
   line style and symbol named; developer, 2026-11-27: « tes schémas devraient avoir une légende »).
+  Every diagram and chart carries its **title inside the figure**, first line at the top: what is
+  shown, on which run / save / index, and the unit of what is drawn (2026-12-03, « pourquoi tu ne
+  mets jamais de titre sur les schémas / graphes ? »); a row, bar or axis label that needs the
+  chat to be understood is rewritten until it does not. This overrides the visualize tool's own
+  guidance (« no titles inside the tool output »).
   Also drawn: architecture, gradient flow, data flow, class
   collaboration, causal chain, timeline. A design question shows the collaboration; a
   formulation proposal shows where the piece plugs in and where gradients stop.
@@ -168,6 +181,12 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   `final-check` is green, commit with `git commit --no-verify`, split commits included: the hooks
   are never replayed at commit (2026-11-27, « si pre-commit est passé une fois pas besoin de le
   rejouer »).
+- **Trunk** (developer, 2026-12-06, « trunc base sur master avec rebase systématique, plus de
+  branche develop »). `master` is the only long-lived branch: commit on it directly — this
+  overrides the default « on the default branch, branch first » — or on a short-lived branch
+  rebased onto `master` then fast-forwarded. Never a merge commit, never `git pull` without
+  `--rebase`, never a `develop` branch. A release is ordered by a pushed `v*` tag
+  (`.github/workflows/arenai-release.yml`), never by a push.
 
 ## Architecture
 

@@ -1,6 +1,8 @@
 #include <cmath>
+#include <filesystem>
 
 #include <arenai_agent_tests/tests_agents/tests_sac_training.h>
+#include <arenai_agent_tests/tests_utils/saved_parameter.h>
 #include <arenai_model/constants.h>
 
 using namespace arenai;
@@ -9,14 +11,14 @@ using namespace arenai::agent;
 SacTrainingTriad SacTrainingTest::make_triad(const SacTrainingTestConfig &cfg) const {
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
-    const auto panorama_encoder = std::make_shared<PanoramaMaskNetwork>(
-        std::vector<std::tuple<int, int>>{{3, 4}}, std::vector{2}, 2);
-    const auto panorama_mask_learner =
-        std::make_shared<PanoramaMaskLearner>(panorama_encoder, 1e-3f, 8, 1, device);
+    const std::vector<std::tuple<int, int>> panorama_channels{{3, 4}};
+    const std::vector panorama_group_norm_nums{2};
+    constexpr int panorama_output_channels = 2;
 
     SacTrainingTriad triad;
     triad.encoder = std::make_shared<StateEncoder>(
-        cfg.nb_sensors, 8, vision_channels, group_norm_nums, panorama_encoder);
+        cfg.nb_sensors, 8, vision_channels, group_norm_nums, panorama_channels,
+        panorama_group_norm_nums, panorama_output_channels);
     triad.actor = std::make_shared<SacActor>(
         triad.encoder, cfg.nb_continuous_actions, cfg.nb_discrete_actions, std::vector{16}, 0.3f,
         std::vector(cfg.nb_discrete_actions, 0.2f));
@@ -24,10 +26,10 @@ SacTrainingTriad SacTrainingTest::make_triad(const SacTrainingTestConfig &cfg) c
     triad.collector = std::make_shared<SacStepCollector>(triad.replay_buffer);
     triad.agent = std::make_shared<TorchSacAgent>(triad.actor, device, triad.collector);
     triad.trainer = std::make_shared<SacTrainer>(
-        triad.actor, triad.encoder, panorama_encoder, panorama_mask_learner, triad.replay_buffer,
-        cfg.nb_sensors, cfg.nb_continuous_actions, cfg.nb_discrete_actions, 1e-3f, 1e-3f, 1e-3f, 8,
-        std::vector{16}, vision_channels, group_norm_nums, device, 10, 0.05f, 0.1f, 0.3f, 0.3f,
-        LEARNING_STARTS, 1, BATCH_SIZE, GPU_BATCH_SIZE);
+        triad.actor, triad.encoder, triad.replay_buffer, cfg.nb_sensors, cfg.nb_continuous_actions,
+        cfg.nb_discrete_actions, 1e-3f, 1e-3f, 1e-3f, 8, std::vector{16}, vision_channels,
+        group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
+        device, 10, 0.05f, 0.1f, 0.3f, 0.3f, LEARNING_STARTS, 1, BATCH_SIZE, GPU_BATCH_SIZE);
     return triad;
 }
 
@@ -58,7 +60,8 @@ TEST_F(SacTrainingTest, NoUpdateBeforeLearningStarts) {
     for (int t = 0; t < 2; t++) {
         triad.agent->act(make_state(cfg, NB_TANKS), true);
         triad.collector->on_transition(
-            torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
+            torch::randn({NB_TANKS, 1}), torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}),
+            torch::zeros({NB_TANKS, 1}));
         triad.trainer->step();
     }
 
@@ -81,7 +84,8 @@ TEST_F(SacTrainingTest, TrainingUpdatesActorParameters) {
     for (int t = 0; t < 6; t++) {
         triad.agent->act(make_state(cfg, NB_TANKS), true);
         triad.collector->on_transition(
-            torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
+            torch::randn({NB_TANKS, 1}), torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}),
+            torch::zeros({NB_TANKS, 1}));
         triad.trainer->step();
     }
 
@@ -124,7 +128,8 @@ TEST_F(SacTrainingTest, MaskedFireReceivesNoUpdate) {
 
         triad.agent->act(state, true);
         triad.collector->on_transition(
-            torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
+            torch::randn({NB_TANKS, 1}), torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}),
+            torch::zeros({NB_TANKS, 1}));
         triad.trainer->step();
     }
 
@@ -147,7 +152,8 @@ TEST_F(SacTrainingTest, EpisodeEndKeepsTraining) {
             // the last step kills one tank
             const auto done = t == 3 ? torch::tensor({{1.f}, {0.f}}) : torch::zeros({NB_TANKS, 1});
             triad.collector->on_transition(
-                torch::randn({NB_TANKS, 1}), done, torch::zeros({NB_TANKS, 1}));
+                torch::randn({NB_TANKS, 1}), torch::randn({NB_TANKS, 1}), done,
+                torch::zeros({NB_TANKS, 1}));
             triad.trainer->step();
         }
         triad.collector->on_episode_end(make_state(cfg, NB_TANKS));
@@ -194,7 +200,8 @@ TEST_F(SacTrainingTest, CriticLossTrainsTheSharedEncoder) {
     for (int t = 0; t < 6; t++) {
         triad.agent->act(make_state(cfg, NB_TANKS), true);
         triad.collector->on_transition(
-            torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
+            torch::randn({NB_TANKS, 1}), torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}),
+            torch::zeros({NB_TANKS, 1}));
         triad.trainer->step();
     }
 
@@ -203,4 +210,40 @@ TEST_F(SacTrainingTest, CriticLossTrainsTheSharedEncoder) {
     for (size_t i = 0; i < parameters.size(); i++)
         any_changed |= !torch::allclose(parameters[i], initial_parameters[i]);
     ASSERT_TRUE(any_changed) << "The critic loss should update the shared encoder";
+}
+
+TEST_F(SacTrainingTest, TargetCriticPolyakMovesItsOwnPanoramaEncoder) {
+    constexpr SacTrainingTestConfig cfg{
+        .nb_sensors = model::ENEMY_STATE_VECTOR_SIZE,
+        .nb_continuous_actions = 2,
+        .nb_discrete_actions = 2};
+    const auto triad = make_triad(cfg);
+
+    const auto folder = std::filesystem::temp_directory_path() / "arenai_sac_panorama";
+    const auto before = folder / "before", after = folder / "after";
+    std::filesystem::create_directories(before);
+    std::filesystem::create_directories(after);
+    triad.trainer->save(before);
+
+    for (int t = 0; t < 6; t++) {
+        triad.agent->act(make_state(cfg, NB_TANKS), true);
+        triad.collector->on_transition(
+            torch::randn({NB_TANKS, 1}), torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}),
+            torch::zeros({NB_TANKS, 1}));
+        triad.trainer->step();
+    }
+    triad.trainer->save(after);
+
+    const auto fold = [](const std::filesystem::path &file) {
+        return read_saved_parameter(file, {"encoder", "panorama_encoder", "fold"}, "weight");
+    };
+    const auto online_before = fold(before / "critic.pt"), online_after = fold(after / "critic.pt");
+    const auto target_before = fold(before / "target_critic.pt");
+    const auto target_after = fold(after / "target_critic.pt");
+    std::filesystem::remove_all(folder);
+
+    ASSERT_TRUE(torch::equal(online_before, target_before)) << "hard update at construction";
+    ASSERT_FALSE(torch::equal(online_before, online_after)) << "the critic loss trains it";
+    ASSERT_FALSE(torch::equal(target_before, target_after)) << "Polyak moves the copy";
+    ASSERT_FALSE(torch::equal(online_after, target_after)) << "the copy lags the online encoder";
 }

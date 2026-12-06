@@ -12,9 +12,9 @@
 namespace arenai::view {
 
     namespace {
-        // light kept in a hatch band, hatch periods per render height
+        // light kept in a hatch band, hatch period in pixels
         constexpr float HATCH_BAND_LIGHT = 0.2f;
-        constexpr float HATCH_PERIODS_PER_HEIGHT = 32.f;
+        constexpr float HATCH_PERIOD = 4.f;
 
         template<typename Vulkan, typename Abstract>
         std::shared_ptr<const Vulkan> as_vulkan(const std::shared_ptr<Abstract> &resource) {
@@ -58,8 +58,7 @@ namespace arenai::view {
         return std::make_unique<VulkanDiffuse>(
             as_vulkan<VulkanMesh>(mesh),
             DiffuseMaterial{
-                .color = color,
-                .hatch = glm::vec4(HATCH_BAND_LIGHT, HATCH_PERIODS_PER_HEIGHT, 0.f, 0.f)});
+                .color = color, .hatch = glm::vec4(HATCH_BAND_LIGHT, HATCH_PERIOD, 0.f, 0.f)});
     }
 
     VulkanDrawableFactory::~VulkanDrawableFactory() {

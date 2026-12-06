@@ -62,8 +62,8 @@ the attribution, the isolating control run is a tactical training (gate G4).
 - `ev` in-sample (inflated by more critic epochs), `fire` blind to the dump, `Hd` ≈ H(zoom): do
   not compare these columns naively across configs that change those mechanisms.
 - Read `.claude/knowledge/INDEX.md` and the run notes: no refused lever re-proposed.
-- If the CSV cannot decide and a probe can, run it (`probe-checkpoint` on the matching saves of
-  each run, same side, same mode) — no permission needed.
+- If the CSV cannot decide and a probe can, ask to run it (`probe-checkpoint` on the matching
+  saves of each run, same side, same mode; launch gated by `CLAUDE.md` G7).
 
 ## 5. Write the comparison
 
@@ -72,7 +72,7 @@ the attribution, the isolating control run is a tactical training (gate G4).
 1. **Runs**: state, index/D reached, effective commit, throughput.
 2. **Differences**: config, code (summary of the real diff), outside git, metrics; confounds.
 3. **Table at equal D** of the metrics that answer the question (not every column).
-4. **Trajectories**: D milestones, peaks, drifts (where and at which D each run breaks away).
+4. **Trajectories**: D milestones, peaks, drifts (where and at which D each run breaks away); each break cross-read on every column (`analyze-run` §4 « Cross-reading »).
 5. **Verdict** per question: established / within noise / undecided, with numbers.
 6. **To decide**: what it would take (D to reach, probe, control run isolating one variable) —
    options, not decisions.

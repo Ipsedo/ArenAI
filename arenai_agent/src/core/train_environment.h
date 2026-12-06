@@ -10,7 +10,7 @@
 #include <arenai_core/environment.h>
 
 #include "../metrics/metric.h"
-#include "./curriculum.h"
+#include "./episode_shooting.h"
 
 namespace arenai::agent {
 
@@ -42,17 +42,6 @@ namespace arenai::agent {
         float chassis_heading;
     };
 
-    struct EnemySighting {
-        // rad from the canon heading, positive to the left
-        float bearing;
-        // rad
-        float angular_half_width;
-        // m
-        float distance;
-        // clear line of sight, inside the panorama's vertical field
-        bool visible;
-    };
-
     struct WreckSighting {
         // rad off the canon axis
         float angle;
@@ -65,8 +54,7 @@ namespace arenai::agent {
         TrainTankEnvironment(
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend, int nb_tanks,
             const std::filesystem::path &android_assets_path, float wanted_frequency,
-            int max_episode_steps, int vision_num_threads, int action_repeat,
-            const std::shared_ptr<const ProgressCurriculum> &curriculum = nullptr);
+            int max_episode_steps, int vision_num_threads, int action_repeat);
 
         std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
         step(float time_delta, const std::vector<core::Action> &actions) override;
@@ -79,10 +67,6 @@ namespace arenai::agent {
         // view_*: the nearest enemy within view_half_yaw of the canon axis (radians)
         std::vector<AimGeometry> aim_geometry(float view_half_yaw = std::numbers::pi_v<float>);
 
-        // one list per tank, nullopt for a dead tank
-        std::vector<std::optional<std::vector<EnemySighting>>> enemy_sightings();
-
-        // hit probability of each tank's theoretical shell, 0 for a dead tank
         std::vector<float> aim_potentials();
 
         // best-aligned dead tank of each tank, nullopt when none
@@ -91,7 +75,7 @@ namespace arenai::agent {
         std::vector<model::RewardDetail> last_step_reward_details() const;
 
         // totals across every tank since the last reset, for the spawn curriculum
-        int episode_nb_kills() const;
+        EpisodeShooting episode_shooting() const;
 
         static void reset_singleton();
 
@@ -130,6 +114,10 @@ namespace arenai::agent {
         std::shared_ptr<AbstractMetric> miss_distance_metric;
 
         std::shared_ptr<AbstractMetric> episode_step_mean_nb_metric;
+        // s, one sample per reset
+        std::shared_ptr<AbstractMetric> episode_duration_metric;
+        // share of the living tanks deciding with an empty reserve, one sample per step
+        std::shared_ptr<AbstractMetric> dry_metric;
 
         std::shared_ptr<AbstractMetric> fire_metric;
         std::shared_ptr<AbstractMetric> hit_metric;
@@ -141,13 +129,18 @@ namespace arenai::agent {
 
         std::vector<model::RewardDetail> step_reward_details;
 
-        std::shared_ptr<const ProgressCurriculum> curriculum;
-        float empty_reserve_penalty;
-
         // engine of the current episode
         const model::AbstractPhysicEngine *physic_engine;
 
         bool are_all_done();
+
+        // no living tank armed, no shell in flight
+        bool are_all_dry();
+
+        void add_dry_share();
+
+        // clear ray from eye to target, out of the eye's own tank
+        bool in_sight(const glm::vec3 &eye, const glm::vec3 &target) const;
     };
 
 }// namespace arenai::agent

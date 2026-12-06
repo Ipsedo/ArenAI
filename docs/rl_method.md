@@ -31,11 +31,13 @@ that can refute it, at the lowest cost that can refute it.
   intermediate indicator (sign of μ, a correlation, a corrector gain) is reported as « indicator,
   game effect not established », never as a lever, never as "better".
 - **Train rules / game rules**: the training and probe environment (`TrainTankEnvironment`)
-  refills a dry tank (respawn at empty reserve), cuts episodes at `max_episode_steps`, samples
-  actions, runs 32 tanks without a player. The game (`DesktopGameEnvironment` + `GameSession`)
-  never refills, has no time limit, acts deterministically, runs `nb_tanks` 16 with the player's
-  tank in the arena, `GAME_SHELL_ECONOMY`. Any count that includes actions after a refill does
-  not exist in game.
+  cuts episodes at `max_episode_steps` and when every living tank is dry with no shell in
+  flight, samples actions, runs 32 tanks without a player. The game (`DesktopGameEnvironment` +
+  `GameSession`) has no time limit, acts deterministically, runs `nb_tanks` 16 with the player's
+  tank in the arena, `GAME_SHELL_ECONOMY`. Both keep a dry tank alive and targetable. Binaries
+  before `feat(agent): train under the game shell rule` refilled a dry tank (respawn at empty
+  reserve, `truncated` mid-episode): for those runs any count that includes actions after a
+  refill does not exist in game.
 - **Game match**: the measurement under game rules — `arenai_agent_match` (skill `game-match`).
 - **Game outcome**: a game-match metric of the developer's criteria (2026-11-25, their order): « trouve les
   ennemis », « reste dangereux longtemps », « touche le joueur », « touche et tue les autres
@@ -57,9 +59,10 @@ stated is not ready to be presented; say what is missing instead.
 
 ### M2 — Run the fast evaluator before proposing the remedy
 
-Fast evaluators are within Claude's authority (validated 2026-11-23): launch existing probes and
-scripts on existing checkpoints, write new measurements (analysis scripts, probe exports), build
-the binary a probe needs. No question needed. Limits:
+Fast evaluators are Claude's to design, write and read (validated 2026-11-23); **launching** one
+(probe, game match, offline bench, analysis script over 1 min, build of a probe binary) goes
+through gate G7 of `CLAUDE.md` since 2026-12-01: ask first, with duration and clock end time.
+Reading existing CSV and exports with a script under 1 min needs no question. Limits:
 
 - the new measurement touches no shared surface (else `docs/design_doctrine.md` gate) and no
   training code path;
@@ -126,8 +129,8 @@ runs from train-rule kill and `tour<5°`; over half of its hits came after a fre
 - Bad news first: any game outcome worse than the reference (reserve emptied, disarmed share,
   player never hit) opens the analysis, before any favourable indicator.
 - Until a game match exists for a checkpoint, the only admissible proxy from an existing probe
-  is the **first-life reading** (events before each tank's first empty reserve), labelled as an
-  approximation.
+  of a pre-game-rule binary is the **first-life reading** (events before each tank's first empty
+  reserve), labelled as an approximation.
 
 ## Procedure
 
@@ -173,7 +176,8 @@ runs from train-rule kill and `tour<5°`; over half of its hits came after a fre
 - The code that matters is the code *of the run* (effective commit, binary mtime), not the
   working tree.
 - Every quantitative statement carries its index and D.
-- **Cruise reading (D = 1000)**, in this order: game outcomes from a game match (M7); then, as
+- **Cruise reading (D at the final side: 1000, 1414 from the 2026-12-02 default)**, in this
+  order: game outcomes from a game match (M7); then, as
   indicators only, hits/tank-s per distance band (probe, sides 550 and 1000) in first life, dump
   (emptied reserve: median, share emptying, share disarmed), hit/shell, trigger selectivity
   (`p_al` / `p_off`); CSV kill/hit, D, fire, Hc/σ only to explain.

@@ -68,8 +68,6 @@ namespace arenai::model {
 
         void kill();
 
-        void restore();
-
         float receive_damages(const ImpactInfo &impact);
         std::vector<ImpactInfo> consume_hits_received();
 

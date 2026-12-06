@@ -20,11 +20,6 @@ namespace arenai::agent {
         std::vector<torch::Tensor> closing_values;
     };
 
-    struct GaeResult {
-        torch::Tensor advantages;
-        torch::Tensor returns;
-    };
-
     class PpoTrainer final : public AbstractTrainer {
     public:
         PpoTrainer(
@@ -111,7 +106,8 @@ namespace arenai::agent {
             torch::Tensor fire_masks;
             torch::Tensor old_continuous_log_probs;
             torch::Tensor old_discrete_log_probs;
-            torch::Tensor advantages;
+            torch::Tensor aim_advantages;
+            torch::Tensor discrete_advantages;
             torch::Tensor returns;
 
             FlatRows select(const torch::Tensor &idx) const;
@@ -137,7 +133,8 @@ namespace arenai::agent {
         CriticBlock backward_critic(const FlatRows &block, float batch_fraction) const;
 
         CriticPass evaluate_critic(const PpoRollout &rollout, torch::Device device) const;
-        GaeResult compute_gae(const PpoRollout &rollout, const CriticPass &critic_pass) const;
+        ShapedAdvantages
+        compute_gae(const PpoRollout &rollout, const CriticPass &critic_pass) const;
 
         void set_train(bool train) const;
         void to(torch::Device device) const;

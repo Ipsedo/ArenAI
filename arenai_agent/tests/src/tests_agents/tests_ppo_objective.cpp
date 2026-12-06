@@ -108,7 +108,58 @@ TEST(PpoObjective, AimShapingEntersTheAdvantageOneStepOnly) {
 
     // event GAE (3, 4, 4), plus 6 on the last step alone
     const auto expected = normalized(torch::tensor({3.f, 4.f, 10.f}).reshape({3, 1, 1}), valids);
-    ASSERT_TRUE(torch::allclose(shaped.advantages, expected));
+    ASSERT_TRUE(torch::allclose(shaped.aim_advantages, expected));
+}
+
+TEST(PpoObjective, DiscreteAdvantageIgnoresTheAimShaping) {
+    const auto event_advantages = torch::tensor({3.f, 4.f, 4.f}).reshape({3, 1, 1});
+    const auto valids = torch::ones({3, 1, 1});
+
+    const auto shaped = shaped_advantages(
+        event_advantages, torch::tensor({0.f, 0.f, 6.f}).reshape({3, 1, 1}),
+        torch::zeros({3, 1, 1}), valids);
+
+    ASSERT_TRUE(torch::allclose(shaped.discrete_advantages, normalized(event_advantages, valids)));
+}
+
+TEST(PpoObjective, EachHeadGroupLearnsFromItsOwnAdvantage) {
+    const auto aim_log_probs = torch::zeros({2, 1}, torch::requires_grad());
+    const auto discrete_log_probs = torch::zeros({2, 1}, torch::requires_grad());
+    const auto aim_advantages = torch::tensor({3.f, -1.f}).reshape({2, 1});
+    const auto discrete_advantages = torch::tensor({-2.f, 5.f}).reshape({2, 1});
+
+    const auto [surrogate, kl, clipped] = grouped_clipped_surrogate(
+        {.log_probs = aim_log_probs,
+         .old_log_probs = torch::zeros({2, 1}),
+         .advantages = aim_advantages},
+        {.log_probs = discrete_log_probs,
+         .old_log_probs = torch::zeros({2, 1}),
+         .advantages = discrete_advantages},
+        0.2f);
+
+    surrogate.sum().backward();
+    // at ratio 1, d(surrogate)/d(group log-prob) is the group's advantage alone
+    ASSERT_TRUE(torch::allclose(aim_log_probs.grad(), aim_advantages));
+    ASSERT_TRUE(torch::allclose(discrete_log_probs.grad(), discrete_advantages));
+    ASSERT_FLOAT_EQ(kl.abs().sum().item<float>(), 0.f);
+    ASSERT_FLOAT_EQ(clipped.sum().item<float>(), 0.f);
+}
+
+TEST(PpoObjective, GroupedKlIsTheJointRatioKl) {
+    const auto [surrogate, kl, clipped] = grouped_clipped_surrogate(
+        {.log_probs = torch::full({1, 1}, std::log(2.f)),
+         .old_log_probs = torch::zeros({1, 1}),
+         .advantages = torch::ones({1, 1})},
+        {.log_probs = torch::full({1, 1}, std::log(1.5f)),
+         .old_log_probs = torch::zeros({1, 1}),
+         .advantages = torch::ones({1, 1})},
+        0.2f);
+
+    // joint ratio 3: r - 1 - log r
+    ASSERT_NEAR(kl.item<float>(), 2.f - std::log(3.f), 1e-5f);
+    // both groups clipped, each surrogate at 1 + epsilon
+    ASSERT_NEAR(surrogate.item<float>(), 2.4f, 1e-5f);
+    ASSERT_TRUE(torch::allclose(clipped, torch::ones({1, 2})));
 }
 
 TEST(PpoObjective, AimShapingLeavesTheValueTargetUnchanged) {

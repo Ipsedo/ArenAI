@@ -51,8 +51,9 @@ namespace arenai::agent {
         const torch::Tensor &event_advantages, const torch::Tensor &aim_shaping_in_return_units,
         const torch::Tensor &values, const torch::Tensor &valids) {
         return {
-            .advantages =
+            .aim_advantages =
                 normalized(event_advantages + aim_shaping_in_return_units * valids, valids),
+            .discrete_advantages = normalized(event_advantages, valids),
             .returns = event_advantages + values};
     }
 
@@ -69,6 +70,27 @@ namespace arenai::agent {
             .log_ratio = log_ratio,
             .ratio = ratio,
             .kl = (ratio - 1.f - log_ratio).detach().flatten()};
+    }
+
+    GroupedSurrogate grouped_clipped_surrogate(
+        const HeadGroup &aim, const HeadGroup &discrete, const float clip_epsilon) {
+        const auto aim_terms =
+            clipped_surrogate(aim.log_probs, aim.old_log_probs, aim.advantages, clip_epsilon);
+        const auto discrete_terms = clipped_surrogate(
+            discrete.log_probs, discrete.old_log_probs, discrete.advantages, clip_epsilon);
+
+        const auto joint_log_ratio = torch::clamp(
+                                         aim_terms.log_ratio + discrete_terms.log_ratio,
+                                         -LOG_RATIO_MAX_ABS, LOG_RATIO_MAX_ABS)
+                                         .detach();
+        const auto clipped = [clip_epsilon](const ClippedSurrogate &terms) {
+            return ((terms.ratio - 1.f).abs() > clip_epsilon).to(torch::kFloat).detach();
+        };
+
+        return {
+            .surrogate = aim_terms.surrogate + discrete_terms.surrogate,
+            .kl = (torch::exp(joint_log_ratio) - 1.f - joint_log_ratio).flatten(),
+            .clipped = torch::cat({clipped(aim_terms), clipped(discrete_terms)}, -1)};
     }
 
     KlStop::KlStop(const float target_kl)

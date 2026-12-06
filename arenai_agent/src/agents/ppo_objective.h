@@ -27,7 +27,9 @@ namespace arenai::agent {
 
     struct ShapedAdvantages {
         // [T, nb_tanks, 1] normalised event GAE plus the one-step aim shaping
-        torch::Tensor advantages;
+        torch::Tensor aim_advantages;
+        // [T, nb_tanks, 1] normalised event GAE
+        torch::Tensor discrete_advantages;
         // [T, nb_tanks, 1] value targets of the event return only
         torch::Tensor returns;
     };
@@ -48,6 +50,25 @@ namespace arenai::agent {
     ClippedSurrogate clipped_surrogate(
         const torch::Tensor &log_probs, const torch::Tensor &old_log_probs,
         const torch::Tensor &advantages, float clip_epsilon);
+
+    struct HeadGroup {
+        // [N, 1]
+        torch::Tensor log_probs;
+        torch::Tensor old_log_probs;
+        torch::Tensor advantages;
+    };
+
+    struct GroupedSurrogate {
+        // [N, 1] sum of the groups' clipped surrogates
+        torch::Tensor surrogate;
+        // [N] sampled KL of the joint ratio
+        torch::Tensor kl;
+        // [N, 2] 1 where the group's ratio is clipped
+        torch::Tensor clipped;
+    };
+
+    GroupedSurrogate
+    grouped_clipped_surrogate(const HeadGroup &aim, const HeadGroup &discrete, float clip_epsilon);
 
     // early stopping of the actor epochs
     class KlStop {

@@ -694,9 +694,12 @@ classDiagram
   alignment of each tank's gun with the firing solution on its nearest living enemy in line of sight
   (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation),
   $c$ the agent's `--aim_shaping_scale`. It travels apart from the event reward $r$: `ppo`,
-  `ppo_liquid`, `ppg` add it to the advantage after the GAE, one step only,
-  $\hat A_t = \mathrm{norm}\big(\mathrm{GAE}_\lambda(r/\sigma_R)_t + c F_t/\sigma_R\big)$ ($\sigma_R$ the
-  return scaler's sd, `shaped_advantages`), and the critic learns the event return only; `sac` stores $r + F$ ($c = 1$).
+  `ppo_liquid`, `ppg` add it after the GAE, one step only, to the advantage of the aim heads (drive and gun)
+  alone, $\hat A^{aim}_t = \mathrm{norm}\big(\mathrm{GAE}_\lambda(r/\sigma_R)_t + c F_t/\sigma_R\big)$, while
+  the fire and zoom heads take $\hat A^{disc}_t = \mathrm{norm}\big(\mathrm{GAE}_\lambda(r/\sigma_R)_t\big)$
+  ($\sigma_R$ the return scaler's sd, `shaped_advantages`); each group has its own clipped ratio and the KL
+  stop reads the joint ratio (`grouped_clipped_surrogate`); the critic learns the event return only; `sac`
+  stores $r + F$ ($c = 1$).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used

@@ -108,7 +108,8 @@ namespace arenai::agent {
             .fire_masks = rows(fire_masks),
             .old_continuous_log_probs = rows(old_continuous_log_probs),
             .old_discrete_log_probs = rows(old_discrete_log_probs),
-            .advantages = rows(advantages),
+            .aim_advantages = rows(aim_advantages),
+            .discrete_advantages = rows(discrete_advantages),
             .returns = rows(returns),
         };
     }
@@ -144,7 +145,8 @@ namespace arenai::agent {
             .fire_masks = flat(rollout.states.get_fire_mask()),
             .old_continuous_log_probs = flat(rollout.continuous_log_probs),
             .old_discrete_log_probs = flat(rollout.discrete_log_probs),
-            .advantages = flat(gae.advantages),
+            .aim_advantages = flat(gae.aim_advantages),
+            .discrete_advantages = flat(gae.discrete_advantages),
             .returns = flat(gae.returns),
         };
 
@@ -287,15 +289,16 @@ namespace arenai::agent {
         const auto discrete_mask =
             TorchState::discrete_action_mask(block.fire_masks, discrete_proba.size(-1));
 
-        const auto log_probs =
-            gaussian_tanh_log_pdf(block.continuous_pre_tanh, mu, sigma).sum(-1, true)
-            + (bernoulli_log_proba(block.discrete_actions, discrete_proba) * discrete_mask)
-                  .sum(-1, true);
-        const auto old_log_probs =
-            block.old_continuous_log_probs.sum(-1, true) + block.old_discrete_log_probs;
-
-        const auto [surrogate, log_ratio, ratio, kl] =
-            clipped_surrogate(log_probs, old_log_probs, block.advantages, clip_epsilon);
+        const auto [surrogate, kl, clipped] = grouped_clipped_surrogate(
+            {.log_probs = gaussian_tanh_log_pdf(block.continuous_pre_tanh, mu, sigma).sum(-1, true),
+             .old_log_probs = block.old_continuous_log_probs.sum(-1, true),
+             .advantages = block.aim_advantages},
+            {.log_probs =
+                 (bernoulli_log_proba(block.discrete_actions, discrete_proba) * discrete_mask)
+                     .sum(-1, true),
+             .old_log_probs = block.old_discrete_log_probs,
+             .advantages = block.discrete_advantages},
+            clip_epsilon);
 
         const auto continuous_entropy = gaussian_tanh_entropy(mu, sigma);
         const auto discrete_entropy = bernoulli_entropy(discrete_proba) * discrete_mask;
@@ -318,8 +321,7 @@ namespace arenai::agent {
         discrete_entropy_metric->add(
             (discrete_entropy.sum() / discrete_mask.sum().clamp_min(1.f)).item<float>());
 
-        clip_fraction_metric->add(
-            ((ratio - 1.f).abs() > clip_epsilon).to(torch::kFloat).mean().item<float>());
+        clip_fraction_metric->add(clipped.mean().item<float>());
 
         return kl;
     }
@@ -404,7 +406,7 @@ namespace arenai::agent {
             .closing_values = closing_values};
     }
 
-    PpgGaeResult
+    ShapedAdvantages
     PpgTrainer::compute_gae(const PpgRollout &rollout, const PpgCriticPass &critic_pass) const {
         const auto &values = critic_pass.values;
 
@@ -421,11 +423,9 @@ namespace arenai::agent {
 
         const auto deltas = rewards + gamma * next_values * (1.f - cuts) - values;
 
-        const auto [advantages, returns] = shaped_advantages(
+        return shaped_advantages(
             generalized_advantages(deltas, segment_ends, gamma * gae_lambda),
             return_scaler->in_return_units(rollout.aim_shapings), values, valids);
-
-        return {.advantages = advantages, .returns = returns};
     }
 
     std::vector<std::shared_ptr<AbstractMetric>> PpgTrainer::get_metrics() {

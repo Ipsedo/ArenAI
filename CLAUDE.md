@@ -181,6 +181,12 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   `final-check` is green, commit with `git commit --no-verify`, split commits included: the hooks
   are never replayed at commit (2026-11-27, « si pre-commit est passé une fois pas besoin de le
   rejouer »).
+- **Trunk** (developer, 2026-12-06, « trunc base sur master avec rebase systématique, plus de
+  branche develop »). `master` is the only long-lived branch: commit on it directly — this
+  overrides the default « on the default branch, branch first » — or on a short-lived branch
+  rebased onto `master` then fast-forwarded. Never a merge commit, never `git pull` without
+  `--rebase`, never a `develop` branch. A release is ordered by a pushed `v*` tag
+  (`.github/workflows/arenai-release.yml`), never by a push.
 
 ## Architecture
 

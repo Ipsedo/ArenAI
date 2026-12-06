@@ -79,3 +79,20 @@ at the save of 567 s25's index (≈ 675 k), then s32.
 - Miss 28–31 m vs 21–22 m in 567: larger sides, confounded.
 - Markers: α canon_x growth rate (3.3e-3 at 306 k; ×1.4 per 30 k) — a plateau means σ restored; continued growth
   ⟹ entropy term dominates the turret's gradient. skip > 0.2 ⟹ KL budget eaten.
+
+## Update at 442 k (2026-12-06 01:27, running, save_16, 34.1 k steps/h)
+
+| window 400–442 k | side | hit | kill/ep | fire | ep s | dry | miss m | Hd | Hc | skip | α canon_x |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 567 | 402 | 0.386 | 18.5 | 0.38 | 102 | 0.72 | 25.4 | 0.35 | −0.43 | 0.020 | 1.0e-4 |
+| 568 | 396 | 0.382 | 18.6 | 1.33 | 27 | 0.65 | 26.3 | 0.56 | −0.55 | 0.156 | 5.9e-3 |
+
+- At equal index **and equal mean side** (≈ 400) hit and kill/ep are identical (within one window sd) — 568's earlier
+  lead (bin 2 at 225 k vs 376 k) did not turn into a better train-rule outcome at 400–442 k.
+- Regimes differ: 568 keeps 27 s episodes and fire 1.33 (567: 102 s, 0.38, Hd 0.35 = shell-saving / stingy trigger
+  regime). 568 dry 0.65 vs 0.72 despite 3.5× fire.
+- Break at ≈ 370 k: teacher refocuses on bin 0 (p_bin_0 0.17 → 0.51, side 398 → 369) while hit 0.385 → 0.414,
+  kill 18.9 → 21.0, Hc −0.73 → −0.61, r_rcv more negative; α canon_x pauses (5.4–5.5e-3 over 370–415 k) then resumes
+  (5.9e-3). Hit rise co-moves with the smaller side ⟹ not attributable to skill. α canon_y keeps rising (3.4e-3).
+- Bin 3 still closed at 442 k (frontier at bin 2 since 225 k, 217 k). skip 0.15–0.19 (KL regime, < 0.2 marker C).
+- α canon_x/y: monotonic growth ×59 / ×34 567's floor; σ canon stalemate (probe s11) — re-check σ canon at s16.

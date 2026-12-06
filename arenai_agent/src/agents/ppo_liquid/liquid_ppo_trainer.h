@@ -23,6 +23,11 @@ namespace arenai::agent {
         torch::Tensor critic_hiddens;
     };
 
+    struct LiquidGaeResult {
+        torch::Tensor advantages;
+        torch::Tensor returns;
+    };
+
     // per live transition of a rollout, the two first-epoch pushes on log sigma
     struct LiquidSigmaGradients {
         // [N] indices in the rollout
@@ -149,8 +154,7 @@ namespace arenai::agent {
             torch::Tensor fire_masks;
             torch::Tensor old_continuous_log_probs;
             torch::Tensor old_discrete_log_probs;
-            torch::Tensor aim_advantages;
-            torch::Tensor discrete_advantages;
+            torch::Tensor advantages;
             torch::Tensor returns;
             torch::Tensor valids;
             torch::Tensor actor_hiddens;
@@ -190,8 +194,8 @@ namespace arenai::agent {
             torch::Tensor mu;
             torch::Tensor sigma;
             torch::Tensor discrete_mask;
-            // [N, 2] 1 where the aim / discrete ratio is clipped
-            torch::Tensor clipped;
+            torch::Tensor ratio;
+            torch::Tensor log_ratio;
             // [N]
             torch::Tensor kl;
             torch::Tensor continuous_entropy;
@@ -240,7 +244,7 @@ namespace arenai::agent {
 
         // sequential critic pass over the rollout, advancing critic_carry
         LiquidCriticPass evaluate_critic(const LiquidPpoRollout &rollout, torch::Device device);
-        ShapedAdvantages
+        LiquidGaeResult
         compute_gae(const LiquidPpoRollout &rollout, const LiquidCriticPass &critic_pass) const;
 
         void set_train(bool train) const;

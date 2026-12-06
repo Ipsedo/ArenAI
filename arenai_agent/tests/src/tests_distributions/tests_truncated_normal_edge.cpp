@@ -51,14 +51,20 @@ TEST_F(TruncatedNormalEdgeTest, SampleWithMuOutsideBounds) {
 }
 
 TEST_F(TruncatedNormalEdgeTest, LogPdfAndPdfConsistent) {
-    const auto mu = torch::randn({50});
-    const auto sigma = torch::rand({50}) + 0.1f;
-    const auto x = torch::clamp(mu + torch::randn({50}) * 0.1f, -0.99f, 0.99f);
+    // rows (mu, sigma, z), x = mu + z * sigma: |z| <= 7 keeps pdf representable in float32
+    const auto grid = torch::cartesian_prod(
+        {torch::tensor({-1.5f, -1.f, -0.5f, 0.f, 0.5f, 1.f, 1.5f}),
+         torch::tensor({0.1f, 0.3f, 1.1f}), torch::tensor({-7.f, -3.f, -1.f, 0.f, 1.f, 3.f, 7.f})});
+    const auto in_bounds =
+        torch::le(torch::abs(grid.select(1, 0) + grid.select(1, 2) * grid.select(1, 1)), 0.99f);
+    const auto mu = grid.select(1, 0).masked_select(in_bounds);
+    const auto sigma = grid.select(1, 1).masked_select(in_bounds);
+    const auto x = mu + grid.select(1, 2).masked_select(in_bounds) * sigma;
 
     const auto log_pdf = truncated_normal_log_pdf(x, mu, sigma);
     const auto pdf = truncated_normal_pdf(x, mu, sigma);
 
-    const auto log_pdf_from_pdf = torch::log(torch::clamp_min(pdf, 1e-30f));
+    const auto log_pdf_from_pdf = torch::log(pdf);
 
     ASSERT_TRUE(torch::allclose(log_pdf, log_pdf_from_pdf, 1e-2, 1e-5))
         << "log_pdf and log(pdf) should be consistent";

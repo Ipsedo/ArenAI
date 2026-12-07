@@ -97,6 +97,22 @@ find "$MACOS" "$FRAMEWORKS" -type f \( -perm -u+x -o -name "*.dylib" \) | while 
     fi
 done
 
+# dylibbundler rewrites every rpath to the same one, and dyld refuses a duplicate LC_RPATH
+rpaths() { otool -l "$1" | awk '/cmd LC_RPATH/ { getline; getline; print $2 }'; }
+find "$MACOS" "$FRAMEWORKS" -type f \( -perm -u+x -o -name "*.dylib" \) | while read -r binary; do
+    file "$binary" | grep -q "Mach-O" || continue
+    rpaths "$binary" | sort | uniq -d | while read -r rpath; do
+        while rpaths "$binary" | grep -qxF "$rpath"; do
+            install_name_tool -delete_rpath "$rpath" "$binary"
+        done
+        install_name_tool -add_rpath "$rpath" "$binary"
+    done
+    if [ -n "$(rpaths "$binary" | sort | uniq -d)" ]; then
+        echo "$binary still has a duplicate LC_RPATH" >&2
+        exit 1
+    fi
+done
+
 # arm64 refuses binaries whose signature was invalidated by the path rewrites
 find "$MACOS" "$FRAMEWORKS" -type f \( -perm -u+x -o -name "*.dylib" \) | while read -r binary; do
     file "$binary" | grep -q "Mach-O" || continue

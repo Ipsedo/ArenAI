@@ -66,6 +66,9 @@ dylibbundler -of -b "${BUNDLER_ARGS[@]}" -d "$FRAMEWORKS" \
 # Vulkan driver: loaded at runtime by the loader, never linked
 MOLTENVK_PREFIX=$(brew --prefix molten-vk)
 cp "$(find -L "$MOLTENVK_PREFIX" -name libMoltenVK.dylib | head -1)" "$FRAMEWORKS/"
+chmod +w "$FRAMEWORKS/libMoltenVK.dylib"
+install_name_tool -id "@executable_path/../Frameworks/libMoltenVK.dylib" \
+    "$FRAMEWORKS/libMoltenVK.dylib"
 python3 - "$(find -L "$MOLTENVK_PREFIX" -name MoltenVK_icd.json | head -1)" \
     "$ICD_DIR/MoltenVK_icd.json" <<'EOF'
 import json

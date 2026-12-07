@@ -78,8 +78,9 @@ with open(sys.argv[2], "w") as target:
     json.dump(manifest, target, indent=4)
 EOF
 
-if [ ! -f "$FRAMEWORKS/libvulkan.1.dylib" ]; then
-    echo "libvulkan.1.dylib was not bundled" >&2
+# dylibbundler copies the symlink target, e.g. libvulkan.1.4.363.dylib
+if ! compgen -G "$FRAMEWORKS/libvulkan.*.dylib" > /dev/null; then
+    echo "libvulkan was not bundled" >&2
     exit 1
 fi
 

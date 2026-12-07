@@ -14,7 +14,7 @@ namespace arenai::agent {
     namespace {
         // least-squares slope of hit/shell against episode index over the last nb_last episodes
         float slope(const std::deque<std::pair<long, float>> &bin, const int nb_last) {
-            const auto first = bin.end() - std::min(static_cast<long>(nb_last), std::ssize(bin));
+            const auto first = bin.end() - std::min<std::ptrdiff_t>(nb_last, std::ssize(bin));
             const auto n = static_cast<double>(std::distance(first, bin.end()));
 
             double mean_t = 0.;

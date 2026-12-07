@@ -14,6 +14,75 @@ versions follow the git tags.
 
 - « PPO Liquid (debug model) » preset.
 
+## [1.3.4] - 2026-12-01
+
+### Added
+
+- `arenai_agent_match`: headless matches under the desktop game's rules, with approach and
+  off-field acquisition oracles.
+- Probe executables `arenai_agent_render_bench`, `arenai_agent_trigger_gradients` and
+  `arenai_agent_drive_cut_replay`; probe exports of vision frames, critic value and per-step rewards.
+- Full-turn panorama as a second vision input, its shared encoder trained by an enemy-visibility
+  mask.
+- Minimap with camera orientation, all gamepad buttons mapped, new graphics parameters in the menu.
+- Dead tanks drawn as hatched wrecks in the agent's vision.
+- Received hit direction in the proprioception; leaving the arena ends the episode.
+- macOS build in CI (experimental).
+- `docs/ARCHITECTURE.md`, `docs/BUILD.md`, `docs/USAGE.md`, `docs/decisions.md` and this changelog.
+
+### Changed
+
+- Reward shaped by a hit-probability potential; single advantage for all actions (separate aim
+  credit removed).
+- Vision encoder: flattened 7-block CNN instead of the spatial softmax.
+- Value bootstrapped on the last state at the episode time limit.
+- Agent vision size is a compile-time constant.
+- Renderers share meshes, sky texture and scene pipelines; diffuse meshes drawn indexed.
+- Trained `ppo_liquid` model.
+
+### Fixed
+
+- Each landed shell counted once in the probe shot metrics.
+- Tanks spawning above the ground in tests.
+
+## [1.3.2] - 2026-11-16
+
+### Changed
+
+- Turret and canon actions mapped through $a\,|a|$ (fine control near 0).
+- Aim potential scored by the miss distance ratio, full score only through the target centre.
+- Shell economy: 2 shells regained per hit, penalty on an empty reserve proportional to the
+  curriculum.
+- Trained `ppo_liquid` and `ppg` models.
+
+## [1.3.1] - 2026-11-13
+
+### Added
+
+- `ppg` agent (phasic policy gradient) and `sac` agent (factorised hybrid actor, one temperature
+  per action).
+- `arenai_agent_probe` and `arenai_agent_sigma_gradients` executables.
+- Gun laying: the canon is stabilised against the tank's movements.
+- Shell economy: limited reserve, shells regained on hit.
+- Parts health ratios in the proprioception.
+- Victory event and maximum enemy score in the game.
+- Redesigned menu: home page, loading page, animations, anti-aliasing, torch device toggle.
+- Per-action entropy metrics.
+
+### Changed
+
+- `ppo`, `ppo_liquid` and `ppg` use a tanh Gaussian policy with one automatic entropy coefficient
+  per action and a soft clamp on $\log\sigma$.
+- Aim potential reward computed from the theoretical shell trajectory.
+- Fire action and its entropy masked when the tank cannot fire.
+- Returns normalised; gradients accumulated over the rollout for real epochs.
+- Observation types split into vision, proprioception and metadata.
+
+### Fixed
+
+- Critic not learning (GPU batch size separated from the optimizer batch size).
+- Gamepad navigation and screen scale in the menu.
+
 ## [1.2.6] - 2026-09-27
 
 ### Changed
@@ -143,6 +212,9 @@ versions follow the git tags.
   and Android app.
 
 [1.3.7]: https://github.com/Ipsedo/ArenAI/compare/v1.3.6...v1.3.7
+[1.3.4]: https://github.com/Ipsedo/ArenAI/compare/v1.3.2...v1.3.4
+[1.3.2]: https://github.com/Ipsedo/ArenAI/compare/v1.3.1...v1.3.2
+[1.3.1]: https://github.com/Ipsedo/ArenAI/compare/v1.2.6...v1.3.1
 [1.2.6]: https://github.com/Ipsedo/ArenAI/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/Ipsedo/ArenAI/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/Ipsedo/ArenAI/compare/v1.2.3...v1.2.4

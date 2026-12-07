@@ -102,10 +102,11 @@ rpaths() { otool -l "$1" | awk '/cmd LC_RPATH/ { getline; getline; print $2 }'; 
 find "$MACOS" "$FRAMEWORKS" -type f \( -perm -u+x -o -name "*.dylib" \) | while read -r binary; do
     file "$binary" | grep -q "Mach-O" || continue
     rpaths "$binary" | sort | uniq -d | while read -r rpath; do
-        while rpaths "$binary" | grep -qxF "$rpath"; do
+        # grep -c reads the whole stream: grep -q would SIGPIPE awk under pipefail
+        count=$(rpaths "$binary" | grep -cxF "$rpath")
+        for _ in $(seq 2 "$count"); do
             install_name_tool -delete_rpath "$rpath" "$binary"
         done
-        install_name_tool -add_rpath "$rpath" "$binary"
     done
     if [ -n "$(rpaths "$binary" | sort | uniq -d)" ]; then
         echo "$binary still has a duplicate LC_RPATH" >&2

@@ -44,6 +44,10 @@ FetchContent_Declare(
         GIT_TAG af13ed898a05fb1dbd4c16306e630f9caf27a6f6 # 1.31 + fixes
 )
 FetchContent_MakeAvailable(soil2)
+# SOIL2 calls CFBundle* on macOS without linking CoreFoundation
+if(APPLE)
+    target_link_libraries(soil2 INTERFACE "-framework CoreFoundation")
+endif()
 
 # ARENAI modules
 set(ARENAI_AGENT_PATH "${CMAKE_CURRENT_SOURCE_DIR}/src")

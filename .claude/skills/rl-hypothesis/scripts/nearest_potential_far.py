@@ -4,6 +4,7 @@ Usage: nearest_potential_far.py <probe prefix> <save folder>
 Needs <prefix>.csv (decisions with `aim_p` and `value`) and <prefix>_rewards.csv. Bands on the NEAREST living enemy.
 A: potential on / peak by distance band. B: turret credit, critic-free (F one-step, event lambda-return E, E + c F).
 C: decisions aligned < 5 deg on a target beyond 100 m that is not the nearest. D: same credit with the run's critic (GAE).
+E: trigger and hold once aligned < 2 deg, by target distance, target = the nearest or not.
 """
 import sys, numpy as np, pandas as pd, torch
 pre, save = sys.argv[1], sys.argv[2]
@@ -74,3 +75,16 @@ for lo, hi in BANDS[:4]:
             cells.append(f"{corr(toward[m], A[m]):+.3f}")
         row.append(" / ".join(cells))
     print(f"{lo}-{hi:g} | " + " | ".join(row))
+# E. trigger and hold once aligned, target = the nearest or another enemy
+e = pd.read_csv(pre+".csv", sep=";", usecols=["episode","step","tank","distance","yaw","best_angle","best_distance","can_fire","shells","p_fire"]).sort_values(["episode","tank","step"]).reset_index(drop=True)
+n15 = e.groupby(["episode","tank"]).shift(-15)
+ok = (n15.step == e.step+15) & (n15.distance > 0)
+arm = (e.can_fire > 0) & (e.shells > 0) & (e.step >= 10) & (e.distance > 0)
+print("\nE. aligned < 2 deg on the best target (armed): band | target | n | p_fire | still < 5 deg on a target within 25 m of that range after 15 steps | nearest < 5 deg after 15 steps")
+for lo, hi in ((0, 60), (60, 100), (100, 150), (150, 250)):
+    al = arm & (e.best_angle < 2) & (e.best_distance >= lo) & (e.best_distance < hi)
+    for name, m in (("nearest", al & (e.distance >= e.best_distance-10)), ("other", al & (e.distance < e.best_distance-10))):
+        if m.sum() < 30: print(f"{lo}-{hi} | {name} | {m.sum()} | -"); continue
+        k = m & ok
+        hold = ((n15.best_angle < 5) & ((n15.best_distance-e.best_distance).abs() < 25))[k].mean()
+        print(f"{lo}-{hi} | {name} | {m.sum()} | {e.p_fire[m].mean():.3f} | {hold:.3f} | {(n15.yaw.abs()[k] < 5).mean():.3f}")

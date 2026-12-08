@@ -40,3 +40,23 @@ se ≈ 0.015–0.02 per cell (100–150 m: n 2 149 / 4 694). sd on armed decisio
 - Side reading, index-confounded: 568 s11 ($c = 100$, 2 exports, n 919 / 1 185 at 100–150 m) nearest < 5° 0.36–0.50 / 0.21–0.25 / 0.09–0.13 at 0–60 / 60–100 / 100–150 m — the heavy nearest-enemy potential raised near alignment, not far alignment.
 - Lead, not established: with the events alone, turning toward a far nearest enemy behind (100–150 m, 90–180°) has credit −0.041 (≈ 2.8 se, n 4 694).
 - Indicators under train rules (stochastic, 32 tanks); no game outcome.
+
+## Once aligned < 2° on its best target: the nearest enemy vs another one (section E of the script)
+
+The developer, 2026-12-08, second statement: « c'est du fait que le potential reward est calculé sur l'ennemi visible le plus proche, ça ne tient pas compte des autres visibles ». Prediction if true: aligned on a non-nearest target, the turret leaves it for the nearest and holds it less than a nearest target at equal distance.
+
+| target distance | target | n | p_fire | still on a target at that range after 15 steps | on the nearest (< 5°) after 15 steps |
+|---|---|---|---|---|---|
+| 0–60 m | nearest | 509 | 0.772 | 0.530 | 0.622 |
+| 60–100 m | nearest | 1 036 | 0.682 | 0.609 | 0.588 |
+| 60–100 m | other | 587 | 0.530 | 0.598 | 0.044 |
+| 100–150 m | nearest | 313 | 0.473 | 0.597 | 0.530 |
+| 100–150 m | other | 1 027 | 0.369 | 0.582 | 0.043 |
+| 150–250 m | other | 1 246 | 0.207 | 0.350 | 0.164 |
+
+save_0 floor of the hold (150–250 m, other, n 41): 0.122. « other » = a living enemy at least 10 m closer exists; whether that closer enemy is in line of sight is not in the export.
+
+- **Refuted on the turret.** At equal distance the hold is the same on a non-nearest target as on the nearest (0.598 vs 0.609, 0.582 vs 0.597) and the turret does not go to the nearest (0.04 after 15 steps) ⟹ the potential's target does not pull the gun off the other visible enemies, as its 1.5 % weight predicts.
+- What falls with distance is the trigger on an aligned target (0.77 → 0.68 → 0.47 → 0.21), and the hold only beyond 150 m (0.35). The trigger is 0.10–0.15 lower on a non-nearest target at equal distance — not explained (the potential does not pay the trigger; sight of the target not controlled).
+- Prior replay of the same idea on 567 s32 (2026-12-05, potential over every enemy in line of sight weighted 1/d, 1/d², softmax): refuted by its rule, but its metric was the credit toward the nearest enemy < 100 m — it did not measure far targets.
+- Bound: $\mathrm{corr}(z, G + F) - \mathrm{corr}(z, G) \le \sigma_F/\sigma_G = 0.015$ whatever the target of the potential at $c = 1$ ($z$ turret noise, $G$ event GAE, $F$ shaping).

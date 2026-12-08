@@ -479,3 +479,20 @@ Offline evaluator of L2 (hit table by band × combined true error from the poole
 | s72, 100–150 m | 0.370 | 0.322 | 0.242 | 0.189 |
 
 A gun still at the same errors keeps the κ 0 column. Median gun motion at the shot: 3.5° (yaw) / 2.2° (pitch) per decision at s36, 5.1° / 3.3° at s72. ⟹ from κ ≈ 0.5 the sweep-and-fire shot falls under the 0.5 that returns its shell at 60–100 m: the mechanic would open a gap of 0.10–0.20 of hit per shot between a settled and a sweeping gun. Size of an incentive, not evidence of learning.
+
+## 21. Evaluator of lead L1: exploration noise on the oracle's gun, linear vs cubic command (2026-12-08)
+
+« Diagnostic jetable, pas un remède. » Launch authorised by the developer (G7), 19:51–19:57, GPU shared. Throw-away build B plus `ARENAI_DIAG_NOISE` (σ) and `ARENAI_DIAG_EXPO` ($p$) in its probe: on the oracle's turret and canon commands $u \in [-1, 1]$, $a = \mathrm{sign}(u)|u|^{1/p} + \sigma\varepsilon$, $\varepsilon \sim \mathcal N(0, 1)$, command applied $\mathrm{sign}(a)|a|^p$; $p$ = 1 is today's linear map. Probes `save_36_side500_truegeom_oracle_noise{0, 0.05_expo1, 0.05_expo3, 0.1_expo1, 0.1_expo3}`, 4 ep., side 500, `--oracle --oracle_tolerance 1` (the oracle's trigger fires only with both true errors under 1°).
+
+Prediction written before: linear map ⟹ the noise alone moves the gun ≈ 0.9° per decision at σ 0.05 and the hit at 100–150 m falls under the oracle's; cubic ⟹ as the oracle.
+
+| 60–100 / 100–150 m | no noise | σ 0.05 linear | σ 0.05 cubic | σ 0.10 linear | σ 0.10 cubic |
+|---|---|---|---|---|---|
+| median \|yaw\| in the window | 0.51° / 0.23° | 1.04° / 0.98° | 0.34° / 0.26° | 1.64° / 1.61° | 0.25° / 0.21° |
+| both errors within 1° (share of the window) | 0.67 / 0.82 | 0.40 / 0.39 | 0.76 / 0.83 | 0.19 / 0.20 | 0.81 / 0.80 |
+| gun yaw motion per decision, median | 0.10° / 0.06° | 0.60° / 0.59° | 0.11° / 0.08° | 1.13° / 1.11° | 0.13° / 0.12° |
+| hit/shell, clear path | 0.898 / 0.815 | 0.933 / 0.816 | 0.908 / 0.703 | 0.944 / 0.901 | 0.901 / 0.740 |
+| kill reward per episode | 32.8 | 28.8 | 33.8 | 26.5 | 36.0 |
+
+- **Met on the gun, not on the hit per shell.** Under the linear command the sampling noise alone keeps a perfectly commanded gun 1.0° (σ 0.05) to 1.6° (σ 0.10) off the target and within 1° on 0.39 / 0.19 of the decisions instead of 0.67–0.82 — at σ 0.10 the level measured on the policy (1.8–2.0°, 0.09–0.13). Under the cubic command the same noise leaves the gun as without noise (0.2–0.3°, 0.76–0.83). The hit per shell does not fall because the oracle's trigger waits for the alignment; the cost shows in the time on target and in the kills (−12 % / −19 % linear, none cubic). The prediction as worded on the hit was wrong.
+- What it establishes: with today's rate command, exploring ($\sigma$ 0.044–0.064 at save_36–56, more earlier) and holding the gun within 1° are incompatible — a settled gun cannot be sampled while the policy explores, whatever its mean. What it does not: that a policy trained with the cubic command settles (save_72 keeps its swing at σ 0.019: the over-gain is in the mean) — only a training says (G4).

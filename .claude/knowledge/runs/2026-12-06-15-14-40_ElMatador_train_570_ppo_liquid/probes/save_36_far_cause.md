@@ -174,3 +174,26 @@ Half of the training tank-episodes (`--fraction 0.5`, ≈ 1 750 frames, 70 s): s
 - Lead, existing export, not an established cause: the true yaw error of consecutive decisions in the population (60–150 m) has autocorrelation +0.32 / +0.15 / +0.51 / +0.26 / +0.29 at lags 1 / 2 / 3 / 5 / 10 decisions ⟹ two components, an oscillation of period ≈ 3 decisions (0.3 s) and an offset that persists over 1 s. Mean command there: sd of tanh(μ canon_x) 0.317 of full scale (5.7°/decision asked) against 0.072 for the sampling noise (median σ 0.048) ⟹ the swing comes from the mean. Which component costs the hits is not measured.
 - Next instrument, not run: the same bench on ≈ 10 × the frames (every frame, more episodes; every from-scratch reader gains ≈ 0.2–0.26 of R² per doubling). Launch ⟹ G7.
 - Indicators under train rules; no game outcome. No remedy proposed (M6).
+
+## 10. « Et si la résolution était trop faible ? » (the developer, 2026-12-08) — zoom forced on / off: confounded, not decided
+
+Geometry from the code (`view::DEFAULT_FOV` π/4 vertical, 256 × 128, `ZOOM_MAGNIFICATION` 2 on the tangent): 1 px = 0.37° without zoom, 0.19° zoomed (quantisation RMS 0.11° / 0.05°). An ≈ 8 m target at 100–150 m spans 2.7–3.8° = 15–21 px zoomed (≈ 20 px measured on the frames of §9). The oracle at a 1° tolerance hits 0.83 on a clear path at 100–150 m (§6); the policy lays and reads at ≈ 1.5° (§7, §8) = 8 px zoomed, 14–28 × the quantisation ⟹ the pixel grid itself is not what bounds the 1.5°.
+
+Launch authorised by the developer (G7): probes `save_36_side500_ep8_zoomon` / `_zoomoff` (8 ep. each, side 500, stochastic, `--zoom on|off --features`, binary of §5; 13:25–13:34, 9 min against 5 announced, GPU shared at 92 %). Rule written before: resolution is the limit if the aim error in degrees and the readout error are ≈ 2 × smaller zoomed (≥ 1.5 ×) and the clear-path hit at 100–150 m rises; not the limit if equal in degrees. Scripts: `aim_error_in_window.py`, `fine_error_readout.py`, `fire_line_clearance.py`.
+
+| | policy's own zoom (`_frames`, mean `p_zoom` 0.85) | zoom forced on | zoom forced off |
+|---|---|---|---|
+| kill reward / hits / shells fired per episode | 14–21 / 265–317 / 725–853 | 10–18 / 232–343 / 706–884 | 0–6 / 29–108 / 360–497 |
+| nearest within 5° (yaw and pitch), share of decisions, 0–60 / 60–100 / 100–150 m | 0.428 / 0.283 / 0.163 | 0.448 / 0.341 / 0.200 | 0.123 / 0.101 / 0.029 |
+| median \|yaw\| in that window | 1.55° / 1.54° / 1.52° | 1.62° / 1.43° / 1.52° | 2.09° / 2.08° / 2.29° |
+| median \|pitch\| in that window | 1.45° / 1.09° / 1.18° | 1.39° / 1.13° / 1.16° | 3.16° / 2.81° / 3.48° |
+| signed pitch, nearest within 5° in yaw (median, IQR) | – | +0.09° (−1.17…+1.40) | +7.09° (+4.08…+14.44) |
+| head-input readout of the yaw, RMSE (R²), 60–100 m | 1.44° (0.53) | 1.30° (0.57) | 2.06° (0.36) |
+| hit/shell, clear path, 0–60 / 60–100 / 100–150 m | 0.696 / 0.529 / 0.333 (§6) | 0.709 / 0.556 / 0.295 (n 110) | 0.346 / 0.167 / 0.250 (n 16) |
+
+- **Zoom forced on = the policy's own zoom** on every line (aim error 1.52° vs 1.52° at 100–150 m) ⟹ its unzoomed moments (≈ 15 % of decisions) cost nothing measurable.
+- **Zoom forced off: the aim collapses, by more than a factor 2 and not as a resolution loss.** With the target within 5° in yaw the gun sits 7° under it in elevation (median, IQR 4–14°) and the share of decisions on target falls 3–7 ×: the policy has learned to lay the gun in the zoomed view only (it zooms on 0.70–0.92 of the decisions near a target), and the unzoomed view puts it out of its distribution. The zoom-off arm therefore does not isolate the resolution: **rule not applicable, hypothesis not decided by this test.** Predictable: §8 had found no unzoomed decision in the population (n 0).
+- What stands: the policy aims only at its finest pixel (0.19°), chosen by itself (no reward on the zoom), and there it still reads at 8 px. Whether more pixels would let the encoder read finer cannot be seen at inference (vision size is compile-time, the encoder is trained at 256 × 128).
+- Lead, not measured: the gun 7° low with the zoom off resembles the « canon bas » of deterministic play (match s56) — zoom state in those decisions not looked at.
+- Isolating evaluator, not run: on exported zoomed frames, the supervised readers of §9 at native resolution against the same frames down-sampled by 2 (same framing, half the pixels) — the reading degrades ⟹ pixels are on the steep part, resolution is a lever; equal ⟹ it is not. Needs the larger export (the readers are frame-limited at 3 500). Launch ⟹ G7.
+- Indicators under train rules; no game outcome. No remedy proposed (M6).

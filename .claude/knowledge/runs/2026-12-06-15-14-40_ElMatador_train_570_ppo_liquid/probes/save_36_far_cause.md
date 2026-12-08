@@ -197,3 +197,27 @@ Launch authorised by the developer (G7): probes `save_36_side500_ep8_zoomon` / `
 - Lead, not measured: the gun 7° low with the zoom off resembles the « canon bas » of deterministic play (match s56) — zoom state in those decisions not looked at.
 - Isolating evaluator, not run: on exported zoomed frames, the supervised readers of §9 at native resolution against the same frames down-sampled by 2 (same framing, half the pixels) — the reading degrades ⟹ pixels are on the steep part, resolution is a lever; equal ⟹ it is not. Needs the larger export (the readers are frame-limited at 3 500). Launch ⟹ G7.
 - Indicators under train rules; no game outcome. No remedy proposed (M6).
+
+## 11. Resolution isolated, and the encoder trained for the fine error — large export (2026-12-08)
+
+Launch authorised by the developer (G7): probe `save_36_side500_ep16_allframes` (16 ep., side 500, stochastic, `--features --frames --frames_every 1`, binary of §5, 13:45–13:56, 28 GB, GPU shared): 289 487 frames, 76 196 in the population of §9, 378 tank-episodes. Bench `fine_error_supervised.py <prefix> --epochs 15 --folds 2 --arms same,same_half,crop,crop_half` (828 s; ≈ 55 000 training frames per fold, 27 297 test frames). `_half` = the same network on the frame averaged over 2 × 2 blocks and repeated back to 128 × 256: same framing, half the pixels per side (the pixel density of the unzoomed view on the zoomed framing).
+
+- Resolution rule, written before the run: `_half` RMSE ≥ 1.25 × native on a reader that reads ≤ 1.2° ⟹ resolution is a lever; within 10 % ⟹ it is not.
+- Encoder rule of §9: same architecture ≤ 0.6° ⟹ it can; ≥ 1.2° ⟹ it cannot or undecided.
+
+| 60–150 m, n 19 492 | yaw RMSE (R²), sd 2.08° | pitch RMSE (R²), sd 1.69° |
+|---|---|---|
+| actor's CNN architecture, from scratch, native | 0.88° (0.82) | 0.80° (0.78) |
+| actor's CNN architecture, from scratch, half resolution | 0.93° (0.80) | 0.88° (0.73) |
+| centre crop control, native | 0.95° (0.79) | 0.77° (0.79) |
+| centre crop control, half resolution | 0.95° (0.79) | 0.82° (0.76) |
+| trained actor, main-view encoding (ridge, same rows) | 1.62° (0.39) | 1.34° (0.37) |
+| trained actor, head inputs (ridge, same rows) | 1.44° (0.52) | 1.36° (0.35) |
+
+Per fold, yaw, all distances: same 0.92 / 0.93, same half 0.94 / 1.01, crop 0.97 / 1.02, crop half 0.98 / 1.04. By band (same, native, yaw): 1.01° / 0.84° / 0.96° at 0–60 / 60–100 / 100–150 m.
+
+- **Resolution: not a lever, by the rule.** Halving the pixels per side changes the reading by × 1.06 (yaw) and × 1.10 (pitch) on the actor's architecture, × 1.00 and × 1.06 on the crop control — all within 10 %, on readers at 0.88–0.95°. The reading is on the flat part of the resolution curve between half and native; the test halves, it does not double.
+- **The encoder as built reads twice finer when trained for it**: 0.88° (R² 0.82) from scratch on 55 000 frames against 1.62° (0.39) at the trained actor's CNN output and 1.44° at its head inputs, same rows. With §8 (flat from s4 to s36, R² 0.47 → 0.45) ⟹ between 1.5° and 0.9° the bound is not the frame, not the resolution, not the architecture: the learning signal has not shaped the encoder to what it can carry. The §9 thresholds are met on neither side (0.6° < 0.88° < 1.2°): below 0.9° nothing is decided.
+- All four readers stop at 0.88–0.95° whatever the architecture and the resolution (3 500 frames: 1.42–1.72°) ⟹ a common floor of unknown origin near 0.9° (label vs visible centre of the target, zoom level unknown to the reader, or frames still too few); not investigated. A reading at 0.9° RMSE is not shown to be enough to hit: the oracle fires under 1° of error (§5).
+- Instrument now validated in one direction: a reader can pull the label out of the frame (R² 0.8), so label and frame are aligned to better than 1°.
+- Indicators under train rules; no game outcome. No remedy proposed (M6); next measurement of the problem: what the learning signal credits for a fine correction near the target.

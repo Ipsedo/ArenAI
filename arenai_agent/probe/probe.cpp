@@ -482,12 +482,13 @@ int main(const int argc, char **argv) {
                             std::atan2(height - 4.f, depth + 20.f) - std::atan2(-4.f, 120.f);
                     }
 
+                    // inverse of the cubic aim response of TorchAction::to_actions
                     if (!oracle_policy_yaw)
                         cont[i][NB_DIRECTION_ACTIONS] =
-                            std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f);
+                            std::cbrt(std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f));
                     if (!oracle_policy_pitch)
                         cont[i][NB_DIRECTION_ACTIONS + 1] =
-                            std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f);
+                            std::cbrt(std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f));
                     if (!oracle_policy_fire)
                         disc[i][0] = std::abs(yaw_error) < oracle_tolerance
                                              && std::abs(pitch_error) < oracle_tolerance

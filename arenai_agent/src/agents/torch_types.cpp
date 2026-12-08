@@ -15,6 +15,9 @@ namespace arenai::agent {
         constexpr int64_t SHELLS_COLUMN = model::ENEMY_PROPRIOCEPTION_SIZE;
         constexpr int64_t COOLDOWN_COLUMN = model::ENEMY_PROPRIOCEPTION_SIZE + 1;
 
+        // aim response: fine rates around zero
+        float aim_response(const float action) { return action * action * action; }
+
         std::vector<float> column(const torch::Tensor &state, const int64_t index) {
             const auto values = state.select(-1, index).detach().cpu().contiguous().flatten();
             return {values.data_ptr<float>(), values.data_ptr<float>() + values.numel()};
@@ -139,7 +142,8 @@ namespace arenai::agent {
 
         for (int i = 0; i < batch_size; i++) {
             const controller::joystick joystick_direction{.x = cont_acc[i][0], .y = cont_acc[i][1]};
-            const controller::joystick joystick_canon{.x = cont_acc[i][2], .y = cont_acc[i][3]};
+            const controller::joystick joystick_canon{
+                .x = aim_response(cont_acc[i][2]), .y = aim_response(cont_acc[i][3])};
             const controller::button fire_button(disc_acc[i][0] > 0.5f);
             const controller::button zoom_button(disc_acc[i][1] > 0.5f);
 

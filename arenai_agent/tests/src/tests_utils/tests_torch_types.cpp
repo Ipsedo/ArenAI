@@ -18,10 +18,39 @@ TEST_F(TorchTypesTest, SingleActionMapping) {
     ASSERT_EQ(actions.size(), 1);
     ASSERT_FLOAT_EQ(actions[0].left_joystick.x, 0.1f);
     ASSERT_FLOAT_EQ(actions[0].left_joystick.y, -0.2f);
-    ASSERT_FLOAT_EQ(actions[0].right_joystick.x, 0.3f);
-    ASSERT_FLOAT_EQ(actions[0].right_joystick.y, -0.4f);
+    ASSERT_FLOAT_EQ(actions[0].right_joystick.x, 0.027f);
+    ASSERT_FLOAT_EQ(actions[0].right_joystick.y, -0.064f);
     ASSERT_TRUE(actions[0].fire_button.pressed);
     ASSERT_FALSE(actions[0].zoom_button.pressed);
+}
+
+TEST_F(TorchTypesTest, AimAxesCubicResponse) {
+    const std::vector<float> values{-1.f, -0.5f, 0.f, 0.26f, 0.5f, 1.f};
+
+    for (const float a: values) {
+        const auto continuous = torch::tensor({{a, a, a, a}});
+        const auto discrete = torch::tensor({{1.f, 0.f}});
+
+        const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+        ASSERT_FLOAT_EQ(actions[0].right_joystick.x, a * a * a);
+        ASSERT_FLOAT_EQ(actions[0].right_joystick.y, a * a * a);
+        ASSERT_FLOAT_EQ(actions[0].left_joystick.x, a);
+        ASSERT_FLOAT_EQ(actions[0].left_joystick.y, a);
+        ASSERT_TRUE(actions[0].fire_button.pressed);
+        ASSERT_FALSE(actions[0].zoom_button.pressed);
+    }
+}
+
+TEST_F(TorchTypesTest, AimNoiseAttenuated) {
+    constexpr float sigma = 0.05f;
+    const auto continuous = torch::tensor({{0.f, 0.f, sigma, -sigma}});
+    const auto discrete = torch::zeros({1, 2});
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    ASSERT_NEAR(actions[0].right_joystick.x, 0.000125f, 1e-9f);
+    ASSERT_NEAR(actions[0].right_joystick.y, -0.000125f, 1e-9f);
 }
 
 TEST_F(TorchTypesTest, IndependentFireAndZoom) {
@@ -179,8 +208,8 @@ TEST_P(TensorToActionsParamTest, ContinuousValuesMatchTensor) {
     for (int i = 0; i < batch; ++i) {
         ASSERT_FLOAT_EQ(actions[i].left_joystick.x, acc[i][0]);
         ASSERT_FLOAT_EQ(actions[i].left_joystick.y, acc[i][1]);
-        ASSERT_FLOAT_EQ(actions[i].right_joystick.x, acc[i][2]);
-        ASSERT_FLOAT_EQ(actions[i].right_joystick.y, acc[i][3]);
+        ASSERT_FLOAT_EQ(actions[i].right_joystick.x, std::pow(acc[i][2], 3.f));
+        ASSERT_FLOAT_EQ(actions[i].right_joystick.y, std::pow(acc[i][3], 3.f));
     }
 }
 

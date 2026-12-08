@@ -136,6 +136,10 @@ $580 \to 256 \to 128$ ([SAC](#sac)).
 - **Continuous actions** (direction joystick, canon joystick): $u \sim \mathcal{N}(\mu, \sigma)$,
   $a = \tanh(u) \in [-1, 1]^4$. $\log \sigma$ goes through a `SoftClamp` (a sigmoid between the
   bounds) on $[-5, -0.357]$, so $\sigma \in [0.0067, 0.70]$.
+  The two canon axes reach the joystick through the aim response $j = a^3$
+  (`TorchAction::to_actions()`): top rate unchanged, $\mathrm d j / \mathrm d a = 0$ at rest, so a
+  noise $\sigma\varepsilon$ moves the gun by $\sigma^3|\varepsilon|^3$ of full scale. It is part of
+  the actuator: $\log \pi$, entropy and losses stay on $a$.
 - **Discrete actions** (fire, zoom): independent Bernoulli with probability $p$. With
   $m \in \lbrace 0, 1\rbrace^2$ the effect mask ($m_{fire} = 1$ iff the tank can fire, $m_{zoom} = 1$), a fire
   without effect carries no log-probability, no entropy and no gradient; `sac` also samples it

@@ -34,6 +34,7 @@
 | one-sign μ canon_x | 0.514 | 0.518 | 0.502 | 0.523 |
 
 ## Reading
+- **Superseded 2026-12-08** ([save_36_far.md](save_36_far.md)): the 100–200 m AUC 0.550 comes from an under-fitted decoder; a better-fitted one gives 0.656 — reach graded, not near-only.
 - Verdict: **near-only confirmed** — the panorama encodes the side of the nearest enemy < 100 m (0.761 / 0.668) and not beyond (0.550 at 100–200 m, as s4 0.530). Agrees with the developer's label.
 - Read by the turret more than at s4: swap Δ turret<5° −0.151 (≈ 3.5 se of the 8-episode means; s4 −0.084), hits/tank-s −43 % (s4 −33 %).
 - The swap also lowers far alignment (> 200 m 0.50 → 0.30) although far bearing is not encoded: an indirect effect — a swapped panorama shows phantom near enemies and pulls the turret off the far target. Lead, not established (no direct test).

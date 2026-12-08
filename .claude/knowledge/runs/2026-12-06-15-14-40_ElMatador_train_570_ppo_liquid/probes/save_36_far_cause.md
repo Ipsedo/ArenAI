@@ -149,3 +149,24 @@ Reading:
 - Limits: no random-init floor; no case where this readout is shown to read a finely represented visual quantity (positive control missing); the image-level ceiling (is the error readable from the 256 × 128 frame at all, 0.31–0.35°/px unzoomed) is geometric reasoning, not measured — no frame export exists for 570.
 - Open, two named sub-causes: (A) the encoder as built (7 stride-2 convolutions down to a 1 × 2 map, 256 values) cannot carry the target position finer than ≈ 1.5° even when trained for it; (B) it can, and the learning signal never shaped it (flat s4 → s36). Discriminating evaluator: export frames (`--frames`, with `--features`) on s36, fit the same CNN architecture from scratch, supervised on the fine error, out-of-fold by tank-episode: RMSE ≥ 1.2° ⟹ A, ≤ 0.6° ⟹ B; it is also the missing positive control. Launch ⟹ G7.
 - Indicators under train rules (stochastic, 32 tanks); no game outcome. No remedy proposed (M6).
+
+## 9. Can the encoder as built carry the fine error? Supervised bench on exported frames — undecided (2026-12-08)
+
+Launch authorised by the developer (G7): probe `save_36_side500_ep8_frames` (8 ep., side 500, stochastic, `--features --frames --frames_every 5`, binary of §5, 13:02–13:06, GPU shared with the running training): 20 874 frames, 5 212 in the population of §8 (without the sight test), 190 tank-episodes. Bench `.claude/skills/rl-hypothesis/scripts/fine_error_supervised.py <prefix> --epochs 40` (154 s): networks trained from scratch on (frame → signed yaw, pitch error), mirror augmentation, out-of-fold by tank-episode (≈ 3 500 training frames per fold).
+
+- Rule written before the run, yaw RMSE at 60–150 m: same architecture ≤ 0.6° ⟹ the architecture can, the learning signal never shaped it (B); same ≥ 1.2° and spatial control ≤ 0.6° ⟹ the encoder as built cannot (A); both ≥ 1.2° ⟹ instrument undecided.
+
+| 60–150 m, n 3 395 | yaw RMSE (R²), sd 2.14° | pitch RMSE (R²), sd 1.76° |
+|---|---|---|
+| actor's CNN architecture, from scratch (7 stride-2 convolutions → 128 × 1 × 2, linear) | 1.72° (0.35) | 1.45° (0.32) |
+| spatial control, from scratch (4 stride-2 convolutions → 8 × 16 map, MLP) | 1.64° (0.41) | 1.34° (0.42) |
+| trained actor, main-view encoding (ridge, same rows) | 1.71° (0.36) | 1.42° (0.35) |
+| trained actor, head inputs (ridge, same rows) | 1.49° (0.51) | 1.39° (0.38) |
+
+Half of the training tank-episodes (`--fraction 0.5`, ≈ 1 750 frames, 70 s): same architecture 1.94° (0.18), spatial control 1.94° (0.17).
+
+- **Third branch of the rule: undecided.** The spatial control, meant as the positive control, does not read the error either (1.64°), and both from-scratch networks double their R² when the frames double (0.18 → 0.35, 0.17 → 0.41) ⟹ the bench is limited by the number of frames, it says nothing on A vs B. §8 is replicated on the new export (head inputs 1.49°, R² 0.51; main-view 1.71°, 0.36).
+- What the frames show (8 drawn at 100–137 m, `p_zoom` 0.66–0.91): third-person view, the agent's own tank fills the bottom centre, terrain and tank colours differ from scene to scene, several tanks and wrecks in the field; the target is a ≈ 20 px wide blob (zoomed, ≈ 0.155°/px) ⟹ the frame visibly carries its position far below 1°, the from-scratch failure is a learning-from-3 500-frames limit, not an absence in the image.
+- Label ↔ frame alignment not established finer than ≈ 1°: a pinhole projection of the label (camera (0, 4, −20) looking at (0, 0, 100), half field 39.5°, zoom 2) falls on the blob in 5 of 8 frames and 5–8 px beside its centre in 3; the label's yaw is positive for a target left of centre. No offset in time: the readable target is the label of the same decision (R² falls from 0.51 to 0.38 / 0.22 when 17 % / 33 % of the previous decision's yaw is mixed in).
+- Next instrument, not run: a positive control that can succeed from 5 000 frames — a full-resolution crop of the centre (the ± 5° window is ± 32 px zoomed) read by a small CNN; reads ≤ 0.6° ⟹ label and frame are aligned and the question A vs B can be put with a larger export (every frame, more episodes); does not ⟹ fix the label first. Launch ⟹ G7.
+- Indicators under train rules; no game outcome. No remedy proposed (M6).

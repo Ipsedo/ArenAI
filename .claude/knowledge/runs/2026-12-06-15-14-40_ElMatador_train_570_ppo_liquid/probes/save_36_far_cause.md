@@ -256,3 +256,34 @@ Reading:
 - New link of the chain, a lead: the far-hit deficit at equal aim error goes with the size of the gun command issued in the fire decision (yaw and elevation) — firing while correcting hard. §7 (« the servo does not settle ») and §8 (the head reads the error at 1.5°) fit it; the oracle's still gun is what it lacks.
 - Isolating diagnostic, not run (« diagnostic jetable, pas un remède », launch ⟹ G7): oracle substitution per head — `--oracle --oracle_policy_fire` (still gun, the policy's trigger), `--oracle --oracle_policy_yaw`, `--oracle --oracle_policy_pitch` — which head costs the hits at equal trigger.
 - Indicators under train rules; no game outcome. No remedy proposed (M6).
+
+## 13. Oracle substitution per head — the gun commands cost the hits, the trigger does not (2026-12-08)
+
+« Diagnostic jetable, pas un remède. » Launch authorised by the developer (G7): probes `save_36_side500_oracle_policy_{fire,yaw,pitch}` (4 ep. each, side 500, `--oracle --oracle_tolerance 1 --oracle_policy_<head>`, binary of §5; 14:46–14:55, 9 min against 6 announced, GPU shared). `policy_fire`: the oracle lays the gun, the policy's sampled trigger fires. `policy_yaw` / `policy_pitch`: the policy's sampled command drives that axis, the oracle drives the other and fires as soon as both errors are under 1° — the same fire criterion as the full oracle, so the shots are at equal measured error by construction. Script `.claude/skills/rl-hypothesis/scripts/hit_like_for_like.py resources/heightmap/heightmap6.png <prefix>...` (it also reproduces the ad hoc cross of §12).
+
+Prediction written before: if the gun command at the shot is the loss, the policy's trigger on the oracle's gun reaches the oracle's hit (0.91 at 60–100 m) and the axis substitutions say which axis; if the hit stays near 0.6 with the policy's trigger, the loss is the moment chosen by the trigger.
+
+Hit/shell, shots on the nearest with both errors < 1° at the fire decision and a fire path clear by > 1 m (n; se 0.010–0.045):
+
+| who drives | 0–60 m | 60–100 m | 100–150 m | 150–250 m | median \|command\| at the shot, yaw / pitch |
+|---|---|---|---|---|---|
+| oracle gun, oracle trigger (§5) | 0.934 (274) | 0.906 (534) | 0.826 (195) | 0.608 (74) | 0.00 / 0.01 |
+| oracle gun, **policy trigger** | 0.943 (314) | 0.874 (503) | 0.728 (147) | 0.660 (169) | 0.00 / 0.01 |
+| **policy yaw**, oracle pitch and trigger | 0.958 (306) | 0.791 (719) | 0.584 (303) | 0.488 (123) | 0.20 / 0.01 |
+| **policy pitch**, oracle yaw and trigger | 0.971 (275) | 0.803 (731) | 0.539 (362) | 0.385 (195) | 0.01 / 0.33 |
+| policy gun, policy trigger (16 ep. export, §12) | 0.848 (221) | 0.627 (463) | 0.573 (48) | – | 0.21 / 0.31 |
+
+- **The trigger is not the loss**: on the oracle's gun the policy's trigger hits 0.874 / 0.728 at 60–100 / 100–150 m (oracle trigger 0.906 / 0.826), and over all its shots it beats the oracle's trigger at range (0.540 vs 0.364 at 100–150 m, 0.337 vs 0.229 beyond) because it fires less on blocked paths (0.17 vs 0.53). Kill reward per episode 32–45 against 14–21 for the full policy (§9 export).
+- **Each gun axis driven by the policy costs hits at equal measured aim error** (substitution of one head, same fire criterion ⟹ causal for that head): yaw −0.115 at 60–100 m and −0.24 at 100–150 m; pitch −0.10 and −0.29; nothing under 60 m. The loss grows with distance on both axes.
+- Within the yaw substitution, the shots fired with both commands under 0.15 of full scale hit 0.888 (n 291) at 60–100 m and 0.654 (n 114) at 100–150 m against 0.791 / 0.584 overall; within the pitch substitution 0.869 (n 194) and 0.577 (n 71) against 0.803 / 0.539 ⟹ the size of the command at the shot carries the loss at 60–100 m; at 100–150 m a small command does not restore the oracle's 0.826 (state of the gun before the shot, e.g. its angular velocity, not exported).
+- Mechanism supported, one link read in the code only: the shell is spawned along the canon axis after the fire decision's command has been applied (`CanonItem::produce_jolt_items`), so a gun the policy is still swinging through the target — errors under 1° at the decision, median command 0.20 of 6°/frame in yaw, 0.33 of 2.4°/frame in elevation — releases the shell off the direction it had at the decision.
+
+## Chain after the substitutions (replaces links a–b of the chain after the oracle)
+
+a. near the target the policy keeps issuing large, alternating gun commands (§7: nominal gain 1.3–1.4, sd of tanh μ 0.32 of full scale; §12: period ≈ 3 decisions);
+b. it fires while doing so (median command at the shot 0.21 / 0.31), and the shell leaves along the moving gun;
+c. **causal by substitution**: at equal measured error and a clear path, the policy's yaw command costs 0.12 / 0.24 of hit at 60–100 / 100–150 m and its pitch command 0.10 / 0.29; its trigger costs 0.03 / 0.10;
+d. the trigger tracks the hit probability (§1) ⟹ few far shots, each losing shells (§2);
+e. upstream, open: why the commands stay large near the target — the head reads the error at 1.5° only (§8) although the encoder's architecture can carry 0.9° (§11), and the credit that reaches the exploration noise is ≈ 1–2 % of the advantage's sd (§12).
+
+Limits: 4 episodes per substitution; train rules, sampled actions (the policy-driven axis carries its exploration noise, sd 0.07 of full scale against 0.32 for the mean); no game outcome.

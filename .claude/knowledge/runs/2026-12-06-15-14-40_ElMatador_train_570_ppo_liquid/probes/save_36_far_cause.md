@@ -438,3 +438,26 @@ Whole window 60–150 m: sd of tanh(μ) 0.291 → 0.361 → 0.377 (yaw), 0.468 �
 - **The swing grows with training**: gun yaw motion 2.5° → 4.0° → 4.2° per decision, mean commands wider (sd of tanh(μ) up on both axes), while the exploration noise has fallen to 0.3° per decision at save_72 ⟹ the over-correction is the learned mean behaviour, strengthening, not noise and not a transient.
 - Still the run's train-rule indicators rise (hits and kills per episode at save_72): the policy scores more while aiming no finer.
 - Lead, not established: the event reward under 100 m tolerates ± 2° of yaw (§17) and counts hits, so a gun that sweeps through the target and fires on the pass is paid like a still one, and nothing in the signal opposes the sweep; at 100–150 m the same behaviour caps the hit.
+
+## 19. What the reward pays near the target — sweep-and-fire as a local optimum (2026-12-08, existing exports, ad hoc)
+
+True-geometry exports `save_36_side500_truegeom_ep8_feat` and `save_72_side500_truegeom` with their `_rewards.csv` and `_shots.csv`; event λ-return E (λ 0.95, in units of σ_R), combined true error $\sqrt{\text{yaw}^2 + (\text{pitch}+\text{drop})^2}$, gun motion = change of that error vector over the previous decision.
+
+| measured | save_36 | save_72 |
+|---|---|---|
+| hit/shell at true error < 2°, by gun motion 1–3 / 3–6 / > 6° per decision, 60–100 m | 0.68 / 0.67 / 0.64 | 0.52 (n 25) / 0.73 / 0.75 |
+| hit/shell by true error 0–1 / 1–2 / 2–3 / 3–5°, 60–100 m | 0.71 / 0.65 / 0.54 / 0.36 | 0.78 / 0.71 / 0.56 / 0.32 |
+| same, 100–150 m | 0.43 / 0.43 / 0.42 / 0.20 | 0.67 / 0.42 / 0.25 / 0.22 |
+| trigger probability by true error 0–1 / 1–2 / 2–3 / 3–5 / 5–10°, 60–100 m | 0.86 / 0.77 / 0.62 / 0.44 / 0.20 | 0.77 / 0.67 / 0.50 / 0.21 / 0.05 |
+| same, 100–150 m | 0.75 / 0.60 / 0.47 / 0.19 / 0.07 | 0.68 / 0.48 / 0.31 / 0.10 / 0.02 |
+| share of the shots fired at true error 0–1 / 1–2 / 2–3 / 3–5°, 60–100 m | 0.14 / 0.28 / 0.24 / 0.22 | 0.15 / 0.30 / 0.25 / 0.20 |
+| armed decisions with a true error < 1° (share of the armed decisions of the band, both bands) | 0.01 | 0.01 |
+| armed decisions near the target with the gun moving < 1° per decision | 2–4 % (12–26 per cell) | ≈ 0 (0–6 per cell) |
+| E at error 1–2°, gun motion 1–3 / 3–6 / > 6°, 60–100 m | +0.49 / +0.43 / +0.35 | +0.26 (n 41) / +0.37 / +0.37 |
+| E at error 0–1° and 1–2°, gun motion 3–6 / > 6°, 100–150 m | – | +0.32 / +0.14 and +0.22 / +0.12 |
+
+- **A moving gun costs nothing per shot**: at equal true error the hit does not depend on the gun's motion (the shell leaves along the true axis of the decision).
+- **Under 100 m a shot on the pass pays**: fired at 1–3° of true error it hits 0.54–0.71, above the 0.5 that returns its shell (2 shells per hit); placing under 1° would add ≈ 0.06 per shot. The trigger follows the true error (0.86 → 0.20) and takes the passes.
+- **The still gun is never visited**: 2–4 % of armed decisions near the target at save_36, none at save_72, while σ falls (0.044 → 0.019, §18) ⟹ the signal has almost no sample of what a settled gun earns; where the gun is slower the return is higher (save_36 60–100 m, save_72 100–150 m), the sign of a gradient the policy does not climb.
+- **The global optimum is far**: the same trigger on a still, well-laid gun (§13, `oracle_policy_fire`) earns a kill reward of 32–45 per episode against 14–21, and hits 0.54 against 0.33 at 100–150 m.
+- Reading, candidate cause with every link but the last measured: under 100 m the event reward is nearly flat in aim error inside ± 2–3° and indifferent to gun motion, so « sweep through the target and fire on the pass » is a stable way to earn it; the policy settles there, its exploration shrinks, and the settled-gun behaviour that pays twice as much is never sampled. At 100–150 m a pass leaves the gun within 1° on 1 % of armed decisions ⟹ few far hits. Not measured: that the policy could leave this optimum under another signal — only a training can say (G4).

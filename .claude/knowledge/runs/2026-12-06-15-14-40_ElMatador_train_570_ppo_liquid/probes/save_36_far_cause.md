@@ -461,3 +461,21 @@ True-geometry exports `save_36_side500_truegeom_ep8_feat` and `save_72_side500_t
 - **The still gun is never visited**: 2–4 % of armed decisions near the target at save_36, none at save_72, while σ falls (0.044 → 0.019, §18) ⟹ the signal has almost no sample of what a settled gun earns; where the gun is slower the return is higher (save_36 60–100 m, save_72 100–150 m), the sign of a gradient the policy does not climb.
 - **The global optimum is far**: the same trigger on a still, well-laid gun (§13, `oracle_policy_fire`) earns a kill reward of 32–45 per episode against 14–21, and hits 0.54 against 0.33 at 100–150 m.
 - Reading, candidate cause with every link but the last measured: under 100 m the event reward is nearly flat in aim error inside ± 2–3° and indifferent to gun motion, so « sweep through the target and fire on the pass » is a stable way to earn it; the policy settles there, its exploration shrinks, and the settled-gun behaviour that pays twice as much is never sampled. At 100–150 m a pass leaves the gun within 1° on 1 % of armed decisions ⟹ few far hits. Not measured: that the policy could leave this optimum under another signal — only a training can say (G4).
+
+## 20. Two leads put to the developer, and the offline evaluator of the second (2026-12-08, ad hoc, no launch)
+
+Leads against the candidate cause of §19, none validated (formulation / gameplay ⟹ G3 / G2, effect on learning ⟹ G4):
+
+- **L1 — non-linear gun command** $u = u_{max}\,\mathrm{sign}(a)\,|a|^p$ ($a$ the tanh-Gaussian action, $u$ the rate, $p$ = 3) in place of $u = u_{max}\,a$. Targets « the still gun is never sampled »: with the linear map the sampling noise alone moves the gun $\sigma \cdot 18°$ = 0.8–1.1° per decision at save_36 / save_56; with the cubic map the noise around a zero command vanishes ($\partial u/\partial a = 0$ at 0) and the fine rates occupy a large part of the action range (0.3° per decision ⟷ $a$ = 0.26). Still a velocity command (the refused lever of 2026-09-24 is the absolute position command and the stiffer motor); not the coloured noise / σ cap removed on 2026-11-21. The player's gamepad has a dead zone only (`gamepad.cpp`). Evaluator defined, not run: oracle gun with the policy's σ injected on its command, linear vs cubic map.
+- **L2 — shot dispersion growing with the gun's angular speed** (game mechanic, the player's tank included). Targets « a moving gun costs nothing per shot ». Not a reward term (the refused family of 2026-11-07 / 11-09 is a fire or miss cost in the reward).
+
+Offline evaluator of L2 (hit table by band × combined true error from the pooled true-geometry shots of s36 / s56 / s72; each shot's error perturbed by a normal deviation of sd κ × the gun's motion over the previous decision, per axis; κ 0 reproduces the measured hit: 0.733 / 0.541 / 0.329 against 0.744 / 0.524 / 0.332):
+
+| expected hit/shell | κ 0 (today) | κ 0.33 | κ 0.67 | κ 1 |
+|---|---|---|---|---|
+| s36, 60–100 m | 0.541 | 0.507 | 0.444 | 0.395 |
+| s36, 100–150 m | 0.329 | 0.296 | 0.241 | 0.202 |
+| s72, 60–100 m | 0.558 | 0.499 | 0.406 | 0.346 |
+| s72, 100–150 m | 0.370 | 0.322 | 0.242 | 0.189 |
+
+A gun still at the same errors keeps the κ 0 column. Median gun motion at the shot: 3.5° (yaw) / 2.2° (pitch) per decision at s36, 5.1° / 3.3° at s72. ⟹ from κ ≈ 0.5 the sweep-and-fire shot falls under the 0.5 that returns its shell at 60–100 m: the mechanic would open a gap of 0.10–0.20 of hit per shot between a settled and a sweeping gun. Size of an incentive, not evidence of learning.

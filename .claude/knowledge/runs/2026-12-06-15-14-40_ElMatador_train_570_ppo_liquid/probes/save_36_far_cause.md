@@ -295,3 +295,74 @@ Limits: 4 episodes per substitution; train rules, sampled actions (the policy-dr
 - Candidate link (b), not measured: for a gun with angular velocity $\omega$ the shell leaves $\omega \cdot \tfrac{1}{30}$ s ahead of the axis the agent sees and the exports log. A still gun (oracle: 0.06° per decision) is unaffected; the policy's gun moves a median 1.1–1.3° per decision (≈ 0.4°/frame on average, instantaneous velocity not exported). It would explain why the logged error barely predicts the hit (§12 A) and why the loss grows with distance.
 - Evidence on existing exports, compatible, not decisive: the policy's missed well-aimed shells at 60–100 m are near misses that fly past the target (46 % land at least one decision later than the direct flight time, median distance to the target 6.7 m against 4.7 m for hits), while the oracle's misses are short ones (71 % land within one decision, median 50 m: terrain). Against: the hit does not fall with the error's change over the previous decision (0.58 / 0.60 / 0.60 / 0.62).
 - Discriminating evaluator, not run (« diagnostic jetable, pas un remède »; build + launch ⟹ G7): a throw-away build whose `get_interpolation_delta()` returns 0 (observation, geometry and shell on the same pose), same checkpoint, probes `--oracle --oracle_policy_yaw`, `--oracle_policy_pitch` and the plain policy. Lag is the link ⟹ the hit at equal error rises to the oracle's (0.91 / 0.83 at 60–100 / 100–150 m) from 0.79 / 0.58 (yaw), 0.80 / 0.54 (pitch), 0.63 (policy). Not the link ⟹ unchanged.
+
+## 14. The one-frame view lag, measured — and what it overturns in §12–13 (2026-12-08)
+
+« Diagnostic jetable, pas un remède. » Launch authorised by the developer (G7): throw-away worktree at `2a399c9b` (inference code = the probe binary's, the two differing lines since `3f813b7e` are a curriculum line and a CMake target) with `JoltPhysicEngine::get_interpolation_delta()` returning 0, probe target only (build 16:19–16:21, nothing committed); probes `save_36_side500_nolag_policy` (8 ep.), `save_36_side500_nolag_oracle_policy_{yaw,pitch}` (4 ep. each), 16:21–16:32, GPU shared. With a zero delta `aim_geometry` (logged errors, oracle), the drawn bodies, the proprioception and the shell are on the same pose. Scripts `hit_like_for_like.py`, `aim_error_in_window.py`.
+
+Rule written before: lag is the link ⟹ the hit at equal error rises to the oracle's (0.91 / 0.83 at 60–100 / 100–150 m); not the link ⟹ unchanged.
+
+Hit/shell, both errors < 1° at the fire decision, fire path clear (n):
+
+| who drives | view | 0–60 m | 60–100 m | 100–150 m | 150–250 m |
+|---|---|---|---|---|---|
+| oracle gun and trigger (§5) | one frame late | 0.934 | 0.906 | 0.826 | 0.608 |
+| policy yaw, oracle pitch and trigger | one frame late (§13) | 0.958 | 0.791 | 0.584 | 0.488 |
+| policy yaw, oracle pitch and trigger | **no lag** | 0.983 (352) | **0.944** (450) | **0.901** (203) | 0.783 (115) |
+| policy pitch, oracle yaw and trigger | one frame late (§13) | 0.971 | 0.803 | 0.539 | 0.385 |
+| policy pitch, oracle yaw and trigger | **no lag** | 0.963 (296) | **0.921** (502) | **0.812** (253) | 0.504 (226) |
+| policy gun and trigger | one frame late (§12) | 0.848 | 0.627 | 0.573 (48) | – |
+| policy gun and trigger | **no lag** | 0.923 (97) | **0.832** (187) | 0.545 (22) | – |
+
+- **Rule met: the lag is the link.** With the view on the true pose, the policy's yaw or pitch under the oracle's trigger hits like the full oracle (0.94 / 0.90 and 0.92 / 0.81 against 0.79 / 0.58 and 0.80 / 0.54).
+- **Overturned in §12–13**: « the aim error at the fire decision barely predicts the hit » and « each gun axis driven by the policy costs hits at equal aim error » were statements about the *logged* error, which is the gun one frame late: at equal logged error the true error was not equal for a moving gun. With the true error the hit follows it — no-lag policy export, combined error $\sqrt{\text{yaw}^2 + (\text{pitch}+\text{drop})^2}$ 0–1 / 1–2 / 2–3 / 3–5 / 5–10°: 0.90 / 0.82 / 0.79 / 0.65 / 0.38 at 0–60 m, 0.80 / 0.66 / 0.52 / 0.40 / 0.21 at 60–100 m, 0.50 / 0.32 / 0.23 / 0.19 at 100–150 m — and a moving gun fired at the truly aligned instant does not cost hits. What stands of §13: the policy's trigger on the oracle's still gun (0.874 / 0.728), the hit by command size as a description, every count.
+- **The lag removed at inference does not change the policy's results**: hit/shell over all shots 0.701 / 0.527 / 0.269 (lag: 0.700 / 0.507 / 0.275), kill reward 13–20 per episode (14–21), hits 247–306 (265–317). The policy was trained under the lag and the fresher view perturbs it (decisions with the nearest within 5°: 0.204 against 0.283 at 60–100 m).
+- **What limits its hits, read on true errors**: it fires with a combined true error of median 2.9° / 2.4° / 2.2° (0–60 / 60–100 / 100–150 m); 9–13 % of its shots are within 1°, 46–52 % beyond 2°. (No-lag export, slightly off the policy's distribution.)
+- Size of the lag for this policy: the logged gun motion was 1.5–1.6° per decision (§10), the true one is 2.8–3.2° (no-lag export) ⟹ of the order of 1° per physics frame, the order of the target's half-width at 100 m (1.1–1.8°). Under the lag the instant the image shows the gun on the target is not the instant it is on it, unless the gun is still.
+- Not measured, and not measurable at inference: what a policy trained without the lag would learn. Only a training decides (G4).
+- Consequence for earlier sections: every `yaw` / `pitch` of this note before §14 is the gun one frame late — consistent with the image the agent sees (§8, §9, §11 read the image, they stand), not with where a shell goes when the gun moves (§4 « failed instrument », §12 A). The oracle's still gun is unaffected (§5–6 stand).
+
+## Chain after §14 (replaces the chain after the substitutions)
+
+a. structural, measured: `aim_geometry` — every exported aim error, the oracle's servo and trigger — and the aim potential read the gun one physics frame late, while the shell and the main vision's camera are on the true gun pose (scope below); for a gun in motion the logged error is off by its angular velocity × 1/30 s (≈ 1° at this policy's gun speed);
+b. the policy's gun is always in motion near the target (true motion 2.8–3.2° per decision) and it fires with a true error of median 2.2–2.9°;
+c. the hit follows the true error and the distance (0.80 → 0.40 from < 1° to 3–5° at 60–100 m; 0.50 → 0.19 at 100–150 m) ⟹ few far hits;
+d. the trigger tracks the hit probability (§1) ⟹ few far shots, each losing shells (§2);
+e. open: why the policy fires at a true error of 2–3°. The fine-aim readings made on the late geometry must be redone on the true one before they are used: the servo of §7 and the 1.5° head reading of §8 carry ≈ 1° of label noise.
+
+## Scope of the lag (2026-12-08, code reading after §14) — the main vision is not late
+
+- **Not late**: the main vision's camera. `JoltTank` builds it as `view::CollisionCamera(canon_item, …)` and `CanonItem::pos()` / `look()` / `up()` read the body's `GetWorldTransform()`: the optical axis of the 256 × 128 view is the true gun axis, the one the shell leaves along. A target at the centre of the image is truly on the axis. The statement « the agent sees its gun one frame late » made to the developer and in the first version of §14 is **wrong for the main view**.
+- **Late by one physics frame under the fixed step** (readers of `get_model_matrix()`): the bodies drawn in the vision and the panorama (the agent's own barrel in its image; other tanks, ≤ 0.3 m at 10 m/s), the panorama camera (`PanoramaCamera::pos` / `look`), the part positions and axes of the proprioception (`JoltEnemyTank::get_proprioception`; velocities are true), `TrainTankEnvironment::aim_geometry` (every exported `yaw` / `pitch` / `best_*`, the oracle), `aim_potentials` (the shaping reward), the match's geometry (`probe/match.cpp`).
+- Consequences: (1) the substitution loss of §13 was the **oracle's trigger** firing on a late axis, an instrument effect; nothing in §13–14 shows the lag costing the policy hits, and removing it at inference does not help it (§14). (2) The exported aim error is the true error plus ≈ 1° of noise for this policy's gun ⟹ the floor near 0.9° of every supervised reader (§11) is the label, not the readers; the head reading of §8 (1.5°) and the servo fit of §7 (R² 0.04–0.26) are lower bounds on what the policy really does with the true error. Seen in the data before it was understood: the main-view readout of the yaw regressed on the yaw at t − 1 / t gives −0.29 / +0.48 (the image is ahead of the label along the motion). (3) What stands untouched: hits and their counts, the oracle on its still gun (§5–6), the trigger (§1, §13), the resolution test (§11, both arms share the label noise), the true-error hit curve of §14.
+- Still not known: the true error at which the policy fires in its trained regime (§14 measured it with the proprioception changed by the zero delta: nearest within 5° 0.204 against 0.283).
+- Next instrument, not run: a throw-away build that keeps the model matrices late (the policy's inputs as trained) but logs the geometry on the true pose; then §7, §8 and the error at fire redone on true labels. Build + launch ⟹ G7.
+
+## 15. Re-tests on corrected readings (2026-12-08, the developer's order)
+
+Order (verbatim): « tu le corriges (proprioception/panorama/corps déssinés) pour les matchs et sondes et tu re-testes les hypothèses qui ont été réfuté avant. Puis si c'est concluant on le code sur l'entrainement ». Launch authorised (G7), 17:41–18:31, GPU shared. Two throw-away builds at `2a399c9b`, nothing committed:
+
+- **A — everything corrected**: `get_interpolation_delta()` returns 0 (proprioception, panorama camera, drawn bodies, geometry, oracle, `aim_p`). Exports `save_36_side500_nolag_ep16_allframes` (16 ep., 267 584 decisions, frames + features, 26 GB), `save_36_side500_nolag_oracle_tol1` (4 ep.), matches `matches/save_36_nolag_side{500,1000}` (8 matches each, seeds 0–7).
+- **B — control**: inputs late as trained, only `aim_geometry` / `wreck_sightings` on the true pose. Export `save_36_side500_truegeom_ep8_feat` (8 ep., 122 023 decisions, features). B is the reading of the checkpoint in its trained regime; A mixes true readings and shifted inputs.
+
+« Conclusive », written before: a hypothesis refuted earlier changes verdict on the corrected readings, or the game match on build A moves a game outcome beyond the match-to-match sd.
+
+| re-test | before (late readings) | corrected | verdict |
+|---|---|---|---|
+| the command follows the fine error (`servo_near_target.py`, B; known answer oracle 0.30 / 1.00) | yaw gain 1.33–1.43, R² 0.17, sign flips 0.36–0.43 (60–100 m: 1.33 / 0.17 / 0.36) | yaw gain 1.77–1.88, R² 0.50–0.52, flips 0.59–0.61 under 100 m; 1.54 / 0.49 / 0.57 at 100–150 m; pitch gain 1.15–1.29, R² 0.46–0.55, flips 0.53–0.62 | **overturned**: the command follows the true error and over-corrects |
+| the aim error at the shot predicts the hit (`fine_correction_credit.py` A, B) | flat (60–100 m: 0.54 / 0.57 / 0.51 / 0.53 / 0.46) | 0.61 / 0.58 / 0.62 / 0.50 / 0.39 / 0.23 at \|yaw\| 0–0.5 / 0.5–1 / 1–2 / 2–3 / 3–5 / 5–10° (B, 60–100 m) | **overturned** (§14) |
+| the head reads the fine error (`fine_error_readout.py`, B; rule ≤ 0.6° control, ≥ 1.2° perception) | yaw 1.48° (R² 0.45) / 1.58° (0.46) at 60–100 / 100–150 m | 1.30° (0.68) / 1.69° (0.54); CNN output 1.04° (0.80) / 1.39° (0.69); corr(μ, decoded) −0.86 | unchanged side (perception), R² up; the CNN output now reads better than the head inputs |
+| the encoder as built can read it, and resolution (`fine_error_supervised.py`, A frames, ≈ 46 000 training frames, 60–150 m) | same architecture 0.88° (0.82), half resolution 0.93°; crop 0.95° / 0.95° | 0.65° (0.93), half 0.77° (× 1.18); crop 0.80° / 0.79° (× 0.99); pitch × 0.95 / × 1.00 | floor down as predicted (the late label), 0.6° not reached; resolution: three comparisons of four within 10 %, the actor's architecture on yaw between the thresholds — not a lever by the rule, weaker than before |
+| nearest-enemy potential (`nearest_potential_far.py`, B) | shaping 1.5 % of the advantage's sd; hold on an aligned non-nearest target = nearest (0.58 vs 0.60 at 100–150 m); goes to the nearest 0.04 | 1.5 %; hold 0.438 (n 709) vs 0.649 (n 230) at 100–150 m, 0.434 vs 0.476 at 60–100 m; goes to the nearest 0.06–0.07; trigger 0.41 vs 0.62 | not retained (weight, and the gun does not go to the nearest); one indicator moved: non-nearest far targets are held less |
+| credit of a fine correction (`fine_correction_credit.py`, B and A) | return −0.05…−0.13 sd per degree; noise credit within ± 2 se of 0 | return −0.12 / −0.13 sd per degree at 60–100 / 100–150 m (B); noise credit within ± 2 se of 0 (se 0.011–0.028) | unchanged: neither shown absent nor present |
+| hit at equal true error, clear path (`hit_like_for_like.py`) | – | policy (B) 0.900 / 0.787 / 0.514 (n 36) vs oracle (A) 0.971 / 0.871 / 0.827 at 0–60 / 60–100 / 100–150 m | at equal true error the policy is close to the oracle under 100 m; 100–150 m undecided (n 36) |
+
+Game match, build A against the reference match of save_36 (late build), 8 matches per side, mean ± sd: nothing beyond the sds. Worse first: living tanks dry at 60 s 0.70 ± 0.12 vs 0.60 ± 0.10 (side 500). Hit/shell 0.34 ± 0.03 vs 0.33 ± 0.03 (side 500), 0.13 ± 0.08 vs 0.14 ± 0.05 (side 1000); kills/tank 0.46 ± 0.09 vs 0.42 ± 0.08 and 0.09 vs 0.07; armed within 5° of a target 0.29 vs 0.25 and 0.28 vs 0.29; armed gun < −5° 0.11 vs 0.12.
+
+True state of the checkpoint in its trained regime (B, `aim_error_in_window.py`): nearest within 5° on 0.343 / 0.290 / 0.190 of decisions (0–60 / 60–100 / 100–150 m), median \|yaw\| 1.90° / 1.76° / 1.98°, both errors within 1° on 0.09 / 0.13 / 0.09, true gun motion 2.5–2.9° per decision.
+
+Reading:
+
+- By the rule: **conclusive for the readings** (two verdicts overturned), **not for the game** (no outcome beyond the sds; a checkpoint trained under the lag gains nothing from its removal at inference).
+- New lead from the overturned verdict, not an established cause: near the target the policy's mean command asks 1.8 × the yaw error and 1.2 × the elevation error per decision (the oracle is stable at 0.3 with the hinges' response), the error changes sign on 0.6 of consecutive decisions, the gun swings 2.5–2.9° per decision around the target and the shot leaves at a median 2° — an over-correcting servo. Competing with it: the exploration noise (median σ 0.048 of 18° per decision = 0.9° per decision under sampled actions) and the head reading (1.3–1.7°).
+- Discriminating evaluator, not run (« diagnostic jetable, pas un remède », launch ⟹ G7): the same checkpoint with deterministic actions (removes the noise), and with the gun command scaled down near the target at inference (removes the gain) — which one settles the gun and raises the hit at 100–150 m.

@@ -109,3 +109,43 @@ c. the trigger tracks the hit probability (0.93);
 d. at 2 shells per hit a far shot loses shells (2 × 0.33 − 1 = −0.34; a settled gun would gain +0.62);
 e. few far shots ⟹ no event credit for turning to far enemies (lead, not validated), and half of the far nearest enemies are masked by the terrain anyway.
 
+## 8. Is the fine aim error readable in the actor's features? (2026-12-08, existing exports, no launch)
+
+Script `.claude/skills/rl-hypothesis/scripts/fine_error_readout.py resources/heightmap/heightmap6.png <prefix>...` (≈ 15 s for two exports). Exports `save_36_side500_ep8_feat` and `save_4_side500_feat` (`--features`: 128 head inputs = input of the linear `mu` head, then the 256 main-view encoding = CNN output, 128 channels × 1 × 2).
+
+- Population: step ≥ 10, nearest living enemy within 5° in yaw and in pitch of the gun axis, eye-to-eye sight line clear (0.990 of them); 29 900 decisions at s36.
+- Readout: ridge regression of the signed error (deg), out-of-fold by tank-episode, λ on an inner group split. `mu` is linear in the head inputs ⟹ a linear readout of the head inputs is exactly what another `mu` weight vector could output; for the main-view encoding a linear readout is a lower bound.
+- Rule written before the first reading: head-input yaw RMSE ≤ 0.6° at 100–150 m ⟹ the error is there and the command does not use it (control); ≥ 1.2° (the policy's own aim error, §7) ⟹ it is not there (perception).
+
+| s36, nearest at | n | target | sd | head inputs RMSE (R²) | main-view RMSE (R²) | main-view, 512 random ReLU RMSE (R²) | corr(μ, decoded) | corr(μ, true) |
+|---|---|---|---|---|---|---|---|---|
+| 0–60 m | 6 053 | yaw | 2.14° | 1.79° (0.30) | 1.86° (0.25) | 1.86° (0.25) | −0.75 | −0.46 |
+| 0–60 m | 6 053 | pitch | 1.83° | 1.53° (0.30) | 1.50° (0.33) | 1.52° (0.32) | −0.76 | −0.46 |
+| 60–100 m | 8 000 | yaw | 2.00° | 1.48° (0.45) | 1.61° (0.35) | 1.62° (0.34) | −0.62 | −0.45 |
+| 60–100 m | 8 000 | pitch | 1.63° | 1.11° (0.54) | 1.20° (0.45) | 1.21° (0.45) | −0.74 | −0.55 |
+| 100–150 m | 7 499 | yaw | 2.15° | 1.58° (0.46) | 1.80° (0.30) | 1.81° (0.29) | −0.54 | −0.40 |
+| 100–150 m | 7 499 | pitch | 1.52° | 1.19° (0.39) | 1.25° (0.33) | 1.23° (0.35) | −0.74 | −0.55 |
+| 150–250 m | 499 (12 tank-episodes) | yaw | 2.60° | 3.01° (−0.34) | 2.48° (0.09) | 2.56° (0.03) | −0.43 | −0.23 |
+
+Controls: `mu_canon_x` from the head inputs R² 1.000 in every cell (rows aligned, solver right); shuffled target R² −0.02…0.00.
+
+Confounds looked at (head inputs, yaw, 60–100 / 100–150 m):
+
+| confound | measurement | result |
+|---|---|---|
+| label one decision off the image | R² of the yaw one decision earlier / same / later | 0.05 / 0.47 / 0.01 and 0.02 / 0.46 / 0.01 ⟹ aligned within a decision (a sub-decision offset ≤ 1 frame is not excluded) |
+| camera parallax (camera at (0, 4, −20) in the gun frame, looking at (0, 0, 100)) | target = angle seen from the camera | R² 0.48 / 0.46 (pitch 0.53 / 0.42) ⟹ unchanged |
+| zoom (magnification 2, 0.25 s transition; `p_zoom` 0.70–0.92 in the population) | rows with mean `p_zoom` of the 4 previous decisions > 0.9 | 1.67° (0.39, n 820) / 1.49° (0.47, n 1 860) ⟹ unchanged |
+| several tanks in the field (the nearest is not the one represented) | rows with no other living tank within 25° of the gun heading | 1.35° (0.49, n 2 170) / 1.56° (0.40, n 2 354) ⟹ unchanged |
+
+Across saves (pooled 0–250 m, n 8 000 each): s4 (≈ 108 k) yaw 1.82° (0.47), pitch 1.52° (0.43); s36 (≈ 985 k) yaw 1.57° (0.45), pitch 1.34° (0.41). 60–100 m yaw: 1.81° (0.46) → 1.48° (0.45). save_0: 310 decisions in the population, too few — no random-init floor.
+
+Reading:
+
+- **Rule met on the perception side**: at the input of the `mu` head the signed fine yaw error is readable to 1.5–1.6° only at 60–150 m (R² 0.45–0.46; pitch 1.1–1.2°), the level of the policy's own aim error (median 1.2–1.7°, §7). No weight vector of the linear `mu` head can lay the gun finer than what its inputs carry.
+- The command uses the readable part: corr(μ, decoded error) −0.54…−0.75 against −0.40…−0.47 with the true error. « The command does not follow the fine error » (§7) is, at least for half of it, « the fine error is not in the head inputs ». Whether the gain on the readable part is right (nominal 1.3–1.4 under 100 m, §7) is not decided here.
+- The CNN output carries it no better (R² 0.30–0.35 linear, same through a random ReLU expansion) ⟹ the loss is at or before the CNN output, up to a stronger non-linear readout (not run).
+- Not improved by training between s4 and s36: R² 0.47 → 0.45 pooled; the RMSE gain (1.82° → 1.57°) is the narrower error distribution (sd 2.50° → 2.12°).
+- Limits: no random-init floor; no case where this readout is shown to read a finely represented visual quantity (positive control missing); the image-level ceiling (is the error readable from the 256 × 128 frame at all, 0.31–0.35°/px unzoomed) is geometric reasoning, not measured — no frame export exists for 570.
+- Open, two named sub-causes: (A) the encoder as built (7 stride-2 convolutions down to a 1 × 2 map, 256 values) cannot carry the target position finer than ≈ 1.5° even when trained for it; (B) it can, and the learning signal never shaped it (flat s4 → s36). Discriminating evaluator: export frames (`--frames`, with `--features`) on s36, fit the same CNN architecture from scratch, supervised on the fine error, out-of-fold by tank-episode: RMSE ≥ 1.2° ⟹ A, ≤ 0.6° ⟹ B; it is also the missing positive control. Launch ⟹ G7.
+- Indicators under train rules (stochastic, 32 tanks); no game outcome. No remedy proposed (M6).

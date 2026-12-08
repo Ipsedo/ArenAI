@@ -1,12 +1,14 @@
 """Can the actor's vision encoder, as built, carry the fine aim error when it is trained for it?
 
-Usage: fine_error_supervised.py <probe prefix> [--epochs N] [--folds K] [--fraction F]
+Usage: fine_error_supervised.py <probe prefix> [--epochs N] [--folds K] [--fraction F] [--arms same,spatial,crop]
 Needs <prefix>.csv, <prefix>.features and <prefix>.frames (probe --features --frames: 10-float header then the
 3 x 128 x 256 uint8 frame the agent sees). Population: step >= 10, nearest living enemy within 5 deg in yaw and
 in pitch of the gun axis (as fine_error_readout.py, without the sight test).
 Arms, all out-of-fold by tank-episode on the same rows, target = signed yaw and pitch error (deg):
   same     : the actor's CNN architecture (7 stride-2 convolutions, 128 x 1 x 2 output) + linear, from scratch
   spatial  : control keeping an 8 x 16 map (4 stride-2 convolutions) + MLP, from scratch — is it in the frame at all
+  crop     : positive control, the 96 x 96 centre of the frame at full resolution (rows 16-112, columns 80-176:
+             the +-5 deg window is about +-32 px zoomed) + small CNN, from scratch — are label and frame aligned
   features : ridge on the trained actor's main-view encoding and head inputs (the readout of fine_error_readout.py)
 Mirror augmentation (frame flipped, yaw negated); test predictions taken at the best epoch of an inner validation
 split by tank-episode. --fraction keeps that share of the training tank-episodes (learning curve).
@@ -46,6 +48,20 @@ def same_architecture():
 def spatial_control():
     layers = [m for i, o, g in ((3, 16, 2), (16, 32, 4), (32, 64, 8), (64, 128, 16)) for m in block(i, o, g)]
     return nn.Sequential(*layers, nn.Conv2d(128, 8, 1), nn.SiLU(), nn.Flatten(), nn.Linear(8 * 8 * 16, 128), nn.SiLU(), nn.Linear(128, 2))
+
+
+class Centre(nn.Module):
+    def forward(self, x):
+        return x[:, :, 16:112, 80:176]
+
+
+def centre_crop():
+    layers = [nn.Conv2d(3, 16, 3, 1, 1, bias=False), nn.GroupNorm(2, 16), nn.SiLU()]
+    layers += [m for i, o, g in ((16, 32, 4), (32, 64, 8), (64, 64, 8)) for m in block(i, o, g)]
+    return nn.Sequential(Centre(), *layers, nn.Conv2d(64, 8, 1), nn.SiLU(), nn.Flatten(), nn.Linear(8 * 12 * 12, 128), nn.SiLU(), nn.Linear(128, 2))
+
+
+ARMS = {"same": same_architecture, "spatial": spatial_control, "crop": centre_crop}
 
 
 def normalised(frames):
@@ -93,6 +109,7 @@ def main():
     ap.add_argument("--epochs", type=int, default=30)
     ap.add_argument("--folds", type=int, default=5)
     ap.add_argument("--fraction", type=float, default=1.0)
+    ap.add_argument("--arms", default="same,spatial,crop")
     args = ap.parse_args()
     start = time.time()
 
@@ -116,7 +133,7 @@ def main():
     rng = np.random.default_rng(0)
     ug = np.unique(groups)
     rng.shuffle(ug)
-    arms = {"same": same_architecture, "spatial": spatial_control}
+    arms = {name: ARMS[name] for name in args.arms.split(",")}
     pred = {name: np.full_like(target_np, np.nan) for name in arms}
     for f in range(args.folds):
         test = np.isin(groups, ug[f::5])
@@ -131,13 +148,14 @@ def main():
             rmse = np.sqrt(((pred[name][test] - target_np[test]) ** 2).mean(0))
             print(f"fold {f} {name}: train {int(fit.sum())}, test {int(test.sum())}, yaw / pitch RMSE {rmse[0]:.2f} / {rmse[1]:.2f} deg, {time.time() - t0:.0f} s", flush=True)
 
-    done = ~np.isnan(pred["same"][:, 0])
+    done = ~np.isnan(next(iter(pred.values()))[:, 0])
+    names = list(arms)
     rows = feat[m.row.values]
     for k, t in enumerate(("yaw", "pitch")):
         y = target_np[:, k].astype(np.float64)
         pred[f"main-view {t}"] = ridge_oof(rows[done][:, NH:], y[done], groups[done])
         pred[f"head {t}"] = ridge_oof(rows[done][:, :NH], y[done], groups[done])
-    print("band | n | target | sd deg | same architecture RMSE (R2) | spatial control RMSE (R2) | trained actor main-view RMSE (R2) | trained actor head inputs RMSE (R2)")
+    print("band | n | target | sd deg | " + " | ".join(f"{name} RMSE (R2)" for name in names) + " | trained actor main-view RMSE (R2) | trained actor head inputs RMSE (R2)")
     dist = m.distance.values[done]
     for lo, hi in BANDS:
         band = (dist >= lo) & (dist < hi)
@@ -145,8 +163,8 @@ def main():
             continue
         for k, t in enumerate(("yaw", "pitch")):
             y = target_np[done][band, k]
-            cells = [score(pred["same"][done][band, k], y), score(pred["spatial"][done][band, k], y),
-                     score(pred[f"main-view {t}"][band], y), score(pred[f"head {t}"][band], y)]
+            cells = [score(pred[name][done][band, k], y) for name in names]
+            cells += [score(pred[f"main-view {t}"][band], y), score(pred[f"head {t}"][band], y)]
             print(f"{lo}-{hi} | {int(band.sum())} | {t} | {y.std():.2f} | " + " | ".join(f"{r:.2f} ({q:.2f})" for r, q in cells))
     print(f"total {time.time() - start:.0f} s")
 

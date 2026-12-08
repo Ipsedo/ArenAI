@@ -366,3 +366,34 @@ Reading:
 - By the rule: **conclusive for the readings** (two verdicts overturned), **not for the game** (no outcome beyond the sds; a checkpoint trained under the lag gains nothing from its removal at inference).
 - New lead from the overturned verdict, not an established cause: near the target the policy's mean command asks 1.8 × the yaw error and 1.2 × the elevation error per decision (the oracle is stable at 0.3 with the hinges' response), the error changes sign on 0.6 of consecutive decisions, the gun swings 2.5–2.9° per decision around the target and the shot leaves at a median 2° — an over-correcting servo. Competing with it: the exploration noise (median σ 0.048 of 18° per decision = 0.9° per decision under sampled actions) and the head reading (1.3–1.7°).
 - Discriminating evaluator, not run (« diagnostic jetable, pas un remède », launch ⟹ G7): the same checkpoint with deterministic actions (removes the noise), and with the gun command scaled down near the target at inference (removes the gain) — which one settles the gun and raises the hit at 100–150 m.
+
+## 16. Why the gun swings around the target: noise, gain or reading (2026-12-08)
+
+« Diagnostic jetable, pas un remède. » Launch authorised by the developer (G7), 18:42–19:03, GPU shared. Throw-away build B of §15 (inputs late as trained, geometry on the true pose) plus an environment variable `ARENAI_DIAG_GAIN` in its probe: the sampled turret and canon commands are multiplied by it when the best-aligned living enemy is within 5° of the gun axis. Probes, 8 ep., side 500: `save_36_side500_truegeom_det` (`--deterministic`), `_gain025` (gain 0.25), `_det_gain025` (both); reference `_ep8_feat` (§15). Scripts `servo_near_target.py`, `aim_error_in_window.py`, `hit_like_for_like.py`.
+
+Rule written before: the gun « settles » = the yaw error changes sign on < 0.3 of consecutive decisions **and** its median falls under 1°. Settles when deterministic ⟹ exploration noise; settles with the command divided ⟹ gain; in neither ⟹ the reading of the error.
+
+| 60–100 / 100–150 m | sampled, gain 1 (reference) | deterministic | gain ÷ 4 | deterministic + gain ÷ 4 |
+|---|---|---|---|---|
+| yaw error sign flips (armed, in the window) | 0.59 / 0.57 | 0.56 / 0.45 | 0.10 / 0.10 | 0.09 / 0.05 |
+| gun yaw motion per decision, median | 2.45° / 2.93° | 1.98° / 2.38° | 0.34° / 0.45° | 0.21° / 0.28° |
+| median \|yaw\| in the window | 1.76° / 1.98° | 1.62° / 1.86° | 1.60° / 2.07° | 1.49° / 1.93° |
+| median \|pitch\| in the window | 1.29° / 1.54° | 1.26° / 1.55° | 0.83° / 0.95° | 1.02° / 0.94° |
+| both errors within 1° (share of the window) | 0.127 / 0.085 | 0.152 / 0.100 | 0.190 / 0.127 | 0.199 / 0.142 |
+| hit/shell, all shots on the nearest | 0.522 / 0.331 | 0.578 / 0.339 | 0.617 / 0.298 | 0.664 / 0.346 |
+| hit/shell, clear path | 0.571 / 0.373 | 0.599 / 0.432 | 0.712 / 0.289 | 0.766 / 0.451 |
+
+Under 60 m, hit/shell over all shots: 0.744 / 0.762 / 0.698 / 0.799.
+
+- **Exploration noise: not the cause.** Deterministic actions leave the swing (flips 0.56, motion 2.0°) and the error (1.62°).
+- **Gain: the cause of the swing, not of the error.** With the command divided by 4 the gun stops (flips 0.10, motion 0.3° per decision), the elevation error falls (1.29° → 0.83°, 1.54° → 0.95°) and the hit rises under 100 m (0.52 → 0.62–0.66 at 60–100 m). The yaw error does not move (1.5–2.1°), nor the hit at 100–150 m (0.30–0.35).
+- **What is left once both are removed: no static correction of a small yaw error.** In `_det_gain025` the gun is still (autocorrelation of the yaw error +0.95 / +0.86 / +0.73 at 1 / 5 / 20 decisions) and rests beside the target: signed yaw median +1.13°, quartiles −0.43° / +2.43°, per-tank-episode means spread by 1.43°. There the policy's mean yaw command is ≈ 0 whatever the error — tanh(μ) +0.017 / +0.022 / +0.012 / +0.008 / −0.005 / −0.019 for an error in [−4, −2) / [−2, −1) / [−1, 0) / [0, 1) / [1, 2) / [2, 4)° — against +0.327 / +0.183 / +0.090 / +0.010 / −0.073 / −0.190 in the reference, whose zero crossing already sits near +0.6…+1°. By the rule: third branch for the yaw (the reading), with the gain as the cause of the swing.
+- Limits: the divided command is off the policy's distribution (its commands no longer move the gun as trained), so « no static correction » is established for that regime only; in the trained regime the supports are the +0.6° offset of the zero crossing and the head reading at 1.3–1.7° (§15). 8 episodes per condition, train rules.
+
+## Chain after §16 (replaces the earlier chains)
+
+a. near the target the mean gun command over-corrects (yaw 1.8 ×, elevation 1.2 × the error per decision; stable oracle 0.3) ⟹ the gun swings 2.5–2.9° per decision — **measured, causal for the swing by intervention** (÷ 4 stops it); it costs ≈ 0.10–0.14 of hit/shell under 100 m;
+b. under the swing, the policy does not place the gun finer than ≈ 1.5–2° in yaw: with the gun still it issues no correction for a yaw error inside ± 4° — **measured off-distribution, lead in the trained regime**; elevation is placed to ≈ 0.8–1.0°;
+c. the hit follows the true error and the distance (§14–15) ⟹ at 100–150 m, where the target is 1.1–1.8° wide on each side, the yaw placement caps the hit near 0.3 whatever the swing;
+d. the trigger tracks the hit probability (§1) ⟹ few far shots, each losing shells (§2);
+e. open: why no fine yaw correction (reading of the image at the head, 1.3–1.7°, against 0.65° for a supervised reader on the same architecture; credit of fine corrections not distinguishable from zero).

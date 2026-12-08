@@ -221,3 +221,38 @@ Per fold, yaw, all distances: same 0.92 / 0.93, same half 0.94 / 1.01, crop 0.97
 - All four readers stop at 0.88–0.95° whatever the architecture and the resolution (3 500 frames: 1.42–1.72°) ⟹ a common floor of unknown origin near 0.9° (label vs visible centre of the target, zoom level unknown to the reader, or frames still too few); not investigated. A reading at 0.9° RMSE is not shown to be enough to hit: the oracle fires under 1° of error (§5).
 - Instrument now validated in one direction: a reader can pull the label out of the frame (R² 0.8), so label and frame are aligned to better than 1°.
 - Indicators under train rules; no game outcome. No remedy proposed (M6); next measurement of the problem: what the learning signal credits for a fine correction near the target.
+
+## 12. What the learning signal credits for a fine correction — and what the hit really depends on (2026-12-08, existing exports, no launch)
+
+Script `.claude/skills/rl-hypothesis/scripts/fine_correction_credit.py <prefix> <save folder>` (≈ 2 s) on `save_36_side500_ep16_allframes` (16 ep., 289 487 decisions, 76 055 in the window « nearest within 5° in yaw and pitch », 5 021 shots on the nearest) and on the oracle export `save_36_side500_oracle_tol1`. Credits in units of $\sigma_R$ = 3.11; sd of the GAE on armed decisions 0.238.
+
+**A. The aim error at the fire decision barely predicts the hit.** Hit/shell by \|yaw\| at the fire decision (other axis < 5°):
+
+| target at | 0–0.5° | 0.5–1° | 1–2° | 2–3° | 3–5° | 5–10° |
+|---|---|---|---|---|---|---|
+| 0–60 m | 0.80 | 0.75 | 0.73 | 0.67 | 0.67 | 0.53 |
+| 60–100 m | 0.54 | 0.57 | 0.51 | 0.53 | 0.46 | 0.26 |
+| 100–150 m | 0.36 | 0.35 | 0.38 | 0.18 | 0.17 | – |
+
+Same flatness against the yaw one decision later and against \|pitch + drop\| under 2°. Like for like with the oracle (both errors < 1° at the fire decision, fire path clear by > 1 m; ad hoc cross with the clearance of `fire_line_clearance.py`, not in a committed script): policy 0.848 (n 221) / 0.627 (n 463) / 0.573 (n 48) against oracle 0.934 / 0.906 / 0.826 at 0–60 / 60–100 / 100–150 m ⟹ **at equal measured aim error the policy still loses 0.28 of hit at 60–100 m.** Not the target's lateral speed (hit 0.67 / 0.61 / 0.61 at 0–1 / 1–3 / 3–6 m/s) nor the shooter's speed (0.64 / 0.65 / 0.64), same ad hoc reading.
+
+**E. The hit depends on the gun command of the fire decision itself.** `CanonItem::produce_jolt_items` spawns the shell along the canon axis after the decision's command is applied (one physics frame; full scale = 6°/frame in yaw, 2.4°/frame in elevation). Shots with both errors < 1° at the fire decision, hit/shell by \|sampled command\| (share of full scale):
+
+| target at | n | median \|command\| yaw / pitch | yaw command 0–0.1 / 0.1–0.3 / 0.3–0.6 / > 0.6 | pitch command, same cuts | both commands < 0.15 |
+|---|---|---|---|---|---|
+| 0–60 m | 238 | 0.25 / 0.33 | 0.81 / 0.84 / 0.86 / 0.74 | 0.86 / 0.86 / 0.83 / 0.76 | 0.84 (n 22) |
+| 60–100 m | 551 | 0.22 / 0.32 | 0.64 / 0.62 / 0.56 / 0.44 | 0.71 / 0.60 / 0.51 / 0.60 | 0.77 (n 76) |
+| 100–150 m | 102 | 0.20 / 0.47 | 0.56 / 0.39 / 0.23 / – | – / 0.53 / 0.37 / 0.35 | – (n 4) |
+
+The oracle fires with commands 0.00 / 0.01. The policy fires while asking for a median 1.3°/frame in yaw and 0.8–1.1°/frame in elevation; with both commands small its well-aimed shots hit 0.77 at 60–100 m (0.59 over all of them; oracle 0.64 with 26 % of blocked paths, 0.906 on clear ones). The measured motion of the error over the fire decision predicts the hit less than the command does (0.62 / 0.62 / 0.57 / 0.53 by yaw-error change 0–0.5 / 0.5–1.5 / 1.5–3 / > 3°) ⟹ **lead, causality not isolated**: the command may displace the shell, or mark a decision where the policy misreads the error (§8) and corrects hard while firing.
+
+**B. The return slopes toward the target.** Event λ-return of armed decisions by \|yaw\| 0–0.5° → 3–5°: 0.462 → 0.365 (0–60 m), 0.368 → 0.295 (60–100 m), 0.154 → 0.113 (100–150 m): −0.13 / −0.09 / −0.05 sd of GAE per degree. The critic's value follows at 60–150 m (−0.07 / −0.06 per degree), not under 60 m (+0.00).
+
+**C–D. Credit of the exploration noise.** One σ of yaw noise toward the target changes \|yaw\| one decision later by −0.05…−0.34° in the window (−0.8…−1.2° at 5–45°; median σ 0.048). corr(noise toward the target, GAE + F), every decision of the window: 60–100 m +0.014 / −0.016 / +0.023 / +0.014 / +0.022 at 0–0.5 / 0.5–1 / 1–2 / 2–3 / 3–5° (se 0.010–0.013); 100–150 m −0.005 / −0.037 / +0.001 / +0.006 / +0.046 (se 0.014–0.018); 0–60 m +0.012 / +0.005 / −0.007 / +0.028 / −0.009. Reference at 5–15 / 15–45°, where the turret did learn: +0.011 / −0.003 (60–100 m), +0.026 / +0.021 (100–150 m). Pitch: every cell within ± 2 se of 0. The shaping alone points the right way (+0.06…+0.11 at 1–5°) at 1.5 % of the weight. At fire decisions (nearest within 3°), the noise that shrinks the command: +0.022 (yaw) / +0.016 (pitch) at 60–100 m (se 0.021), while −\|command\| itself correlates +0.10…+0.12 with the event return.
+
+Reading:
+
+- The learning signal is not blind to the fine aim: the return falls 0.05–0.13 sd of advantage per degree. What reaches the action noise is ≈ 1–2 % of the advantage's sd per σ of exploration, the order of its standard error on 289 k decisions and the same order as at coarse angles: **neither shown absent nor shown present** — bound \|corr\| ≲ 0.03.
+- New link of the chain, a lead: the far-hit deficit at equal aim error goes with the size of the gun command issued in the fire decision (yaw and elevation) — firing while correcting hard. §7 (« the servo does not settle ») and §8 (the head reads the error at 1.5°) fit it; the oracle's still gun is what it lacks.
+- Isolating diagnostic, not run (« diagnostic jetable, pas un remède », launch ⟹ G7): oracle substitution per head — `--oracle --oracle_policy_fire` (still gun, the policy's trigger), `--oracle --oracle_policy_yaw`, `--oracle --oracle_policy_pitch` — which head costs the hits at equal trigger.
+- Indicators under train rules; no game outcome. No remedy proposed (M6).

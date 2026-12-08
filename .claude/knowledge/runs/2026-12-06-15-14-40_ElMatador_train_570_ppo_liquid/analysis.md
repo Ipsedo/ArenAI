@@ -1,4 +1,46 @@
-# train_570_ppo_liquid — CSV analysis at 985 k (running)
+# train_570_ppo_liquid — CSV analysis at 1518 k (running)
+
+- Agent ppo_liquid, ElMatador, launched 2026-12-06 15:14, last row 2026-12-08 ≈ 07:50, index 1518 k (save_56), ≈ 37 k steps/h, 32 tanks.
+- Effective commit `37d5f521` (unchanged; no inference commit since launch — later commits are knowledge, game preset, build fixes).
+- Curriculum: bin 1 163.6 k, bin 2 352.4 k, bin 3 616.7 k, **bin 4 1371.0 k** (side ≈ 790–1050), bin 5 closed. 567 at its last row (1419 k) still had bin 4 closed.
+
+## CSV reading 985 → 1518 k
+
+Breaks (cross_windows at 1250 k, 1371 k; 15 k windows):
+- 985–1250 k: hit 0.37–0.40, kill/ep 16–19, episodes 111 → 180 s (fire 0.45 → 0.14, shell saving), miss 25 → 29 m. `alpha_dir_y` (throttle) leaves its floor from ≈ 1.0 M (1.5e-4 → 1.0e-3 at 1250 k); `alpha_canon_y` 2.1e-4 → 6.5e-4; `alpha_canon_x` 1.2e-4 → 3.0e-4. Hc −0.92 → −0.94 (flat).
+- 1250–1310 k: teacher pushes bin 3 (p 0.42 → 0.77, side 515 → 642): hit 0.40 → 0.30, kill/ep 17.7 → 10.5, episodes 173 → 90 s, dry 0.67 → 0.85, miss 29 → 32.2 m (lineage max). Side shift leads.
+- 1310–1371 k: hit back to 0.33–0.35, miss 31 → 28 m; `alpha_dir_y` peaks 2.2e-3 at ≈ 1390 k.
+- 1371 k: bin 4 opens ⟹ uniform 0.2 over bins 0–4 (plateau window), side mean 510–660 (sd 210–300). Hit 0.30–0.34 then 0.38 at 1450–1518 k, kill/ep 12 → 18, episodes 81 → 150 s. `alpha_dir_y` falls back (2.2e-3 → 6.7e-4); `alpha_canon_y` keeps rising to 1.1e-3 (its run max, ×11 floor), `alpha_canon_x` 5.9e-4 rising; skip 0.06–0.09 (mild KL regime).
+
+Equal side bands (rows with episode side in band; hit is a 16-episode window, approximate):
+
+| side band | 500–985 k | 985–1250 k | 1250–1371 k | 1371–1518 k |
+|---|---|---|---|---|
+| 440–520: hit / miss (m) / kill | 0.359 / **21.9** / 15.5 | **0.383** / 26.6 / **17.3** | 0.339 / 29.5 / 14.6 | 0.364 / 28.3 / 16.4 |
+| 560–700: hit / miss (m) / kill | 0.346 / **22.0** / 14.6 | **0.387** / 27.2 / **17.7** | 0.331 / 30.2 / 13.5 | 0.369 / 28.0 / 16.7 |
+
+Equal index 1300–1418 k vs 567 (both bins 0–3 or 0–4 open):
+
+| run | hit | kill/ep | miss (m) | ep (s) | dry | side | skip | Hc | α canon_y | α dir_y | frontier bin |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| 567 | **0.377** | **17.8** | **24.6** | 158 | **0.68** | 515 | 0.067 | −1.18 | 1.4e-3 | 1.7e-3 | 3 |
+| 570 | 0.327 | 14.0 | 29.7 | 108 | 0.75 | 563 | 0.059 | −0.86 | 4.7e-4 | 2.0e-3 | **4** |
+
+## Diagnosis at 1518 k
+- Established: bin 4 opened at 1371 k — first in the lineage (567 closed at 1419 k).
+- Established: miss rose ≈ 22 → 28 m at equal side band between 500–985 k and 1371–1518 k, beyond row sd (0.3–0.7 m), while hit at equal side is flat (0.36–0.37) — shells land farther from targets when they miss, hits not fewer. Cause undecided (elevation σ narrowing, longer engagement range, or the `miss` population changing with shell saving).
+- Established: α off floor on throttle (dir_y, peak 2.2e-3 at ≈ 1390 k, now receding), gun elevation (canon_y 1.1e-3, still rising) and turret yaw (canon_x 5.9e-4, rising) ⟹ σ of these heads under target. 567 shows the same α dir_y / canon_y rise at the same index ⟹ lineage-wide late σ narrowing, not specific to 570.
+- Within noise / confounded: equal-index deficit vs 567 at 1300–1418 k (side 563 vs 515, 570 running bins 0–4 vs 0–3).
+- Undecided: whether s56 differs from s36 in game (train rules only). Game s19 / s36 are the best judged saves of 570.
+
+## Options / markers (no decision)
+- Probe s56 vs s36 side 500: elevation (« canon bas » if armed < −3°), σ canon_y / canon_x, throttle σ, turret<5°, hit/shell, reserve. Prediction if the α rise is benign narrowing: elevation level, aim ≥ s36; if a drift: armed elevation < −3°.
+- Game match s56 vs s36 / s19 sides 1000 / 500: kills/tank side 500 > 0.42 and dry at 10 s ≤ 0.17 ⟹ better; otherwise ≈ or worse.
+- CSV: whether `alpha_canon_y` keeps rising (σ elevation collapse) and whether miss returns below 25 m once bin 4 trains.
+
+---
+
+# Earlier reading at 985 k
 
 - Agent ppo_liquid, ElMatador, launched 2026-12-06 15:14, last row 2026-12-07 18:55, index 985 k (save_36), 35.6 k steps/h, 32 tanks.
 - Effective commit `37d5f521` (high confidence: clean tree at launch, config `aim_shaping_scale` 1 = default). The binary was rebuilt at 23:01 during the run (later commits: CI, format, a test, game presets, MSVC type fix); the running process keeps the launch image.

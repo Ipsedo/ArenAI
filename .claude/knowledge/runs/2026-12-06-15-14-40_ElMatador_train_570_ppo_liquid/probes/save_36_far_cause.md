@@ -397,3 +397,44 @@ b. under the swing, the policy does not place the gun finer than ≈ 1.5–2° i
 c. the hit follows the true error and the distance (§14–15) ⟹ at 100–150 m, where the target is 1.1–1.8° wide on each side, the yaw placement caps the hit near 0.3 whatever the swing;
 d. the trigger tracks the hit probability (§1) ⟹ few far shots, each losing shells (§2);
 e. open: why no fine yaw correction (reading of the image at the head, 1.3–1.7°, against 0.65° for a supervised reader on the same architecture; credit of fine corrections not distinguishable from zero).
+
+## 17. Why no finer yaw placement — free readings (2026-12-08, existing exports, ad hoc)
+
+Shots of the four true-error exports pooled (`truegeom_ep8_feat`, `truegeom_det`, `nolag_ep16_allframes`, `nolag_policy`), hit/shell by true error on one axis at the shot, the other axis under 1° (n 77–589 per cell):
+
+| error at the shot | 0–0.5° | 0.5–1° | 1–1.5° | 1.5–2° | 2–3° | 3–5° |
+|---|---|---|---|---|---|---|
+| yaw, target at 0–60 m | 0.87 | 0.86 | 0.87 | 0.87 | 0.83 | 0.82 |
+| yaw, 60–100 m | 0.75 | 0.72 | 0.73 | 0.75 | 0.66 | 0.46 |
+| yaw, 100–150 m | 0.61 | 0.56 | 0.58 | 0.49 | 0.34 | 0.12 |
+| pitch + drop, 0–60 m | 0.85 | 0.88 | 0.83 | 0.76 | 0.66 | 0.43 |
+| pitch + drop, 60–100 m | 0.75 | 0.72 | 0.64 | 0.59 | 0.32 | 0.24 |
+| pitch + drop, 100–150 m | 0.57 | 0.62 | 0.36 | 0.13 | 0.20 | 0.17 |
+
+- **The policy places each axis at the tolerance of the targets under 100 m**: a yaw error costs nothing up to 2° at 60–100 m (5° under 60 m) and the gun is placed at 1.5–2.0° in yaw; an elevation error costs from 1° and the gun is placed at 0.8–1.0° (§16, gun still). At 100–150 m the yaw tolerance shrinks to ≈ 1.5° and the same 1.5–2° placement costs 0.1–0.3 of hit.
+- Distances trained on: spaced spawn, nearest neighbour ≥ $0.6\,\text{side}/\sqrt{32}$; bins 0–3 (sides 250–794, i.e. 27–84 m) were the only ones open until 1371 k (analysis.md), save_36 is at 985 k ⟹ **candidate cause**: under 100 m the event reward is flat inside ± 2° of yaw, so nothing in the learning signal asks for a finer yaw; the distances that would ask for it were not yet delivered by the curriculum. Not an established cause: one checkpoint.
+- The static correction exists in the trained regime, weaker: slope of tanh(μ) on the yaw error −0.051 per degree (nominal gain 0.9, R² 0.20) when the gun moved < 0.3° over the previous decision, −0.116 (gain 2.1, R² 0.58) when it moved > 4° (control export B) ⟹ the « mean command ≈ 0 » of §16 is partly the off-distribution regime of the divided command. Gun still (§16 export): 140 stays ≥ 30 decisions, median \|yaw\| 2.18° at entry, 1.56° after 5 decisions, 1.50° after 15, 1.77° after 30; rest side = entry side on 0.56–0.58 (no pure dead-zone stop).
+- Discriminating evaluator, not run (launch ⟹ G7): the same true-geometry probe on save_56 (1513 k) and save_72 (1944 k), after bin 4 (sides 790–1050, 84–111 m) opened at 1371 k. Candidate holds ⟹ the yaw placement tightens (median \|yaw\| in the window under the 1.76° / 1.98° of save_36 at 60–100 / 100–150 m) and the hit at 100–150 m rises; unchanged at save_72 ⟹ the candidate is not enough (reading or credit). Already compatible: game match s56 vs s36, side 1000, hit/shell 0.21 vs 0.14.
+
+## 18. Does the yaw placement tighten once the far sides are trained? save_56 and save_72 on true geometry — no (2026-12-08)
+
+Launch authorised by the developer (G7), 19:18–19:34, GPU shared. Throw-away build B (inputs as trained, geometry on the true pose), probes `save_56_side500_truegeom` (1513 k) and `save_72_side500_truegeom` (1944 k), 8 ep., side 500, sampled actions; reference `save_36_side500_truegeom_ep8_feat` (985 k). Bin 4 (sides 790–1050) opened at 1371 k.
+
+Rule written before (§17): the candidate « not yet trained at the distances that ask for a finer yaw » holds ⟹ the median \|yaw\| in the window falls under save_36's 1.76° / 1.98° (60–100 / 100–150 m) and the hit at 100–150 m rises; unchanged at save_72 ⟹ the candidate is not enough.
+
+| 60–100 / 100–150 m | save_36 (985 k) | save_56 (1513 k) | save_72 (1944 k) |
+|---|---|---|---|
+| median \|yaw\| in the window | 1.76° / 1.98° | 2.04° / 1.96° | 2.06° / 2.10° |
+| median \|pitch\| in the window | 1.29° / 1.54° | 1.39° / 1.43° | 1.77° / 1.77° |
+| both errors within 1° | 0.127 / 0.085 | 0.098 / 0.097 | 0.075 / 0.078 |
+| gun yaw motion per decision, median | 2.45° / 2.93° | 3.99° / 3.64° | 4.18° / 4.02° |
+| yaw gain / sign flips (armed) | 1.77 / 0.59, 1.54 / 0.57 | 2.14 / 0.68, 1.41 / 0.53 | 1.98 / 0.66, 1.38 / 0.56 |
+| hit/shell, all shots on the nearest | 0.522 / 0.331 | 0.475 / 0.413 | 0.559 / 0.367 |
+| hit/shell, clear path | 0.571 / 0.373 | 0.511 / 0.459 | 0.622 / 0.442 |
+
+Whole window 60–150 m: sd of tanh(μ) 0.291 → 0.361 → 0.377 (yaw), 0.468 → 0.420 → 0.656 (elevation); median σ 0.044 → 0.064 → 0.019 (yaw; 0.78° → 1.14° → 0.33° per decision), 0.085 → 0.098 → 0.029 (elevation); slope of tanh(μ) per degree of error −0.085 → −0.111 → −0.108 (yaw), −0.170 → −0.152 → −0.212 (elevation); elevation motion 2.18° → 1.77° → 3.41° per decision. Per episode (train rules): kill reward 15.6 → 16.3 → 24.1, hits 295 → 287 → 406, hit per shell fired 0.38 → 0.36 → 0.46.
+
+- **Rule: the candidate is not enough.** 570 k and 960 k of index later, far sides open, the yaw placement has not tightened (2.0–2.1°) and the elevation one has loosened (1.77°). The hit at 100–150 m gains 0.04–0.08 (se ≈ 0.03), without any finer placement.
+- **The swing grows with training**: gun yaw motion 2.5° → 4.0° → 4.2° per decision, mean commands wider (sd of tanh(μ) up on both axes), while the exploration noise has fallen to 0.3° per decision at save_72 ⟹ the over-correction is the learned mean behaviour, strengthening, not noise and not a transient.
+- Still the run's train-rule indicators rise (hits and kills per episode at save_72): the policy scores more while aiming no finer.
+- Lead, not established: the event reward under 100 m tolerates ± 2° of yaw (§17) and counts hits, so a gun that sweeps through the target and fires on the pass is paid like a still one, and nothing in the signal opposes the sweep; at 100–150 m the same behaviour caps the hit.

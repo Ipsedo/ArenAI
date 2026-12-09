@@ -81,3 +81,16 @@ refuted), early stop if curriculum or hit collapses against 570 at equal index (
 - Early-stop condition (curriculum or hit collapsing against 570 at equal index): **not met** —
   no collapse, a growing delay.
 - The tested effect (gun settling) is still unreadable in the CSV.
+
+## Update at 884 k (save_32; read 2026-12-09 20:47)
+
+- Curriculum: bin 3 still closed (570: 617 k) ⟹ delay ≥ 267 k; bin 2 sampled 0.3–0.8 since 600 k.
+- At equal side (rows 500–884 k): hit 0.35–0.36 vs 0.34–0.35, kill/ep 17.5–18.3 vs 14.1–14.8,
+  **miss 26–28 m vs 21–22 m** (every side band). miss rises 25 → 32 m from 600 k (570 flat
+  19–24 m) — miss is the miss distance of landed shells: consistent with the off-axis trigger ×2
+  of the s19 probe (far shots off target), not with a worse placement of aimed shots.
+- Second KL wave from ≈ 780 k: skip 0.03 → 0.17, kl 0.042, Hc −0.52 → −0.89, Hd 0.29 → 0.23;
+  `alpha_canon_y` and `alpha_dir_y` off their floor from ≈ 800 k (1.7e-4; 570: canon_y off floor
+  from 680 k).
+- r, r_hit, r_rcv: peak at 400 k then fall to 600 k and stay — long-window per-decision means,
+  diluted by longer episodes and larger sides (ep 33 → 66–112 s); not read as a regression.

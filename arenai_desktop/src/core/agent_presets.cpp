@@ -4,14 +4,14 @@ namespace arenai::desktop {
 
     std::vector<AgentPreset> agent_presets(const std::filesystem::path &resources_folder) {
         return {
-            {.name = "PPO Liquid (debug model)",
+            {.name = "PPO Liquid (easy)",
              .algorithm = AiAlgorithm::PpoLiquid,
              .config = resources_folder / "trained_models" / "ppo_liquid" / "config.json",
-             .folder = resources_folder / "trained_models" / "ppo_liquid" / "save_19"},
-            {.name = "PPO Liquid - medium",
+             .folder = resources_folder / "trained_models" / "ppo_liquid" / "save_25"},
+            {.name = "PPO Liquid (medium)",
              .algorithm = AiAlgorithm::PpoLiquid,
              .config = resources_folder / "trained_models" / "ppo_liquid" / "config.json",
-             .folder = resources_folder / "trained_models" / "ppo_liquid" / "save_33"},
+             .folder = resources_folder / "trained_models" / "ppo_liquid" / "save_36"},
         };
     }
 

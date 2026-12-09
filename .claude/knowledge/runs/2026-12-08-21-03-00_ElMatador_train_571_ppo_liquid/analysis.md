@@ -57,3 +57,27 @@ refuted), early stop if curriculum or hit collapses against 570 at equal index (
   instrument would be needed: 570's E5 references are at save 36). Launch ⟹ G7.
 - Marker save 19 (≈ 515 k): bin 2 open? hit vs 570 at equal side; early stop only on collapse.
 - Marker save 36: E5 decision.
+
+## Update at 605 k (save_19 written 12:23; read 2026-12-09 14:27)
+
+| index | hit 570 / 571 | kill/ep 570 / 571 | side 570 / 571 | Hc 570 / 571 | skip 570 / 571 | ep (s) 570 / 571 |
+|---|---|---|---|---|---|---|
+| 280–320 k | 0.352 / 0.345 | 15.3 / **17.1** | 364 / 327 | −0.41 / −0.29 | 0.042 / 0.043 | 34 / 34 |
+| 360–400 k | 0.339 / **0.371** | 14.2 / **19.8** | 416 / 310 | −0.45 / −0.65 | 0.056 / 0.141 | 43 / 33 |
+| 440–480 k | 0.358 / 0.366 | 15.6 / **19.3** | 413 / 367 | −0.33 / −0.73 | 0.047 / 0.255 | 57 / 42 |
+| 520–560 k | 0.383 / 0.387 | 17.9 / **20.9** | 412 / 340 | −0.51 / −0.74 | 0.029 / 0.200 | 88 / 54 |
+| 600–605 k | 0.304 / 0.310 | 11.2 / **15.2** | 481 / 391 | −0.44 / −0.55 | 0.027 / 0.120 | 74 / 55 |
+
+- Curriculum: bin 2 at 583 k vs 352 k (570) ⟹ delay grows 97 k → 231 k (seed spread 84 k).
+  bin 3 not open (570: 617 k).
+- At equal side 350–450 (rows ≤ 605 k): hit 0.36 vs 0.34–0.35, kill/ep 18.7–18.9 vs 14.2–14.7
+  (one seed, rows at different indices). Train hit not behind once the side is matched.
+- Break at ≈ 345 k (cross_windows): Hc −0.31 → −0.71 and skip 0.05 → 0.24 by 420 k, kl
+  0.030 → 0.040, Hd 0.44 → 0.39; hit 0.354 → 0.382 and kill 18 → 21 rise slightly, every α on its
+  floor ($10^{-4}$) since 146 k. skip peaks 0.24–0.26 at 400–480 k (570 ≤ 0.07), back to 0.12 at
+  600 k. A quarter of the minibatches skipped by `target_kl` slows the updates: candidate
+  contributor to the widening curriculum delay. Which continuous dimension narrows is not
+  readable (Hc is a mean): probe σ per head.
+- Early-stop condition (curriculum or hit collapsing against 570 at equal index): **not met** —
+  no collapse, a growing delay.
+- The tested effect (gun settling) is still unreadable in the CSV.

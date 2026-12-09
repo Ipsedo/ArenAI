@@ -11,3 +11,4 @@
 
 ## Established facts
 - 280 k (save_10): cubic aim response (`b38d906d`, single variable vs 570) learns slower — hit 0.077 / 0.136 / 0.204 vs 0.164 / 0.265 / 0.324 at 0–40 / 40–80 / 80–120 k, 570's bin-0 plateau 0.33 reached at ≈ 250 k; bin 1 at 261 k vs 164 k (seed spread 84 k); Hc positive ≈ 100 k longer; no collapse. Gun settling (the tested effect) not readable in the CSV — E5 probe at save 36. [analysis](analysis.md)
+- 605 k (save_19 at 12:23): early stop not met — hit / kill/ep ≥ 570 at equal side (0.36 / 18.8 vs 0.34 / 14.5 at 350–450), but bin 2 at 583 k vs 352 k (delay 97 k → 231 k); KL regime from ≈ 345 k (Hc −0.31 → −0.71, skip 0.05 → 0.24 at 400–480 k vs 570 ≤ 0.07). [analysis](analysis.md)

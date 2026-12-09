@@ -1,0 +1,13 @@
+# train_571_ppo_liquid
+
+| | |
+|---|---|
+| machine | ElMatador |
+| launch | 2026-12-08 21:03:00 |
+| commit at launch | `b38d906d` — feat(agent): cubic aim response |
+| commits ≤ 90 min after | none |
+| diff at launch | none (clean tree, run in progress) |
+| raw data | `outputs/train_571_ppo_liquid` on ElMatador |
+
+## Established facts
+- 280 k (save_10): cubic aim response (`b38d906d`, single variable vs 570) learns slower — hit 0.077 / 0.136 / 0.204 vs 0.164 / 0.265 / 0.324 at 0–40 / 40–80 / 80–120 k, 570's bin-0 plateau 0.33 reached at ≈ 250 k; bin 1 at 261 k vs 164 k (seed spread 84 k); Hc positive ≈ 100 k longer; no collapse. Gun settling (the tested effect) not readable in the CSV — E5 probe at save 36. [analysis](analysis.md)

@@ -3,6 +3,17 @@
 Notable changes per released version; unreleased work is not listed. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/);
 versions follow the git tags.
 
+## [1.3.7] - 2026-12-09
+
+### Changed
+
+- Cubic aim response: the turret command is the cube of the agent's canon action.
+- Game presets: « PPO Liquid (easy) » and « PPO Liquid (medium) », both from the cubic-aim training.
+
+### Removed
+
+- « PPO Liquid (debug model) » preset.
+
 ## [1.2.6] - 2026-09-27
 
 ### Changed
@@ -131,6 +142,7 @@ versions follow the git tags.
 - Battle-royale tank game in a physics world; SAC agent trained on its camera frame; desktop game
   and Android app.
 
+[1.3.7]: https://github.com/Ipsedo/ArenAI/compare/v1.3.6...v1.3.7
 [1.2.6]: https://github.com/Ipsedo/ArenAI/compare/v1.2.5...v1.2.6
 [1.2.5]: https://github.com/Ipsedo/ArenAI/compare/v1.2.4...v1.2.5
 [1.2.4]: https://github.com/Ipsedo/ArenAI/compare/v1.2.3...v1.2.4

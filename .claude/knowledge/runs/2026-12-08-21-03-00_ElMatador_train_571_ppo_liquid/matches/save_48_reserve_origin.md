@@ -101,3 +101,21 @@ Exports: `outputs/train_571_ppo_liquid/probes/save_48_side{500,1000}_sto_gate5_1
   removes aligned shots beyond 100 m; every tank gated at once (the opponents keep their
   reserve too).
 - Still open: why the off-axis trigger is higher under the cubic response than in 570.
+
+## Discount factor reading (same exports, 2026-12-10)
+
+Developer: « donc il faudrait diminuer gamma ? ». Gap « gated − policy » of the return per tank
+discounted from the first decision, recomputed for several $\gamma$ (effective horizon
+$0.1/(1-\gamma)$ s), in standard errors over 8 episodes:
+
+| $\gamma$ (horizon) | 0.99 (10 s) | 0.995 (20 s) | 0.998 (50 s, run) | 0.999 (100 s) | 0.9995 (200 s) | 0.9998 (500 s) | 1 |
+|---|---|---|---|---|---|---|---|
+| side 500 | −0.230 (−4.1 se) | −0.276 (−3.9) | −0.257 (−2.8) | −0.207 (−2.0) | −0.158 (−1.4) | −0.116 (−1.0) | −0.080 (−0.6) |
+| side 1000 | −0.151 (−4.9 se) | −0.173 (−3.9) | −0.095 (−1.5) | +0.031 (+0.4) | +0.154 (+1.7) | +0.263 (+2.5) | +0.357 (+3.1) |
+
+- A smaller $\gamma$ widens the advantage of the opening salvo at both sides.
+- A larger $\gamma$ makes restraint pay at side 1000 only, from a horizon ≥ 200 s; at side 500 the
+  gap stays ≤ 0 up to $\gamma = 1$ ⟹ the discount is not the whole cause there: within a 180 s
+  episode the event reward itself does not pay a held reserve.
+- Scope: value of one crude alternative under the save_48 policy, not the outcome of a training
+  at another $\gamma$.

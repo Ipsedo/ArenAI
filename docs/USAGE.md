@@ -130,7 +130,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 |---|---|---|
 | `--actor_learning_rate` | `1e-4` | actor learning rate |
 | `--critic_learning_rate` | `3e-4` | critic learning rate |
-| `--gamma` | `0.998` | discount factor |
+| `--gamma` | `0.9995` | discount factor |
 | `--gae_lambda` | `0.95` | GAE λ of the event rewards |
 | `--aim_shaping_scale` | `1` | scale $c$ of the aim potential shaping $c\,F$, added to the advantage after the GAE, one step only |
 | `--clip_epsilon` | `0.2` | PPO clip range |

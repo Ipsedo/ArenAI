@@ -119,3 +119,23 @@ $0.1/(1-\gamma)$ s), in standard errors over 8 episodes:
   episode the event reward itself does not pay a held reserve.
 - Scope: value of one crude alternative under the save_48 policy, not the outcome of a training
   at another $\gamma$.
+
+## Readings behind the proposals (same exports, 2026-12-10)
+
+- Density equivalence (spaced spawn, $d_{min} = 0.6\,\text{side}/\sqrt{N}$): the game match at
+  side 500 with 17 tanks has $d_{min}$ 73 m = training side 687 with 32 tanks (bin 3, 595–794,
+  open since 885 k, sampled 0.18–0.25); the match at side 1000 has 146 m = training side 1373
+  (bin 5, never open; bin 4 still closed at 1297 k). The 32-tank probes at sides 500 / 1000 sit
+  in bin 2 (open since 583 k) / bin 4 (never trained). ⟹ the side-1000 readings are out of the
+  training distribution of 571; the gate pays there (undiscounted) where the policy never
+  trained, and is return-neutral in bin 2 where it did.
+- Future reward by reserve held (policy, sampled, alive tanks at 10 s, side 500): dry −0.83 ±
+  0.16, 1–5 shells −0.89 ± 0.35, 6–10 +1.79 ± 0.83, > 10 +3.81 ± 0.92 (side 1000: −0.24 / +0.09 /
+  +1.12 / +1.93) — observational, confounded by the situation.
+- Critic (`value` column): mean $V$ by reserve at 5–10 s, side 500: dry −0.18, 1–3 −0.12, 4–7
+  +0.07, 8–10 +0.22, > 10 +0.28 (sd of $V$ 0.24) ⟹ the critic reads the reserve. Response of $V$
+  to one isolated off-axis shot (no other shot from 0.5 s before to 4 s after; shot − matched
+  hold): side 1000 −0.004 ± 0.002 at 0.2 s, −0.007 ± 0.004 at 0.5 s, −0.009 ± 0.006 at 2 s
+  (n 175 / 1410); side 500 −0.006 ± 0.006 at 0.2 s, within noise at every lag (n 130 / 1513)
+  ⟹ one wasted shell is priced ≈ 0.005, 2–4 % of sd($V$), 3–10 × below the cross-sectional
+  slope per shell (0.013–0.05).

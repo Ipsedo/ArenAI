@@ -139,3 +139,51 @@ $0.1/(1-\gamma)$ s), in standard errors over 8 episodes:
   (n 175 / 1410); side 500 −0.006 ± 0.006 at 0.2 s, within noise at every lag (n 130 / 1513)
   ⟹ one wasted shell is priced ≈ 0.005, 2–4 % of sd($V$), 3–10 × below the cross-sectional
   slope per shell (0.013–0.05).
+
+## Evaluators of leads A and B (2026-12-10 13:44–14:35)
+
+Launch authorised (G7, « B : rareté, 1 obus par touche », « A : distance d'entraînement »). Same
+instrument as the fire-gate diagnostic (throw-away build `b38d906d`, sampled, 32 tanks, 8
+episodes, gate = no shot ≥ 5° off axis or beyond 100 m). Gap « gated − policy » of the return per
+tank discounted from the first decision, in standard errors over episodes. Exports:
+`save_48_side{500,1000}_sto_sph1[_gate5_100]`, `save_48_side{300,687}_sto[_gate5_100]`.
+
+| setup (bin of the side at 32 tanks) | $\gamma$ 0.998 (run) | $\gamma$ 0.9995 | $\gamma$ 1 | first 30 s | emptied, policy / gated | hits / tank, policy / gated |
+|---|---|---|---|---|---|---|
+| side 300 (bin 0), 2 shells per hit | −0.23 (−1.8 se) | −0.18 (−1.3) | −0.13 (−0.9) | −1.7 se | 0.40 / 0.11 | 9.9 / 9.2 |
+| side 500 (bin 2), 2 per hit | −0.26 (−2.8) | −0.16 (−1.4) | −0.08 (−0.6) | −3.9 se | 0.60 / 0.13 | 8.0 / 7.6 |
+| side 687 (bin 3 = game side 500), 2 per hit | −0.11 (−0.9) | +0.10 (+0.6) | +0.26 (+1.5) | −1.9 se | 0.78 / 0.15 | 5.4 / 6.4 |
+| side 1000 (bin 4, never trained), 2 per hit | −0.10 (−1.5) | +0.15 (+1.7) | +0.36 (+3.1) | −3.5 se | 0.90 / 0.08 | 2.4 / 3.6 |
+| side 500, **1 shell per hit** | −0.02 (−0.2) | +0.21 (+1.6) | +0.38 (+2.6) | −0.7 se | 0.71 / 0.24 | 6.0 / 7.4 |
+| side 1000, **1 shell per hit** | −0.16 (−1.8) | +0.11 (+0.9) | +0.32 (+2.1) | −3.3 se | 0.90 / 0.12 | 2.3 / 3.5 |
+
+- Lead A (training distance): where the policy trained (bins 0, 2, 3) the gate does not raise the
+  return at the run's $\gamma$ (−1.8 / −2.8 / −0.9 se) ⟹ at the game's side-500 density (bin 3) the
+  opening salvo is what the objective pays, not a lack of training; more training at that
+  distance is not expected to remove it. Undiscounted, the gap grows with the distance (−0.9 /
+  −0.6 / +1.5 / +3.1 se from side 300 to 1000).
+- Lead B (one shell per hit, policy not retrained): at the run's $\gamma$ the gate still does not
+  pay (−0.2 se at side 500, −1.8 se at side 1000) ⟹ B alone not confirmed by its stated rule; it
+  removes the salvo's advantage at side 500 (−2.8 → −0.2 se) and makes restraint pay there with a
+  long horizon ($\gamma$ 1: +2.6 se against −0.6); nothing changes at side 1000. Under this
+  economy the policy's episodes end all-dry at 41 s (side 500), hits / tank 6.0 against 7.4 gated.
+- At $\gamma$ 0.998 the gap is ≤ 0 in the six setups: within the run's horizon restraint never
+  pays, trained distance or not, either economy. The horizon is the common factor; the economy
+  moves the short-range case only together with a longer horizon.
+- Scope: one checkpoint, one seed, 8 episodes per cell, crude gate on every tank, returns of the
+  save_48 policy (not of a policy retrained under another $\gamma$ or economy).
+
+## Tactical training validated (G4, 2026-12-10, « Oui, gamma 0,9995 »)
+
+- Hypothesis: with an effective horizon of 200 s the return pays a held reserve, so the policy
+  learns to keep it. Variable: `--gamma 0.9995` (default 0.998), same binary and config as 571
+  (`b38d906d`; `git diff b38d906d -- arenai_*` empty on 2026-12-10). Reference: run 571 at equal
+  saves. Launched by the developer as `train_572_ppo_liquid`.
+- Decision rule, game matches at save_32 and save_48 (sides 500 / 1000, 8 matches, seeds 0–7),
+  metric = tank-matches dry within 10 s (571: 0.36 ± 0.09 / 0.38 ± 0.09 at s32, 0.27 ± 0.09 /
+  0.23 ± 0.12 at s48): **confirmed** if lower than 571 beyond both sds without kills / tank lower
+  beyond sds; **refuted** if equal or higher at both saves; **undecided** otherwise.
+- Early stop at save_19 if bin 1 is not open (571: 261 k, seed spread 84 k) or the train hit is
+  under 0.2 (571: 0.36 at 520–560 k).
+- Cost: ≈ 23 h to save_32, ≈ 34 h to save_48 on 571's throughput, more while the GPU is shared.
+- Known risk, not a criterion: longer horizon ⟹ higher return variance for the critic.

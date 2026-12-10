@@ -187,3 +187,18 @@ tank discounted from the first decision, in standard errors over episodes. Expor
   under 0.2 (571: 0.36 at 520–560 k).
 - Cost: ≈ 23 h to save_32, ≈ 34 h to save_48 on 571's throughput, more while the GPU is shared.
 - Known risk, not a criterion: longer horizon ⟹ higher return variance for the critic.
+
+## Invalid instrument, no verdict (2026-12-10)
+
+Per-decision credit of a far / off-axis shot from the sampled probes (return-to-go of fire minus
+hold within strata of $p_{fire}$ decile × reserve × time, per episode, $\gamma$ 0.998 / 0.9995 /
+1): its positive control — aligned < 5° and < 100 m, where firing must pay — comes out negative
+(−0.1 to −0.9, side 687 −0.39 at −6.7 se) ⟹ the strata do not remove the situation confound;
+not used. `arenai_agent_train` has no option to resume from a save: a short fine-tune of save_48
+under another $\gamma$ is not available without a new feature.
+
+Early read of the tactical training (developer, 2026-12-10, « Run complet, lecture à 7 h »): at
+save_10 of `train_572` (≈ 7 h), ask (G7) to probe save_10 of 572 and save_10 of 571 at side 300
+(bin 0; sampled, 32 tanks, 8 episodes, ≈ 8 min each): share of tank-episodes that empty, first
+empty reserve, hit / shell. No change at equal hit / shell ⟹ the developer may stop the run
+there. Indicator under train rules only; the game verdict stays at save_32 / save_48.

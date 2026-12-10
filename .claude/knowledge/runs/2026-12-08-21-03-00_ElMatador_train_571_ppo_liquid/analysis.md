@@ -94,3 +94,61 @@ refuted), early stop if curriculum or hit collapses against 570 at equal index (
   from 680 k).
 - r, r_hit, r_rcv: peak at 400 k then fall to 600 k and stay — long-window per-decision means,
   diluted by longer episodes and larger sides (ep 33 → 66–112 s); not read as a regression.
+
+## Update at 1297 k (save_48 written 2026-12-10 06:44; read 06:45, running)
+
+Throughput since save_32: 27 k per ≈ 39 min (save_32 20:17 → save_48 06:44). `config.json` still
+missing from the run folder (the script's « launched » date and config diff are void for this
+read).
+
+- Curriculum: bin 3 opened at 884.6 k (570: 616.7 k ⟹ delay 268 k, was 231 k at bin 2: no longer
+  widening). Bin 4 closed at 1297 k (570: 1371 k). Frontier state « bin 3 open, bin 4 closed »:
+  571 from 885 k, 570 617–1371 k.
+- Train plateau 884 → 1297 k: hit 0.31–0.36, kill/ep 15–18, miss 30–34 m, no trend over 410 k
+  (40 k windows, sd of a 15 k window: hit 0.01, kill 0.8).
+
+Equal frontier state, by side band (571 rows 895–1297 k, 570 rows 617–1371 k):
+
+| side (m) | hit 570 / 571 | kill/ep 570 / 571 | miss (m) 570 / 571 | ep (s) 570 / 571 | dry 570 / 571 | s (s) 570 / 571 | skip 570 / 571 | Hd 570 / 571 |
+|---|---|---|---|---|---|---|---|---|
+| 250–350 | **0.363** / 0.337 | 15.9 / **16.6** | **25.1** / 30.8 | 114 / 90 | **0.62** / 0.72 | 12.5 / 8.6 | 0.039 / 0.074 | 0.37 / 0.31 |
+| 350–450 | **0.354** / 0.335 | 15.3 / **16.5** | **25.1** / 31.1 | 102 / 88 | **0.68** / 0.76 | 12.4 / 9.2 | 0.041 / 0.081 | 0.37 / 0.30 |
+| 450–600 | **0.365** / 0.333 | 16.0 / **16.3** | **25.0** / 31.5 | 116 / 95 | **0.73** / 0.78 | 14.8 / 10.1 | 0.049 / 0.072 | 0.36 / 0.29 |
+| 600–800 | **0.356** / 0.338 | 15.2 / **16.7** | **26.7** / 31.5 | 120 / 89 | **0.75** / 0.80 | 17.5 / 10.3 | 0.038 / 0.079 | 0.37 / 0.30 |
+
+- Same sign in the four bands: hit −0.02 / −0.03 (the 500–884 k lead 0.35–0.36 vs 0.34–0.35 is
+  gone), kill/ep +0.3 / +1.5, miss +5–6 m, episodes 20–30 s shorter, dry share +0.05 / +0.10, dead
+  tanks' lifetime 3–7 s shorter. One seed; the `side` column is one episode against 16-episode
+  windows for hit / kill ⟹ band matching is coarse.
+- Consistent with the s32 probe and match (trigger more open off-axis, reserve emptied sooner):
+  more shells spent per episode, as many kills, lower hit ratio, farther misses. Train rules only.
+- Break at 1170–1200 k: Hd 0.257 → 0.41 in 45 k (window sd 0.01–0.02), alone — skip falls
+  0.061 → 0.042, kl / clip / Hc / hit / kill flat. The teacher returns to bin 0 30 k later
+  (p_bin_0 0.13 → 0.57 at 1200 k, bin 2 at its floor 0.06). Hd ≈ H(zoom) outside armed states:
+  which of zoom or trigger reopened is not readable in the CSV (probe).
+- Hc −0.69 (1140 k) → −1.05 (1297 k), lowest of the run; `alpha_canon_y` off its floor again from
+  1245 k (1.5e-4), `alpha_canon_x` off its floor for the first time (1.2e-4 at 1297 k). 570 at
+  the same index: `alpha_canon_y` 4–6e-4, `alpha_canon_x` 2–3e-4, `alpha_dir_y` up to 1.8e-3 ⟹
+  under the cubic response the aim and throttle σ stay nearer their entropy target ≈ 300 k longer.
+- skip third wave 0.11 at 1040–1080 k, 0.04–0.07 since.
+- r / r_hit / r_rcv: flat 0.003–0.005 since 1000 k (long window, diluted by 90–125 s episodes).
+
+### Diagnosis at 1297 k
+
+- Established (CSV, train rules): no collapse, no progress either — a 410 k plateau below 570's
+  hit and above its miss at equal side and frontier state, with at least as many kills per
+  episode in shorter, drier episodes.
+- Undecided: saves 33–48 are unjudged — last game match and true-geometry probe are save_32;
+  the E5 decision probe at save 36 (plan protocol) has not been run. Whether the Hd rise at
+  1170–1200 k is the trigger or the zoom.
+- Not attributable: the bin-4 timing (570 opened it at 1371 k, 571 has 74 k left to tie).
+
+### Options and markers
+
+- Game match save_48 vs 571 save_32 / 570 save_36, sides 1000 / 500, 8 matches each (≈ 22 min,
+  GPU shared): prediction if the plateau hides a trigger change — dry at 10 s and « canon bas »
+  move beyond sds; if not — ≡ save_32. Launch ⟹ G7.
+- E5 true-geometry probe at save 36 (side 500, 8 episodes, ≈ 3 min, throw-away build
+  `b38d906d`): formal decision of the plan; save_32 already met the placement bound. Launch ⟹ G7.
+- Marker: bin 4 opening against 1371 k; `alpha_canon_x` leaving its floor (turret-yaw σ under
+  target, 570's precursor of the swing growth).

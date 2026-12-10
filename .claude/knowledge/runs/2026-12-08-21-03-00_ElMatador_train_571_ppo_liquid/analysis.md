@@ -152,3 +152,5 @@ Equal frontier state, by side band (571 rows 895–1297 k, 570 rows 617–1371 k
   `b38d906d`): formal decision of the plan; save_32 already met the placement bound. Launch ⟹ G7.
 - Marker: bin 4 opening against 1371 k; `alpha_canon_x` leaving its floor (turret-yaw σ under
   target, 570's precursor of the swing growth).
+
+Game match at save_48 (2026-12-10 07:09): see [matches/save_48.md](matches/save_48.md) — the plateau hides a change of gun hold (« canon bas » gone since save_32) and a slightly later dry-out, combat equal.

@@ -69,7 +69,8 @@ Then the gates, each one explicit:
 | remedy changes the problem formulation (network, head, loss, credit/advantage, input, reward, action space, curriculum rule) | technical detail first, then `AskUserQuestion`, **one question per piece** |
 | remedy changes a default, an option, a hyperparameter default | `AskUserQuestion` |
 | remedy changes a shared surface | `design-gate` |
-| only a training can decide | `AskUserQuestion` with hypothesis, variable under test, reference run, decision rule (metric @ D/index ⟹ confirmed / refuted / undecided), stopping point, cost |
+| the remedy failed the removal test (`docs/rl_method.md` M6) | **no question, no option**: report « levier écarté : ne supprime pas la cause » with the two readings; next step = measurement of what remains at the limit value |
+| only a training can decide a remedy that passed the removal test | `AskUserQuestion` with hypothesis, variable under test, reference run, decision rule (metric @ D/index ⟹ confirmed / refuted / undecided), stopping point, cost |
 | the test is not measurable (several changes at once, no clean reference, metric redefined, binary mismatch) | **no button**: explain in chat what is confounded and what cannot be concluded, give the isolating alternative and its cost, ask the developer to *type* that they impose it; proceed only on that typed imposition and record it in the run's `analysis.md` |
 
 ## 6. After the answer

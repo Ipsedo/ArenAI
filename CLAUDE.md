@@ -102,9 +102,12 @@ Tempted by a getter, a setter, a flag or one more parameter ⟹ skill `design-ga
 - **M2** Run the fast evaluator yourself, first (launch ⟹ G7); report the verdict even when it refutes you.
 - **M3** Training to decide ⟹ G4. **M4** Not isolable ⟹ G5. **M5** Formulation ⟹ G3.
 - **M6 Remove causes, never patch.** Seek the mathematically and scientifically right solution.
-  Name the cause, say how the remedy removes it; if it does not, say so. A floor, ceiling,
-  threshold, coefficient or special case added to compensate is a patch — acceptable only as an
-  announced, disposable diagnostic.
+  Name the cause; a change is a remedy only if it passes the **removal test** (`docs/rl_method.md`
+  M6): pushed to its limit value, then at the proposed value, its fast evaluator removes the
+  symptom where the policy trains. Failed ⟹ **discarded lever**: never an option, a
+  recommendation or a G4 question; only the developer re-opens it, typed in the chat. A floor,
+  ceiling, threshold, coefficient or special case added to compensate, or a hyperparameter moved
+  to make the symptom move, is a patch — acceptable only as an announced, disposable diagnostic.
 - **M7 Only the game judges a run.** Train-rule metrics (CSV, probe: time limit, 32 tanks, sampled
   actions; refill at empty reserve before `feat(agent): train under the game shell rule`) are
   indicators; « bon / meilleur / progrès » only on game outcomes from a game match, as a prediction

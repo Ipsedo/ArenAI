@@ -10,8 +10,9 @@ that can refute it, at the lowest cost that can refute it.
 - **Cause**: a mechanism in the code or the problem formulation that produces the symptom.
   A cause is named as a causal chain, each link observable.
 - **Hypothesis**: `cause ⟹ symptom`, stated so that a measurement can contradict it.
-- **Remedy**: a change that removes the cause. A change that only moves the symptom is a
-  **patch** and is forbidden except as an announced, disposable diagnostic.
+- **Remedy**: a change that removes the cause, established by the removal test (M6). A change
+  that only moves the symptom is a **patch** and is forbidden except as an announced, disposable
+  diagnostic.
 - **Evaluator**: the measurement that decides a hypothesis or a remedy. Defined by: metric,
   population (which decisions/episodes/checkpoints), prediction if true, prediction if false,
   noise floor, cost.
@@ -98,8 +99,28 @@ the architectural pieces it implies. A global "do you validate?" does not count.
 
 ### M6 — Remove causes
 
-Before any remedy: name the cause, say how the remedy removes it, and if it does not, say so.
-Floors, ceilings, thresholds, coefficients and special cases added to compensate are patches.
+Before any remedy: name the cause and pass the **removal test**. Floors, ceilings, thresholds,
+coefficients and special cases added to compensate are patches; so is an existing
+hyperparameter, default or coefficient moved to make the symptom move.
+
+- **Removal test** (developer, 2026-12-11: « qu'est qu'on avait dit sur les coups de
+  pensement ? », after $\gamma$ 0.998 → 0.9995 was put as the recommended option against the
+  opening salvo while its own evaluator gave a held reserve ≤ 0 at the trained sides up to
+  $\gamma = 1$). A change is a remedy only if its fast evaluator, on every population where the
+  symptom is observed inside the training distribution (a cell the policy never trained on does
+  not count), beyond the noise floor written before the reading, shows:
+  1. **at the limit value** — the change pushed to its extreme ($\gamma = 1$, a coefficient at 0
+     or ∞, the perfect / oracle version of the piece) — the symptom gone;
+  2. **at the proposed value**, wherever the evaluator can be computed there, the effect too.
+
+  Limit fails ⟹ the knob is not the cause: the cause is what remains at the limit. Either fails
+  ⟹ **discarded lever**: reported as « levier écarté : ne supprime pas la cause » with its
+  numbers; never an option of a question, never recommended, never the object of a tactical
+  training (M3); the next step is a measurement of what remains at the limit. A scope limit of
+  the evaluator (one checkpoint, policy not retrained) is not evidence for the change and never
+  turns a failed test into « only a training can decide ». A lever the developer suggests gets
+  the same test and the same verdict. Only the developer re-opens a discarded lever, by typing
+  in the chat that they impose it; record the imposition in the run's analysis.
 
 - **Problem before solutions** (developer, 2026-11-29: « Cherche vraiment la vraie problématique
   avant, et après on réfléchira aux solutions »). While no cause is named as a causal chain with
@@ -158,10 +179,12 @@ runs from train-rule kill and `tour<5°`; over half of its hits came after a fre
      perfect version of that piece would yield;
    - trajectory across saves, never a single checkpoint.
 5. **Run it** (M2). Report: established / within noise / undecided, with numbers and counts.
-6. **Remedy.** Only for a cause that survived. State how it removes the cause (M6), which
+6. **Remedy.** Only for a cause that survived, and only a change that passed the removal test
+   (M6) — its two readings are shown with the remedy. State how it removes the cause, which
    formulation pieces it touches (M5), and its own fast evaluator (M1) — ideally the same
    instrument that exposed the cause, with the predicted change.
-7. **Escalate if needed.** If only a training can decide, M3. If it cannot be isolated, M4.
+7. **Escalate if needed.** If only a training can decide a remedy that passed the removal test,
+   M3; a discarded lever is never escalated. If it cannot be isolated, M4.
 8. **Record.** A fact established about a run goes into that run's `run.md` (knowledge base, CLAUDE.md), phrased as fact
    + evidence + scope. Refuted hypotheses are recorded too.
 
@@ -192,7 +215,7 @@ formula or an architecture paraphrased in prose.
 
 1. Conclusion in one sentence.
 2. Cause, as a chain, with the evidence already measured.
-3. Remedy and how it removes the cause; pieces it changes.
+3. Remedy, its removal test (limit value and proposed value, in numbers); pieces it changes.
 4. Fast evaluator: metric, population, prediction if true / if false, noise floor, cost — and
    its result if already run.
 5. What is still undecided, and the gate that applies (M3 question, M4 typed imposition, M5

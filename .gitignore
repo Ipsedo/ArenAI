@@ -7,3 +7,4 @@ vcpkg/
 .venv/
 
 outputs/
+__pycache__/

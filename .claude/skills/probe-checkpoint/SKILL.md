@@ -48,9 +48,20 @@ python3 .claude/skills/probe-checkpoint/scripts/probe_checkpoint.py <save> [--si
 
 Defaults: sides 550 and 1000, 4 episodes, stochastic, `--cuda`. The shell economy (`shells`,
 `shells_per_hit`, `max_shells`) comes from the run's `config.json`, not the game defaults.
-~40 s per episode and per side at 32 tanks (≈ 5–6 min with defaults). Launch with
+Duration: ≈ 0.4 s of wall time per simulated second at 32 tanks with a training on the GPU
+(measured 2026-12-11: 203 s for 538 s, 269 s for 743 s). Episodes have no fixed length under the
+game shell rule: simulated seconds = episodes × the CSV `ep` around the save's index (rows of
+that side's spawn bin; a side beyond the open bins ⟹ bound by `max_episode_steps` × 0.1 s), and
+that estimate is the one announced. Launch with
 `run_in_background` and wait for the notification. The probe shares the GPU with any running
 training: say so in the report. `--analyze-only` re-analyses existing CSVs without relaunching.
+
+**Run without `config.json`** (571): never call the binary by hand. Build a run view `<V>` in the
+scratchpad and give `<V>/save_K` to the script, exports land in the real `<run>/probes/`:
+`config.json` = the one of the nearest run of identical code with each differing value edited
+(state them in the note), then `touch -d "<launch of <kdir>>" <V>/config.json` (the script dates
+the run's code from that mtime), and symlinks `<V>/metrics.csv`, `<V>/save_K`, `<V>/probes` to
+the real run's.
 
 ## 3. Metrics (armed decisions = `can_fire` and reserve > 0, step ≥ 10)
 
@@ -71,6 +82,12 @@ to 0.02 too low, `hit/sh` within 0.004.
 | `p_zoom`, corr(p_fire, p_zoom) | trigger/zoom coupling |
 
 Check the counts (`n` aligned & close): under ~300 the ratio is noise.
+
+Reserve question (dump, opening salvo, « vide-t-il sa réserve », « économise-t-il ») ⟹ never
+rewrite the reading: `.venv/bin/python .claude/skills/probe-checkpoint/scripts/reserve_reading.py
+<run>/probes/save_K_side<S> [reference exports…]` (≈ 5 s): shells fired per tank by 1–30 s,
+first empty reserve, emptied by 3–30 s, dry among the living, mean ± sd over episodes, and
+(first − reference) / se per reference. A tank killed before emptying counts as not emptied.
 
 ## 4. Interpret
 

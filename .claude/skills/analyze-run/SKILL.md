@@ -26,7 +26,9 @@ python3 .claude/skills/analyze-run/scripts/analyze_run.py <run> --json [--prev <
 Stdlib only. Prints: dating (mtime of `config.json`, never of the folder — folders get reused),
 running/finished, throughput in steps/h and tank-steps/h, commit at launch and commits during
 the run, config diff and code diff **excluding comments/whitespace** against the previous run, D
-milestones, means per D level, 10 index slices, extremes, automatic signals. Signals are leads,
+milestones and means per D level (progress curriculum, `D` column) or bin openings and means per
+**frontier state** (learning-progress curriculum, `p_bin_*` columns; frontier state = highest
+open bin), 10 index slices, extremes, automatic signals. Signals are leads,
 not verdicts.
 
 ## 2. Establish the exact code of the run
@@ -87,7 +89,10 @@ unknown or suspicious column, its definition at the effective commit.
 
 - Read `.claude/knowledge/INDEX.md` and the linked notes (lineage runs). **Never** re-propose a lever
   recorded as refused, nor a cause recorded as ruled out.
-- Compare at **equal D**, not equal index. Noise floor: D milestone ±30k, reserve ×2; one
+- Compare at **equal D**, not equal index. No `D` column (learning-progress curriculum) ⟹
+  « equal D » reads **equal frontier state** (the script's table, run once per compared run) and,
+  for a per-episode column (`dry`, `side`), equal spawn bin of the row's `side`; a bin opening
+  is the milestone. Noise floor: D milestone ±30k, reserve ×2; one
   isolated record proves nothing. Only code-imposed effects are structural.
 - Throughput at different `nb_tanks`: compare in tank-steps or wall-clock.
 - Regimes to recognise: KL regime (skip ↑, kl ≥ target), σ collapse (Hc ↓ < 0), weak critic

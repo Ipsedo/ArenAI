@@ -74,12 +74,23 @@ def main():
         items = run.config.get(section, {})
         print(f"{section}: " + ", ".join(f"{key}={fmt_value(v)}" for key, v in items.items()))
 
-    print("\n## D milestones (index of first appearance)")
-    print("  " + ", ".join(f"D {d:.0f} @ {k(i)}" for d, i in s["d_milestones"]))
+    if s["d_milestones"]:
+        print("\n## D milestones (index of first appearance)")
+        print("  " + ", ".join(f"D {d:.0f} @ {k(i)}" for d, i in s["d_milestones"]))
 
-    print("\n## Means per D level")
-    show = ["n", "from", "to"] + cols
-    print(table(["D"] + show, [[d] + [st[c] for c in show] for d, st in s["per_d_level"].items()]))
+        print("\n## Means per D level")
+        show = ["n", "from", "to"] + cols
+        print(table(["D"] + show,
+                    [[d] + [st[c] for c in show] for d, st in s["per_d_level"].items()]))
+
+    if s["per_frontier"]:
+        print("\n## Bin openings (index of the first row with p_bin > 0)")
+        print("  " + (", ".join(f"bin {b} @ {k(i)}" for b, i in s["bin_openings"]) or "none"))
+
+        print("\n## Means per frontier state (frontier = highest open bin, all sides mixed)")
+        show = ["n", "from", "to"] + [c for c in ["side"] if c in run.columns] + cols
+        print(table(["frontier"] + show,
+                    [[b] + [st[c] for c in show] for b, st in s["per_frontier"].items()]))
 
     print("\n## Windows (10 index slices)")
     show = ["to", "D"] + cols

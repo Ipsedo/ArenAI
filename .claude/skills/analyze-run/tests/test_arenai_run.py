@@ -264,6 +264,36 @@ def test_d_milestones_without_d_column():
     assert ar.d_milestones(make_run([{"index": 30.0, "hit": 0.1}])) == []
 
 
+BIN_ROWS = [
+    {"index": 30.0, "hit": 0.1, "p_bin_0": 1.0, "p_bin_1": 0.0, "p_bin_2": 0.0},
+    {"index": 60.0, "hit": 0.3, "p_bin_0": 1.0, "p_bin_1": 0.0, "p_bin_2": 0.0},
+    {"index": 90.0, "hit": 0.2, "p_bin_0": 0.6, "p_bin_1": 0.4, "p_bin_2": 0.0},
+    {"index": 120.0, "hit": 0.4, "p_bin_0": 0.5, "p_bin_1": 0.5, "p_bin_2": 0.0},
+]
+
+
+def test_frontier_bin_is_the_highest_open_bin():
+    assert ar.frontier_bin(BIN_ROWS[0]) == 0
+    assert ar.frontier_bin(BIN_ROWS[2]) == 1
+    assert ar.frontier_bin({"index": 30.0, "hit": 0.1}) is None
+
+
+def test_bin_openings_are_first_rows_with_a_positive_probability():
+    assert ar.bin_openings(make_run(BIN_ROWS)) == [(1, 90.0)]
+
+
+def test_per_frontier_means_over_every_row_of_the_state():
+    states = ar.per_frontier(make_run(BIN_ROWS), ["hit"])
+    assert list(states) == [0, 1]
+    assert (states[0]["n"], states[0]["from"], states[0]["to"]) == (2, 30.0, 60.0)
+    assert states[0]["hit"] == pytest.approx(0.2)
+    assert states[1]["hit"] == pytest.approx(0.3)
+
+
+def test_per_frontier_is_empty_without_bin_columns():
+    assert ar.per_frontier(make_run(D_ROWS), ["hit"]) == {}
+
+
 def test_per_d_level_means_over_every_row_of_the_level():
     levels = ar.per_d_level(make_run(D_ROWS), ["hit", "absent"])
     assert list(levels) == [250.0, 300.0, 350.0]

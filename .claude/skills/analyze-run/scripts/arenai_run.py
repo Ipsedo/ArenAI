@@ -280,6 +280,35 @@ def per_d_level(run, columns):
     return out
 
 
+def frontier_bin(row):
+    opened = [int(c.rsplit("_", 1)[1]) for c, p in row.items() if c.startswith("p_bin_") and p > 0]
+    return max(opened) if opened else None
+
+
+def bin_openings(run):
+    out = []
+    for c in bin_columns(run)[1:]:
+        first = next((r["index"] for r in run.rows if r.get(c, 0) > 0), None)
+        if first is not None:
+            out.append((int(c.rsplit("_", 1)[1]), first))
+    return out
+
+
+def per_frontier(run, columns):
+    states = {}
+    for r in run.rows:
+        b = frontier_bin(r)
+        if b is not None:
+            states.setdefault(b, []).append(r)
+    out = {}
+    for b, rows in sorted(states.items()):
+        stats = {"n": len(rows), "from": rows[0]["index"], "to": rows[-1]["index"]}
+        for c in columns:
+            stats[c] = mean([x[c] for x in rows if c in x])
+        out[b] = stats
+    return out
+
+
 def windows(run, columns, nb=10):
     if not run.rows:
         return []
@@ -391,6 +420,8 @@ def summary(run):
         "config": run.config,
         "d_milestones": d_milestones(run),
         "per_d_level": per_d_level(run, cols + alphas),
+        "bin_openings": bin_openings(run),
+        "per_frontier": per_frontier(run, [c for c in ["side"] if c in run.columns] + cols + alphas),
         "windows": windows(run, cols + alphas + bin_columns(run)),
         "extremes": extremes(run, cols + alphas),
         "signals": signals(run),

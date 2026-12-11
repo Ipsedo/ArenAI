@@ -451,3 +451,59 @@ Placebo on the existing exports (no half gate: the gap must be 0), 571 save_48, 
   (resolves an individual gain ≥ 0.84 hit per tank at 2 se), 150 episodes ⟹ 0.27 / 0.15
   (≥ 0.55 hit). The collective upper bound at side 687 is +1.0 hit per tank (M13b): an
   individual price of that size needs ≈ 150 episodes ≈ 2 h 30 per side.
+
+## M15 — individual worth of the withheld off-axis shells: half gate, alternating parity (2026-12-11 22:05–22:42)
+
+Launch authorised (G7, « 64 épisodes »; build of the throw-away binary included, 16 s). Side 687,
+sampled, 32 tanks, gate 10° (no shot ≥ 10° off every living target, any distance) on every other
+tank: `--fire_gate_every 2 --fire_gate_offset 0` (even tanks gated, 32 episodes, 18 min 27 s)
+then `--fire_gate_offset 1` (odd tanks gated, 32 episodes, 18 min 49 s). Exports
+`outputs/train_571_ppo_liquid/probes/save_48_side687_sto_gate10_half{0,1}*`. Scripts: scratchpad
+`dump_root_cause/half_gate_verdict.py`, `half_gate_discount.py`. Effect = gated − ungated tanks
+of the same episodes = half the difference of the two « even − odd » gaps (parity bias cancels;
+residual bias here −0.29 hit). Rule written before the launch: individual price iff gated tanks
+above ungated by > 2 se on hits per tank.
+
+| per tank, 64 episodes | gated | ungated | effect (se) |
+|---|---|---|---|
+| shots ≥ 10° off (gate check) | 0.00 | 3.81 | −3.81 |
+| hits | **5.98** | 4.79 | +1.19 (0.41, +2.9 se) |
+| hits, shots fired before 30 s | 4.46 | 4.11 | +0.35 (0.31, +1.1 se) |
+| return | **1.76** | 1.16 | +0.60 (0.22, +2.7 se) |
+| positive reward | 2.91 | 2.32 | +0.59 (0.20, +3.0 se) |
+| shots | 17.88 | 17.34 | +0.54 (+0.6 se) |
+| emptied | **0.61** | 0.75 | −0.14 (−6.3 se) |
+| dry within 10 s | **0.26** | 0.34 | −0.08 (−4.8 se) |
+| alive at 30 s | 0.65 | 0.65 | 0.00 |
+
+Effect on the return discounted from the first decision, and by time window:
+
+| $\gamma$ (horizon $0.1/(1-\gamma)$) | 0.99 (10 s) | 0.995 (20 s) | 0.998 (50 s, run 571) | 0.999 (100 s) | 0.9995 (200 s, run 572) | 0.9998 | 1 |
+|---|---|---|---|---|---|---|---|
+| effect (se) | +0.08 (+1.0) | +0.13 (+1.2) | +0.24 (+1.6) | +0.34 (+1.9) | +0.44 (+2.3) | +0.52 (+2.5) | +0.60 (+2.7) |
+
+| window (s) | 0–10 | 10–30 | 30–60 | 60–120 | 120–180 |
+|---|---|---|---|---|---|
+| effect on the return (se) | +0.10 (+0.9) | +0.07 (+0.7) | +0.17 (+2.6) | +0.11 (+1.9) | +0.15 (+4.2) |
+
+- Verdict by the rule: **individual price** — a tank that withholds its ≥ 10° shots (3.8 shells)
+  while half of the others do not lands +1.19 hits (+2.9 se) and earns +0.60 return (+2.7 se)
+  per episode, ≈ 0.16 return per withheld shell, at equal survival.
+- Established: the price is late — 0.43 of the +0.60 comes after 30 s, hits from shots fired
+  before 30 s are within noise (+1.1 se) — and so it shrinks with the discount: +0.24 (+1.6 se,
+  not separable from 0) at the run's $\gamma$ 0.998, +0.44 (+2.3 se) at 0.9995.
+- Consequence for the earlier readings: the collective gates (M13, M13b: +0.40 hit per tank when
+  every tank withholds) and the individual effect (+1.19) differ — late hits go to the tanks
+  that still have shells, a relative advantage that partly cancels when all hold. The quantity
+  each tank's advantage sees is the individual one ⟹ « the training return gives the reserve
+  no price » holds collectively, **not** for one tank; « the horizon is not the cause »
+  (2026-12-10 gate, 2026-12-11 removal-test reading of $\gamma$) rested on the collective gate
+  and is not supported by this reading: at the limit $\gamma = 1$ the individual signal exists,
+  at 0.998 it is 0.39 of it.
+- Orders of magnitude, not a result: recorded critic price of one wasted shell ≈ 0.02 raw
+  (0.005 value units) against 0.06 (γ 0.998) to 0.16 (γ 1) measured here per withheld shell;
+  per-tank return sd ≈ 5 per episode.
+- Scope: one checkpoint, one seed, half of the tanks gated (not a single deviating tank), gate
+  defined on geometry the policy does not observe directly, policy not retrained; 572
+  ($\gamma$ 0.9995) shows no reserve effect at save_24 under train rules, its game decision
+  rule (save_32 / save_48) is unread.

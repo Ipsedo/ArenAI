@@ -21,7 +21,7 @@
         "delta_t": 0.10000000149011612,
         "discrete_target_proba": 0.009999999776482582,
         "gae_lambda": 0.949999988079071,
-        "gamma": 0.9980000257492065,
+        "gamma": 0.9994999766349792,
         "grad_norm_max": 0.5,
         "group_norm_nums": [
             2,
@@ -119,7 +119,7 @@
         "cuda": true,
         "max_episode_steps": 5400,
         "nb_episodes": 30000,
-        "output_folder": "./outputs/train_571_ppo_liquid",
+        "output_folder": "./outputs/train_572_ppo_liquid",
         "resources_folder": "/home/samuel/CLionProjects/ArenAI/resources",
         "save_every": 27000
     }

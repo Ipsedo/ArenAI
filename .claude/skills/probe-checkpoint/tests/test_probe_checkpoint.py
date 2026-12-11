@@ -6,6 +6,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "analyze-run" / "scripts"))
 
 import arenai_run as ar  # noqa: E402
 import probe_checkpoint as pc  # noqa: E402

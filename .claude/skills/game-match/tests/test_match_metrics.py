@@ -35,6 +35,10 @@ def info(**kw):
     return {**INFO, **{k: str(v) for k, v in kw.items()}}
 
 
+def one_match(tanks, players, match_info, shots=()):
+    return mm.one_match(tanks, players, list(shots), match_info)
+
+
 def dry_at(t):
     return f"dangerous: alive dry at {t} s"
 
@@ -53,16 +57,16 @@ def write_csv(path, rows):
 # match header
 
 def test_duration_and_all_dry_end():
-    m = mm.one_match([tank()], [player()], info(seconds=42.5, end="all_dry"))
+    m = one_match([tank()], [player()], info(seconds=42.5, end="all_dry"))
     assert m["duration_s"] == 42.5
     assert m["end_dry"] == 1.0
-    assert mm.one_match([tank()], [player()], info(end="timeout"))["end_dry"] == 0.0
+    assert one_match([tank()], [player()], info(end="timeout"))["end_dry"] == 0.0
 
 
 # 1. finds the enemies
 
 def test_found_is_share_of_armed_living_rows_under_5_degrees():
-    m = mm.one_match([
+    m = one_match([
         tank(best_angle=4.99),
         tank(best_angle=5.0),
         tank(best_angle=0, out_of_shells=1),
@@ -72,13 +76,13 @@ def test_found_is_share_of_armed_living_rows_under_5_degrees():
 
 
 def test_found_is_nan_without_armed_living_row():
-    m = mm.one_match([tank(out_of_shells=1, best_angle=0), tank(alive=0, best_angle=0)],
+    m = one_match([tank(out_of_shells=1, best_angle=0), tank(alive=0, best_angle=0)],
                      [player()], info())
     assert is_nan(m[FOUND])
 
 
 def test_first_target_is_median_over_tanks_of_first_aligned_second_after_1s():
-    m = mm.one_match([
+    m = one_match([
         tank(tank=0, second=0.5, best_angle=1),
         tank(tank=0, second=1.0, best_angle=1),
         tank(tank=0, second=2.0, best_angle=3),
@@ -91,14 +95,14 @@ def test_first_target_is_median_over_tanks_of_first_aligned_second_after_1s():
 
 
 def test_first_target_is_nan_when_no_tank_aligns():
-    m = mm.one_match([tank(second=2.0, best_angle=30)], [player()], info())
+    m = one_match([tank(second=2.0, best_angle=30)], [player()], info())
     assert is_nan(m[FIRST])
 
 
 # 2. reste dangereux
 
 def test_dry_at_time_is_share_of_living_tanks_with_empty_reserve():
-    m = mm.one_match([
+    m = one_match([
         tank(second=1, tank=0),
         tank(second=10, tank=0, out_of_shells=1),
         tank(second=10, tank=1),
@@ -113,13 +117,13 @@ def test_dry_at_time_is_share_of_living_tanks_with_empty_reserve():
 
 
 def test_dry_at_time_is_nan_when_every_tank_is_dead():
-    m = mm.one_match([tank(second=1), tank(second=10, alive=0, out_of_shells=1)],
+    m = one_match([tank(second=1), tank(second=10, alive=0, out_of_shells=1)],
                      [player()], info())
     assert is_nan(m[dry_at(10)])
 
 
 def test_living_time_dry_is_share_of_living_rows_out_of_shells():
-    m = mm.one_match([
+    m = one_match([
         tank(second=1), tank(second=2), tank(second=3, out_of_shells=1),
         tank(second=4, out_of_shells=1, alive=0),
     ], [player()], info())
@@ -127,25 +131,25 @@ def test_living_time_dry_is_share_of_living_rows_out_of_shells():
 
 
 def test_living_time_dry_is_zero_for_a_tank_that_never_empties():
-    m = mm.one_match([tank(second=1), tank(second=2)], [player()], info())
+    m = one_match([tank(second=1), tank(second=2)], [player()], info())
     assert m[DRY_TIME] == 0.0
 
 
 def test_living_time_dry_is_nan_without_living_row():
-    m = mm.one_match([tank(alive=0)], [player()], info())
+    m = one_match([tank(alive=0)], [player()], info())
     assert is_nan(m[DRY_TIME])
 
 
 def test_armed_at_end_is_per_distinct_tank():
     rows = [tank(tank=i, second=s) for i in range(4) for s in (1, 2)]
-    m = mm.one_match(rows, [player()], info(enemies_armed=3))
+    m = one_match(rows, [player()], info(enemies_armed=3))
     assert m[ARMED_END] == pytest.approx(3 / 4)
 
 
 # 3. hits the player
 
 def test_player_impacts_first_impact_and_death():
-    m = mm.one_match([tank()], [
+    m = one_match([tank()], [
         player(second=1), player(second=2, impacts=2), player(second=3),
         player(second=4, impacts=1, alive=0), player(second=5, alive=0),
     ], info())
@@ -156,7 +160,7 @@ def test_player_impacts_first_impact_and_death():
 
 
 def test_player_untouched():
-    m = mm.one_match([tank()], [player(second=1), player(second=2)], info())
+    m = one_match([tank()], [player(second=1), player(second=2)], info())
     assert m["player: impacts received"] == 0
     assert is_nan(m["player: 1st impact (s)"])
     assert m["player: killed"] == 0.0
@@ -166,7 +170,7 @@ def test_player_untouched():
 # 4. hits and kills the others
 
 def test_combat_counts_are_summed_over_rows_and_divided_by_tanks():
-    m = mm.one_match([
+    m = one_match([
         tank(tank=0, second=1, fired=2, hits=1, kills=1),
         tank(tank=0, second=2, fired=1),
         tank(tank=1, second=1, fired=1),
@@ -181,7 +185,7 @@ def test_combat_counts_are_summed_over_rows_and_divided_by_tanks():
 
 
 def test_hit_per_shell_is_nan_without_shot():
-    m = mm.one_match([tank()], [player()], info())
+    m = one_match([tank()], [player()], info())
     assert is_nan(m["combat: hit / shell"])
     assert m["combat: tanks without a hit"] == 1.0
 
@@ -189,7 +193,7 @@ def test_hit_per_shell_is_nan_without_shot():
 # 5. tenue visible
 
 def test_canon_elevation_armed_and_dry():
-    m = mm.one_match([
+    m = one_match([
         tank(canon_elevation=-10), tank(canon_elevation=-5), tank(canon_elevation=2),
         tank(canon_elevation=-20, out_of_shells=1), tank(canon_elevation=-30, out_of_shells=1),
         tank(canon_elevation=-80, alive=0), tank(canon_elevation=-80, alive=0, out_of_shells=1),
@@ -200,11 +204,45 @@ def test_canon_elevation_armed_and_dry():
 
 
 def test_canon_elevation_is_nan_for_an_empty_population():
-    armed_only = mm.one_match([tank(canon_elevation=1)], [player()], info())
+    armed_only = one_match([tank(canon_elevation=1)], [player()], info())
     assert is_nan(armed_only["hold: gun elevation dry (°, median)"])
-    dry_only = mm.one_match([tank(canon_elevation=1, out_of_shells=1)], [player()], info())
+    dry_only = one_match([tank(canon_elevation=1, out_of_shells=1)], [player()], info())
     assert is_nan(dry_only["hold: gun elevation armed (°, median)"])
     assert is_nan(dry_only["hold: armed gun < -5°"])
+
+
+# impact distance on the player
+
+def test_impact_distance_median_and_share_beyond_100_m():
+    shots = [{"distance": "50"}, {"distance": "150"}, {"distance": "120"}]
+    m = one_match([tank()], [player()], info(), shots)
+    assert m["player: impact distance (m, median)"] == 120.0
+    assert m["player: impacts from > 100 m"] == pytest.approx(2 / 3)
+
+
+def test_impact_distance_is_nan_without_impact():
+    m = one_match([tank()], [player()], info())
+    assert is_nan(m["player: impact distance (m, median)"])
+    assert is_nan(m["player: impacts from > 100 m"])
+
+
+# turret sweep
+
+def test_sweep_is_the_mean_one_direction_share_of_living_tanks_after_the_first_second():
+    m = one_match([
+        tank(tank=0, second=1, turret=-1), tank(tank=0, second=2, turret=0.5),
+        tank(tank=0, second=3, turret=0.2), tank(tank=0, second=4, turret=-0.1),
+        tank(tank=1, second=2, turret=-0.4), tank(tank=1, second=3, turret=-0.4),
+        tank(tank=1, second=4, turret=0.9, alive=0),
+    ], [player()], info())
+    assert m["sweep: one-direction share"] == pytest.approx((2 / 3 + 1.0) / 2)
+    assert m["sweep: turret |command| (median)"] == 0.4
+
+
+def test_sweep_is_nan_without_the_turret_column():
+    m = one_match([tank(second=2)], [player()], info())
+    assert is_nan(m["sweep: one-direction share"])
+    assert is_nan(m["sweep: turret |command| (median)"])
 
 
 # files and summary
@@ -229,6 +267,19 @@ def test_checkpoint_groups_rows_by_match(tmp_path):
     assert second[FOUND] == 0.0
     assert first[FIRST] == 2.0
     assert is_nan(second[FIRST])
+
+
+def test_checkpoint_reads_the_impacts_of_each_match_when_the_file_exists(tmp_path):
+    prefix = str(tmp_path / "save_3_side500")
+    write_checkpoint(prefix, {0: [30, 30], 1: [30, 30]})
+    write_csv(f"{prefix}_impacts.csv", [
+        {"match": "0", "second": "2", "distance": "40", "damages": "1"},
+        {"match": "0", "second": "3", "distance": "60", "damages": "1"},
+        {"match": "1", "second": "2", "distance": "140", "damages": "1"},
+    ])
+    first, second = mm.checkpoint(prefix)
+    assert first["player: impact distance (m, median)"] == 50.0
+    assert second["player: impacts from > 100 m"] == 1.0
 
 
 def test_main_reports_mean_sample_sd_and_count_over_matches(tmp_path, monkeypatch, capsys):

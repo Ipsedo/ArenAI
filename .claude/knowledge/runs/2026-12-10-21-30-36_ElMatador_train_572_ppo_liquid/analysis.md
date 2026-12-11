@@ -1,13 +1,15 @@
-# train_572_ppo_liquid — CSV analysis at 274 k (save_10)
+# train_572_ppo_liquid — CSV analysis at 649 k (save_24)
 
 | | |
 |---|---|
 | run | `outputs/train_572_ppo_liquid`, agent `ppo_liquid`, ElMatador |
-| launch → last row | 2026-12-10 21:30 → 2026-12-11 07:24, **running** |
-| final index | 274 k (save_10 written 07:17 at 270 k), 27.7 k steps/h, 887 k tank-steps/h |
-| effective commit | `d05df503` (certain: clean tree at launch, binary built 21:30:35, no later commit) |
+| launch → last row | 2026-12-10 21:30 → 2026-12-11 16:42, **running** |
+| final index | 649 k (save_24 written 16:40 at 648 k); 33.8 k steps/h on average, 39.5 k steps/h over saves 21–24 (41 min per save) |
+| effective commit | `d05df503` (certain: clean tree at launch, binary built 21:30:35; later commits are knowledge notes and the game preset) |
+| next decision points | save_32 ≈ 22:10 on 12-11, save_48 ≈ 09:05 on 12-12 (41 min per save) |
 
-Train rules only (M7): nothing here supports a game verdict.
+Train rules only (M7): nothing here supports a game verdict. Supersedes the reading at 274 k
+(save_10, commit `ab1c286d`).
 
 ## What this run tests
 
@@ -17,69 +19,119 @@ Single variable against 571: $\gamma$ 0.998 → 0.9995 (effective horizon $0.1/(
 200 s). `git diff b38d906d d05df503 -- arenai_*` = the three `*_hyperparams.h` gamma defaults
 only. 571's `config.json` is missing, so the script's config diff is void; identity of the rest
 rests on the code diff. Hypothesis: a 200 s horizon makes a held reserve pay, so the policy learns
-to keep it. Decision rule: game matches at save_32 / save_48 (dry within 10 s against 571). Early
-read at save_10: sampled probe at side 300 of 572 s10 and 571 s10 (emptied share, first empty
-reserve, hit / shell).
+to keep it. Decision rule: game matches at save_32 / save_48, sides 500 / 1000, tank-matches dry
+within 10 s against 571 (0.36 / 0.38 at s32, 0.27 / 0.23 at s48). Early-stop criteria of save_19
+cleared since save_10.
+
+Side fact: the developer shipped save_15 as the game's only PPO liquid preset (`95fd1ad9`,
+2026-12-11 11:37). No verbatim verdict in `game_labels.md`, no game match on any save of 572.
 
 ## CSV reading
 
-Breaks (overview plot + `cross_windows.py --at 125000`):
+Spawn bins (geometric): 250 / 334 / 445 / 595 / 794 / 1059 / 1414.
 
-- 125 k: bin 1 (334–445) opens (571 261 k, 570 164 k; 571's recorded seed spread 84 k) at train
-  hit 0.225 — lower than 571's 0.33 at its opening. Co-moving: side 290 → 340–360, hit 0.225 →
-  0.201, kill/ep 8.2 → 6.7, miss 22.5 → 26.5 m by 170 k. `dry`, `fire`, `ep` flat across it.
-- 110–125 k: Hc dip to −0.15 with kl 0.022 / clip 0.24 (peak of the run), back to ≈ 0 by 160 k.
-- 187 k: one row with ev −126 (single rollout), neighbours 0.81–0.83; no other column moves.
-- 180 k on: skip leaves 0, 0.012–0.015 at 240–274 k (571 0.018–0.037 at equal index).
-- 235 k: bin 2 (445–594) opens (571 583 k, 570 352 k). ep 24 → 30 s, s 5.5 → 7.4 s at 270–274 k
-  (side 486 in the last window).
-- α: all six floored at 1e-4 from ≈ 150 k. Hd 0.69 → 0.54, slow, no step.
+Curriculum openings (index of the first row with $p_{bin} > 0$; one seed each, recorded seed
+spread 84 k at one milestone):
 
-Per 30 k window, all sides mixed (572 / 571 / 570):
+| bin opened | 572 | 571 | 570 |
+|---|---|---|---|
+| 1 (334–445) | **125 k** | 261 k | 164 k |
+| 2 (445–595) | **235 k** | 583 k | 352 k |
+| 3 (595–794) | **556 k** | 885 k | 617 k |
+| 4 (794–1059) | closed at 649 k | closed at 1954 k | 1371 k |
 
-| to | side | hit | kill/ep | dry | fire |
-|---|---|---|---|---|---|
-| 60 k | 284 / 292 / 287 | 0.115 / 0.104 / 0.240 | 2.9 / 2.2 / 7.3 | 0.83 / 0.83 / 0.77 | 0.65 / 0.64 / 0.87 |
-| 120 k | 285 / 294 / 289 | 0.215 / 0.211 / 0.328 | 7.7 / 6.7 / 13.7 | 0.79 / 0.79 / 0.71 | 0.85 / 0.80 / 1.06 |
-| 180 k | 359 / 293 / 308 | 0.222 / 0.265 / 0.340 | 7.9 / 10.2 / 14.9 | 0.77 / 0.75 / 0.71 | 0.89 / 0.92 / 1.01 |
-| 240 k | 374 / 289 / 343 | 0.260 / 0.324 / 0.340 | 10.5 / 14.9 / 14.0 | 0.75 / 0.67 / 0.71 | 0.90 / 1.13 / 0.89 |
-| 270 k | 376 / 311 / 370 | 0.286 / 0.334 / 0.330 | 11.9 / 16.6 / 13.0 | 0.71 / 0.73 / 0.71 | 0.91 / 0.89 / 0.91 |
+Breaks (overview plot + `cross_windows.py --at 300000 / 400000 / 490000 / 560000`):
 
-`dry` at equal spawn bin (row mean ± row sd; `dry` window 256 decisions ≈ one episode, `side` =
-the row's episode):
+- 270–315 k: hit 0.305 → 0.362, kill/ep 13.0 → 17.9, ep 27.5 → 41.9 s. Hc leaves ≈ −0.10 and
+  falls to −0.38 by 345 k, Hd 0.545 → 0.475, kl 0.021 → 0.032; skip follows (0.013 → 0.070 at
+  330–345 k). Hc leads skip by ≈ 30 k.
+- 315–445 k: KL regime. skip 0.04 → 0.18 (peak 0.184 at 437 k), kl 0.032–0.038 (target 0.05),
+  Hc −0.35 → −0.64. hit 0.36 → 0.384 and kill/ep 17.3 → 19.7 keep rising through it.
+- 400 k: `r` peaks (0.0124) then falls to 0.0053 at 649 k; `r_hit` and `r_rcv` shrink by the same
+  factor, `v` loss 0.022 → 0.008. Co-moving: ep 38 → 70 s, fire 0.95 → 0.47. `r` is a mean per
+  tank-decision: kill/ep ÷ ep goes 0.49 → 0.23 per s (×0.47) while `r` goes ×0.43 — the fall is
+  the episode lengthening plus the harder sides after 556 k, not a fall of the per-episode
+  outcome (kill/ep 18.7 → 19–21 until 555 k).
+- 445–555 k: episodes lengthen, ep 51 → 97 s at 490–505 k (max 103.6 at 496 k) then 60–75 s;
+  fire 0.73 → 0.32–0.53; skip decays 0.18 → 0.056; hit / kill/ep flat at 0.37 / 19; `dry` does
+  not fall with fire (0.56–0.70).
+- ≈ 460 k on: `alpha_canon_x` leaves its floor, 1.0e-4 → 1.9e-4 at 649 k, still rising
+  (turret-yaw entropy under its target); the five other α stay floored. 571: canon_y off floor at
+  840 k, canon_x at 1245 k; 570: canon_y at 680 k.
+- 556 k: bin 3 opens. side 364–413 → 493–519, hit 0.362 → 0.312, kill/ep 18.9 → 15.1, miss
+  30.3 → 36.6 m by 605 k; skip back up 0.056 → 0.098; all four open bins at $p = 0.25$ from 560
+  to ≈ 620 k (uniform after the opening), then the teacher weights bins 2–3 (last row 0.38 /
+  0.39).
+- 591 k: Hd minimum 0.329, then 0.36 → 0.42 at 649 k (Hd ≈ H(zoom) with the fire head masked
+  outside armed states). 571 showed the same rise at 1170–1200 k (0.26 → 0.41).
+- ev: 0.65–0.85 per 15 k window, isolated one-rollout outliers (−126 at 187 k, a 0.47 ± 0.77
+  window at 530–545 k); no drift under the longer horizon (571 0.71–0.81 at equal index).
+
+All sides mixed, by frontier state (whole period where the highest open bin is F; row means):
+
+| frontier | run | index | side | hit | kill/ep | ep (s) | dry | fire | miss (m) |
+|---|---|---|---|---|---|---|---|---|---|
+| bin 2 | 572 | 235–555 k | 409 | 0.353 | 17.3 | 49.5 | 0.657 | 0.75 | 28.1 |
+| bin 2 | 571 | 583–884 k | 408 | 0.353 | 17.9 | 77.9 | 0.717 | 0.47 | 27.7 |
+| bin 2 | 570 | 352–616 k | 394 | 0.361 | 16.0 | 64.9 | 0.671 | 0.60 | 21.2 |
+| bin 3, start | 572 | 556–649 k | 511 | 0.326 | 15.7 | 69.9 | 0.715 | 0.47 | 34.3 |
+| bin 3, first third | 571 | 885–1241 k | 472 | 0.333 | 16.4 | 89.7 | 0.771 | 0.34 | 31.4 |
+| bin 3, first third | 570 | 617–867 k | 467 | 0.332 | 13.6 | 80.9 | 0.721 | 0.45 | 22.0 |
+
+Last third of 572's bin-2 period (449–555 k): ep 71.7 s, fire 0.48, dry 0.681 — the same regime
+as 571's bin-2 period (78 s, 0.47, 0.717).
+
+`dry` at equal spawn bin (row mean ± row sd, n rows; `side` = the row's episode):
 
 | index | bin | 572 | 571 | 570 |
 |---|---|---|---|---|
-| 0–60 k | 0 | 0.844 ± 0.043 | 0.834 ± 0.049 | 0.793 ± 0.050 |
-| 60–120 k | 0 | 0.799 ± 0.046 | 0.795 ± 0.056 | 0.715 ± 0.066 |
-| 120–180 k | 0 | 0.771 ± 0.046 | 0.756 ± 0.056 | 0.708 ± 0.076 |
-| 180–240 k | 0 | 0.717 ± 0.064 | 0.695 ± 0.074 | 0.702 ± 0.099 |
-| 240–300 k | 0 | 0.676 ± 0.083 | 0.715 ± 0.137 | 0.682 ± 0.138 |
-| 240–300 k | 1 | 0.714 ± 0.069 | 0.686 ± 0.097 | 0.715 ± 0.088 |
-| 240–300 k | 2 | 0.735 ± 0.074 | — | — |
+| 0–120 k | 0 | 0.821 ± 0.050 (133) | 0.814 ± 0.056 (133) | 0.754 ± 0.070 (133) |
+| 120–240 k | 0 | 0.748 ± 0.060 (56) | 0.726 ± 0.072 (133) | 0.706 ± 0.083 (89) |
+| 240–360 k | 0 | 0.633 ± 0.136 (44) | 0.686 ± 0.125 (89) | 0.646 ± 0.131 (41) |
+| 240–360 k | 1 | 0.645 ± 0.114 (37) | 0.684 ± 0.113 (45) | 0.707 ± 0.111 (90) |
+| 360–480 k | 0 | 0.559 ± 0.174 (18) | 0.651 ± 0.120 (72) | 0.613 ± 0.182 (46) |
+| 360–480 k | 1 | 0.627 ± 0.158 (74) | 0.671 ± 0.120 (61) | 0.674 ± 0.177 (33) |
+| 480–600 k | 0 | 0.679 ± 0.197 (50) | 0.642 ± 0.159 (59) | 0.639 ± 0.207 (79) |
+| 480–600 k | 1 | 0.678 ± 0.225 (27) | 0.710 ± 0.146 (69) | 0.622 ± 0.209 (16) |
+| 480–600 k | 2 | 0.736 ± 0.168 (37) | — (6 rows) | 0.734 ± 0.202 (39) |
+| 600–649 k | 2 | 0.706 ± 0.138 (19) | 0.779 ± 0.164 (43, to 720 k) | 0.760 ± 0.171 (39, to 720 k) |
+| 600–649 k | 3 | 0.734 ± 0.192 (16) | — | 0.775 ± 0.157 (27, to 720 k) |
 
 ## Diagnosis
 
-- Established: over 0–274 k the share of living-tank decisions taken with an empty reserve is
-  0.84 → 0.68 in bin 0, superposed on 571 at every 60 k window (largest gap 0.04, row sd
-  0.04–0.14). The longer horizon has moved nothing the CSV can see on the reserve at save_10.
-- Established: 572 follows 571's bin-0 learning curve to 120 k (hit 0.215 vs 0.211), then its
-  curriculum opens bins earlier (125 k / 235 k vs 261 k / 583 k); the lower all-sides hit and
-  kill/ep after 120 k are side-confounded (359–376 vs 289–311).
-- Within noise: early bin openings vs 571 (one seed each; 136 k gap against an 84 k spread).
-- Undecided, not readable here: *when* the reserve empties. `dry` is a time share: 0.7–0.8 is
-  compatible with ten shells gone in the first seconds as with a later emptying of a short life
-  (`s` 4.4–7.4 s of mean lifetime of the dead). `fire` is blind to the opening salvo.
-- Early-stop criteria of the G4 rule (save_19: bin 1 closed or train hit < 0.2): both already
-  cleared at save_10 (bin 2 open, hit 0.29–0.33).
+- Established: 572 opens bins 1 / 2 / 3 at 125 / 235 / 556 k, the earliest of the three runs at
+  every milestone (571 261 / 583 / 885 k; 570 164 / 352 / 617 k). Against 571 the gaps (136 /
+  348 / 329 k) exceed the recorded 84 k seed spread; against 570 they do not at bin 3 (61 k).
+  One seed per run: the curriculum is not behind, a lead is not established.
+- Established: at equal frontier state the train outcome equals 571's — bin 2: hit 0.353 vs
+  0.353, kill/ep 17.3 vs 17.9, miss 28.1 vs 27.7 m; bin 3 start: 0.326 / 15.7 vs 0.333 / 16.4 on
+  a larger mean side (511 vs 472). The longer horizon neither raised nor lowered what the CSV
+  sees of combat.
+- Established: the `r` fall from 400 k is a per-decision dilution (episodes ×1.9 longer) plus
+  the bin-3 sides; the per-episode outcome did not regress before 556 k.
+- Within noise: `dry` at equal bin. Signs alternate across windows (bin 0: −0.05, −0.09, +0.04
+  against 571 at 240–360 / 360–480 / 480–600 k), row sd 0.11–0.23; the largest gap is 2.1 se on
+  18 rows. Still no effect of the horizon on the reserve readable in the CSV.
+- Lineage pattern, not specific to $\gamma$: the lengthening of episodes with fire halved once
+  bin 2 is open (572 72 s / 0.48, 571 78 s / 0.47, 570 65–84 s / 0.48–0.60), with `dry` unchanged.
+- Leads, no cause attached: `alpha_canon_x` off its floor from ≈ 460 k (earlier than 571 / 570,
+  where canon_y left first); miss 34–37 m at bin 3 against 571's 31 m (side 511 vs 472,
+  side-confounded); Hd rising since 591 k.
+- Undecided, not readable here: *when* the reserve empties, the only metric of the decision
+  rule. `dry` is a time share and `fire` is blind to the opening salvo. Last reading of it:
+  probe save_10 (emptying ≈ 1 s later than 571, opening salvo unchanged).
 
 ## Options and markers
 
-- Early read planned by the G4 rule, now available (save_10 of both runs on disk): sampled probe,
-  side 300, 32 tanks, 8 episodes, 572 s10 vs 571 s10 — emptied share, first empty reserve, hit /
-  shell. Prediction if the horizon acts: later first-empty and lower emptied share at equal
-  hit / shell; if not: equal within the episode spread. ≈ 8 min each, GPU shared with the
-  training. Launch ⟹ G7.
-- Markers: bin 3 opening (571 885 k, 570 617 k); skip beyond 0.05 (KL regime, 571 from 345 k);
-  critic `ev` under the longer horizon (0.80–0.85 so far, no drift); game matches at save_32 /
-  save_48 (the decision rule).
+- Decision rule (G4), unchanged: game matches of 572 save_32 against 571 save_32 (on disk:
+  dry within 10 s 0.36 ± 0.09 / 0.38 ± 0.09), then save_48. save_32 expected ≈ 22:10 on 12-11.
+  ≈ 18 min per checkpoint with the training on the GPU. Launch ⟹ G7.
+- Early read available now, indicator only: sampled probe of 572 save_24 and 571 save_24 (both
+  on disk), side 300 as at save_10, optionally side 500 (bins 2–3, where 572 now trains).
+  Prediction if the horizon acts: the save_10 gap grows (first empty reserve later by more than
+  the episode spread, emptied by 10 s lower beyond 3 se) at equal hit / shell; if not: gap ≤ the
+  save_10 one (≈ 1 s). ≈ 2 min per probe at side 300, ≈ 8 min at side 500, GPU shared. Launch ⟹
+  G7. Does not replace the rule.
+- Markers: bin 4 opening (570 1371 k, 571 never); skip beyond 0.18 (571 0.25 at 480 k);
+  `alpha_canon_x` slope and `alpha_canon_y` leaving the floor (570 680 k, with miss +7 m); miss
+  at bin 3 against 571's 31 m once the mean sides match; ev under 0.5 over a full 15 k window.

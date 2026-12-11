@@ -53,8 +53,14 @@ Skill script summary of 572 save_24 (armed decisions, step ≥ 10): armed $p_{fi
 shots < 5° 0.67 at hit / shell 0.52, 5–20° 0.21 at 0.24, ≥ 20° 0.13 at 0.064; turret < 5° 0.455
 (s10 0.54), median target distance 110 m; σ canon_x / canon_y median 0.148 / 0.137 (s10 0.28 /
 0.28), none at the cap; `mu_canon_x` mean −0.36, |μ| median 0.51, saturated 0.065;
-corr($p_{fire}$, $p_{zoom}$) −0.09 (s10 0.53), $p_{zoom}$ 0.78. Not run on 571 save_24 (binary
-called directly).
+corr($p_{fire}$, $p_{zoom}$) −0.09 (s10 0.53), $p_{zoom}$ 0.78.
+
+Same summary on 571 save_24 (`--analyze-only` through the run view, 19:22): ratio 14.4
+(aligned-and-close 0.825, n 527; off-axis 0.057), deterministic aligned 0.43 / off-axis 0.023;
+turret < 5° 0.414, median target distance 128 m; σ canon_x / canon_y median 0.352 / 0.148 (572:
+0.148 / 0.137 — turret-yaw σ 2.4 × narrower in 572 at equal save, in line with its
+`alpha_canon_x` off the floor since ≈ 460 k); `mu_canon_x` mean +0.42, |μ| median 0.45, saturated
+0.056; corr($p_{fire}$, $p_{zoom}$) −0.16, $p_{zoom}$ 0.92.
 
 ## Reading
 

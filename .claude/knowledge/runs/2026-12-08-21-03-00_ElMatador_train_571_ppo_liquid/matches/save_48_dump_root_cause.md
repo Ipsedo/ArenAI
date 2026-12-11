@@ -387,3 +387,37 @@ gives them no price ⟹ gap within ± 2 se.
   undecided at side 687. Individual worth (gate on half of the tanks, request 2) still unmeasured.
 - Scope: one checkpoint, one seed, every tank gated, policy not retrained, 16 vs 8 episodes,
   classes defined in-sample.
+
+### M13b — side 687 decided on 32 episodes per arm (2026-12-11 20:45–21:06)
+
+Launch authorised (G7, « 32 épisodes par bras »). Same binary and run view; added batches
+`save_48_side687_sto_b` (policy, 24 episodes, 20:45–20:57) and
+`save_48_side687_sto_gate10_any_b` (gate 10°, 16 episodes, 20:57–21:06), pooled with the first
+ones. Reading script: scratchpad `dump_root_cause/gate10_read_687.py`. Batch means of hits per
+tank: policy 5.00 ± 1.35 (8) / 5.28 ± 1.11 (24), gate 5.58 ± 1.54 (16) / 5.63 ± 1.15 (16).
+
+Rule written before the launch, on the gap of hits per tank: « price » if > 2 se; « no price »
+if < 2 se and the expected +1.3 is excluded at 2 se; undecided otherwise.
+
+| 571 save_48, side 687, 32 episodes per arm | policy | gate 10° | gap |
+|---|---|---|---|
+| shots ≥ 10° off / tank (gate check) | 3.58 ± 0.68 | 0.00 | |
+| waste shots / tank | 5.15 ± 0.66 | 2.45 ± 0.53 | −18.1 se |
+| mid shots / tank | 6.86 ± 1.03 | 8.07 ± 1.16 | +4.4 se |
+| good shots / tank | 6.20 ± 1.53 | 6.65 ± 1.48 | +1.2 se |
+| tank-episodes that empty | 0.76 ± 0.07 | **0.59 ± 0.08** | −8.5 se |
+| dry within 10 s | 0.35 ± 0.08 | **0.26 ± 0.07** | −4.5 se |
+| hits / tank | 5.21 ± 1.16 | 5.60 ± 1.34 | +0.40 (+1.3 se) |
+| hits / tank, shots fired before 30 s | 4.40 ± 0.85 | 4.35 ± 0.90 | −0.05 (−0.2 se) |
+| return / tank | 1.45 ± 0.36 | 1.54 ± 0.39 | +0.10 (+1.0 se) |
+| episode length (s) | 141 ± 42 | 180 | +5.2 se |
+
+- Verdict by the rule: **no price** — gap +0.40, se 0.31, upper bound +1.02 < 1.3. Margin narrow:
+  a true gain up to ≈ +1.0 hit per tank is not excluded, the collective rate's +1.3 is.
+- Established: whatever gain there is comes late — hits from shots fired before 30 s are equal
+  (4.40 vs 4.35), the +0.40 sits after 30 s, in episodes the gate lets run to the 180 s limit
+  (policy episodes end all-dry at 141 s on average). The 3.6 shells per tank saved in the opening
+  buy nothing inside the first 30 s; they go to mid shots (+1.21 per tank, +4.4 se).
+- Link A, collective, at the game's side-500 density: the training return gives the off-axis
+  shots and the reserve they burn no measurable price (≤ +1.0 hit per tank for 2.7 shells saved
+  and 0.17 fewer tanks emptied), and none at all within 30 s.

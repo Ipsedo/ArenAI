@@ -553,9 +553,13 @@ Mid geometry, `p_fire` < 0.2 (4 146 fired): −0.040 / −0.070 / −0.080 raw a
 
 Shooter's positive reward per hit: 3.64 / 7.62 = 0.478 raw (side 500), 2.45 / 5.00 = 0.490 (side
 687) ⟹ break-even hit / shell of a shot under the learning signal
-$h^\ast = \text{price} / \text{gain}$ = 0.054 / 0.48 = **0.11** (0.13–0.27 in the opening at
-reserve 8–10; 0.33 at $\gamma = 1$ with the half gate's 0.157), below the 0.5 that holds the
-reserve at every discount.
+$h^\ast = \lambda / (g + 2\lambda)$ ($\lambda$ price of a shell, $g$ gain of a hit, 2 shells refunded
+per hit, each worth $\lambda$) = 0.054 / 0.588 = **0.09** (0.14–0.17 in the opening at reserve
+8–10; 0.20 at $\gamma = 1$ with the half gate's 0.157), below the 0.5 that holds the reserve.
+Structural: $h^\ast < 1/2$ for every finite $\lambda$ and $g > 0$ — with $k$ shells refunded per
+hit, $h^\ast = \lambda/(g + k\lambda) < 1/k$ — so a reward-maximising trigger always fires
+reserve-negative shots; the gap closes only as $\lambda / g \to \infty$. (First written as
+$\lambda / g$ = 0.11 / 0.33, which left out the refund's worth; corrected 2026-12-12.)
 
 Armed fire rate per decision against the bucket's hit / shell (side 500 / 687):
 
@@ -625,10 +629,11 @@ others' and clear-path hit ≤ 0.5.
 3. *measured* — a shell is worth 0.063 raw to one tank at $\gamma$ 0.998 (M15), and the critic
    prices it 0.054 ± 0.008 (0.059–0.063 at side 687; 0.10–0.13 at reserve 8–10 in 0–10 s) (M16).
 4. *measured* — the trigger is ordered by the expected gain and fires on purpose shots at
-   $h$ 0.25–0.30, above $h^\ast$ = 0.11–0.27 and below 0.5 (M17).
+   $h$ 0.25–0.30, above $h^\ast$ = 0.09–0.17 and below 0.5 (M17).
 5. ⟹ at this checkpoint the opening salvo is the policy **following** its learning signal, not
    a signal it fails to learn: the objective's break-even $h^\ast$ sits under the reserve's 0.5
-   at every discount (0.33 at $\gamma = 1$), because a kept shell buys ≈ 0.31 later hit (M15).
+   at every discount (0.20 at $\gamma = 1$) and by construction ($h^\ast < 1/2$ for any finite
+   shell price), the price being low because a kept shell buys ≈ 0.31 later hit (M15).
 6. *open* — the 0.33 of waste shots fired confidently at nothing hittable; the 0.46–0.49 leak of
    a closed trigger sampled at 10 Hz (0.9–1.2 + 1.2–1.4 shots per tank); the clear-path misses of
    the early-dry tanks; why a kept shell buys so little later (opportunities ÷ 2.5–4 after 30 s

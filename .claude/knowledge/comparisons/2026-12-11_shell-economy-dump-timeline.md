@@ -86,8 +86,9 @@ buy. Every change that « fixed » the dump moved something else: a substitute p
 penalty, era 2), the trigger level (α_fire floor 520, shaping scale 570), or the hit rate of the
 salvo (570). None was shown to make the policy price a shell. Measured the same evening on 571 s48 (root-cause note M16–M18): the critic prices a shell
 0.054 raw (0.13 at reserve 8–10 in the opening), equal to its individual worth at the run's
-discount (0.063); a hit is worth 0.48 raw to its shooter ⟹ break-even $h^\ast$ = 0.11–0.27
-(0.33 at $\gamma$ 1) under the 0.5 that holds the reserve; the trigger is ordered by the expected
+discount (0.063); a hit is worth 0.48 raw to its shooter ⟹ break-even
+$h^\ast = \lambda/(g+2\lambda)$ = 0.09–0.17 (0.20 at $\gamma$ 1), under the 0.5 that holds the reserve for
+any finite shell price $\lambda$; the trigger is ordered by the expected
 gain. The salvo follows the learning signal. Open: the confident waste shots (0.33 of the waste),
 the 10 Hz leak of a closed trigger, why a kept shell buys only ≈ 0.31 later hit.
 

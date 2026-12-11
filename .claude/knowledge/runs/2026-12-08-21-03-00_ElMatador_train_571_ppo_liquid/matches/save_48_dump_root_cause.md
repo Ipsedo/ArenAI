@@ -346,3 +346,44 @@ trains does not follow from it.
    inside `aim_geometry` in the throw-away build). Splits the aligned misses of the early-dry
    tanks into masked target / range / elevation. « Masked » ⟹ ≥ half of them without a clear
    path (flight reading: 0.31–0.34 land short). ≈ 8 min per side.
+
+## M13 — angle-only gate, launch request 1 run (2026-12-11 20:06–20:38)
+
+Launch authorised (G7, « Oui, lancer les 2 sondes »). Throw-away binary of 2026-12-10
+(`wt_tg_b38d906d`, gate patch), run view = 571 config (γ 0.998) + `save_48`,
+`--fire_gate_angle 10 --fire_gate_distance 100000`: fire forced to 0 when the gun is ≥ 10° off
+every living target, aligned shots allowed at any distance. Train rules, sampled, 32 tanks,
+**16** episodes per side (16 min 17 s / 16 min 07 s, GPU shared with training 572); reference =
+the ungated sampled probes (8 episodes). Exports:
+`outputs/train_571_ppo_liquid/probes/save_48_side{500,687}_sto_gate10_any*`. Reading script:
+scratchpad `dump_root_cause/gate10_read.py`. ± = sd over episodes, gap in se of the difference.
+
+Prediction written before the launch: the return is against the waste shots ⟹ hits per tank
+above the policy's by ≥ 2 se at both sides (collective rate of M8 predicts +1.0 to +1.3); it
+gives them no price ⟹ gap within ± 2 se.
+
+| 571 save_48 | side 500 policy | side 500 gate 10° | gap | side 687 policy | side 687 gate 10° | gap |
+|---|---|---|---|---|---|---|
+| shots ≥ 10° off / tank (gate check) | 3.23 ± 0.96 | 0.00 | | 3.96 ± 0.44 | 0.00 | |
+| waste shots / tank | 4.67 ± 1.02 | 1.94 ± 0.45 | −7.2 se | 5.38 ± 0.50 | 2.46 ± 0.28 | −15.2 se |
+| mid shots / tank | 7.51 ± 0.83 | 7.87 ± 0.84 | +1.0 se | 6.42 ± 0.98 | 7.73 ± 1.04 | +3.0 se |
+| good shots / tank | 8.84 ± 1.24 | 9.15 ± 1.53 | +0.5 se | 6.21 ± 1.59 | 6.87 ± 1.71 | +0.9 se |
+| tank-episodes that empty | 0.60 ± 0.09 | **0.45 ± 0.13** | −3.2 se | 0.78 ± 0.06 | **0.59 ± 0.09** | −6.1 se |
+| dry within 10 s | 0.28 ± 0.09 | 0.21 ± 0.11 | −1.8 se | 0.38 ± 0.08 | **0.26 ± 0.06** | −3.9 se |
+| hits / tank | 7.62 ± 0.76 | 7.64 ± 0.97 | +0.03 (+0.1 se) | 5.00 ± 1.35 | 5.58 ± 1.54 | +0.58 (+1.0 se) |
+| return / tank | 2.07 ± 0.25 | 2.10 ± 0.28 | +0.3 se | 1.36 ± 0.47 | 1.54 ± 0.43 | +0.9 se |
+| episode length (s) | 151 ± 40 | 180 | | 139 ± 45 | 180 | |
+
+- Verdict: **no price** — gap within ± 2 se at both sides. At side 500 the gain is +0.03 hits per
+  tank (se 0.36) against +1.0 predicted by the collective rate ⟹ that rate does not apply to the
+  waste shots (the M8 per-class inference « the return is against them » is refuted at side 500);
+  at side 687 +0.58 (se 0.61) is compatible with both 0 and +1.3: undecided there.
+- Established: removing the ≥ 10° shots (2.7–2.9 waste shots per tank, hit / shell ≈ 0.02) keeps
+  the reserve (tank-episodes that empty −0.15 / −0.19, dry within 10 s −0.07 / −0.12) and the
+  return per tank does not move: under the training objective those shots are free, and so is
+  the reserve they burn. The saved shells are partly re-spent on mid shots (+0.36 / +1.31 per
+  tank, +3.0 se at side 687).
+- Link A (collective worth of a shell saved from a waste shot): measured ≈ 0 at side 500 (bin 2),
+  undecided at side 687. Individual worth (gate on half of the tanks, request 2) still unmeasured.
+- Scope: one checkpoint, one seed, every tank gated, policy not retrained, 16 vs 8 episodes,
+  classes defined in-sample.

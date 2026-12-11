@@ -1,0 +1,348 @@
+# 571 save_48 — root cause of the opening salvo (existing exports only, 2026-12-11)
+
+Question: why the within-episode event return does not pay a held reserve (what remains at
+$\gamma = 1$ after `save_48_reserve_origin.md`). Nothing launched (G7): only the exports of
+`outputs/train_571_ppo_liquid/probes/save_48_side{300,500,687,1000}_sto[_gate5_100]`, `_det`,
+`_sph1`, `save_{10,24}_side300` (571 and 572) and the game matches of 568 / 570 / 571. Train
+rules unless stated (32 tanks, sampled, 8 episodes = 256 tank-episodes per probe; ± = sd over the
+8 episodes; se of a difference = $\sqrt{(s_a^2+s_b^2)/8}$). Probe binary of these exports:
+throw-away build B at `b38d906d` (true-pose geometry, `probes/save_19_truegeom.md`). Scripts:
+`/tmp/claude-1000/-home-samuel-CLionProjects-ArenAI/cb4a9858-1316-4f39-b5dd-1a3758e96785/scratchpad/dump_root_cause/`
+(`m0`…`m12`, `common.py`, `classes.py`). **No remedy proposed (M6).**
+
+**Verdict: no single cause with every link measured.** Established: (1) the reading « the event
+return pays the salvo at least as much as restraint where the policy trained » does not follow
+from the 2026-12-10 gate — that gate also removed shots that hold the reserve; (2) the salvo is
+three classes of shots with three different statuses; (3) at sides 300 / 500 the reward of an
+episode sits in its first 10–30 s whether or not the reserve is held (less so at side 687);
+(4) the tanks dry within 10 s fire aligned shots that keep missing and the trigger does not
+react to the misses. Unmeasured: the worth of
+one shell to one tank, and whether restraint limited to the wasted shots raises the return.
+
+## Reward and economy read in the code (`b38d906d`)
+
+- Reward of a tank per frame = hit + kill + received + death
+  (`arenai_model/src/tank/jolt_enemy_tank.cpp:100-143`): hit = damage / initial health of the part
+  touched (`:121`), kill +1 (`:122`), received −damage / health (`:134`), death −1 (`:104`);
+  constants `arenai_model/include/arenai_model/constants.h:35-37`. The train environment scales
+  the hit term ×3 (`arenai_agent/src/core/train_environment.cpp:23,134-135`). Shell damage 1
+  (`parts/shell.cpp:37`), chassis health 10 (`parts/chassis.cpp:14`), turret / canon / wheel 5
+  (`turret.cpp:28`, `canon.cpp:45`, `wheel.cpp:19`), tank dead when any part is
+  (`jolt_tank.cpp:173-174`) ⟹ per hit +0.3 / +0.6 to the shooter, −0.1 / −0.2 to the target;
+  a kill needs 5–10 hits on one part. No term on a shell fired, a miss, an empty reserve or time.
+- Economy: −1 per shell (`jolt_enemy_tank.cpp:188`), +2 per hit (`:233`), cap 30 (`:157`), start
+  10 (`shell_economy.h:11-14`) ⟹ the reserve holds iff hit / shell $h \ge 0.5$; the reward is
+  positive for any $h > 0$. Fire only on the first frame of a decision
+  (`train_environment.cpp:77`), cooldown 5 frames (`jolt_enemy_tank.cpp:43`) ⟹ ≤ 5 shells / s.
+- Rewards of a tank stop at its death frame (`train_environment.cpp:92-93`). Episode ends when
+  all dead, all dry with no shell in flight (living tanks truncated, `:127-130`, `:447-454`) or
+  after 5400 frames = 180 s (`:472-474`).
+
+## Instruments and their validation
+
+| instrument | known answer | result |
+|---|---|---|
+| return per tank from `_rewards.csv` | recorded table of `save_48_reserve_origin.md` | side 500 +2.07 ± 0.25 / gated +1.99 ± 0.24, side 1000 +0.59 ± 0.19 / +0.94 ± 0.26: reproduced |
+| reward quanta | code: only ±0.1 / 0.2 / 0.3 / 0.6 / 1 combinations | 8 most frequent values = 0.3, −0.1, 0.6, −0.2, 1.3, −1.1, 1.6, −1.2 in every export: no stray term |
+| hit attributed to a shot (`_shots.csv`, `group_hits / group_size`, FIFO) | sum = log « hits »; < 2° and < 40 m must be ≈ 1, ≥ 20° ≈ 0 | sum 1950 = log (side 500); 0.91–1.00 at < 2° and < 40 m; 0.00–0.05 at ≥ 20°; shells sharing a landing step 3–9 % |
+| `p_fire` as the sampling probability | fired share per `p_fire` bin = bin mean | 9 bins × 3 probes: gap ≤ 0.02 |
+| advantage $\hat A$ = GAE(0.998, 0.95) of the exported critic (M7) | shots that hit minus shots that miss, same class, must be > 0 | +0.20 to +0.35 ± 0.02–0.07 value units in the 9 class × side cells (≥ 3 se) |
+| effect of one fire decision on the return-to-go, inverse-propensity weighting on the sampled trigger (M2) | placebo = reward of the 5 s before; injected −0.1 | injected effect recovered; placebo off by up to 3 se in single-side cells; se 0.17 pooled (81 k decisions, 3873 wasted shots) against an effect scale of 0.1 ⟹ **not used**: it cannot price a shell (same failure as the instrument recorded 2026-12-10, measured here as a noise floor) |
+
+Identity used below (measured): return per tank = 0.27 × hits per tank in the ten probes (the hit
+is positive-sum +0.3 / −0.1, kill and death cancel) ⟹ « gated − policy » on the undiscounted
+return **is** the gap in hits per tank. Hits per tank here = log hits / 256 (9.47 / 7.62 / 5.00 /
+2.25 policy, 9.05 / 7.43 / 6.09 / 3.52 gated at sides 300 / 500 / 687 / 1000); the 2026-12-10
+note quotes values 2–5 % higher (definition not recorded), ratios unchanged.
+
+## M1 — hit / shell by gun angle × target distance (policy, sampled, side 500, 5381 shots)
+
+Angle = gun axis to the best-aligned living enemy, distance = that enemy.
+
+| hit / shell (share of shots) | < 40 m | 40–60 | 60–100 | 100–150 | > 150 m |
+|---|---|---|---|---|---|
+| < 2° | 0.91 (0.004) | 0.87 (0.038) | 0.68 (0.122) | **0.63 (0.096)** | 0.28 (0.131) |
+| 2–5° | 0.80 (0.017) | 0.76 (0.039) | 0.52 (0.105) | 0.20 (0.064) | 0.14 (0.138) |
+| 5–10° | 0.42 (0.007) | 0.49 (0.007) | 0.19 (0.009) | 0.01 (0.017) | 0.05 (0.052) |
+| 10–20° | 0.00 (0.002) | 0.43 (0.001) | 0.14 (0.004) | 0.00 (0.009) | 0.01 (0.033) |
+| ≥ 20° | — | 0.00 (0.003) | 0.05 (0.012) | 0.01 (0.012) | 0.01 (0.078) |
+
+Side 687: same profile (< 2° at 100–150 m 0.54, < 2° beyond 150 m 0.27, 2–5° at 100–150 m 0.18).
+Per-episode hit / shell inside / outside the 2026-12-10 gate: 0.674 ± 0.075 / 0.213 ± 0.038
+(side 500), 0.623 ± 0.056 / 0.152 ± 0.034 (side 687).
+
+Classes used everywhere below (defined on these buckets, same exports — in-sample):
+**good** $h \ge 0.5$: < 5° and < 100 m, or < 2° and < 150 m; **mid** $0.1 \le h < 0.5$: < 2°
+beyond 150 m, 2–5° beyond 100 m, 5–10° under 100 m; **waste** $h < 0.1$: the rest.
+
+Prediction written before the reading (« the gate is crude »): true if the shots outside the
+gate carry ≥ 30 % of the hits and buckets with $h \ge 0.3$ hold ≥ 1/3 of them; false if every
+bucket outside is < 0.15. Read: 40 % of the hits; buckets ≥ 0.3 hold 16 % of the outside shots
+(36 % at $h \ge 0.28$), one of them self-financing (< 2° at 100–150 m, 0.63) ⟹ « false » refuted,
+« true » met on the hits.
+
+## M3 — what the salvo is made of (first 10 s, shots per tank ± sd, hit / shell)
+
+| 0–10 s | side 300 | side 500 | side 687 (game side-500 density) | side 1000 | side 500 deterministic |
+|---|---|---|---|---|---|
+| good | 8.17 ± 1.25, 0.66 | 6.02 ± 0.87, 0.69 | 3.76 ± 1.17, 0.60 | 1.05 ± 0.48, 0.62 | 5.75 ± 0.63, 0.63 |
+| mid | 4.03 ± 0.62, 0.38 | 4.42 ± 0.68, 0.24 | 4.00 ± 0.42, 0.17 | 3.65 ± 0.81, 0.12 | 4.58 ± 0.79, 0.28 |
+| waste | 1.56 ± 0.32, 0.09 | 2.22 ± 0.65, 0.03 | 2.68 ± 0.72, 0.02 | 3.39 ± 0.55, 0.00 | 1.12 ± 0.55, 0.04 |
+| mid + waste | 5.6 | 6.6 | 6.7 | 7.0 | 5.7 |
+| net shells per tank (2 × hits − shots) | **+0.3** | −2.1 | −4.4 | −5.9 | −1.6 |
+| tank-episodes dry within 10 s | 0.19 | 0.28 | 0.38 | 0.35 | 0.25 |
+
+- Each tank fires 6–7 reserve-negative shots in its first 10 s **at every density**; what changes
+  is the number of good shots, whose refunds hide the drain at side 300 and no longer do at the
+  game's density.
+- Whole episode, side 500: good 8.84 shots (0.66) net +2.9 shells; mid 7.51 (0.22) net −4.2;
+  waste 4.67 (0.03) net −4.4. Of the good shots, 2.02 per tank (0.63) are **beyond the gate's
+  100 m** (1.31 / 1.54 / 1.62 at sides 300 / 687 / 1000, hit / shell 0.56 / 0.54 / 0.61).
+- Sampling vs deterministic (side 500): mid 4.42 vs 4.58, early-dry 0.28 vs 0.25 — only the waste
+  halves (2.22 vs 1.12). Of the waste shots fired, 31–34 % had `p_fire` < 0.1, 33 % ≥ 0.5; of the
+  mid shots 62–64 % ≥ 0.5; of the good shots 88–92 %.
+
+Tanks dry within 10 s against the others (shots of 0–10 s per tank, hit / shell):
+
+| | side 500 dry < 10 s | side 500 others | side 687 dry < 10 s | side 687 others | side 500 det. dry < 10 s |
+|---|---|---|---|---|---|
+| good | 4.71, **0.38** | 6.53, 0.77 | 1.97, **0.25** | 4.87, 0.69 | 6.19, 0.40 |
+| mid | 5.54, **0.09** | 3.98, 0.32 | 5.78, **0.09** | 2.90, 0.28 | 6.84, 0.07 |
+| waste | 3.40, 0.02 | 1.76, 0.04 | 3.87, 0.02 | 1.94, 0.03 | 2.67, 0.02 |
+| `p_fire` at their good / mid shots, median | 0.96 / 0.86 | 0.98 / 0.70 | 0.94 / 0.83 | 0.97 / 0.53 | — |
+| good shots landing short (flight < 0.6 × target distance) | 0.34 | 0.12 | 0.31 | 0.10 | 0.25 |
+| good shots missing by > 10 m | 0.45 | 0.12 | 0.57 | 0.21 | 0.40 |
+| still dry at 10 s without their waste / without waste + mid (shell accounting, same hits) | 0.36 / 0.06 | | 0.25 / 0.00 | | 0.52 / 0.05 |
+
+⟹ under train rules the early-dry tanks are not mainly off-axis shooters: 67–86 % of their
+opening shots are geometrically aligned (good + mid; 86 / 75 / 67 % at sides 300 / 500 / 687, 83 %
+deterministic), fired with a confident trigger, and miss (0.38 / 0.09 against 0.77 / 0.32). In
+the game matches the aligned share is lower (571 s48 side 500: 57 %, M9).
+
+## M10 — misses persist, the trigger does not react (first 30 s)
+
+| current run of misses of the tank | side 500: next good shot hit / shell (n) | armed `p_fire`, good geometry | side 687: next good shot | armed `p_fire` | side 500 det.: next good shot | armed `p_fire` |
+|---|---|---|---|---|---|---|
+| last shell hit | 0.78 (1216) | 0.80 | 0.75 (684) | 0.78 | 0.78 (1054) | 0.75 |
+| 1 miss | 0.63 (235) | 0.48 | 0.60 (142) | 0.45 | 0.62 (226) | 0.55 |
+| 2 misses | 0.55 (161) | 0.54 | 0.48 (104) | 0.52 | 0.53 (141) | 0.62 |
+| 3–4 misses | 0.49 (171) | 0.56 | 0.48 (162) | 0.54 | 0.40 (162) | 0.67 |
+| ≥ 5 misses | **0.27** (204) | 0.56 | **0.21** (178) | 0.42 | **0.17** (264) | 0.74 |
+
+Mid geometry: next shot 0.41–0.53 after a hit, 0.07–0.08 after ≥ 5 misses; armed `p_fire` 0.16 →
+0.30 (side 500), 0.12 → 0.14 (687), 0.17 → 0.25 (det.) from 1 to ≥ 5 misses. Shots of 0–10 s fired
+after ≥ 3 landed misses: 2.0–2.3 per tank at hit / shell 0.19–0.24 (other aimed shots 0.44–0.64);
+for the early-dry tanks 3.0–5.2 of their 11.6–15.7 shots at 0.04–0.11; without them 0.09 / 0.23 /
+0.29 of those tanks would still be dry at 10 s (sides 300 / 500 / 687, accounting). `p_fire` by
+run is observational (open triggers select into long runs); « does not fall » is the fact.
+
+## M4 / M11 — where the reward of an episode is
+
+| | side 300 policy | side 300 gated | side 500 policy | side 500 gated | side 687 policy | side 687 gated |
+|---|---|---|---|---|---|---|
+| positive reward earned before 10 s | 0.72 ± 0.08 | 0.63 ± 0.05 | 0.67 ± 0.08 | 0.52 ± 0.10 | 0.57 ± 0.12 | 0.29 ± 0.12 |
+| positive reward earned before 30 s | 0.93 ± 0.06 | 0.89 ± 0.05 | 0.92 ± 0.07 | 0.76 ± 0.07 | 0.85 ± 0.11 | 0.55 ± 0.10 |
+| alive at 10 s / 30 s | 0.52 / 0.32 | 0.55 / 0.32 | 0.62 / 0.48 | 0.69 / 0.52 | 0.79 / 0.67 | 0.82 / 0.69 |
+| tank life, median (s) | 11.0 | 11.4 | 25.6 | 33.7 | 87.9 | 155.6 |
+| dry among living tanks at 10–30 s | 0.48 | — | 0.56 | 0.10 | 0.58 | 0.07 |
+| armed tanks in good geometry, 0–10 / 10–30 / 30–60 / 60–180 s | 0.33 / 0.19 / 0.07 / 0.02 | 0.34 / 0.22 / 0.08 / 0.03 | 0.20 / 0.13 / 0.05 / 0.01 | 0.21 / 0.14 / 0.08 / 0.03 | 0.12 / 0.08 / 0.06 / 0.01 | 0.12 / 0.10 / 0.06 / 0.03 |
+| positive reward per living tank-second, same windows | 0.41 / 0.13 / 0.02 / 0.007 | 0.36 / 0.15 / 0.03 / 0.009 | 0.29 / 0.09 / 0.02 / 0.001 | 0.22 / 0.07 / 0.04 / 0.006 | 0.15 / 0.05 / 0.02 / 0.002 | 0.09 / 0.05 / 0.04 / 0.009 |
+| nearest enemy, median, 0–10 / 30–60 s (m) | 43 / 77 | 40 / 84 | 68 / 92 | 70 / 93 | 94 / 105 | 91 / 115 |
+
+- With the reserve **held** (gated: 7–10 % of living tanks dry at 10–30 s) the reward flow per
+  living tank still falls ×2.4–2.9 from 0–10 s to 10–30 s and ×5–13 to 30–60 s at sides 300 /
+  500: the front-loading is in the opportunities (aligned-and-close share of armed tanks ÷ 2.5–4
+  by 30–60 s, ÷ 7–10 after 60 s; tanks dead; nearest enemy +23–44 m), not in the empty reserves.
+- Predictions written before: « survival at 30 s < 0.5 at sides 300–687 » met at 300 (0.32),
+  borderline at 500 (0.48), not met at 687 (0.67); « good-geometry rate of armed tanks ÷ ≥ 2 from
+  0–10 s to after 30 s » met in the six cells.
+- After 120 s the gated runs still earn 2–7 % of their positive reward: the 180 s limit hides no
+  late pay-off of a held reserve at these sides.
+
+## M8 — what the 2026-12-10 gate removed and gained (hits per tank, whole episode)
+
+| | side 300 | side 500 | side 687 | side 1000 | side 500, 1 shell / hit |
+|---|---|---|---|---|---|
+| policy → gated | 9.47 ± 1.09 → 9.05 ± 0.76 | 7.62 ± 0.76 → 7.43 ± 0.68 | 5.00 ± 1.35 → 6.09 ± 0.79 | 2.25 ± 0.71 → 3.52 ± 0.82 | 5.61 ± 0.92 → 7.27 ± 0.77 |
+| gap (se) | −0.42 (−0.9) | −0.18 (−0.5) | +1.10 (+2.0) | +1.26 (+3.3) | +1.66 (+3.9) |
+| removed: good beyond 100 m, shots / hits | 1.31 / 0.74 ± 0.24 | 2.02 / 1.28 ± 0.51 | 1.54 / 0.83 ± 0.35 | 1.62 / 0.99 ± 0.32 | 1.18 / 0.74 ± 0.29 |
+| removed: mid, shots / hits | 5.60 / 1.82 ± 0.37 | 7.51 / 1.64 ± 0.48 | 6.42 / 1.13 ± 0.35 | 5.47 / 0.67 ± 0.32 | 4.23 / 0.95 ± 0.38 |
+| removed: waste, shots / hits | 4.12 / 0.25 ± 0.23 | 4.67 / 0.12 ± 0.06 | 5.38 / 0.10 ± 0.05 | 5.52 / 0.03 ± 0.02 | 2.49 / 0.14 ± 0.09 |
+| gained: in-gate hits | +2.39 ± 0.41 | +2.86 ± 0.36 | +3.15 ± 0.44 | +2.95 ± 0.36 | +3.49 ± 0.34 |
+| net shells saved per tank | 5.4 | 8.1 | 9.2 | 9.2 | 6.1 |
+| in-gate hits gained per net shell saved | 0.44 | 0.35 | 0.34 | 0.32 | 0.57 |
+| at that rate, hits the shells of the waste shots would buy / hits they earned | 1.60 / 0.25 | 1.56 / 0.12 | 1.77 / 0.10 | 1.75 / 0.03 | 1.35 / 0.14 |
+| same for the mid shots | 0.86 / 1.82 | 1.49 / 1.64 | 1.42 / 1.13 | 1.32 / 0.67 | 1.88 / 0.95 |
+
+- Measured: the gate's null at sides 300 / 500 is « +2.4 / +2.9 in-gate hits gained, 2.8 / 3.0
+  hits removed », and 26–42 % of the removed hits came from shots that hold the reserve
+  ($h$ 0.56–0.63), 54–65 % from mid shots. A held shell bought 0.32–0.44 in-gate hit (≈ 0.13–0.18
+  reward) when **every** tank holds.
+- Inferred (two last rows; one collective rate applied to each class, linearity assumed, pool and
+  opponent effects not separated): mid shots pay at side 300, break even at side 500, lose from
+  side 687 up; waste shots lose 1.3–1.7 hits per tank at every side. Against it: sampled vs
+  deterministic at side 500 — 1.7 fewer waste shells, 2.0 more net shells per tank, hits 7.62 vs
+  7.61 (± 0.76 / 0.74, se 0.37; the rate predicts +0.7, 1.9 se away). ⟹ whether restraint
+  limited to the waste raises the return where the policy trained is **unmeasured**.
+
+## M6 / M12 — the trigger by class
+
+- Armed `p_fire` by time since spawn (side 500): good 0.13 (0–0.5 s) → 0.75 (2–5 s) → 0.57 (10–30
+  s) → 0.35 (> 60 s); mid 0.11 → 0.26 → 0.18 → 0.025; waste 0.11 → 0.10 → 0.047 → 0.021. At equal
+  reserve (> 12 shells) mid 0.21 at 2–10 s against 0.037 after 30 s: the mid trigger is open in
+  the opening only. Mid hit / shell at side 300: 0.38 in 0–10 s, 0.13–0.21 after.
+- First 0.5 s: `p_fire` 0.11–0.13 in every class, good included (uninformed start) ⟹ ≤ 0.3 shell
+  per tank. Waste trigger 0–2 s vs 5–10 s: ×1.3–1.5 (prediction « opening reflex » needed ≥ ×2):
+  not a reflex of the first seconds.
+- Wrecks: a wreck within 5° of the gun on 0.04–0.14 of armed waste decisions and 0.05–0.24 of the
+  waste shots fired at `p_fire` > 0.5; `p_fire` > 0.5 on 0.028–0.036 of waste decisions with such
+  a wreck against 0.014–0.018 without (0.018 vs 0.014 at side 1000) ⟹ contributor (×1.3–2), not
+  the bulk.
+- Across saves, side 300, shots per tank in 0–10 s (571 s10 → s24 → s48): waste 4.85 ± 0.34 →
+  2.37 ± 0.29 → 1.56 ± 0.32; mid 5.43 → 5.83 → 4.03 at hit / shell 0.29 → 0.39 → 0.38; good 7.6
+  → 7.8 → 8.2; net shells −3.8 → −0.6 → +0.3; dry within 10 s 0.46 → 0.23 → 0.19. Training removes
+  waste shots, not mid shots. 572 ($\gamma$ 0.9995) at s24: waste 3.43 ± 0.28 (571 2.37), mid
+  3.89 ± 0.76 (571 5.83), dry within 10 s 0.28 vs 0.23: no class moves with the horizon in a
+  consistent direction.
+
+## M7 — what the learning signal says of one shot
+
+Return scale (raw reward per value unit, slope of the realised $\gamma = 0.998$ return on the
+exported critic): 3.7 / 3.4 / 3.7 at sides 300 / 500 / 687; corr 0.40–0.44. Critic by reserve at
+5–10 s, side 500, in raw reward against the realised return: dry −0.60 / −0.77, 1–3 shells −0.41 /
++0.16, 4–7 +0.24 / +0.69, 8–10 +0.75 / +2.00, > 10 +0.94 / +2.42 (cross-sectional, situation
+confounded; the critic's spread is ≈ 0.5 of the realised one at the three sides).
+
+$\hat A$(fire) − $\hat A$(hold) on armed decisions, inverse-propensity weighted, value units ± se
+(tank-episode bootstrap), whole episode:
+
+| class | side 300 | side 500 | side 687 |
+|---|---|---|---|
+| good | +0.055 ± 0.043 | +0.058 ± 0.042 | +0.071 ± 0.032 |
+| mid | −0.034 ± 0.023 | +0.019 ± 0.026 | −0.012 ± 0.015 |
+| waste | +0.040 ± 0.030 | −0.002 ± 0.014 | −0.014 ± 0.012 |
+
+- Prediction written before: « signal blind » ⟹ waste within 2 se of 0 or positive; « signal
+  present » ⟹ negative beyond 3 se. Read: within 2 se of 0 at the three sides. Noise floor
+  0.012–0.030 value units = 0.04–0.11 raw: of the size of the worth at stake (0.13–0.18 raw per
+  held shell, collective) ⟹ at sides 500 / 687 the signal is smaller than that worth by 2.7 / 2.0
+  se, and not separable from 0. Undecided on the sign.
+- Recorded 2026-12-10: the critic moves by ≈ 0.005 value units after one isolated wasted shell
+  = 0.017–0.019 raw with the scale above, i.e. 0.1–0.15 of the collective worth of a held shell.
+
+## M9 — same classes under game rules (matches, deterministic, 16 tanks + idle player)
+
+| 0–10 s | 571 s48 side 500 | 571 s32 side 500 | 570 s36 side 500 | 570 s56 side 500 | 568 s13 side 500 | 571 s48 side 1000 | 570 s36 side 1000 |
+|---|---|---|---|---|---|---|---|
+| tank-matches dry within 10 s | 0.27 | 0.36 | 0.19 | 0.27 | 0.73 | 0.23 | 0.12 |
+| good / mid / waste shots per tank | 3.86 / 2.94 / 2.85 | 4.77 / 2.27 / 4.45 | 5.45 / 2.99 / 1.91 | 5.02 / 2.96 / 3.14 | 7.40 / 5.04 / 5.36 | 0.19 / 1.16 / 2.73 | 0.25 / 1.27 / 2.04 |
+| hit / shell | 0.36 | 0.34 | 0.36 | 0.31 | 0.29 | 0.07 | 0.10 |
+| dry < 10 s tanks: shots, hit / shell | 12.8, 0.12 | 17.6, 0.23 | 17.2, 0.23 | 15.4, 0.18 | 17.7, 0.23 | 11.2, 0.05 | 11.3, 0.06 |
+| dry < 10 s tanks: good / mid / waste share | 0.20 / 0.37 / 0.43 | 0.31 / 0.23 / 0.47 | 0.52 / 0.26 / 0.23 | 0.42 / 0.33 / 0.25 | 0.34 / 0.29 / 0.37 | 0.03 / 0.24 / 0.73 | 0.07 / 0.38 / 0.56 |
+
+Nearest enemy at spawn 92 m (side 500) = the side-687 probe (94 m). Composition of 571 s48 in
+game 0.40 / 0.30 / 0.30 against the sampled side-687 probe 0.36 / 0.38 / 0.26 (prediction « same
+phenomenon » = shares within 0.1: met). 5.8 reserve-negative shots per tank in 10 s in game (570
+s36: 4.9); 571 s48 differs from 570 s36 by more waste (2.85 vs 1.91) and fewer good shots (3.86
+vs 5.45). Hits are per row, not per shot: no hit / shell by class in game. Fewer living targets
+in game ⟹ fewer distant tanks within 5° of the gun by chance: mid / waste shares are not
+comparable with the 32-tank probes beyond ± 0.1.
+
+## Causal chain — each link tagged
+
+1. *read in code* — the reward pays a hit whenever it lands and nothing else; a shell is worth
+   only the later hit it can still buy; the reserve holds iff $h \ge 0.5$ while the reward is
+   positive for any $h > 0$.
+2. *measured* (M4) — that later hit is scarce: 0.52–0.63 of an episode's positive reward is
+   earned before 10 s and 0.76–0.89 before 30 s at sides 300 / 500 **with the reserve held**
+   (0.29 / 0.55 at side 687); armed tanks sit in good geometry 0.21 → 0.08 → 0.03 of the time,
+   tanks live 11 / 26 / 88 s (median).
+3. *measured* (M3) — in the first 10 s each tank fires 4 mid shots ($h$ 0.38 / 0.24 / 0.17 at
+   sides 300 / 500 / 687) and 1.6–2.7 waste shots ($h$ 0.02–0.09) at every density, deliberately
+   for the mid ones (`p_fire` ≥ 0.5 on 0.62–0.64 of them, same count in deterministic play and in
+   game matches: 2.9 mid + 2.9 waste per tank).
+4. *measured* (M3) — good shots refund them where targets are dense (net +0.3 shells per tank in
+   10 s at side 300) and not at the game's density (−4.4 at side 687) ⟹ 0.19 → 0.38 of tanks dry
+   within 10 s.
+5. *measured* (M3, M10) — the tanks dry within 10 s fire mostly aligned shots that miss (good
+   0.25–0.38, mid 0.09, against 0.69–0.77 / 0.28–0.32), a third of the good ones landing short;
+   a miss predicts the next one (0.78 → 0.17–0.27 after ≥ 5) and the trigger stays open
+   (0.42–0.74).
+6. *measured for the gate, inferred per class* (M8) — where the policy trained most, the mid
+   shots earn about what their shells would have bought (1.82 vs 0.86 hits per tank at side 300,
+   1.64 vs 1.49 at side 500): the return is neutral on them. The waste shots earn 0.03–0.25 hits
+   per tank for shells worth 1.3–1.8: the return is against them.
+7. *measured* (M12) — training does remove waste shots (4.85 → 1.56 per tank in 0–10 s at side
+   300 from save 10 to 48) and not mid shots (5.4 → 4.0).
+8. *unmeasured* — why the rest of the waste and the shots after a run of misses persist: the
+   worth of one shell to one tank under this policy, and the price the critic gives it by
+   reserve and time (one figure only: 0.005 value units ≈ 0.02 raw for an isolated wasted shell;
+   the advantage of a waste shot is 0 ± 0.012–0.030).
+9. *unmeasured* — why the aligned shots of the early-dry tanks miss (masked target, range,
+   elevation): no line-of-sight per shot in the exports.
+
+Link 6 replaces the reading « C2 refuted, C1 supported » of `save_48_reserve_origin.md`: the gate
+measurement stands, the conclusion that the return gives restraint no price where the policy
+trains does not follow from it.
+
+## Ruled out
+
+| candidate | number that rules it out |
+|---|---|
+| reward / refund bug | reward quanta exact in every export; no hit nor refund on an own or already dead part (`jolt_enemy_tank.cpp:209-233`) |
+| « beyond 100 m = wasted » | < 2° at 100–150 m hits 0.54–0.67 at the four sides (1.3–2.0 shots per tank) |
+| sampling noise of the trigger | deterministic side 500: dry within 10 s 0.25 vs 0.28, mid 4.58 vs 4.42 shots; only waste halves; game (deterministic) 2.85 waste shots per tank |
+| reflex of the first seconds | `p_fire` 0.11–0.13 for 0.5 s in every class ⟹ ≤ 0.3 shell; waste trigger 0–2 s vs 5–10 s ×1.3–1.5 |
+| wrecks as the target of the waste shots | 5–24 % of the confident waste shots within 5° of a wreck (lift ×1.3–2) |
+| time limit / all-dry truncation hiding a late pay-off | gated runs earn 2–7 % of their positive reward after 120 s; nothing can be earned after all-dry (code) |
+| game symptom ≠ train-rule symptom | class shares within 0.1 of the side-687 probe; same 5–6 reserve-negative shots per tank in 10 s |
+| discount factor (already discarded) | 572 s24 vs 571 s24, side 300: no class moves consistently (waste 3.43 vs 2.37, mid 3.89 vs 5.83) |
+| training distance (already ruled out for bin 3) | mid + waste per tank in 0–10 s constant 5.6–7.0 from side 300 to 1000 |
+
+## Open
+
+- Worth of a shell to one tank (the gate gives a collective average under a population that
+  holds); the critic's marginal price of a shell.
+- Whether removing only waste shots, or only the shots after a run of misses, raises the return
+  at sides 300 / 500 / 687.
+- Why mid shots are fired at the game's density although they lose there by the collective rate
+  (1.13 hits earned vs 1.42): generalisation of a trigger that is neutral or paying in bins 0–2,
+  or individual worth below the collective one — not separated.
+- Cause of the persistent misses of aligned shots (link 9).
+- 571 s48 vs 570 s36 in game (more waste, fewer good shots): not addressed here.
+- One checkpoint and one seed for every class figure except M12 (three saves, one side).
+
+## Launch requests (nothing launched; each needs G7)
+
+1. **Angle-only gates, existing binary, no new code.** Build B with the gate patch:
+   `/tmp/claude-1000/-home-samuel-CLionProjects-ArenAI/ad6369ff-9af6-4fec-a3fd-3377f7af3952/scratchpad/wt_tg_b38d906d/build/arenai_agent/arenai_agent_probe`
+   `--run_folder <run view: config.json + save_48> --save save_48 --resources_folder resources`
+   `--output outputs/train_571_ppo_liquid/probes/save_48_side<S>_sto_gate<A>_any.csv`
+   `--nb_episodes 16 --spawn_side <S> --shells 10 --shells_per_hit 2 --max_shells 30 --cuda`
+   `--fire_gate_angle <A> --fire_gate_distance 100000` (command rebuilt from
+   `probe_checkpoint.py:run_probe` and the patch; `/tmp` may have been purged ⟹ rebuild, 16 s).
+   A = 10: removes the shots ≥ 10° off every living target (69–77 % of the waste, $h$ 0.01–0.05,
+   3.2 / 3.2 / 4.0 shots per tank at sides 300 / 500 / 687); A = 5: every shot ≥ 5° off, keeps all
+   aligned shots at any distance.
+   Sides 500 and 687 (then 300). Measures the collective worth of the waste shots alone.
+   If the return is against them: hits per tank above the policy's by ≥ 2 se (se ≈ 0.32 / 0.52
+   with 16 gated episodes; the collective rate predicts +1.0 to +1.3) at both sides, emptied
+   share down. If it gives them no price: gap within ± 2 se. ≈ 15 min per cell (8-episode probes
+   took 7–8 min on 2026-12-10, GPU shared); A = 10 at two sides ≈ 30 min.
+2. **Gate on half of the tanks** (3 more lines in the throw-away patch: gate even tank indices
+   only), A = 10, sides 500 and 687, 32 episodes. Reads the worth to **one** tank: own positive
+   reward of gated vs ungated tanks inside the same episodes. Noise: per-tank sd 5.1–5.4 ⟹ se
+   0.33 with 512 tanks per arm. Individually penalised ⟹ gated tanks higher by ≥ 2 se (≥ 0.7);
+   within ± 2 se ⟹ upper bound ≈ 0.2 reward per shell saved. ≈ 30 min per side; may stay
+   undecided at that cost.
+3. **Critic's marginal price of a shell**: export $V$ of the same decision with the shells input
+   (state vector index `ENEMY_PROPRIOCEPTION_SIZE`, `constants.h:11-13`) shifted by ± 1/30, same
+   recurrent carry (≈ 20 lines in the throw-away probe, two more critic passes per decision).
+   Read $\Delta V$ × 3.4–3.7 by reserve × time × class against 0.13–0.18 raw (M8) and request 2.
+   Known answer for validation: $\Delta V \ge 0$ everywhere, largest from 0 to 1 shell.
+   « Critic under-prices » ⟹ < 0.05 raw at 8–10 shells in 0–10 s; else ≥ 0.1. ≈ 10 min per side.
+4. **Line of sight of the target fired at**: per decision, whether the best-aligned living enemy
+   is in sight (`TrainTankEnvironment::in_sight` is private, `train_environment.h:143`: call it
+   inside `aim_geometry` in the throw-away build). Splits the aligned misses of the early-dry
+   tanks into masked target / range / elevation. « Masked » ⟹ ≥ half of them without a clear
+   path (flight reading: 0.31–0.34 land short). ≈ 8 min per side.

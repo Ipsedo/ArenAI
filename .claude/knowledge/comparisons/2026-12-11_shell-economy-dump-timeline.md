@@ -84,10 +84,12 @@ carries no term on a shell; firing pays for any $h > 0$ while the reserve holds 
 $h \ge 0.5$ (2 shells per hit; 0.20 in era 1). A shell's price is only the later hit it could
 buy. Every change that « fixed » the dump moved something else: a substitute price (refill +
 penalty, era 2), the trigger level (α_fire floor 520, shaping scale 570), or the hit rate of the
-salvo (570). None was shown to make the policy price a shell. This is a reading, not a root
-cause: links 8 and 9 of `runs/…571…/matches/save_48_dump_root_cause.md` stay unmeasured — the
-critic's marginal price of a shell (one figure: ≈ 0.02 raw against 0.06–0.16 measured per
-withheld shell), and why the aligned shots of early-dry tanks miss.
+salvo (570). None was shown to make the policy price a shell. Measured the same evening on 571 s48 (root-cause note M16–M18): the critic prices a shell
+0.054 raw (0.13 at reserve 8–10 in the opening), equal to its individual worth at the run's
+discount (0.063); a hit is worth 0.48 raw to its shooter ⟹ break-even $h^\ast$ = 0.11–0.27
+(0.33 at $\gamma$ 1) under the 0.5 that holds the reserve; the trigger is ordered by the expected
+gain. The salvo follows the learning signal. Open: the confident waste shots (0.33 of the waste),
+the 10 Hz leak of a closed trigger, why a kept shell buys only ≈ 0.31 later hit.
 
 Regressions with an attributed trigger: 495 (entropy 0.01), 511 (no respawn), 553 (spatial aim,
 game), 563 (nearest potential + λ 0.8, confounded), 568 / 569 ($c$ 100), 571 (cubic aim).

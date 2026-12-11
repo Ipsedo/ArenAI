@@ -10,6 +10,9 @@ throw-away build B at `b38d906d` (true-pose geometry, `probes/save_19_truegeom.m
 `/tmp/claude-1000/-home-samuel-CLionProjects-ArenAI/cb4a9858-1316-4f39-b5dd-1a3758e96785/scratchpad/dump_root_cause/`
 (`m0`…`m12`, `common.py`, `classes.py`). **No remedy proposed (M6).**
 
+Links 8 and 9 were read later the same evening: see M16–M18 and « Causal chain after M16–M18 »
+at the end, which supersede « Unmeasured » below.
+
 **Verdict: no single cause with every link measured.** Established: (1) the reading « the event
 return pays the salvo at least as much as restraint where the policy trained » does not follow
 from the 2026-12-10 gate — that gate also removed shots that hold the reserve; (2) the salvo is
@@ -507,3 +510,129 @@ Effect on the return discounted from the first decision, and by time window:
   defined on geometry the policy does not observe directly, policy not retrained; 572
   ($\gamma$ 0.9995) shows no reserve effect at save_24 under train rules, its game decision
   rule (save_32 / save_48) is unread.
+
+## M16 — link 8: the critic's price of one shell along the trajectory (2026-12-11 23:35–23:59, existing exports, nothing launched)
+
+Asked by the developer (« oui mesure »). Scripts: scratchpad
+`/tmp/claude-1000/-home-samuel-CLionProjects-ArenAI/1ee93dc2-66eb-4b14-bcc8-c6279dd06097/scratchpad/dump_measure/`
+(`n1_critic_price.py` 71 s — over the 1 min bound, not announced; `n1b_cell.py` 18 s). Instrument:
+natural experiment on the sampled trigger — armed decisions in waste geometry with `p_fire` < 0.2
+(306 077 decisions, 7 325 fired, fired share 0.024 = mean `p_fire` 0.024), effect of firing on
+$V(t+k) - V(t)$, stratified by `p_fire` bin, se by episode bootstrap; exports 300 / 500 / 687
+(a, b) / 1000 policy + the ungated tanks of the two half-gate runs. Replaces request 3 (input
+shifted by ± 1/30): same quantity, read on the states the GAE bootstraps on. Raw = value × 3.6 (M7).
+
+Validation: placebo $V(t) - V(t-k)$, $k$ = 1 / 3 / 5: −0.0006 ± 0.0008 / +0.0010 ± 0.0018 /
++0.0007 ± 0.0021 (null); net shells at $t+k$ fired − held −0.99 → −0.89 from $k$ = 1 to 20 (the
+treatment is one shell); $k$ = 1 is positive (+0.0044: shell in flight), read from $k \ge 3$.
+
+| waste, `p_fire` < 0.2 | fired | $k$ = 3 (0.3 s) | $k$ = 10 (1 s) | $k$ = 20 (2 s) |
+|---|---|---|---|---|
+| all | 7325 | −0.036 ± 0.004 raw | −0.054 ± 0.008 | −0.053 ± 0.010 |
+| 0–10 s, reserve 8–10 (rule cell) | 1983 | −0.068 ± 0.013 | **−0.129 ± 0.025** | −0.096 ± 0.032 |
+| 0–10 s, reserve 4–7 | 746 | −0.033 ± 0.013 | −0.055 ± 0.026 | −0.085 ± 0.039 |
+| 0–10 s, reserve 1–3 | 227 | −0.003 ± 0.019 | +0.020 ± 0.035 | −0.006 ± 0.044 |
+| ≥ 10 s, reserve 4–10 | 1946 | −0.034 ± 0.006 | −0.056 ± 0.010 | −0.068 ± 0.012 |
+| ≥ 10 s, reserve 1–3 | 1009 | −0.015 ± 0.005 | −0.017 ± 0.007 | −0.012 ± 0.010 |
+| reserve > 10, any time | 1414 | −0.013 ± 0.010 | +0.019 ± 0.017 | +0.011 ± 0.024 |
+| side 687 exports only | 5510 | −0.038 ± 0.005 | −0.059 ± 0.010 | −0.063 ± 0.010 |
+
+Mid geometry, `p_fire` < 0.2 (4 146 fired): −0.040 / −0.070 / −0.080 raw at $k$ = 3 / 10 / 20.
+
+- Rule written in request 3 (« critic under-prices » ⟹ < 0.05 raw at 8–10 shells in 0–10 s; else
+  ≥ 0.1): 0.129 ± 0.025 at 1 s, 0.096 ± 0.032 at 2 s ⟹ **the critic does not under-price the
+  shell**. At side 687 its price (0.059–0.063 raw) equals the individual worth measured by the
+  half gate at the run's discount (M15: +0.24 / 3.81 shells = 0.063 raw at $\gamma$ 0.998).
+- The figure recorded 2026-12-10 (0.005 value units ≈ 0.02 raw after one isolated wasted shell)
+  is superseded: 0.015 value units ≈ 0.054 raw on 7 325 shots with a null placebo.
+- Known answer « largest from 0 to 1 shell » **not** met: the last shells are the cheapest
+  (reserve 1–3: 0.00–0.02 raw), a shell above 10 is free. The critic prices the reserve between
+  4 and 10 shells and gives going dry no price of its own.
+
+## M17 — the trigger against that price (existing exports, `n2_trigger_vs_price.py`, < 1 s)
+
+Shooter's positive reward per hit: 3.64 / 7.62 = 0.478 raw (side 500), 2.45 / 5.00 = 0.490 (side
+687) ⟹ break-even hit / shell of a shot under the learning signal
+$h^\ast = \text{price} / \text{gain}$ = 0.054 / 0.48 = **0.11** (0.13–0.27 in the opening at
+reserve 8–10; 0.33 at $\gamma = 1$ with the half gate's 0.157), below the 0.5 that holds the
+reserve at every discount.
+
+Armed fire rate per decision against the bucket's hit / shell (side 500 / 687):
+
+| gun angle, target distance | hit / shell | expected gain of a shot (raw) | fire rate per armed decision |
+|---|---|---|---|
+| < 2°, 60–100 m | 0.68 / 0.68 | 0.32 / 0.34 | 0.79 / 0.72 |
+| < 2°, 100–150 m | 0.63 / 0.54 | 0.30 / 0.26 | 0.55 / 0.45 |
+| 2–5°, 60–100 m | 0.53 / 0.47 | 0.25 / 0.23 | 0.53 / 0.41 |
+| < 2°, > 150 m | 0.28 / 0.27 | 0.14 / 0.13 | 0.23 / 0.15 |
+| 2–5°, 100–150 m | 0.20 / 0.18 | 0.10 / 0.09 | 0.25 / 0.25 |
+| 2–5°, > 150 m | 0.14 / 0.07 | 0.07 / 0.04 | 0.11 / 0.07 |
+| 5–10°, > 150 m | 0.05 / 0.03 | 0.03 / 0.01 | 0.05 / 0.04 |
+| ≥ 20°, > 150 m | 0.01 / 0.00 | 0.00 / 0.00 | 0.04 / 0.04 (median `p_fire` 0.008) |
+
+- The trigger is ordered by the expected gain and stays partly open down to gains of 0.07–0.14
+  raw, i.e. above the critic's price and below the reserve's break-even. Mid shots fired at
+  `p_fire` ≥ 0.8: 3.42 / 2.86 per tank at $h$ 0.30 / 0.25 (gain 0.14 / 0.12 raw > price): fired
+  on purpose, paying under the signal, reserve-negative.
+- Waste shots per tank by `p_fire` at fire (side 500 / 687, 4.67 / 5.38 in all): < 0.05: 0.91 /
+  1.22 (rate 0.010 / 0.011 over 90 / 107 armed waste decisions per tank); 0.05–0.2: 1.24 / 1.42;
+  0.2–0.5: 0.96 / 0.95; ≥ 0.5: 1.56 / 1.79 (median 17–28° off axis, 210–240 m, $h$ 0.01).
+  ⟹ 0.46–0.49 of the waste is a leak of a trigger that is closed (`p_fire` < 0.2) integrated
+  over ≈ 100 decisions at 10 Hz; 0.33 is confident fire at nothing hittable — **unexplained**
+  (wrecks: 5–24 %, M6).
+- Fire entropy regulator ruled out for the leak: `alpha_fire` at its floor 1e-4 over the whole
+  run (CSV), `discrete_target_proba` 0.01.
+
+## M18 — link 9: the aligned misses of the early-dry tanks and the terrain (`n3_fire_path.py`, < 3 s)
+
+Instrument: clearance of the low ballistic arc from the gun pivot to the nearest enemy against
+the height map (geometry of `.claude/skills/rl-hypothesis/scripts/fire_line_clearance.py`,
+validated on the oracle 2026-12-08), good-geometry shots whose best-aligned enemy is the nearest,
+first 30 s. Validation here: hit / shell 0.14–0.29 with the path blocked against 0.69–0.86 with
+> 1 m of clearance, short landings 0.53–0.74 against 0.06–0.32, at the three sides.
+Prediction written before: « terrain » ⟹ blocked share ≥ 0.4 among the early-dry tanks' good
+shots **and** their clear-path hit ≥ 0.6; « not terrain » ⟹ blocked share within 0.1 of the
+others' and clear-path hit ≤ 0.5.
+
+| good shots on the nearest, 0–10 s | side 300 | side 500 | side 687 (a) | side 687 (b, 24 ep.) |
+|---|---|---|---|---|
+| early-dry: n, hit / shell | 100, 0.25 | 153, 0.36 | 109, 0.22 | 505, 0.33 |
+| early-dry: path blocked / clearance < 1 m | **0.47 / 0.58** | 0.23 / 0.39 | 0.28 / 0.52 | 0.37 / 0.52 |
+| others: path blocked / clearance < 1 m | 0.02 / 0.08 | 0.01 / 0.04 | 0.07 / 0.21 | 0.04 / 0.16 |
+| early-dry: hit blocked / hit clear > 1 m | 0.19 / 0.38 | 0.06 / 0.55 | 0.03 / 0.37 | 0.12 / 0.52 |
+| others: hit clear > 1 m | 0.86 | 0.85 | 0.76 | 0.77 |
+| median `p_fire` of the early-dry tanks' blocked shots | 0.99 | 0.98 | 0.95 | 0.98 |
+| blocked good shots per early-dry tank-episode | 0.96 | 0.49 | 0.32 | 0.71 |
+
+- Verdict: **half terrain**. The early-dry tanks fire 0.39–0.58 of their aligned shots through a
+  blocked or grazing path (others 0.04–0.21) at a confident trigger, and those hit 0.03–0.19; the
+  rule's two bounds are not both met (blocked share ≥ 0.4 at side 300 only; clear-path hit 0.37–
+  0.55 < 0.6): with a clear path they still hit 0.37–0.55 against 0.76–0.86 — selection on the
+  outcome (early-dry is defined by the misses) or another cause, not separated.
+- Sight line (eye to eye, `aim_p` ≥ 0.26 proxy): the nearest enemy is in sight on 0.97–0.98 of
+  these shots, early-dry tanks included ⟹ « masked target » refuted; the target is seen, the low
+  arc clips the ground.
+- The trigger reads the clearance partly: armed `p_fire` median 0.38–0.47 blocked against 0.78–
+  0.95 at > 1 m (sides 500 / 687), fire rate 0.46–0.53 against 0.60–0.74; not at side 300 (0.96).
+- Size: 0.3–1.0 blocked aligned shot per early-dry tank-episode out of ≈ 13 opening shots ⟹ the
+  terrain explains why some aligned shots miss, not why the reserve empties: mid + waste shots
+  are 8.9 of the 13.6 opening shots of the early-dry tanks at side 500 (M3).
+
+## Causal chain after M16–M18
+
+1. *code* — reward on hits only; reserve holds iff $h \ge 0.5$.
+2. *measured* — a hit is worth 0.48–0.49 raw to its shooter (M17).
+3. *measured* — a shell is worth 0.063 raw to one tank at $\gamma$ 0.998 (M15), and the critic
+   prices it 0.054 ± 0.008 (0.059–0.063 at side 687; 0.10–0.13 at reserve 8–10 in 0–10 s) (M16).
+4. *measured* — the trigger is ordered by the expected gain and fires on purpose shots at
+   $h$ 0.25–0.30, above $h^\ast$ = 0.11–0.27 and below 0.5 (M17).
+5. ⟹ at this checkpoint the opening salvo is the policy **following** its learning signal, not
+   a signal it fails to learn: the objective's break-even $h^\ast$ sits under the reserve's 0.5
+   at every discount (0.33 at $\gamma = 1$), because a kept shell buys ≈ 0.31 later hit (M15).
+6. *open* — the 0.33 of waste shots fired confidently at nothing hittable; the 0.46–0.49 leak of
+   a closed trigger sampled at 10 Hz (0.9–1.2 + 1.2–1.4 shots per tank); the clear-path misses of
+   the early-dry tanks; why a kept shell buys so little later (opportunities ÷ 2.5–4 after 30 s
+   with the reserve held, M4: game or policy, not separated).
+
+Scope: one checkpoint, one seed, train rules; prices read on the policy's own states; no remedy
+proposed (M6).

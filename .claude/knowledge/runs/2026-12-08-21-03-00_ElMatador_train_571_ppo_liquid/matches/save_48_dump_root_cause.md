@@ -421,3 +421,33 @@ if < 2 se and the expected +1.3 is excluded at 2 se; undecided otherwise.
 - Link A, collective, at the game's side-500 density: the training return gives the off-axis
   shots and the reserve they burn no measurable price (≤ +1.0 hit per tank for 2.7 shells saved
   and 0.17 fewer tanks emptied), and none at all within 30 s.
+
+## M14 — half-gate instrument prepared, placebo read (2026-12-11, nothing launched)
+
+Launch request 2 prepared: throw-away worktree `wt_tg_b38d906d`, `probe.cpp` gains
+`--fire_gate_every N --fire_gate_offset K` (gate applied to tanks `K, K+N, …`; defaults 1 / 0 =
+every tank, as before). **Not built** (build ⟹ G7). Reading script: scratchpad
+`dump_root_cause/half_gate_read.py` — per episode, mean over even tanks minus mean over odd
+tanks (16 each), then mean ± se over episodes.
+
+Placebo on the existing exports (no half gate: the gap must be 0), 571 save_48, sampled:
+
+| even − odd tanks, per episode | 500 policy (8) | 687 policy (32) | 500 gate 10° (16) | 687 gate 10° (32) | pooled (88) |
+|---|---|---|---|---|---|
+| hits / tank | −1.03 (−1.0 se) | −0.84 (−1.5) | −0.70 (−0.7) | −0.85 (−1.4) | −0.84 ± 0.36 (−2.3 se) |
+| hits / tank, shots before 30 s | −0.89 (−1.1) | −0.94 (−2.3) | −0.59 (−0.7) | −0.97 (−2.3) | −0.88 ± 0.26 (−3.4 se) |
+| return / tank | −0.69 (−1.1) | −0.61 (−1.8) | −0.33 (−0.7) | −0.39 (−1.2) | −0.49 ± 0.19 (−2.5 se) |
+| emptied | −0.04 | −0.06 (−2.1) | +0.04 | +0.01 | −0.01 ± 0.02 |
+| sd of the per-episode gap, hits / return | 2.93 / 1.74 | 3.24 / 1.91 | 3.92 / 1.82 | 3.45 / 1.83 | 3.36 / 1.82 |
+
+- Placebo **fails**: even-index tanks land ≈ 0.85 fewer hits per tank than odd-index ones in all
+  four independent sets (pooled −2.3 se, −3.4 se on shots before 30 s). Cause not looked for
+  (index-dependent spawn position is the candidate). A half gate on a fixed parity would read
+  this bias as an effect ⟹ the gated parity must alternate (`--fire_gate_offset 0` on half of
+  the episodes, `1` on the other half; effect = half the difference of the two gaps).
+- Noise: sd of the per-episode gap 3.36 hits / 1.82 return (tanks of one episode are not
+  independent: the request's « se 0.33 with 512 tanks per arm » was optimistic). With the
+  alternating design se = sd / √n over all episodes: 64 episodes ⟹ 0.42 hit / 0.23 return
+  (resolves an individual gain ≥ 0.84 hit per tank at 2 se), 150 episodes ⟹ 0.27 / 0.15
+  (≥ 0.55 hit). The collective upper bound at side 687 is +1.0 hit per tank (M13b): an
+  individual price of that size needs ≈ 150 episodes ≈ 2 h 30 per side.

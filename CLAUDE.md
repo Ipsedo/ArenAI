@@ -170,6 +170,9 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   Namespaces `arenai::<module>`. Header guards `ARENAI_<NAME>_H`. Vocabulary: "agent", never
   "algorithm".
 - A PostToolUse hook formats after each edit. After C++ changes, finish with skill `final-check`.
+- **Skill script tests** (developer, 2026-12-11, after `9cfdae6a` changed `one_match` and left 17
+  tests failing): any edit under `.claude/skills/*/scripts/` or `*/tests/` ⟹ run
+  `.venv/bin/python -m pytest -q .claude/skills` (< 1 s) green before asking for the commit.
 - **Commits** (developer, 2026-11-25). After every modification of tracked files (code, harness,
   docs), once it is verified, ask through `AskUserQuestion` whether to commit it — one question
   per coherent change, showing the proposed message; never commit unasked, never end a turn on an

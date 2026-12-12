@@ -1364,3 +1364,7 @@ chance (0.494; free 0.641).
 - Consequence for C1: the head cannot turn toward what it does not receive; the dense liquid input layer must learn
   the column → turn-sign map separately for every column, each with its own (null, M25) credit. A bearing-shared
   pathway would learn one map where credit exists and apply it at every bearing. Lead only — no training, one save.
+- Lead withdrawn the same day: a bearing-shared sin / cos readout added to $\mu$ canon_x was judged a patch by the
+  developer (« c'est encore un coup de pansement à la con ») — a hand-designed path that compensates the missing credit.
+  The measurement stands: the off-field side is in the panorama columns and not in the head inputs.
+

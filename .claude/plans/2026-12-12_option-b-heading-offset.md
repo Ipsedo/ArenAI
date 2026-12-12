@@ -2,7 +2,7 @@
 
 ## Status
 
-`validated`, 2026-12-12.
+`in progress`, 2026-12-12.
 
 - Decided by the developer (2026-12-12): the principle, « ok pose-moi les questions pour coder B », after the
   illustration of B ($\psi \leftarrow \psi + 180\,o + 18\,r^3$) and its network diagram. Validates the principle only.
@@ -48,7 +48,7 @@ flowchart LR
 
 Legend: green = new or changed; grey = unchanged.
 
-Code facts (tree at `1eef07d6`):
+Code facts (tree at `1eef07d6`, re-verified at `4d0f3603`; no tank respawns mid-episode):
 - `controller::user_input` (`arenai_controller/include/arenai_controller/inputs.h`) carries two joysticks and two
   buttons, shared by the player's gamepad and the agents (`TorchAction::to_actions`, `arenai_agent/src/agents/torch_types.cpp`).
 - `TurretItem::apply_input` calls `GunLaying::rotate_turret(-x · max_rad_per_frame)` every physics frame;
@@ -90,12 +90,19 @@ Code facts (tree at `1eef07d6`):
   };
   ```
   Per tank and decision, with $q = 18°$ the full-scale rate per decision and $\ell$ the lead (deg):
-  $\ell \leftarrow \ell + 180\,o$; $j = \mathrm{clamp}(r^3 + \ell/q, -1, 1)$ (joystick x); $\ell \leftarrow \ell - q\,(j - r^3)$.
+  $\ell \leftarrow \mathrm{wrap}(\ell + 180\,o)$ (B9); $j = \mathrm{clamp}(r^3 + \ell/q, -1, 1)$ (joystick x); $\ell \leftarrow \ell - q\,(j - r^3)$.
+
+- **B7 — `TorchAction::to_actions()`**: removed (2026-12-12, « Supprimer »); its body (joysticks, $r^3$, buttons)
+  moves into `HeadingLead::actuate`; its tests become `actuate` tests with $o = 0$.
+- **B8 — lead of the game path** (G1, phase 3): each agent (ppo, ppo_liquid, ppg, sac) keeps a private
+  `std::optional<HeadingLead>`, emplaced with `states.size()` at its first `act(states)` (2026-12-12, « Membre
+  privé de l'agent »; option refused: `nb_tanks` through `AgentFactory::get_agent`). A fresh agent per match /
+  game session already resets it.
+- **B9 — lead wrap**: $\ell \leftarrow \mathrm{wrap}_{(-180°, 180°]}(\ell + 180\,o)$ every decision
+  (2026-12-12, « Oui, modulo 360° »): $\psi$ is an angle, the turret takes the short way.
 
 ## Open pieces
 
-- **B7 — `TorchAction::to_actions()`** (G1, frozen contract `docs/design_doctrine.md`): once every caller goes
-  through `HeadingLead::actuate`, keep or remove it — asked in phase 3 before step 4.
 - **B6 — tactical training** (G4): hypothesis, reference run 571, decision rule — after the code.
 
 ## Steps
@@ -107,7 +114,7 @@ Code facts (tree at `1eef07d6`):
 3. `ENEMY_NB_CONTINUOUS_ACTION` 2 + 2 → 2 + 2 + 1 (B3); per agent hyperparams (ppo, ppo_liquid, ppg, sac)
    `continuous_target_entropy` gets a fifth −1 (B4); every slice of the continuous action (probes: drive 0–2,
    canon_x 2, canon_y 3; SAC critic input 576 + 4 → 576 + 5) re-read for index 4 = $o$.
-4. B7 asked; then every `to_actions()` caller (`train.cpp`, the four agents' `act(states)`, probes `probe.cpp`,
+4. Every `to_actions()` caller (`train.cpp`, the four agents' `act(states)`, probes `probe.cpp`,
    `panorama_gradients.cpp`, `trigger_gradients.cpp`, `sigma_gradients.cpp`, `drive_cut_replay.cpp`) goes through one
    `HeadingLead` owned by the driver of the episode (constructor injection where a class drives it); `reset` at every
    environment reset; whether a dead tank ever respawns mid-episode verified in the code (if it does, reset there).

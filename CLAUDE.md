@@ -123,8 +123,9 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
 
 - French. **Conclusion first, one sentence**, then only the numbers that carry it. No filler, no
   hedging, no repetition.
-- **Default length: ≤ 10 lines of prose** (« pas de blah blah », 2026-11-25): the reasoning as a
-  chain (finding → consequence → next step) and at most one table. Diagrams are neither counted
+- **Default length: ≤ 5 sentences of prose** (« pas de blah blah », 2026-11-25; 2026-12-12, « 10
+  phrases c'est trop […] Pas plus de 5 phrases alors il faut aller à la conclusion directe »): the
+  conclusion, then the chain (finding → consequence → next step) and at most one table. Diagrams are neither counted
   nor capped: **one diagram per proposal, option set or mechanism** the answer carries, its
   caption ≤ 2 lines, formulas included (2026-11-30, « fais aussi des schémas là y'a trop de blah
   blah encore », after six proposals delivered as prose sections and a table). More tables,
@@ -138,7 +139,9 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   (2026-12-12, « pourquoi as-tu continué avec du blah blah au lieu de me montrer l'archi nn »).
 - **Mathematics in LaTeX**: any explanation of a solution, a loss, a gradient, an estimator, a
   distribution, a geometry is given as formulas (`$…$`, `$$…$$`) with every symbol defined once
-  — never a formula paraphrased in prose.
+  — never a formula paraphrased in prose. ASCII only inside math: no accented word in `\text{}`,
+  no `\,` (2026-12-12: `\text{poussée}` broke the chat's rendering); French words go outside the
+  formula, in its symbol definitions.
 - **Diagram first** (developer, 2026-11-27: « dans le chat on privilégie aussi les schémas au
   texte »): any chat answer that explains a mechanism, a cause, a tested setup, a bench or probe
   verdict, a proposal or a comparison of setups opens with its diagram, unasked (visualize widget

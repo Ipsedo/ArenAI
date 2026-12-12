@@ -6,6 +6,7 @@
 #include <functional>
 #include <iostream>
 #include <numbers>
+#include <random>
 #include <string>
 #include <thread>
 #include <vector>
@@ -76,6 +77,8 @@ int main(const int argc, char **argv) {
     parser.add_argument("--oracle_tolerance").scan<'g', float>().default_value(1.f);
     parser.add_argument("--detrend_canon_x_steps").scan<'i', int>().default_value(0);
     parser.add_argument("--reset_hidden_at").scan<'i', int>().default_value(-1);
+    parser.add_argument("--jump_every").scan<'i', int>().default_value(0);
+    parser.add_argument("--jump_deg").scan<'g', float>().default_value(45.f);
     parser.add_argument("--swap_panorama").default_value(false).implicit_value(true);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
@@ -96,6 +99,8 @@ int main(const int argc, char **argv) {
     const bool deterministic = parser.get<bool>("--deterministic");
     const int detrend_canon_x_steps = parser.get<int>("--detrend_canon_x_steps");
     const int reset_hidden_at = parser.get<int>("--reset_hidden_at");
+    const int jump_every = parser.get<int>("--jump_every");
+    const float jump_deg = parser.get<float>("--jump_deg");
     const bool swap_panorama = parser.get<bool>("--swap_panorama");
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
@@ -351,6 +356,12 @@ int main(const int argc, char **argv) {
            "fire_yaw;fire_pitch;shells_at_fire;group_size;group_hits;group_miss\n";
 
     std::ofstream rewards_csv(output.parent_path() / (output.stem().string() + "_rewards.csv"));
+    std::ofstream jumps_csv;
+    if (jump_every > 0) {
+        jumps_csv.open(output.parent_path() / (output.stem().string() + "_jumps.csv"));
+        jumps_csv << "episode;step;tank;toward;deg;yaw;distance\n";
+    }
+    std::mt19937 jump_rng(0);
     rewards_csv << "episode;step;tank;reward;done;truncated\n";
 
     const auto features_path = parser.get<std::string>("--features");
@@ -389,6 +400,8 @@ int main(const int argc, char **argv) {
         int episode_hits = 0, episode_fired = 0;
         auto slow_mu_canon_x = torch::zeros({nb_tanks});
         std::vector<std::deque<PendingShot>> pending(nb_tanks);
+        // held yaw jump of one tank in four: degrees left to turn, signed command
+        std::vector<float> jump_left(nb_tanks, 0.f), jump_command(nb_tanks, 0.f);
 
         while (!is_done) {
             if (step == reset_hidden_at) reset_hidden();
@@ -498,6 +511,37 @@ int main(const int argc, char **argv) {
                                              && std::abs(pitch_error) < oracle_tolerance
                                          ? 1.f
                                          : 0.f;
+                }
+            }
+
+            // held yaw jumps toward or away from the off-field nearest enemy, policy everywhere else
+            if (jump_every > 0) {
+                const float turret_step_deg = model::ENEMY_TURRET_RADIAL_VELOCITY
+                                              * static_cast<float>(action_repeat) * wanted_frequency
+                                              * to_degrees;
+                std::uniform_real_distribution<float> uniform(0.f, 1.f);
+                auto cont = continuous_action.accessor<float, 2>();
+                for (int i = 0; i < nb_tanks; i += 4) {
+                    if (!geometry[i].alive) {
+                        jump_left[i] = 0.f;
+                        continue;
+                    }
+                    const float yaw_deg = geometry[i].yaw * to_degrees;
+                    if (jump_left[i] <= 0.f && step >= 10 && std::abs(yaw_deg) >= 30.f
+                        && std::abs(yaw_deg) <= 150.f && uniform(jump_rng) * jump_every < 1.f) {
+                        const bool toward = uniform(jump_rng) < 0.5f;
+                        jump_left[i] = jump_deg > 0.f ? jump_deg : std::abs(yaw_deg);
+                        jump_command[i] = (yaw_deg > 0.f ? -1.f : 1.f) * (toward ? 1.f : -1.f);
+                        jumps_csv << episode << ';' << step << ';' << i << ';' << (toward ? 1 : 0)
+                                  << ';' << jump_left[i] << ';' << yaw_deg << ';'
+                                  << geometry[i].distance << '\n';
+                    }
+                    if (jump_left[i] > 0.f) {
+                        const float rate = std::min(jump_left[i] / turret_step_deg, 1.f);
+                        // inverse of the cubic aim response of TorchAction::to_actions
+                        cont[i][NB_DIRECTION_ACTIONS] = jump_command[i] * std::cbrt(rate);
+                        jump_left[i] -= rate * turret_step_deg;
+                    }
                 }
             }
 

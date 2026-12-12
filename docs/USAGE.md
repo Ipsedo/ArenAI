@@ -281,6 +281,8 @@ CSV keeps the event reward.
 | `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--reset_hidden_at <step>` | `-1` (never) | re-draw every tank's recurrent state (actor, shadow, critic) at that step of each episode, as at an episode start (ppo_liquid) |
+| `--jump_every <k>` | `0` (off) | one tank in four (index multiple of 4) starts, with probability 1/k per decision, a held turret turn at full rate toward or away (50 / 50) from its nearest enemy when that enemy is 30–150° off the gun; the policy drives everything else; jumps logged to `<output>_jumps.csv` |
+| `--jump_deg` | `45` | size of a jump, degrees; ≤ 0 = the nearest enemy's bearing at the jump start |
 | `--oracle` | off | scripted aim and fire |
 | `--oracle_fov` | `360` | oracle field of view, degrees |
 | `--oracle_tolerance` | `1` | oracle fire tolerance, degrees |

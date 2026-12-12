@@ -808,3 +808,17 @@ nearest enemy read after the actor's fold 0.801 / 0.684 / 0.666 (< 60 / 60–100
 refitted on the map before it 0.823 / 0.637 / 0.667 ⟹ the fold drops nothing measurable (reader noise 0.03–0.05);
 supervised, the reduction is not a ceiling (three benches). **Lever discarded (M6)**; what remains: the policy
 gradient leaves the panorama convolutions under what they can carry (supervised 0.92 / 0.93 / 0.81).
+
+## M24 — the policy gradient received by the panorama encoder (2026-12-12 04:09–05:11)
+
+Asked by the developer after M22 / M23: « alors quel est le pb ? », then « Oui, prépare-la ». New probe
+`arenai_agent_panorama_gradients` (launch authorised, G7; control episode first, then 16 episodes, side 500,
+sampled): [`probes/save_48_panorama_gradients.md`](../probes/save_48_panorama_gradients.md). Adam-preconditioned
+effect of each policy-gradient term on the panorama encoder, measured on the canon-yaw mean toward the nearest
+enemy. Oracle advantage (yaw noise toward the off-field enemy) z 8.1 / 5.7 at 60–100 / 100–200 m (control valid
+there; 4.96 under 60 m), shuffled within 1.2 se. Run advantage: 0.8 ± 5.2 / 1.7 ± 5.5 vs oracle 305 / 250 ⟹
+0.3 % / 0.7 % (≤ 4–5 % at + 2 se), gradient norm 0.66 = shuffled 0.65. ⟹ **link measured: the encoder receives
+no « turn toward the off-field enemy » signal from the training objective**; the panorama is under its ceiling
+because nothing asks it for the bearing. Mean canon yaw toward the off-field nearest 0.007–0.045 vs 0.26 in view.
+Open: why the run advantage carries no turn-toward credit off-field (return within the horizon, aim shaping in
+view only, dilution) — the next link, upstream in the credit signal.

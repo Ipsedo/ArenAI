@@ -904,3 +904,47 @@ alternate tank parity.
   (the panorama carries the side at 0.92 supervised, M22); 25 % of tanks turned, so the policy tanks of these
   episodes are not the all-policy ones. No remedy derived here (M6: formulation changes are the developer's,
   G3, each with its removal test).
+
+## M27 — one general root cause? Laid gun with the policy's trigger (2026-12-12 11:24–11:50)
+
+Asked by the developer: « il n'y a pas du coup une root cause plus générale qui expliquerait tout ? ». Candidate
+trunk (hypothesis): only what one decision produces by itself is credited; what must be held over many decisions
+(turn, laying, hence a kept shell's worth, hence the dump) gets ≈ 0. Free reading first: in view, armed,
+$|\text{yaw}|$ 0–15°, sides 500 / 687, the yaw noise credit ($\hat A$, GAE, $G_{0.998}$) is within 2.1 se of 0
+(n 1.2–3.1 k per cell); the gesture's effect is not measurable near 0° with $\Delta|\text{yaw}|$ ⟹ compatible,
+not discriminating. Launch authorised (G7, « Lancer »): `--oracle --oracle_clear_view --oracle_every 4
+--oracle_offset {0,1} --oracle_policy_fire` on the M26 throw-away binary, side 500, 10 / 2 / 30, sampled,
+32 tanks, 16 episodes per offset; one tank in four has yaw and pitch servoed on the nearest clear-view enemy,
+the policy keeps trigger and drive. Rule written before: hits ≥ + 2 se and emptied down ≥ 2 se ⟹ the dump is
+downstream of laying (trunk supported); emptied within ± 2 se ⟹ the trigger has its own cause.
+
+Known answer: the criterion written before (gun < 1° of a target < 150 m on ≥ 0.5 of all decisions) failed at
+0.21 and the launch stopped; the criterion was miscalibrated, not the oracle: the validated M20b oracle scores
+0.035 on it (targets < 150 m exist on 0.09–0.31 of decisions). Conditional on a target < 150 m: laid 0.57,
+M20b oracle 0.38, M20b policy 0.11 ⟹ corrected criterion « ≥ 0.38 » met; relaunch authorised by the developer
+(G7, « Lancer »). Lesson: a known-answer threshold is calibrated on the validated instrument before it is
+written.
+
+| per tank | laid (256) | policy, same episodes (768) | effect (se) |
+|---|---|---|---|
+| gun < 1° of a target < 150 m (share of decisions) | 0.203 | 0.040 | +0.163 (+14.8 se) |
+| shots | 40.4 | 14.7 | +25.7 (+19.1 se) |
+| hits | **21.6** | 5.2 | **+16.5 (0.70, +23.6 se)** |
+| hits from shots after 30 s | 2.26 | 0.16 | +2.10 (+6.0 se) |
+| return | **8.36** | 0.48 | **+7.88 (+21.9 se)** |
+| emptied | 0.367 | 0.444 | **−0.077 (0.043, −1.8 se)** |
+| life (s) | 59.3 | 37.3 | +21.9 (+4.0 se) |
+
+Shots by angle of the best target at fire, share / hit per shell: laid < 1° 0.40 / 0.79, 1–5° 0.38, ≥ 5° or none
+**0.23 / 0.055**; policy 0.14 / 0.62, 0.60, **0.26 / 0.055**.
+
+- Verdict by the rule: **no single trunk** — emptied −1.8 se (within 2 se). Laying held pays enormously (+16.5
+  hits, ×4; +7.9 return), so acquisition (M26) and laying are both multi-decision behaviours the policy does not
+  produce and that pay when held, but the dump is not removed by them: with a laid gun the policy's trigger
+  still spends 0.23 of its shots off axis at 0.055 hit / shell, the same share as the policy tanks (0.26). The
+  waste-shot component of the trigger (M18: leak of a closed trigger, 0.46–0.49, plus 0.33 confident and
+  unexplained) is independent of the gun.
+- Limit: the policy is not retrained; its trigger was learned under poor laying, so « the trigger's threshold
+  would move if laying were learned » is not tested here; what is measured is that the off-axis share does not
+  depend on the gun at inference.
+- One checkpoint, one seed, side 500, train rules; oracle reads true positions with a clear line.

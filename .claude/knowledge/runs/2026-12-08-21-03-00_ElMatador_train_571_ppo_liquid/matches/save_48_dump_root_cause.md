@@ -1724,3 +1724,80 @@ Shots per tank-episode (side 500 feat / 687 b): W 5.2 / 5.4 (of which `p_fire` <
   low shell worth) plus P2 precision (Gm, 0.2–0.3). Accounting only: a policy that keeps W or M shells would fire them
   later (not modelled); one checkpoint, one seed, train rules; game exports sample `best_angle` once per second
   (M30a) ⟹ not reproducible under game rules shot by shot.
+
+## M55 — fine laying: what the laid gun buys, and whether precision under 2° is paid (2026-12-12, existing exports, < 5 s each)
+
+Developer's choice (2026-12-12): attack the laying first. Scratch `fine_worth.py`, `laid_split.py` (session scratchpad
+`5b1fa6a4…/scratchpad/`); `.claude/skills/rl-hypothesis/scripts/fine_correction_credit.py` on `save_48_side500_sto_feat`,
+`save_8_side300` (s4 crashes: no 100–150 m rows).
+
+(a) The M27 laid gun against the policy tanks of the same episodes (`save_48_side500_sto_laid_o{0,1}`, 256 / 768
+tank-episodes):
+
+| target < 150 m | laid | policy |
+|---|---|---|
+| share of decisions with gun < 1° / < 2° / < 5° | **0.43 / 0.61 / 0.76** | 0.10 / 0.28 / 0.56 |
+| decisions per tank-episode with gun < 2° | **89.7** | 41.8 |
+| hit / shell of shots < 1° / 1–2° / 2–5° | 0.79 / 0.67 / 0.35 | 0.62 / 0.54 / 0.32 |
+| hits per tank-episode from shots < 1° / 1–2° / 2–5° / ≥ 5° | 12.7 / 6.6 / 1.9 / 0.5 | 1.3 / 2.0 / 1.7 / 0.2 |
+| fire rate per armed decision < 1° / 1–2° | 0.49 / 0.48 | 0.73 / 0.67 |
+
+⟹ the laid gain (+16.5 hits) is shots fired with the gun < 2° (+16.0 hits): ×2.1 time held within 2° and life +22 s,
+×1.2–1.3 hit / shell per shot. Holding the gun on the target, not sub-degree precision per shot, carries it.
+
+(b) Hit / shell by |yaw| at fire on the nearest (s48 side 500, other axis < 5°): 0–60 m 0.79 / 0.77 / 0.77 / 0.72 /
+0.74 at 0–0.5 / 0.5–1 / 1–2 / 2–3 / 3–5°; 60–100 m 0.71 / 0.70 / 0.60 / 0.57 / 0.46; 100–150 m 0.53 / 0.47 / 0.40 /
+0.18 / 0.19 (side 687 alike) ⟹ under 60 m precision below 5° is not paid, at 60–100 m ≈ 0.05 per degree, at 100–150 m
+the step is at 2°. Pitch + drop is steeper (60–100 m 0.71 / 0.68 / 0.55 / 0.23 / 0.10).
+
+(c) A fine correction's credit, s48 (window: nearest within 5° in yaw and pitch): one σ of yaw noise toward the
+target moves |yaw| by −0.01…−0.23° at t+1 under 5° (−0.5…−0.6° at 5–15°); corr(noise toward, GAE + F) within
+± 1.3 se in every band × error cell (se 0.009–0.032); worth of the position (events E per degree / sd of GAE) −0.08 /
+−0.20 / −0.13 at 0–60 / 60–100 / 100–150 m. Upper bound of a held correction's credit = slope × gesture ≈ 0.2 × 0.15
+≈ 0.03 per σ; measured ≈ 0 ± 0.01 on all rows ⟹ the gesture is transient (as for the turn, M25 / M28), its share of
+the worth ≪ 0.03. s8 (side 300, laying being learned): same nulls (±1.9 se), gestures −0.3…−0.7° per σ.
+
+- Reframing: the laying deficit is **holding** the gun within ≈ 2° of a visible target (0.28 vs 0.61 of target time),
+  a many-decision behaviour; sub-degree precision per shot is a secondary term (+0.17 hit / shell at < 1°). Same
+  structure as the off-field turn: worth exists when held, the per-decision gesture is small and undone.
+- Not separated: how much of the 0.28 → 0.61 is bringing the gun from 2–15° into 2° (acquisition near the target)
+  vs keeping it there (tracking). Discriminating evaluator prepared, not launched (G7): a fine-only oracle that
+  servoes yaw and pitch only once the nearest clear-view enemy is within 5° (policy elsewhere, trigger and drive the
+  policy's), one tank in four, side 500, 2 × 16 episodes as M27.
+
+## M56 — fine-only oracle: holding the gun once within 5° (2026-12-12 21:17–21:33)
+
+« Diagnostic jetable, pas un remède. » Launch authorised (G7, « Lancer »). M26 throw-away binary (worktree
+`wt_tg_b38d906d`, session scratchpad `ad6369ff…`) + new option `--oracle_engage_below 5`: the oracle servoes yaw and pitch
+only while max(|yaw|, |pitch + drop|) to the nearest clear-view enemy < 5°; elsewhere the policy keeps the gun; trigger and
+drive always the policy's. `--oracle --oracle_clear_view --oracle_policy_fire --oracle_engage_below 5 --oracle_every 4
+--oracle_offset {0,1}`, side 500, 10 / 2 / 30, sampled, 32 tanks, 16 episodes per offset (7.5 min each); exports
+`save_48_side500_sto_fine5_o{0,1}`. Analysis scratch `oracle_effect.py` (session `5b1fa6a4…`), validated on the M27
+exports (reproduces +16.46 hits, +23.6 se; emptied −0.077).
+
+Known answer (1 episode, every tank fine-oracled): gun < 2° on 0.68 of the decisions with a target < 5° and < 150 m (< 1°:
+0.43) — rule « ≥ 0.5 » met, but miscalibrated: the policy alone scores 0.43–0.55 there (< 1°: 0.12–0.21), the full laid
+oracle 0.79–0.80 (same lesson as M27: calibrate on the validated instrument first).
+
+Rule written before: gain ≥ 8.3 hits per tank (half of M27's +16.5) ⟹ the deficit is holding; ≤ 3.3 (M26's turn) ⟹
+mostly bringing the gun under 5°; between ⟹ both.
+
+| per tank | fine oracle (256) | policy, same episodes (768) | effect (se) |
+|---|---|---|---|
+| hits | **10.40** | 6.87 | **+3.53 (0.85, +4.1 se)** |
+| hits from shots < 2° | 8.79 | 4.44 | +4.35 (+6.2 se) |
+| shots | 24.6 | 19.3 | +5.4 (+3.1 se) |
+| return | 3.10 | 1.70 | +1.40 (+3.1 se) |
+| emptied | 0.52 | 0.57 | −0.06 (−1.5 se) |
+| life (s) | 60.8 | 60.9 | 0.0 |
+| decisions with target < 150 m and gun < 5° | 168.6 | 162.8 | +5.7 (+0.3 se) |
+| share of target < 150 m time with gun < 2° | 0.457 | 0.279 | +0.18 (+8.5 se) |
+
+- Verdict by the rule: **both, mostly acquisition** — +3.5 hits (+4.1 se), just above the lower bound: holding the gun
+  once within 5° is worth 0.21 of the laid gain (M27 +16.5); the time within 5° is unchanged by construction (+0.3 se),
+  so the rest (≈ 13 hits, and M27's +22 s of life) comes from bringing the gun from beyond 5° onto the target. With
+  M26 (off-field turn held to 15°: +3.3), ≈ 9–10 hits per tank are unaccounted by either piece alone — in-view
+  acquisition 5–22.5° and the interplay of the pieces (life, kills) — not separated.
+- Reading of M55 corrected: « holding » (time within 2°) improves only to 0.46 when the gun is held once within 5°; the
+  laid 0.62 needs the gun brought within 5° more often.
+- Scope: one checkpoint, one seed, side 500, train rules, sampled; oracle on true positions with a clear line.

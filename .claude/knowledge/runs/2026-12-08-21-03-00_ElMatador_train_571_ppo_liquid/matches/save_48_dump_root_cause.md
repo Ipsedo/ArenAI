@@ -1317,3 +1317,27 @@ $c^\ast = \Delta G\,\sigma_R / \Delta P$ = **2.3** (0.7–3.8 at ± 2 se).
   ≈ 0.073 × (1.5° / 86°) ≈ 0.001 σ_R against an advantage of unit sd. **C1 is a signal-to-noise problem of the
   per-decision estimator, not a missing or biased value**: the worth of turning exists (M26, M35) but each gesture's
   share of it is ~10⁻³ of the advantage's noise.
+
+## M39 — can a better baseline reduce the variance that hides the turn? (2026-12-12, existing export, < 10 s)
+
+Asked by the developer: « Piste variance ». Levers on record for credit: separate aim credit removed (2026-11-22) and
+refused on Φ (11-24), aim gradient through Q(s,a) / SVG refused (11-24). Evaluator: the unbiased control variates
+available — a state baseline (least squares of $\hat A$ on distance, |yaw|, best angle / distance, reserve, critic
+value, `p_fire`, `p_zoom`, step, wreck angle and their squares) and action-dependent terms of the *other* heads
+(fire score $u$, its interactions, pitch noise $z_y$) — subtracted from $\hat A$; turn credit re-read on the
+off-field armed rows of `save_48_side500_sto_feat` (n 92 130).
+
+| advantage | variance removed | turn credit off-field (↑ mieux) |
+|---|---|---|
+| $\hat A$ (run, $c$ 1) | — | +0.0031 (+0.6 se) |
+| − state fit | 0.040 | +0.0030 (+0.6 se) |
+| − other heads' noise (action-dependent baseline) | 0.000 | +0.0030 (+0.6 se) |
+| − both | 0.040 | +0.0030 (+0.6 se) |
+
+Where the variance is: 9 % of the rows (an event reward of the tank within the next 10 decisions) carry 66 % of
+Var($\hat A$) — own hits / kills 41 %, damage received 16 %, both 9 %; the other 91 % of rows 34 %.
+
+- **No baseline remedy**: the critic already captures what the state predicts (4 % left), the other heads' noise
+  explains nothing; the variance is the tank's own future events, which no baseline of the decision's state can
+  subtract. With M38: a one-σ turn is worth ≈ 0.001 σ_R; the event noise is ≈ 1 σ_R; this ratio is fixed by the
+  game's reward, not by the estimator's baseline.

@@ -39,3 +39,31 @@ Test AUC (enemy column vs empty column), seeds 0 / 1 / 2, best epoch (5–10) an
 - **Confirmed: the encoder can locate enemies by bearing** (AUC 0.93 below 100 m after 5 epochs ≈ 100 k labelled panoramas), ≡ the 2026-11-26 bench at 512×32; the ceiling is under 1 since hidden enemies are labelled. Beyond 100 m it weakens (0.80, 0.62 beyond 200 m).
 - The single-target side bench above was undecided from its label and data, not from capacity.
 - With the turret credit at noise level under the run's λ 0.95 (run.md, same day), the blocking link of the chain is the learning signal, not perception.
+
+## Resolution isolated: native against half and quarter (2026-12-12 03:12–03:20)
+
+Asked by the developer on 571 s48 (« le panorama ne manque-t-il pas de résolution verticale et horizontale ? quitte à ajouter plus de conv »). Launch authorised (G7, « Lancer le banc »), GPU free.
+
+| field | value |
+|---|---|
+| data, labels, split | as the dense bench above (`save_32_side500_panoramas_v2.bin`, train 20 055 / test 9 027) |
+| bench | `bench_panorama_columns.py … --pool 1 2 4 --conditions trained --seeds 3 --epochs 10` (6 min 25 s): the panorama averaged over k × k blocks and repeated back to 1024 × 64 — same framing, same encoder, 1/k of the pixels per side (k = 2 ≡ 512 × 32, k = 4 ≡ 256 × 16) |
+| known-answer run first | native, seed 0, 5 epochs (22 s): 0.934 / 0.937 / 0.805 / 0.620 = the 2026-12-05 values ⟹ passed |
+| rule (written before) | AUC at half lower than native by ≥ 0.05 in a band under 200 m ⟹ resolution still counts, a doubling deserves a test; < 0.02 in every band ⟹ plateau, lever discarded; between ⟹ undecided |
+| output | `outputs/train_567_ppo_liquid/features/bench_columns_pool.{csv,log}` |
+
+Test AUC at epoch 10, mean over 3 seeds (sd ≤ 0.011; epoch 5 and best epoch within 0.006 of these):
+
+| pixels | 0–60 m | 60–100 m | 100–200 m | 200–400 m |
+|---|---|---|---|---|
+| native 1024 × 64 (0.35°/px wide, 0.44°/px high) | 0.917 | 0.934 | 0.807 | 0.624 |
+| half | 0.916 | 0.928 | 0.787 | 0.622 |
+| quarter | 0.888 | 0.896 | 0.763 | 0.617 |
+| native − half | +0.001 | +0.006 | +0.020 | +0.002 |
+| half − quarter | +0.028 | +0.032 | +0.024 | +0.005 |
+
+- **Under 100 m: plateau** — halving the pixels costs ≤ 0.006 AUC (seed sd 0.002–0.011); the knee is between quarter and half. An 8 m tank spans 22 / 13 px at 60 / 100 m at native.
+- **100–200 m: at the rule's threshold, undecided as written** — native − half = +0.020 (0.019 at the best epoch; ≈ 5 seed-sd, a real slope), the same step as half − quarter (+0.024): ≈ 0.02 AUC per doubling, not flattening, against a ceiling held under 1 by hidden enemies labelled positive (line of sight not checked). A doubling to 2048 × 128 is not measured; extrapolating the slope gives ≈ +0.02 there.
+- **200–400 m: flat at 0.62** at every resolution: not a resolution limit in this range (labels dominated by hidden enemies, or signal absent).
+- Against the actor: 570 s36 reads the side of the nearest enemy at 0.78 / 0.69 / 0.66 (`save_36_far.md`, a neighbouring task) where this supervised encoder locates at 0.92 / 0.93 / 0.81 — the gap to the supervised reading (0.14–0.24) is 7–12 × the 0.02 a doubling would buy at 100–200 m, and it buys nothing under 100 m.
+- Verdict for the lever « more panorama resolution + one more convolution » (M6): **discarded under 100 m** (plateau); **undecided at 100–200 m by the rule**, effect size ≈ 0.02 AUC per doubling. Halving test only — it does not double; supervised detection, not the policy; one export (567 s32, side 500).

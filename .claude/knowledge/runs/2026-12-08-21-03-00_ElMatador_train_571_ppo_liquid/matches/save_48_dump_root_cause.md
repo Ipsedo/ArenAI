@@ -780,3 +780,21 @@ beyond 2 se, reserve kept; « game » ⟹ within 2 se.
 - Open: why the gun is not laid on a target that exists — out-of-view targets (panorama read
   only under 60 m, 570 s36) against in-view targets not held (0.15–0.20 of the hittable time).
 
+## M22 — panorama resolution as a candidate cause of the unlaid gun (2026-12-12 03:07–03:20)
+
+Asked by the developer: « pourquoi le canon n'est pas pointé ? le panorama ne manque-t-il pas de résolution
+verticale et horizontale ? quitte à ajouter plus de conv pour compresser le tout ». Code (`arenai_core/types.h`,
+`panorama_camera.cpp`, `panorama_encoder.cpp`): 1024 × 64, four 90° views ⟹ 0.35°/px wide, 0.44°/px high
+(vertical field 28.1°); 4 stride-2 blocks ⟹ 4 × 64 map, fold ⟹ 256 values, one column = 5.6°. An 8 m tank spans
+22 / 13 / 9 px at 60 / 100 / 150 m; the hittable out-of-view targets of M19 / M21 are within 150 m.
+
+- Supervised bench on the 567 s32 export, native against half and quarter resolution (launch authorised, G7;
+  `runs/2026-12-03-22-19-28_ElMatador_train_567_ppo_liquid/probes/bench_panorama_capacity.md`, last section):
+  detection AUC native / half 0.917 / 0.916 (< 60 m), 0.934 / 0.928 (60–100 m), 0.807 / 0.787 (100–200 m) ⟹
+  plateau under 100 m; ≈ 0.02 AUC per doubling at 100–200 m (at the rule's threshold: undecided).
+- The trained actor reads less than its pixels carry: 570 s36 side of the nearest 0.78 / 0.69 / 0.66 against the
+  supervised 0.92 / 0.93 / 0.81 (neighbouring tasks), flat from 108 k to 985 k (0.84 / 0.69 → 0.76 / 0.67, same
+  decoder). No panorama export exists for 571.
+- ⟹ **lever « more panorama resolution + one more convolution » discarded under 100 m** (M6); undecided at
+  100–150 m with an effect size 7–12 × smaller than the actor's gap to the supervised reading. « Why the gun is
+  not laid » stays open: what remains is why the policy gradient leaves the panorama encoder under its ceiling.

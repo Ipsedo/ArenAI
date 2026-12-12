@@ -822,3 +822,47 @@ no « turn toward the off-field enemy » signal from the training objective**; t
 because nothing asks it for the bearing. Mean canon yaw toward the off-field nearest 0.007–0.045 vs 0.26 in view.
 Open: why the run advantage carries no turn-toward credit off-field (return within the horizon, aim shaping in
 view only, dilution) — the next link, upstream in the credit signal.
+
+## M25 — why the advantage gives no credit for turning toward the off-field enemy (2026-12-12, existing exports)
+
+Asked by the developer: « prépare la mesure de pourquoi l'avantage ne crédite pas ce virage ». Script
+`.claude/skills/rl-hypothesis/scripts/turn_credit_decomposition.py` (1.4 s per export) on the sampled policy
+exports `save_48_side{300,500,687,1000}_sto` (8 episodes each). $z$ = canon-yaw exploration noise in σ units,
+signed toward the nearest enemy; per cell, slope of each term on $z$. Known answers met on every side:
+in view, armed, < 100 m, one σ moves the gun 0.86–1.19° toward the enemy at the next decision (−5.1 to −7.4 se);
+the trainer's advantage rebuilt offline has $|\mathrm{corr}(z, \hat A)| \le 0.0024$ off-field at 60–200 m
+(M24: 0.3–0.7 % of an oracle).
+
+Side 500, off-field ($|\text{yaw}|$ 30–150°), armed rows (dry rows alike):
+
+| term (slope per σ of noise) | 0–60 m | 60–100 m | 100–200 m |
+|---|---|---|---|
+| armed share of the cell | 0.32 | 0.42 | 0.30 |
+| $\Delta|\text{yaw}|$ at +1 decision (°) | −1.17 (−11.7 se) | −1.24 (−15.8 se) | −1.64 (−18.2 se) |
+| at +5 / +10 / +30 decisions (°) | −0.19 / +0.38 / +0.50 | −0.32 / +0.04 / +0.06 | −1.35 / −0.26 / +0.29 |
+| trainer advantage $\hat A$ | −0.2 se | +0.2 se | +0.4 se |
+| event GAE (critic) | −0.2 se | +0.1 se | +0.3 se |
+| $cF$ one-step, $c = 1$ | +0.0002 (+5.1 se) | +0.0002 (+5.4 se) | +0.0002 (+5.9 se) |
+| event return to life end, $\gamma$ 0.998 / $\gamma = 1$ | +0.9 / +0.9 se | −0.9 / −0.7 se | +1.1 / +1.0 se |
+
+Sides 300 / 687 / 1000 alike: every event term within 2 se of 0 off-field; the gesture's $\Delta|\text{yaw}|$ is
+−0.9 to −1.7° at +1, decayed to 0 by +10 (side 687: by +30) decisions.
+
+- **The gesture does not last**: one σ of noise toward the off-field enemy turns the gun 1–1.6° toward it, and
+  that offset is gone within 1–3 s; the policy's continuation brings the gun back (mean yaw toward the
+  off-field nearest 0.007–0.045, M24). A consequence that vanishes in 1–3 s cannot change a later hit.
+- **Horizon lever discarded (M6, limit value)**: at $\gamma = 1$, $\lambda = 1$ to the end of the life the credit
+  is still within noise on every side and band.
+- **Aim shaping**: $F$ does point the right way (+5 to +8 se), but at $c = 1$ its weight in $\hat A$ is
+  $\approx 2 \times 10^{-4}$ per σ, invisible. Not a remedy proposal: $c$ 100 (568) dumped the reserve
+  (`docs/decisions.md` 2026-12-06), and $F$ only pays the transient one-step gesture.
+- **Empty reserve dilutes** (0.58–0.70 of off-field rows dry at side 500) but the armed rows carry no credit
+  either: not the cause.
+- Chain so far: a held turn toward an off-field enemy is valuable to a laid gun (M20b oracle: 18.8 vs 3.7 hits)
+  → each decision's exploration noise only nudges the gun 1–1.6° and the policy undoes it within 1–3 s → no
+  term of the return depends on the nudge → $\hat A$ uncorrelated with it → no bearing gradient reaches the
+  panorama encoder (M24). Open link: does a *held* turn pay with the policy's own laying and trigger (if not,
+  the null credit is right and the cause is downstream of turning). Throw-away probe prepared (not built, not
+  launched): `--oracle_turn_release 15` on the M20b worktree (`b38d906d` + true-pose patch), one tank in
+  four, oracle yaw only while the nearest clear-view enemy is > 15° off the gun; analysis `turn_hold.py`
+  (placebo on `save_48_side500_sto`: 8 of 9 metrics within 2 se, `hits_late` −2.1 se).

@@ -1056,3 +1056,42 @@ s32 0.09–0.18, s48 0.04–0.05; 570 linear 0.95–0.99).
   error, which sits at the perception bound of M28 (C1 trunk). A remedy has to act on the fine-bearing credit /
   perception, common to yaw and pitch.
 
+
+## M30 — P3 trigger waste: leak vs confident, and what the confident fire sees (2026-12-12, existing exports, nothing launched)
+
+Plan `2026-12-12_agent-problems-root-causes.md` step 2. Scratch scripts `p3a.py`, `p3b.py` (< 2 s each). Off-axis shot
+= no living enemy within 5° of the gun at fire (`best_angle` ≥ 5°: the export always names a best target, no sentinel).
+
+(a) Off-axis shots per tank, sampled vs deterministic probe at equal rules (32 tanks, side 500 / 1000): whole episode
+5.41 vs 3.83 / 5.70 vs 4.94 (opening 0–10 s: 2.56 vs 1.54 / 3.49 vs 1.90) ⟹ sampling adds 0.29 / 0.13 of the
+off-axis shots (0.40 / 0.46 in the opening); the rest is fired at `p_fire` > 0.5. The game match export samples
+`best_angle` once per second, not at fire (game 0–10 s side 500: 3.11 per tank, share 0.32): not comparable shot by
+shot, same order.
+
+(b) Rule written before the reading: a scene class ≥ 0.5 of the confident off-axis fires (`p_fire` ≥ 0.5) ⟹ its
+cause candidate; « nothing » ≥ 0.5 ⟹ trigger not driven by the scene, then reserve and time. Classes in order:
+wreck within 5° / an enemy within 5° in the 3 previous decisions / best enemy 5–10° / 10–20° / nothing.
+
+| class (share) | confident 500 | confident 687 | det. 500 | leak (p < 0.2) 500 | base: armed off-axis not fired, 500 / 687 |
+|---|---|---|---|---|---|
+| wreck on axis | **0.25** | 0.12 | 0.22 | 0.15 | 0.13 / 0.07 |
+| aligned ≤ 3 decisions ago | 0.16 | 0.14 | 0.15 | 0.14 | 0.14 / 0.15 |
+| near miss 5–10° | 0.15 | **0.20** | 0.11 | 0.14 | 0.11 / 0.11 |
+| 10–20° | 0.13 | 0.13 | 0.10 | 0.19 | 0.19 / 0.19 |
+| nothing (≥ 20°, no wreck) | 0.30 | 0.41 | 0.42 | 0.38 | 0.43 / 0.48 |
+
+n confident 1 912 / 1 234 (1.87 / 1.61 per tank), deterministic 854. Nearest enemy at the confident fires: median
+80–99 m at $|\text{yaw}|$ 84–92° (quartiles 69 / 112 / 139° in the « nothing » class); best target 14–15° off at 179–240 m.
+
+- Verdict by the rule: **no branch met** — no scene class reaches 0.5 and « nothing » is 0.30–0.42. The scene
+  composition of confident waste is close to the base rate of armed off-axis decisions; enriched only for wrecks
+  (×1.7–1.9, 0.12–0.25 of it) and near misses (×1.4–1.8). Recent alignment (« target just left ») is not enriched.
+- Descriptive, outside the rule: confident fire at nothing is **time-locked to the opening** — share of armed
+  « nothing » decisions with `p_fire` ≥ 0.5: 0.040–0.053 at steps 10–100 vs 0.000–0.011 after step 600 at equal
+  nearest-enemy distance (0–250 m bands), 0.040 vs 0.002 at equal living-tank count (17–24, side 500; 687 0.025 vs
+  0.005); flat in the reserve (0.026–0.031 across reserve 1–3 … 10–30 shells, side 500). Neither proximity nor
+  crowding nor the reserve carries it; time since the episode start does.
+- Candidates for the time lock, not measured: transient of the liquid network's recurrent state after its reset;
+  an input that tracks episode time (own health, ammunition history); a learned « fire early » prior matching the
+  front-loaded reward (M4: 0.52–0.63 of the positive reward before 10 s). Discriminating evaluator: a probe that
+  warms the recurrent state up (k decisions without fire before the episode starts counting) — launch ⟹ G7.

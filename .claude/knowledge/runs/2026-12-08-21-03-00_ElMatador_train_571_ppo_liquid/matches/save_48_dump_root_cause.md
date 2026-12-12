@@ -798,3 +798,13 @@ verticale et horizontale ? quitte à ajouter plus de conv pour compresser le tou
 - ⟹ **lever « more panorama resolution + one more convolution » discarded under 100 m** (M6); undecided at
   100–150 m with an effect size 7–12 × smaller than the actor's gap to the supervised reading. « Why the gun is
   not laid » stays open: what remains is why the policy gradient leaves the panorama encoder under its ceiling.
+
+## M23 — the encoder's height reduction as a candidate cause (2026-12-12 03:25–03:39)
+
+Asked by the developer: « je me dis que c'est peut être le pb cette réduction si on ne l'a pas testé ». Tested
+on the trained actor of 570 s36 (same lineage; no panorama export for 571), launch authorised (G7):
+`runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid/probes/save_36_panorama_fold.md`. Side of the off-field
+nearest enemy read after the actor's fold 0.801 / 0.684 / 0.666 (< 60 / 60–100 / 100–200 m) against a fold
+refitted on the map before it 0.823 / 0.637 / 0.667 ⟹ the fold drops nothing measurable (reader noise 0.03–0.05);
+supervised, the reduction is not a ceiling (three benches). **Lever discarded (M6)**; what remains: the policy
+gradient leaves the panorama convolutions under what they can carry (supervised 0.92 / 0.93 / 0.81).

@@ -948,3 +948,63 @@ Shots by angle of the best target at fire, share / hit per shell: laid < 1° 0.4
   would move if laying were learned » is not tested here; what is measured is that the off-axis share does not
   depend on the gun at inference.
 - One checkpoint, one seed, side 500, train rules; oracle reads true positions with a clear line.
+
+## M28 — P2 laying: credit, servo and fine-error reading near the target (2026-12-12 12:13–12:26)
+
+Plan `2026-12-12_agent-problems-root-causes.md` step 1. Launch authorised (G7, « Lancer »): `build/arenai_agent/arenai_agent_probe`
+at `46d69342` (no inference diff vs `b38d906d`), side 500, economy 10 / 2 / 30, sampled, 32 tanks, 32 episodes,
+`--features` (384 = 128 head inputs + 256 main-view encoding); export `save_48_side500_sto_feat`, 12 min, GPU free.
+Free readings first on `save_48_side500_sto` (8 ep.) and `save_48_side687_sto_b` (24 ep.).
+
+Instruments: `laying_signed_credit.py` (new; signed gesture $s_k = -\mathrm{sign}(\text{yaw}_t)\,\mathrm{wrap}(\text{yaw}_{t+k} - \text{yaw}_t)$,
+slope on $z$, the yaw noise in σ signed toward the nearest; known answer 5–30°, < 100 m, armed: $s_1$ +0.93°/σ,
++10.2 se); `servo_near_target.py --cubic` (new flag: joystick $= a^3$; the linear reading overstates 571's gain ×2;
+slope check on the laid oracle tanks of `save_48_side500_sto_laid_o0`: 0.29 vs the oracle's 0.30, R² low because
+the oracle lays on the nearest *clear-view* enemy, the column is the nearest living one); `fine_error_readout.py`.
+
+(a) Signed credit, side 500, 32 episodes, armed, slope per σ of yaw noise:
+
+| arc, band | n | $s_1$ (°) | $s_{10}$ (°) | $\hat A$ | $G_{0.998}$ | $G_1$ |
+|---|---|---|---|---|---|---|
+| 0–5°, 0–60 m | 5 957 | +0.28 (+1.2 se) | −0.11 (−0.2 se) | +1.1 se | −0.2 se | −0.4 se |
+| 0–5°, 60–100 m | 11 882 | +0.28 (+1.8 se) | −0.09 (−0.2 se) | +0.3 se | +0.9 se | +1.0 se |
+| 0–5°, 100–150 m | 3 836 | +0.66 (+3.1 se) | +0.82 (+1.2 se) | +0.5 se | −1.2 se | −1.8 se |
+| 5–15°, 60–100 m | 4 719 | +0.86 (+6.5 se) | −0.27 (−0.5 se) | +0.1 se | −1.0 se | −1.3 se |
+
+Side 687 (24 ep.): 0–5° at 60–100 / 100–150 m $s_1$ +0.86 (+5.5 se) / +0.85 (+4.8 se), $s_{10}$ within 1.2 se,
+every credit term within 1.3 se. Near the target the policy's σ is small (median 0.04–0.08 at 0–5° vs 0.20 at
+5–15°) and the cube shrinks it further: commanded joystick 0.5–0.9° per σ (1.1–1.6° linear).
+
+(b) Servo through the cube, side 500, 32 episodes (570 s36 linear in brackets, `save_36_far_cause.md` §7):
+
+| band | yaw gain | yaw R² | yaw sign flips | median \|yaw\| | pitch gain | pitch R² | median \|pitch + drop\| |
+|---|---|---|---|---|---|---|---|
+| 0–60 m | 0.87 (1.44) | 0.23 (0.18) | 0.37 (0.43) | 1.73° (1.68°) | 0.04 (0.98) | 0.06 (0.25) | 1.53° |
+| 60–100 m | 0.71 (1.33) | 0.14 (0.16) | 0.37 (0.41) | 1.80° (1.57°) | 0.05 (0.99) | 0.08 (0.26) | 0.97° |
+| 100–150 m | 0.67 (0.59) | 0.09 (0.04) | 0.33 (0.34) | 1.80° (1.73°) | 0.05 (0.95) | 0.06 (0.22) | 1.12° |
+
+(c) Fine-error readout, side 500, n 8 000 per band (570 s36 head inputs 1.48–1.57°):
+
+| band | yaw sd | head inputs RMSE (R²) | main-view RMSE (R²) | camera-frame yaw, head | corr(μ, decoded) / corr(μ, true) |
+|---|---|---|---|---|---|
+| 0–60 m | 2.03° | 1.59° (0.39) | 1.59° (0.39) | | −0.59 / −0.36 |
+| 60–100 m | 2.13° | 1.62° (0.42) | 1.59° (0.44) | 1.25° (0.43) | −0.49 / −0.31 |
+| 100–150 m | 2.17° | **1.82° (0.30)** | 1.71° (0.38) | 1.60° (0.25) | −0.53 / −0.30 |
+
+Controls met: μ from head inputs R² 1.000, shuffled R² 0.00, label aligned within a decision (0.08 / 0.43 / 0.00).
+
+- Verdict by the rules written in the plan: **reading at the head ruled out** (main-view encoding not better than
+  the head inputs: 1.59–1.71° vs 1.59–1.82°); **over-correcting servo ruled out** (gain through the cube 0.67–0.87,
+  not ≫ 1 — the 570 swing is gone, as `b38d906d` intended); **perception: the fine yaw error is not in the
+  encoder** (1.82° ≥ 1.2° at 100–150 m) — the gun sits at the error it can read (median |yaw| 1.73–1.80°
+  ≈ readout RMSE 1.59–1.82°), and the command follows what is read (corr −0.49…−0.59 vs −0.30…−0.36 with the truth).
+- **C1 pattern extends to P2**: near the target a single decision's yaw noise moves the gun 0.3–0.9° toward it,
+  gone by +10 decisions, and no credit term ($\hat A$, GAE, $G_{0.998}$, $G_1$) is beyond 1.8 se at 0–5° on either
+  side ⟹ the objective gives the encoder no fine-bearing signal either. With 570 §9 (the same encoder trained
+  supervised reads 0.88° from scratch), the chain is: no credit for a fine gesture ⟹ encoder not shaped below
+  ≈ 1.6° ⟹ laying error ≈ 1.6–1.8° ⟹ laid share 0.04.
+- New fact: **the pitch command ignores the error** (gain 0.01–0.05, R² ≤ 0.08; 570 linear 0.95–0.99, R² 0.22–0.26)
+  while the pitch error is readable as well as yaw (head 1.04–1.20° at 60–150 m). Not explained; not in the step's
+  rule. Lead only.
+- Scope: one checkpoint, one seed, side 500 (687 for the free reading), train rules, sampled; credit nulls bound
+  the slope within ≈ 2 se, not a proof of 0.

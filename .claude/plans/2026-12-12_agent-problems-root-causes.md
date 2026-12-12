@@ -2,7 +2,7 @@
 
 ## Status
 
-`validated`, 2026-12-12. Handoff without a Feature: an investigation plan, no product code.
+`in progress`, 2026-12-12 (step 1 done, M28). Handoff without a Feature: an investigation plan, no product code.
 
 - Decided by the developer (2026-12-12, verbatim): « donc quels sont les différents problèmes et leur
   root causes ? on va créer un plan pour ça et les tracer ».
@@ -33,14 +33,15 @@ policy not retrained; effect vs policy tanks of the same episodes):
 flowchart TD
   P1["P1 acquisition: off-field enemy not turned to<br/>nearest within 15°: 0.26 of decisions"]
   P2["P2 laying: in-view target not laid / held<br/>gun < 1° of a target < 150 m: 0.04"]
+  C2b["C2 perception: fine yaw error not in the encoder<br/>read at 1.6–1.8° ≈ gun error (M28)"]
   P3["P3 trigger waste: off-axis shots<br/>0.23–0.26 of shots at 0.055 hit / shell"]
   P4["P4 dump: reserve emptied<br/>0.44–0.59 per tank-episode (train rules)"]
   C1["C1 loop: one decision's yaw noise undone in 1–3 s<br/>⟹ no credit at any horizon ⟹ no bearing gradient"]
-  C2["C2 ? candidates: multi-decision credit (C1 trunk),<br/>over-correcting servo, head reading 1.3–1.7°"]
   C3["C3 ? candidates: Bernoulli leak of a closed trigger,<br/>confident off-axis fire (unexplained)"]
   C4["C4 shell worth: kept shell buys ≈ 0.3 later hit<br/>⟹ break-even h* 0.09–0.20 ⟹ mid shots pay"]
   C1 --> P1
-  C2 --> P2
+  C1 --> C2b
+  C2b --> P2
   P1 --> C4
   P2 --> C4
   C4 --> P4
@@ -49,8 +50,8 @@ flowchart TD
   classDef measured fill:#E1F5EE,stroke:#0F6E56
   classDef open fill:#FAEEDA,stroke:#854F0B,stroke-dasharray:4 3
   classDef symptom fill:#FAECE7,stroke:#993C1D
-  class C1,C4 measured
-  class C2,C3 open
+  class C1,C2b,C4 measured
+  class C3 open
   class P1,P2,P3,P4 symptom
 ```
 
@@ -65,13 +66,13 @@ Arrows = causal link, measured (M15–M27) unless the node is amber.
   of an oracle's (`arenai_agent_panorama_gradients`, M24); a held turn pays (M26). Self-sustaining:
   encoder blind ⟹ mean blind ⟹ gesture undone ⟹ no credit ⟹ encoder blind. Not known: when the loop
   formed.
-- **P2 laying — root cause open.** Laying held pays ×4 hits (M27). Credit of yaw noise in view, 0–15°,
-  within 2.1 se of 0 (M27 free reading, n 1.2–3.1 k per cell, gesture effect not measurable near 0° with
-  $\Delta|\text{yaw}|$). Candidates from 570 s36 (`.claude/knowledge/runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid/probes/save_36_far_cause.md`
-  §15–16): mean command over-corrects (yaw 1.8 × the error per decision, causal for the swing by
-  intervention), no static correction of a yaw error under ≈ 1.5–2°, head reads the yaw error at
-  1.3–1.7° (CNN output 1.0–1.4°). 571 has the cubic aim response (`docs/decisions.md` 2026-12-08):
-  gun motion 0.30° vs 2.45° per decision at s32 — the 570 swing is gone, laying still poor.
+- **P2 laying — root cause C1 at fine scale, measured (M28).** Fine yaw error read at 1.59–1.82° from the head
+  inputs, 1.59–1.71° from the main-view encoding (rule ≥ 1.2° ⟹ perception), ≈ the gun's median error 1.73–1.80°;
+  the command follows what is read. Over-correcting servo ruled out (gain through the cube 0.67–0.87); reading at
+  the head ruled out (encoding not better). One decision's yaw noise at 0–5° moves the gun 0.3–0.9° toward the
+  target, gone by +10 decisions, credit within 1.8 se of 0 (sides 500 / 687) ⟹ no fine-bearing signal reaches the
+  encoder; 570 §9: the same encoder reads 0.88° when trained supervised. Lead, unexplained: the pitch command
+  ignores the error (gain 0.01–0.05 vs 570 0.95–0.99).
 - **P3 trigger waste — root cause open.** Off-axis shots (≥ 5° or no target) 0.23 of a laid tank's shots
   vs 0.26 for the policy (M27): independent of the gun. Present in game (deterministic): 2.85 waste shots
   per tank at side 500 (M9; 570 s36 1.91); deterministic play halves the waste shots only (« Ruled out »
@@ -103,14 +104,8 @@ Every launch ⟹ G7 (duration, end time, prediction); known-answer run first, th
 validated instrument before it is written (M27 lesson). Results go to the 571 knowledge notes (new M-section
 in `save_48_dump_root_cause.md` + a `run.md` line); this plan's tables are updated with the verdict.
 
-1. **P2 laying cause.** (a) Signed near-target measure: replace $\Delta|\text{yaw}|$ by the signed error
-   change $-\text{sign}(\text{yaw}_t)\,(\text{yaw}_{t+k} - \text{yaw}_t)$, and the credit, in view 0–5° /
-   5–15°, armed, on a dense sampled export of 571 s48 (side 500, 32 episodes, G7, ≈ 15 min). (b) Re-run the
-   570 instruments on 571 s48: `servo_near_target.py` (gain, R², sign flips; known answer oracle 0.30 /
-   1.00) and `fine_error_readout.py` (yaw error read at the head; rule ≤ 0.6° control, ≥ 1.2° perception),
-   which need a frames + features export (G7). Rule: credit null and gesture undone near the target ⟹ C1
-   trunk extends to P2; gain ≫ 1 with sign flips ⟹ servo; head reading ≥ 1.2° with CNN output better ⟹
-   reading at the head.
+1. ~~P2 laying cause~~ — done 2026-12-12, M28 (`laying_signed_credit.py`, `servo_near_target.py --cubic`,
+   `fine_error_readout.py` on `save_48_side500_sto_feat`).
 2. **P3 trigger waste cause.** (a) Free: in the s48 game-match exports (`outputs/train_571_ppo_liquid/matches/
    save_48_side{500,1000}_tanks.csv`, deterministic), off-axis fire share by second; compare with the sampled
    probe ⟹ share due to sampling (leak) vs confident. (b) For confident off-axis fires (`p_fire` ≥ 0.5,

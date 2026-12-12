@@ -1341,3 +1341,26 @@ Var($\hat A$) — own hits / kills 41 %, damage received 16 %, both 9 %; the oth
   explains nothing; the variance is the tank's own future events, which no baseline of the decision's state can
   subtract. With M38: a one-σ turn is worth ≈ 0.001 σ_R; the event noise is ≈ 1 σ_R; this ratio is fixed by the
   game's reward, not by the estimator's baseline.
+
+## M40 — where the bearing information is lost: panorama columns vs actor head (2026-12-12, existing exports, < 1 min)
+
+The developer on the re-openable levers (separate Φ credit, AR(1) noise, oracle imitation): « ça a l'air nul, faut
+trouver mieux ». Readings, out-of-fold ridge by tank-episode, target = side of the nearest enemy 30–150° off, < 200 m:
+
+| features | 570 s0 (init) | 570 s36 | 571 s48 |
+|---|---|---|---|
+| majority class | 0.509 | 0.529 | 0.555 |
+| actor head inputs (liquid output, 128) | 0.478 | 0.585 | 0.555 |
+| main-view encoding (256) | 0.480 | 0.542 | 0.554 |
+| panorama encoding, free readout (4 channels × 64 columns) | | 0.599 | (not exported) |
+| panorama encoding, **shared readout** $\sum_k (\sin\beta_k, \cos\beta_k)\,h_k$, 8 parameters | | **0.641** | |
+
+$h_k \in \mathbb{R}^4$ = panorama features of column $k$, $\beta_k$ its bearing. In view (5–30°) the shared readout is at
+chance (0.494; free 0.641).
+
+- The side of an off-field enemy is **not in the actor's head inputs**, neither at initialisation nor after training
+  (571: = majority); the policy's mean turn sign agrees with the side 0.503. It is in the panorama columns, and a
+  readout with weights **shared across bearings** (8 parameters) reads it better than a free one (256).
+- Consequence for C1: the head cannot turn toward what it does not receive; the dense liquid input layer must learn
+  the column → turn-sign map separately for every column, each with its own (null, M25) credit. A bearing-shared
+  pathway would learn one map where credit exists and apply it at every bearing. Lead only — no training, one save.

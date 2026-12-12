@@ -862,7 +862,45 @@ Sides 300 / 687 / 1000 alike: every event term within 2 se of 0 off-field; the g
   → each decision's exploration noise only nudges the gun 1–1.6° and the policy undoes it within 1–3 s → no
   term of the return depends on the nudge → $\hat A$ uncorrelated with it → no bearing gradient reaches the
   panorama encoder (M24). Open link: does a *held* turn pay with the policy's own laying and trigger (if not,
-  the null credit is right and the cause is downstream of turning). Throw-away probe prepared (not built, not
-  launched): `--oracle_turn_release 15` on the M20b worktree (`b38d906d` + true-pose patch), one tank in
+  the null credit is right and the cause is downstream of turning). Throw-away probe, run in M26: `--oracle_turn_release 15` on the M20b worktree (`b38d906d` + true-pose patch), one tank in
   four, oracle yaw only while the nearest clear-view enemy is > 15° off the gun; analysis `turn_hold.py`
   (placebo on `save_48_side500_sto`: 8 of 9 metrics within 2 se, `hits_late` −2.1 se).
+
+## M26 — does a held turn pay under the policy's own laying and trigger (2026-12-12 10:59–11:13)
+
+« Diagnostic jetable, pas un remède. » Launch authorised (G7, « Lancer »). Throw-away probe on the M20b worktree
+(`b38d906d` + true-pose patch) with `--oracle_turn_release 15`: `--oracle --oracle_clear_view --oracle_every 4
+--oracle_offset {0,1} --oracle_policy_pitch --oracle_policy_fire --oracle_turn_release 15`, side 500, economy
+10 / 2 / 30, sampled, 32 tanks, 16 episodes per offset. One tank in four has its yaw servoed toward the nearest
+clear-view enemy while that enemy is > 15° off the gun; under 15° the policy keeps yaw, pitch, trigger and drive.
+Known answer first (one episode, every tank turned, 30 s): nearest enemy within 15° on 0.650 of decisions
+(policy 0.267, rule ≥ 0.6: met). Rule written before: hits per tank turned − policy ≥ + 2 se ⟹ the held turn
+pays and the per-step credit is blind to a behaviour that lasts; within ± 2 se ⟹ the null credit is right and the
+cause is downstream of turning. Analysis `turn_hold.py` (scratchpad), effect over 32 episodes, offsets
+alternate tank parity.
+
+| per tank | turned (256) | policy, same episodes (768) | effect (se) |
+|---|---|---|---|
+| nearest within 15° (share of decisions) | 0.577 | 0.256 | +0.321 (+16.4 se) |
+| gun within 5° / 1° of a target < 150 m | 0.325 / 0.046 | 0.283 / 0.048 | +0.042 (+2.1 se) / −0.002 |
+| shots | 24.5 | 19.1 | +5.5 (+3.1 se) |
+| hits | **10.09** | 6.75 | **+3.34 (0.80, +4.2 se)** |
+| hits from shots after 30 s | 0.85 | 0.48 | +0.37 (+1.3 se) |
+| return | **3.37** | 1.65 | **+1.72 (0.45, +3.8 se)** |
+| emptied | 0.56 | 0.59 | −0.03 (−0.8 se) |
+| hit / shell | 0.411 | 0.354 | |
+
+- Verdict by the rule: **the held turn pays** — +3.3 hits (+50 %) and +1.7 return per tank with the policy's
+  own laying and trigger; the policy uses a target the turn brings in view (more shots, better hit / shell).
+  The fine laying is unchanged (within 1° 0.046 vs 0.048): the gain is acquisition, not precision.
+- **Chain with every link measured**: a sustained turn toward the off-field nearest is worth +1.7 return per
+  tank (M26) → the policy does not sustain it: one decision's exploration noise turns the gun 1–1.6° toward
+  the enemy and the policy's mean undoes it within 1–3 s (M25) → no return term depends on a single
+  decision's noise, at any horizon including $\gamma = 1$ (M25) → the advantage has no bearing credit and the
+  panorama encoder receives none (M24) → the panorama stays under what its pixels carry (M22). The value of
+  turning is a property of a many-decision behaviour that per-decision Gaussian exploration around a mean
+  that restores its sweep never visits: the policy gradient at this policy is ≈ 0 in that direction.
+- Scope: one checkpoint, one seed, side 500, train rules; the oracle reads true positions with a clear line
+  (the panorama carries the side at 0.92 supervised, M22); 25 % of tanks turned, so the policy tanks of these
+  episodes are not the all-policy ones. No remedy derived here (M6: formulation changes are the developer's,
+  G3, each with its removal test).

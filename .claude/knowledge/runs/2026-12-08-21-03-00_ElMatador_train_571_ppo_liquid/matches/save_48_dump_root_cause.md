@@ -1575,3 +1575,23 @@ $\cos(e_{off}, e_{in})$ = +0.02. Of the in-view push, off-field rows give +95 (+
   in-view one; the trunk's gradient to amplify it passes through the head weight on it, itself small — a slow
   two-factor (saddle) growth. Not measured: the trunk's side of that product.
 - Stopping point reached: no further launch on P1 without a new request.
+
+## M49 — removal test of a whitened (natural-gradient) head step (2026-12-12, existing export, 15 s)
+
+The developer: « donc comment on corrige ça ? ». Candidate removing the amplitude² factor of M48: precondition the
+linear head's step by $(\Sigma_h + \lambda I)^{-1}$ ($\Sigma_h$ = covariance of the head inputs; $\lambda \to \infty$ = the
+run's step, $\lambda \to 0$ = full whitening, the limit value). Same export and estimator as M48.
+
+| $\lambda$ | off-field push (% of oracle) | in-view push (% of oracle) |
+|---|---|---|
+| ∞ (run) | +1.4 % (+0.5 se) | +15.5 % (+4.8 se) |
+| 1 | −3.4 % (−1.2 se) | +18.8 % (+3.0 se) |
+| 0.1 | −13.9 % (−2.1 se) | +24.6 % (+2.3 se) |
+| 0.01 / 0.001 (limit) | −31 / −39 % (−2.2 se) | +28 % (+2.2 se) |
+
+- **Discarded lever (M6)**: at the limit the off-field push does not appear — it turns negative; the amplitude² of
+  M48 is not the cause. What remains: the run's credit, read through the side features of $h$, does not point toward
+  the off-field side, although $\rho_{off}$ > 0 on the scalar noise (M46). Rows binned by the whitened side readout:
+  $\rho$ +0.011 / −0.001 / +0.006 / +0.007 / +0.017 by quintile (n 33.7 k each), readout spread tiny ⟹ no bin
+  where the credit flips; the negative whitened push likely rides on low-variance directions of $h$ (noise).
+- No remedy passes its removal test on P1 at this point. Stopping point of the investigation kept.

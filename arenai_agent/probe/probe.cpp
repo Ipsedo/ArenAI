@@ -75,6 +75,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--oracle_camera_center").default_value(false).implicit_value(true);
     parser.add_argument("--oracle_tolerance").scan<'g', float>().default_value(1.f);
     parser.add_argument("--detrend_canon_x_steps").scan<'i', int>().default_value(0);
+    parser.add_argument("--reset_hidden_at").scan<'i', int>().default_value(-1);
     parser.add_argument("--swap_panorama").default_value(false).implicit_value(true);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
@@ -94,6 +95,7 @@ int main(const int argc, char **argv) {
         .max_shells = parser.get<int>("--max_shells")};
     const bool deterministic = parser.get<bool>("--deterministic");
     const int detrend_canon_x_steps = parser.get<int>("--detrend_canon_x_steps");
+    const int reset_hidden_at = parser.get<int>("--reset_hidden_at");
     const bool swap_panorama = parser.get<bool>("--swap_panorama");
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
@@ -389,6 +391,8 @@ int main(const int argc, char **argv) {
         std::vector<std::deque<PendingShot>> pending(nb_tanks);
 
         while (!is_done) {
+            if (step == reset_hidden_at) reset_hidden();
+
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
                 vision_features, panorama_features, value, shadow_mu, shadow_sigma, shadow_discrete;
             {

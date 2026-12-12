@@ -280,6 +280,7 @@ CSV keeps the event reward.
 | `--panoramas <file>` | none | dump raw panoramas (binary, every `--frames_every` steps); header: nearest enemy, gun yaw and heading, then alive and position of every tank |
 | `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
 | `--frames_every` | `5` | frame dump period, steps |
+| `--reset_hidden_at <step>` | `-1` (never) | re-draw every tank's recurrent state (actor, shadow, critic) at that step of each episode, as at an episode start (ppo_liquid) |
 | `--oracle` | off | scripted aim and fire |
 | `--oracle_fov` | `360` | oracle field of view, degrees |
 | `--oracle_tolerance` | `1` | oracle fire tolerance, degrees |

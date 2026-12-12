@@ -1678,3 +1678,12 @@ $\Delta|\text{yaw}|$); slope on $x$, se by episode.
 - Per-sample corr 0.013 < 0.06 of M52 (sparse imposed held turns): the every-decision exploration dilutes it
   (B1's recorded risk, partially realised). Scope: initial networks, untrained critic and return scaler, train rules;
   says nothing on learning (G4) or the game (M7).
+
+## B6 — tactical training of option B, protocol validated (2026-12-12, G4, « Valider ce protocole »)
+
+- Hypothesis: with $o$ the gun turns toward the nearest enemy outside the zoomed field (± 22.5°).
+- Variable: the fifth action alone (`208829f2`); reference 571 (`b38d906d`): same options, `--gamma 0.998` passed
+  explicitly (the only code change between them besides B is the default $\gamma$ 0.998 → 0.9995, `d05df503`).
+- Decision rule (game match, M7, at the save count of 571 save_48): share of nearest enemies < 150 m beyond 40°
+  (571: 58 %, M41) down by ≥ 10 points AND hit per shell not degraded ⟹ B kept; otherwise ⟹ B discarded.
+- Stop: save_48, or divergence (NaN, entropy collapse). Cost: the duration of 571. The developer launches it.

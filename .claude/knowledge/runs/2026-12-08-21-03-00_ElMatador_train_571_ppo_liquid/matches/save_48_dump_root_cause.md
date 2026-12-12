@@ -1252,3 +1252,24 @@ toward − away > 2 se ⟹ B stays a candidate; within ± 2 se ⟹ discarded.
   G3 matter.
 - Size: a per-decision yaw-noise gesture (1–2°) gets 0 credit (M25, M34); a jump of the enemy's bearing gets +0.07,
   i.e. B turns the plateau into a credited decision. One checkpoint, one seed, side 500, train rules.
+
+## M36 — option B removal test at the proposed value (45°), visible targets (2026-12-12 14:41–15:09)
+
+Launch authorised (G7, « Bras 45° (64 ép.) »): `--jump_every 30 --jump_deg 45`, 64 episodes (export
+`save_48_side500_sto_jump45_b`) + the 32 of M33; same rule as M35 (visible nearest at the jump start, toward − away
+> 2 se).
+
+| jumps of 45° (96 episodes unless stated) | n | $G_{0.998}$ toward − away | hits in 10 s |
+|---|---|---|---|
+| **visible nearest (rule)** | 3 867 | **+0.029 (+1.2 se)** | +0.17 (+1.3 se) |
+| visible, new 64 episodes alone | 2 677 | +0.014 (+0.5 se) | +0.07 (+0.4 se) |
+| visible, < 150 m | 3 123 | +0.034 (+0.9 se) | +0.21 (+1.0 se) |
+| hidden nearest | 1 803 | −0.009 (−0.7 se) | −0.05 |
+
+- Verdict by the rule: **not met at the proposed value**. With M35: a jump is credited when it lands the gun on a
+  visible enemy (exact bearing, +0.073, +2.9 se); a 45° jump toward an enemy 30–150° off (median 86°) mostly leaves it
+  out of view and is worth ≈ 0. The plateau is not removed by B's mechanism, it is moved: the offset space is flat
+  wherever the jump does not reach the field of view.
+- By `docs/rl_method.md` M6 (limit passed, proposed value failed) **B is a discarded lever**, readings: limit +2.9 se,
+  45° +1.2 se. Only the developer re-opens it. What remains measured: what pays is putting a *visible* enemy in view
+  and holding it; partial progress toward it is not credited by the event return, for the rate command or for B.

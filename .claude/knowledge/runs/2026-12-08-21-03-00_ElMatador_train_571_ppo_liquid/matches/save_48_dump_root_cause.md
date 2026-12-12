@@ -1163,3 +1163,40 @@ Off-field nearest ($|\text{yaw}|$ 30–150°), 0–60 m, slope per σ of yaw noi
   held gesture), not the origin of C1.
 - Limits: different sides across saves (300 / 500), s19 / s32 exports on the true-pose build, few armed rows at s0
   and s10 off-field 100–200 m; one seed.
+
+## M33 — removal test of a bearing-offset action (option B) for C1 (2026-12-12 13:25–13:53)
+
+Asked by the developer: « Chercher le remède et on peut re-ouvrir l'action qui fixe le cap de visée » (re-opens the
+refused absolute command of `docs/decisions.md` 2026-09-24; three failures 411/413, 421, 505: noise × π became a
+73–80° set-point dispersion). Form discussed: option B, a continuous offset $o$ added to the stabilised world set
+point, $\psi \leftarrow \psi + 180°\,o + 18°\,r^3$, the rate $r$ kept for fine laying; the developer rejected a
+categorical sector choice (« c'est bullshit de faire du catégoriel alors qu'on est en continu »). Mechanism to remove:
+off the field of view the return is a plateau in bearing ($\partial R/\partial\theta \approx 0$), so a 1–2° per-decision
+gesture gets no credit; a one-decision jump of tens of degrees would leave the plateau.
+
+Evaluator (G7 « Lancer »): probe options `--jump_every 30 --jump_deg {45, 0}` (`build/arenai_agent/arenai_agent_probe`,
+master + these options; built before asking — a G7 slip, reported); one tank in four starts, with probability 1/30
+per decision when its nearest enemy is 30–150° off the gun, a held full-rate turn of 45° or of the enemy's exact
+bearing (the limit value), toward or away 50 / 50; the policy drives everything else. Side 500, economy 10 / 2 / 30,
+sampled, 32 tanks, 32 episodes per arm; script `jump_credit.py`. Known answer (1 episode, then both arms): |yaw| at the
+jump end −41 / −81° toward, +39 / +30° away (≥ 19 se).
+
+Rule written before: event return to life end ($\gamma$ 0.998) toward − away > 2 se ⟹ a bearing decision of that size
+is credited under the current policy, B stays a candidate; within noise at the exact bearing ⟹ discarded lever.
+
+| arm (jumps, toward) | $G_{0.998}$ toward − away | $G_1$ | hits in the next 100 decisions | same, armed at start |
+|---|---|---|---|---|
+| 45° (1 776, 876) | +0.039 (+1.2 se) | +0.052 (+1.3 se) | +0.26 (+1.6 se) | +0.45 (+1.1 se) |
+| exact bearing (1 797, 888; median 86°) | +0.051 (+1.2 se) | +0.059 (+1.1 se) | +0.26 (+1.1 se) | +0.66 (+1.6 se) |
+
+After an exact-bearing jump toward, median |yaw| of the nearest: 5.6° at the jump end, 29° at +10 decisions, 45° at
++30, 55° at +50 (away: 119 → 108 → 85 → 75°); share of decisions with the gun within 5° of any target 0.35 → 0.30
+→ 0.27 (away 0.12 → 0.24).
+
+- Verdict by the rule: **discarded lever** — at the limit value (gun put on the nearest enemy in one move) the event
+  return is not higher beyond noise; the policy leaves the enemy it was turned to within 1–3 s, as it undoes its own
+  gestures (M25). A bearing action makes a turn one decision, but the policy's next decisions drive the gun away; the
+  credit of the jump is then what the policy does with it, ≈ 0 here.
+- Consistent with M26 (a *held* servo pays +1.7 return): what pays is holding, not reaching. The remaining question
+  for C1 is why the policy leaves a target it faces (M30–M32: it keeps the gun on *some* target ≈ 0.3 of the time).
+- Scope: current policy, trained without the action; one checkpoint, side 500, train rules.

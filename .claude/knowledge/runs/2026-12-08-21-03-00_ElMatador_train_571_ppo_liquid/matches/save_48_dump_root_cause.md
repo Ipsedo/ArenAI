@@ -1095,3 +1095,30 @@ n confident 1 912 / 1 234 (1.87 / 1.61 per tank), deterministic 854. Nearest ene
   an input that tracks episode time (own health, ammunition history); a learned « fire early » prior matching the
   front-loaded reward (M4: 0.52–0.63 of the positive reward before 10 s). Discriminating evaluator: a probe that
   warms the recurrent state up (k decisions without fire before the episode starts counting) — launch ⟹ G7.
+
+## M31 — is the opening's confident fire at nothing a recurrent-state transient? (2026-12-12 12:51–13:04)
+
+Launch authorised (G7, « Lancer »). New probe option `--reset_hidden_at <step>` (re-draws every tank's actor, shadow
+and critic recurrent state at that step, as at an episode start), `build/arenai_agent/arenai_agent_probe` at
+`086c4e83` + that option (inference diff vs `b38d906d`: none, `panorama_gradients.cpp` only). Known answer first
+(1 episode, reset at step 400): mean |Δ critic value| at step 400 = 6.8 × its neighbours (rule ≥ 3: met; μ canon_x
+1.4 ×). Then side 500, economy 10 / 2 / 30, sampled, 32 tanks, 32 episodes, reset at step 400 (40 s); export
+`save_48_side500_sto_reset400`, reference `save_48_side500_sto_feat` (same setup, no reset).
+
+Rule written before: share of armed « nothing » decisions (no enemy within 20°, no wreck within 5°, no enemy within 5°
+in the 3 previous decisions) with `p_fire` ≥ 0.5 at steps 400–500 ≥ 0.03 ⟹ the opening's fire comes from the
+recurrent state; ≤ 0.016 ⟹ it does not; between ⟹ partial.
+
+| steps | reference (se over episodes, n) | reset at 400 |
+|---|---|---|
+| 10–110 (opening) | 0.045 (0.007, 9 120) | 0.039 (0.006, 10 441) |
+| 300–400 | 0.013 (0.006) | 0.009 (0.014) |
+| **400–500** | 0.010 (0.007, 2 933) | **0.007** (0.003, 3 421) |
+| 500–600 | 0.002 | 0.006 |
+| all off-axis armed, `p_fire` ≥ 0.5, 400–500 | 0.019 (0.005) | 0.015 (0.005) |
+
+- Verdict by the rule: **not the recurrent state** — 0.007 ≤ 0.016 after a reset that moves the critic value 6.8 ×;
+  the opening rate of the same run is reproduced (0.039). The time lock of M30 comes from what the agent observes in
+  the opening (an input tracking episode time, or opening-specific scene features beyond enemy distance and living
+  count) or from a learned prior on them. Candidates left, not measured: own health / damage, ammunition history in
+  the sensors, the panorama of a fresh spawn (enemies spread around, none dead).

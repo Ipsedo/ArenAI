@@ -2,7 +2,7 @@
 
 ## Status
 
-`in progress`, 2026-12-12 (steps 1–2 done, M28–M30). Handoff without a Feature: an investigation plan, no product code.
+`in progress`, 2026-12-12 (steps 1–2 done, M28–M31). Handoff without a Feature: an investigation plan, no product code.
 
 - Decided by the developer (2026-12-12, verbatim): « donc quels sont les différents problèmes et leur
   root causes ? on va créer un plan pour ça et les tracer ».
@@ -107,8 +107,8 @@ in `save_48_dump_root_cause.md` + a `run.md` line); this plan's tables are updat
 1. ~~P2 laying cause~~ — done 2026-12-12, M28 (`laying_signed_credit.py`, `servo_near_target.py --cubic`,
    `fine_error_readout.py` on `save_48_side500_sto_feat`).
 2. ~~P3 trigger waste cause~~ — read 2026-12-12, M30: no scene class at the confident off-axis fires (rule's branches
-   unmet), wrecks and near misses mildly enriched; confident fire at nothing time-locked to the opening. Open: the
-   time lock's cause (warm-up probe, G7) — not blocking step 3.
+   unmet), wrecks and near misses mildly enriched; confident fire at nothing time-locked to the opening; M31: not a recurrent-state transient. Open: which opening
+   observation carries it (health, ammunition history, fresh-spawn panorama) — not blocking step 3.
 3. **P1 history (free, existing exports).** `turn_credit_decomposition.py` on 571 saves with sampled exports
    (`save_10_side300`, `save_24_side300`, `save_19_side500_truegeom`, `save_32_side500_truegeom`,
    `save_48_side300_sto`). Rule: off-field gesture persistence at +10 decisions and turn credit > 2 se at an

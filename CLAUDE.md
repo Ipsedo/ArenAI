@@ -34,8 +34,8 @@ The developer owns every design decision. Claude owns execution, measurement and
 choice is the developer's, **stop and ask before writing code** — through `AskUserQuestion`, never as
 prose at the end of an answer: one question per independent choice, concrete options, the
 recommended one first. A question stands on its own (the chat above it may be hidden while it is
-open): every symbol, acronym or option letter it uses is spelled out in its own text, question
-and options (2026-12-02, « c'est quoi ρ ? »). An answer validates exactly what was asked, nothing
+open): **no internal label** (« Answers to the developer ») in its own text, question and options
+(2026-12-02, « c'est quoi ρ ? »). An answer validates exactly what was asked, nothing
 adjacent. A global "do you validate?" validates nothing.
 
 ### Gates — stop and ask
@@ -121,6 +121,12 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
 
 ## Answers to the developer
 
+- **No internal label**: everything that reaches the developer — chat prose, diagram, table, question —
+  names a thing by what it is (« tirs dans le vide », « visée fine »), never by Claude's working ids
+  (plan problem / cause ids P1 / C4, note sections M27, shot-class letters W / M, option letters,
+  undefined symbols or acronyms); a label is used only after being defined in that same answer
+  (2026-12-12, « c'est quoi p trois, c quarte et p deux serieux ?... Tu crois que je lis dans tes
+  pensees ou quoi ? »).
 - French. **Conclusion first, one sentence**, then only the numbers that carry it. No filler, no
   hedging, no repetition.
 - **Default length: ≤ 5 sentences of prose** (« pas de blah blah », 2026-11-25; 2026-12-12, « 10

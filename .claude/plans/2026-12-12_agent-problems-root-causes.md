@@ -2,7 +2,7 @@
 
 ## Status
 
-`in progress`, 2026-12-12 (steps 1–2 done, M28–M31). Handoff without a Feature: an investigation plan, no product code.
+`in progress`, 2026-12-12 (steps 1–3 done, M28–M32). Handoff without a Feature: an investigation plan, no product code.
 
 - Decided by the developer (2026-12-12, verbatim): « donc quels sont les différents problèmes et leur
   root causes ? on va créer un plan pour ça et les tracer ».
@@ -109,11 +109,8 @@ in `save_48_dump_root_cause.md` + a `run.md` line); this plan's tables are updat
 2. ~~P3 trigger waste cause~~ — read 2026-12-12, M30: no scene class at the confident off-axis fires (rule's branches
    unmet), wrecks and near misses mildly enriched; confident fire at nothing time-locked to the opening; M31: not a recurrent-state transient. Open: which opening
    observation carries it (health, ammunition history, fresh-spawn panorama) — not blocking step 3.
-3. **P1 history (free, existing exports).** `turn_credit_decomposition.py` on 571 saves with sampled exports
-   (`save_10_side300`, `save_24_side300`, `save_19_side500_truegeom`, `save_32_side500_truegeom`,
-   `save_48_side300_sto`). Rule: off-field gesture persistence at +10 decisions and turn credit > 2 se at an
-   early save, gone later ⟹ the loop formed during training (when); null at every save ⟹ present from the
-   start of training. Then the same on `save_0` (random reference) if an export exists, else G7.
+3. ~~P1 history~~ — done 2026-12-12, M32: credit never existed (null from s10, s0 uninformative); the undoing of
+   the gesture was learned between s19 and s24.
 4. **P4 recomposition.** Once P2 and P3 have causes: state the dump as the composition, with the share of the
    emptying explained by each (waste shots vs mid shots at break-even), from the M3 / M9 shot classes.
 

@@ -1131,3 +1131,35 @@ recurrent state; ≤ 0.016 ⟹ it does not; between ⟹ partial.
   shell), against +1.7 for a held turn (M26) and +7.9 for a laid gun (M27). Investigation of the opening lock stopped
   there.
 
+
+## M32 — P1 history: when did the turn loop form? (2026-12-12, existing exports + save_0 probe 13:10–13:11)
+
+Plan step 3. `turn_credit_decomposition.py` on the sampled exports `save_10_side300`, `save_19_side500_truegeom`,
+`save_24_side300`, `save_32_side500_truegeom`, `save_48_side300_sto`, `save_48_side500_sto_feat` (known answer 1 met
+in sign everywhere, below the script's 5 se at s10 / s32: −3.9 / −4.5 se, run with `-O`), then a new export
+`save_0_side300_sto` (G7 « Lancer »; side 300, sampled, 32 tanks, 8 episodes of 103–279 steps: the random policy
+empties every reserve within ≈ 10–25 s; armed share 0.16; σ_R 1.0, critic untrained). Known answer at save_0 on dry
+rows in view: $\Delta|\text{yaw}|_1$ −0.54°/σ (−5.6 se); armed in view −0.17 (−0.6 se, n 1 055).
+
+Off-field nearest ($|\text{yaw}|$ 30–150°), 0–60 m, slope per σ of yaw noise toward it:
+
+| save (index) | $\Delta|\text{yaw}|$ +1 | +10 | +30 | $\hat A$ armed | $G_{0.998}$ armed |
+|---|---|---|---|---|---|
+| 0 (random) | −0.69 (−7.0 se) | −1.03 (−3.2 se) | −0.53 (dry −0.60, −3.6 se) | +0.3 se | +0.1 se |
+| 10 (280 k, side 300) | −1.10 | −1.24 (−2.5 se) | −0.96 (−1.1 se) | **+2.3 se** | +0.9 se |
+| 19 (605 k, side 500) | −2.18 | −3.34 (−2.7 se) | −0.70 | +1.9 se | +0.8 se |
+| 24 (≈ 710 k, side 300) | −0.85 | −0.56 (−1.1 se) | +0.82 | −1.3 se | −0.1 se |
+| 32 (884 k, side 500) | −1.35 | −1.01 (−1.1 se) | +0.75 | −0.3 se | +1.2 se |
+| 48 (1297 k, side 300 / 500) | −0.88 / −0.56 | −0.24 / +0.13 | +0.16 / −0.11 | +1.2 / +0.8 se | +1.7 / −0.8 se |
+
+60–100 and 100–200 m alike: $|\hat A|$ and $|G|$ ≤ 2.2 se in every cell of every save (one cell of 30 beyond 2 se, s10).
+
+- Rule written in the plan: « persistence at +10 and credit > 2 se at an early save, gone later ⟹ the loop formed
+  during training; null at every save ⟹ present from the start ». **Split verdict**: the *undoing* formed during
+  training — at save_0 and s10 / s19 the gesture still holds at +10 decisions (−1.0 to −3.3°, 2.5–3.2 se) and at
+  save_0 at +30, from s24 (≈ 710 k) it is within noise at +10; the *credit* never existed — null at every informative
+  save (s10 one cell at +2.3 se among 30, the multiple-comparison level), and at save_0 uninformative (no hits to
+  credit). The missing bearing credit precedes the learned undoing: the undoing is a consequence (nothing paid a
+  held gesture), not the origin of C1.
+- Limits: different sides across saves (300 / 500), s19 / s32 exports on the true-pose build, few armed rows at s0
+  and s10 off-field 100–200 m; one seed.

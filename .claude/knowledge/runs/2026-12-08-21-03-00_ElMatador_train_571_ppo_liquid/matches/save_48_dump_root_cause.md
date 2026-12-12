@@ -1200,3 +1200,30 @@ After an exact-bearing jump toward, median |yaw| of the nearest: 5.6° at the ju
 - Consistent with M26 (a *held* servo pays +1.7 return): what pays is holding, not reaching. The remaining question
   for C1 is why the policy leaves a target it faces (M30–M32: it keeps the gun on *some* target ≈ 0.3 of the time).
 - Scope: current policy, trained without the action; one checkpoint, side 500, train rules.
+
+## M34 — why the policy leaves a target it is put on (2026-12-12, existing exports, nothing launched)
+
+Asked by the developer: « Chercher pourquoi ». Scratch scripts `leave.py`, `los_hold.py`, `credit_los.py` (< 5 s) on the
+M33 exports and `save_48_side500_sto_feat`. Gun world yaw = `turret_yaw` + `chassis_heading` (degrees; corr with the
+yaw command −0.73); line of sight = eye-to-eye segment to the nearest enemy clear of the terrain (`Ground`,
+heightmap6, pivot 4.5 m + eye 1.5 m).
+
+| situation, nearest < 150 m | n | still within 10° at +10 decisions | line of sight clear |
+|---|---|---|---|
+| policy's own fast turn (≥ 3 decisions > 10°) ending on its nearest | 450 | **0.72** (clear 0.76, blocked 0.17) | 0.94 |
+| imposed exact jump onto the nearest (M33) | 613 | 0.37 (**clear 0.49, blocked 0.08**) | 0.72 |
+| imposed, tank engaged on another target before / free before | 192 / 218 | 0.49 / 0.31 | |
+
+After an imposed jump the gun does not go back to its pre-jump heading (within 10° at +10: 0.08–0.10): no memory of a
+previous target. Policy alone, nearest faced (< 5°, < 150 m): still within 5° at +10 / +30 decisions 0.81 / 0.72.
+
+- **The policy holds targets it can see and leaves hidden ones**: 0.28 of the imposed jumps put the gun on an enemy
+  behind terrain, left 92 % of the time; its own turns end on visible enemies (0.94). With line of sight the imposed
+  hold is 0.49 vs 0.76 for its own turns — a residual gap, unexplained.
+- **M33 re-read by line of sight (post hoc, not the pre-written rule)**: jump toward − away, visible nearest: 45°
+  $G_{0.998}$ +0.063 (+1.4 se), hits in 10 s +0.40 (+1.8 se); exact bearing +0.098 (**+1.9 se**), hits +0.47 (+1.7 se);
+  blocked: +0.00 / −0.03 (≤ 1 se). The pre-written rule (all jumps) stays « discarded »; restricted to visible enemies
+  the test is **undecided**, one third of the jumps having diluted it.
+- **C1 is not a visibility artefact**: off-field nearest < 200 m, line of sight clear on 0.75; restricted to clear lines
+  the per-decision turn credit stays null ($\hat A$ +1.2 se, $G_{0.998}$ −0.7 se armed; n 6 805), the gesture lasts a
+  little longer ($\Delta|\text{yaw}|_{30}$ −1.35°, −2.2 se).

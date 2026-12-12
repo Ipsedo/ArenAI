@@ -19,6 +19,8 @@ $\psi \leftarrow \psi + 180°\,o + 18°\,r^3$, $o = \tanh(u)$, $u \sim \mathcal 
   $\sigma_o$ 0.05–0.09 (entropy target −1 ⟹ $\sigma \approx 0.09$). Reference (`docs/decisions.md` 2026-12-08, cubic aim
   response): an oracle with σ 0.05 noise on a *linear* 18° command (0.9° per decision) holds within 1° on 0.39 of the
   time vs 0.76–0.83 through a cubic one. B's noise is 10–18× that.
+- Measured (M59, 571 save_48, side 500, imposed linear jump noise carried as B's lead): time within 2° of a target
+  < 150 m 0.28 → 0.10 at 9° and 0.07 at 16° per decision; hits per tank −3.6 / −6.1 (−43 % / −76 %).
 - Holding is worth +3.5 hits per tank (fine-only oracle, M56 of
   `.claude/knowledge/runs/2026-12-08-21-03-00_ElMatador_train_571_ppo_liquid/matches/save_48_dump_root_cause.md`,
   571 save_48, side 500); time within 2° of a target < 150 m 0.28 (policy) vs 0.46 (fine-only oracle) vs 0.62 (laid, M27).

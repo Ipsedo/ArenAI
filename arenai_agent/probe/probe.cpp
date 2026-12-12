@@ -79,6 +79,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--reset_hidden_at").scan<'i', int>().default_value(-1);
     parser.add_argument("--jump_every").scan<'i', int>().default_value(0);
     parser.add_argument("--jump_deg").scan<'g', float>().default_value(45.f);
+    parser.add_argument("--jump_sd").scan<'g', float>().default_value(0.f);
     parser.add_argument("--swap_panorama").default_value(false).implicit_value(true);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
@@ -101,6 +102,7 @@ int main(const int argc, char **argv) {
     const int reset_hidden_at = parser.get<int>("--reset_hidden_at");
     const int jump_every = parser.get<int>("--jump_every");
     const float jump_deg = parser.get<float>("--jump_deg");
+    const float jump_sd = parser.get<float>("--jump_sd");
     const bool swap_panorama = parser.get<bool>("--swap_panorama");
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
@@ -520,6 +522,7 @@ int main(const int argc, char **argv) {
                                               * static_cast<float>(action_repeat) * wanted_frequency
                                               * to_degrees;
                 std::uniform_real_distribution<float> uniform(0.f, 1.f);
+                std::normal_distribution<float> gaussian(0.f, 1.f);
                 auto cont = continuous_action.accessor<float, 2>();
                 for (int i = 0; i < nb_tanks; i += 4) {
                     if (!geometry[i].alive) {
@@ -529,8 +532,12 @@ int main(const int argc, char **argv) {
                     const float yaw_deg = geometry[i].yaw * to_degrees;
                     if (jump_left[i] <= 0.f && step >= 10 && std::abs(yaw_deg) >= 30.f
                         && std::abs(yaw_deg) <= 150.f && uniform(jump_rng) * jump_every < 1.f) {
-                        const bool toward = uniform(jump_rng) < 0.5f;
-                        jump_left[i] = jump_deg > 0.f ? jump_deg : std::abs(yaw_deg);
+                        // signed jump toward the enemy: Gaussian of sd jump_sd, else 50 / 50 of a fixed size
+                        const float drawn = jump_sd > 0.f ? gaussian(jump_rng) * jump_sd : 0.f;
+                        const bool toward = jump_sd > 0.f ? drawn > 0.f : uniform(jump_rng) < 0.5f;
+                        jump_left[i] = jump_sd > 0.f    ? std::min(std::abs(drawn), 180.f)
+                                       : jump_deg > 0.f ? jump_deg
+                                                        : std::abs(yaw_deg);
                         jump_command[i] = (yaw_deg > 0.f ? -1.f : 1.f) * (toward ? 1.f : -1.f);
                         jumps_csv << episode << ';' << step << ';' << i << ';' << (toward ? 1 : 0)
                                   << ';' << jump_left[i] << ';' << yaw_deg << ';'

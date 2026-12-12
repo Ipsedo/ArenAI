@@ -46,8 +46,13 @@ Constraints:
 - a probe shares the GPU with a running training — launch in background, state the cost;
 - new measurement code lives with the probes (`arenai_agent/probe/`) or with the skills' scripts
   (`.claude/skills/*/scripts/`), never inside trainer or environment classes (usage leak);
-- validate a new instrument on a case with a known answer (`save_0` = random reference, a
-  synthetic input, an oracle) before trusting it;
+- **known-answer run first**: a new or patched instrument (probe option, export, oracle, gate,
+  analysis script) gets no full-size run before one short run on a case whose answer is known
+  (`save_0` = random reference, a synthetic input, an all-oracle episode, a placebo) has returned
+  that answer. When it needs a launch, the known-answer run is the first item of the same G7
+  question — its duration, the expected answer, « stop if not met » — and the full-size runs
+  start only once it passed (2026-12-12: 16 episodes lost to a ray cast starting inside the
+  tank's own barrel, caught afterwards by a 36 s all-oracle episode);
 - report the verdict whatever it is: established / within noise / undecided, with counts.
 
 ## 5. Propose

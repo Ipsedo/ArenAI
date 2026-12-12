@@ -1801,3 +1801,20 @@ mostly bringing the gun under 5°; between ⟹ both.
 - Reading of M55 corrected: « holding » (time within 2°) improves only to 0.46 when the gun is held once within 5°; the
   laid 0.62 needs the gun brought within 5° more often.
 - Scope: one checkpoint, one seed, side 500, train rules, sampled; oracle on true positions with a clear line.
+
+## M57 — where the rest of the laid gain is: two free readings (2026-12-12, existing exports, < 1 s each)
+
+(a) Attribution of hits by the gun's |yaw| to the nearest 1 s before the shot (scratch `hit_origin.py`, session
+`5b1fa6a4…`). Known answer written before: the fine-only oracle's gain (M56) falls in « held < 5° », the turn oracle's
+(M26) in « off field ≥ 22.5° ». Read: fine-only +1.74 held / +0.52 off field / +1.18 other target; turn +2.31 held /
++1.13 in view / +0.46 off field ⟹ **instrument fails its known answer** (a turn ends long before the shot; the oracles
+aim at the nearest clear-view enemy, the column at the nearest living one) — no attribution drawn from it. Laid oracle,
+for the record: +6.4 held, +2.3 in view, +2.0 off field, +5.4 on another target than the nearest living one.
+
+(b) In-view acquisition speed, M27 exports: from |yaw| 5–22.5° to the nearest < 150 m, share reaching < 5° within 10
+decisions: laid oracle 0.61 / 0.68, policy tanks 0.57 / 0.58 (offsets 0 / 1, n 2.9–3.8 k / 11–13 k) ⟹ the policy brings
+a visible near target under 5° almost as fast as the oracle; in-view acquisition is unlikely to carry the ≈ 9–10 hits
+left after M26 + M56 (prediction for a 5–22.5° band oracle: ≤ +2 hits; not launched).
+- Leads for the rest, not measured: the oracle's target choice (nearest with a clear line; the policy aims at blocked
+  nearest enemies, M18 / M34) — « other target » +5.4 hits; and survival (+22 s of life under the laid oracle, 0 under
+  the fine-only one).

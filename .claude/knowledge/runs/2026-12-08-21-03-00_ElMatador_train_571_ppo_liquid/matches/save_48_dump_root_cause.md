@@ -1303,3 +1303,17 @@ score), armed, gun < 2° / ≥ 10° off every target.
 - Status by `docs/rl_method.md` M6: moving $c$ makes the symptom move; whether a non-policy-invariant potential at a
   tuned weight is a remedy or a patch is the developer's call (the 2026-12-06 decision binds; this table is the new
   evidence). Offline replay at fixed policy only; what a training at $c$ 10–30 does is a G4 question.
+
+## M38 — calibrating $c$ on the measured value of a turn (2026-12-12, existing exports, < 10 s)
+
+The developer on the G4 proposal ($c$ 30): « c'est du pifometre non ? ». Calibration: on M35's visible-target jumps
+(96 episodes) the potential rises by $\Delta P$ = +0.081 toward vs −0.017 away (difference 0.098) while the event
+return rises by 0.073 ± 0.025 σ_R. The weight at which the shaping pays a turn exactly its measured worth:
+$c^\ast = \Delta G\,\sigma_R / \Delta P$ = **2.3** (0.7–3.8 at ± 2 se).
+
+- $c$ 10–30 pays a turn 4–13 × its measured worth (568's $c$ 100: ≈ 40 ×) — the proposal was indeed a tuned
+  coefficient, a patch by M6; not launched.
+- At the calibrated $c$ ≈ 2–3 the per-decision turn credit stays within noise (+0.9 se, M37): a one-σ gesture is worth
+  ≈ 0.073 × (1.5° / 86°) ≈ 0.001 σ_R against an advantage of unit sd. **C1 is a signal-to-noise problem of the
+  per-decision estimator, not a missing or biased value**: the worth of turning exists (M26, M35) but each gesture's
+  share of it is ~10⁻³ of the advantage's noise.

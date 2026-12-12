@@ -1013,3 +1013,39 @@ Controls met: μ from head inputs R² 1.000, shuffled R² 0.00, label aligned wi
   coincide and the command is still flat.
 - Scope: one checkpoint, one seed, side 500 (687 for the free reading), train rules, sampled; credit nulls bound
   the slope within ≈ 2 se, not a proof of 0.
+
+## M29 — why the pitch command ignores the error (2026-12-12, existing exports, nothing launched)
+
+Asked by the developer: « investiguons la cause du tangage ». Scratch scripts (`pitch_cause.py`, `pitch_response.py`,
+< 3 s each) on `save_48_side500_sto_feat` (571, cubic response) and `570 save_36_side500_ep8_feat` (linear, the
+reference: 571 differs from 570 by `b38d906d` only). Error $e$ = pitch + drop, armed, $|\text{yaw}| < 5°$. Code fact:
+the gun is stabilised (`GunLaying`, `arenai_model/src/tank/parts/gun_laying.cpp`): the elevation set point is held
+in the world frame, the joystick moves it by $j \cdot 7.2°$ per decision, $j = a^3$ in 571, $a$ in 570.
+
+| | 571 s48 (cubic) | 570 s36 (linear) |
+|---|---|---|
+| mean pitch command toward the target, \|e\| 0–1 / 1–2 / 2–5 / 5–10° (°/decision) | 0.03 / 0.07 / 0.16 / 0.09 | 0.27 / 1.25 / 2.46 / 2.23 |
+| median \|tanh μ_y\| near the target | 0.15–0.20 | 0.37–0.57 |
+| median σ_y, \|e\| < 5° | 0.04–0.09 | 0.06–0.09 |
+| gun moved by one σ of pitch noise toward the target, +1 decision (°/σ) | +0.003…+0.06 (≤ 2.4 se) | +0.16…+0.32 (2.7–3.8 se) |
+| credit of that noise ($\hat A$, $G_{0.998}$) | within 1.8 se of 0 | within 1.2 se of 0 |
+| median \|e\| at 0–60 / 60–100 / 100–150 m | 1.53 / 0.97 / 1.12° | 1.48 / 1.17 / 1.25° |
+
+Stake (571 shots with $|\text{yaw}| < 1°$ at fire, hit / shell by \|e\| 0–0.5 / 0.5–1 / 1–2 / 2–3°): 60–100 m 0.79 / 0.75 /
+0.64 / 0.25, 100–150 m 0.72 / 0.55 / 0.14 / 0.06; \|e\| > 1° on 0.49–0.66 of the armed decisions near the target.
+Across 571 saves the pitch gain through the cube is low from the start (s10 0.10–0.21, s19 0.14–0.17, s24 0.04–0.14,
+s32 0.09–0.18, s48 0.04–0.05; 570 linear 0.95–0.99).
+
+- **571 does not lay the gun in pitch at all**: at every error size up to 30° its mean command moves the set point
+  ≤ 0.16° per decision (570: 1.3–2.5°); the stabiliser holds the elevation, the error is what the terrain gives.
+- **Mechanism (cubic dead zone)**: $\partial j / \partial a = 3a^2$; at $|a| \approx 0.17$ it is 0.09 vs 1 for the linear
+  response, so one σ of noise moves the gun 0.03° (measured 0.003–0.06°) instead of 0.2–0.3°. As the entropy target
+  shrinks σ from its initial 0.3, the cube's gesture falls as $\sigma^3$ around $\mu \approx 0$ (×216 from 0.3 to 0.05)
+  against $\sigma$ (×6) for the linear response: a pitch gesture with no consequence gets no credit, so the mean
+  never leaves the dead zone. Yaw escapes partly (full scale 18° vs 7.2°, larger means at coarse bearings).
+- Pitch credit is null in 570 too, so the per-decision credit does not discriminate; what differs between the runs is
+  the actuation the noise produces (×5–10) and the mean command (×10–15). Causality between the cube and the learned
+  flat mean is not isolated: it rests on the single-variable 570 → 571 change and the mechanics above.
+- Stake real: pitch errors above 1° cost hits at 100–150 m (0.72 → 0.14). Not measured: the share of the laying
+  deficit (P2) due to pitch vs yaw. Exports are one frame late (view lag); with a gun that barely moves the lag is
+  negligible here.

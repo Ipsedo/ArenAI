@@ -68,11 +68,31 @@ TEST_F(HeadingLeadTest, IndependentFireAndZoom) {
     ASSERT_TRUE(both[0].zoom_button.pressed);
 }
 
+TEST_F(HeadingLeadTest, CubicJumpResponse) {
+    HeadingLead lead(1, DECISION_SECONDS);
+
+    // o = 0.5: 180 deg * 0.125 = 22.5 deg, one decision of 18 deg then 4.5 deg
+    ASSERT_FLOAT_EQ(turret_joystick(lead, 0.f, 0.5f), 1.f);
+    ASSERT_NEAR(turret_joystick(lead, 0.f, 0.f), 0.25f, 1e-5f);
+    ASSERT_NEAR(turret_joystick(lead, 0.f, 0.f), 0.f, 1e-5f);
+}
+
+TEST_F(HeadingLeadTest, FullJumpStillHalfTurns) {
+    for (const float o: {-1.f, 1.f}) {
+        HeadingLead lead(1, DECISION_SECONDS);
+
+        // 180 deg: 10 decisions of 18 deg
+        for (int decision = 0; decision < 10; decision++)
+            ASSERT_NEAR(std::abs(turret_joystick(lead, 0.f, decision == 0 ? o : 0.f)), 1.f, 1e-5f);
+        ASSERT_NEAR(turret_joystick(lead, 0.f, 0.f), 0.f, 1e-4f);
+    }
+}
+
 TEST_F(HeadingLeadTest, QuarterTurnJumpRunsFiveDecisionsAtFullRate) {
     HeadingLead lead(1, DECISION_SECONDS);
 
-    // o = 0.5: a 90 deg jump, 5 decisions of 18 deg
-    ASSERT_FLOAT_EQ(turret_joystick(lead, 0.f, 0.5f), 1.f);
+    // o^3 = 0.5: a 90 deg jump, 5 decisions of 18 deg
+    ASSERT_FLOAT_EQ(turret_joystick(lead, 0.f, std::cbrt(0.5f)), 1.f);
     for (int decision = 1; decision < 5; decision++)
         ASSERT_FLOAT_EQ(turret_joystick(lead, 0.f, 0.f), 1.f);
 
@@ -83,8 +103,8 @@ TEST_F(HeadingLeadTest, QuarterTurnJumpRunsFiveDecisionsAtFullRate) {
 TEST_F(HeadingLeadTest, JumpAgainstSaturatedRateIsCarried) {
     HeadingLead lead(1, DECISION_SECONDS);
 
-    // r = 1 already at full rate: the jump waits
-    ASSERT_FLOAT_EQ(turret_joystick(lead, 1.f, 0.5f), 1.f);
+    // r = 1 already at full rate: the 90 deg jump waits
+    ASSERT_FLOAT_EQ(turret_joystick(lead, 1.f, std::cbrt(0.5f)), 1.f);
     for (int decision = 0; decision < 3; decision++)
         ASSERT_FLOAT_EQ(turret_joystick(lead, 1.f, 0.f), 1.f);
 
@@ -98,13 +118,15 @@ TEST_F(HeadingLeadTest, LeadWrapsToTheShortWay) {
 
     // 180 deg then 90 deg more, both carried: 270 deg is -90 deg
     turret_joystick(lead, 1.f, 1.f);
-    ASSERT_FLOAT_EQ(turret_joystick(lead, 0.f, 0.5f), -1.f);
+    ASSERT_FLOAT_EQ(turret_joystick(lead, 0.f, std::cbrt(0.5f)), -1.f);
 }
 
 TEST_F(HeadingLeadTest, ResetClearsTheLead) {
     HeadingLead lead(2, DECISION_SECONDS);
+    // o^3 = 0.5: 90 deg jumps
+    const float o = std::cbrt(0.5f);
     const auto jump =
-        action_of({0.f, 0.f, 0.f, 0.f, 0.5f, 0.f, 0.f, 0.f, 0.f, 0.5f}, {0.f, 0.f, 0.f, 0.f});
+        action_of({0.f, 0.f, 0.f, 0.f, o, 0.f, 0.f, 0.f, 0.f, o}, {0.f, 0.f, 0.f, 0.f});
     const auto still = action_of(std::vector(10, 0.f), {0.f, 0.f, 0.f, 0.f});
 
     lead.actuate({jump.continuous_action.reshape({2, -1}), jump.discrete_action.reshape({2, -1})});

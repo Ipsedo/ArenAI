@@ -140,14 +140,15 @@ $581 \to 256 \to 128$ ([SAC](#sac)).
   (`HeadingLead::actuate`): top rate unchanged, $\mathrm d j / \mathrm d a = 0$ at rest, so a
   noise $\sigma\varepsilon$ moves the gun by $\sigma^3|\varepsilon|^3$ of full scale. It is part of
   the actuator: $\log \pi$, entropy and losses stay on $a$.
-- **Heading jump** `canon_o` ($o = a_5$): a turret heading jump of $180°\,o$ per decision, carried
+- **Heading jump** `canon_o` ($o = a_5$): a turret heading jump of $180°\,o^3$ per decision, carried
   per tank by `HeadingLead` as a lead $\ell$ (rad) and executed at the turret's top rate through the
   canon yaw joystick, with $q$ = `ENEMY_TURRET_RADIAL_VELOCITY` $\times$ `wanted_frequency`
   $\times$ `action_repeat` the turret yaw of one decision at full joystick and $r = a_3$:
-  $\ell \leftarrow \mathrm{wrap}_{(-\pi, \pi]}(\ell + \pi o)$,
+  $\ell \leftarrow \mathrm{wrap}_{(-\pi, \pi]}(\ell + \pi o^3)$,
   $j_x = \mathrm{clamp}(r^3 + \ell / q, -1, 1)$, $\ell \leftarrow \ell - q\,(j_x - r^3)$;
   $\ell = 0$ at each episode start. Part of the actuator, like the aim response: $\ell$ is not
-  observed.
+  observed. The cube keeps the jump's exploration noise near $o = 0$ under a degree per decision
+  while $|o| \to 1$ still jumps 180°.
 - **Discrete actions** (fire, zoom): independent Bernoulli with probability $p$. With
   $m \in \lbrace 0, 1\rbrace^2$ the effect mask ($m_{fire} = 1$ iff the tank can fire, $m_{zoom} = 1$), a fire
   without effect carries no log-probability, no entropy and no gradient; `sac` also samples it

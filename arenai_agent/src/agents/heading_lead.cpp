@@ -38,7 +38,7 @@ namespace arenai::agent {
 
         for (int i = 0; i < batch_size; i++) {
             const float rate = aim_response(cont_acc[i][2]);
-            leads[i] = std::remainder(leads[i] + PI * cont_acc[i][4], 2.f * PI);
+            leads[i] = std::remainder(leads[i] + PI * aim_response(cont_acc[i][4]), 2.f * PI);
             const float yaw = std::clamp(rate + leads[i] / full_scale, -1.f, 1.f);
             leads[i] -= full_scale * (yaw - rate);
 

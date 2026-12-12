@@ -1865,3 +1865,30 @@ the cubic jump is justified; a fall < 0.05 ⟹ keep B linear.
   trained scale removes 0.43–0.76 of a tank's hits under train rules.
 - Scope: policy not retrained (a B agent could learn a smaller $\sigma_o$ near targets, at an entropy cost elsewhere);
   game play is deterministic (no such noise), the effect is on the training data and its credit. One checkpoint, side 500.
+
+## M60 — E2 for the cubic heading jump $180°\,o^3$ (2026-12-12 22:19–22:26, plan `cubic-heading-jump`)
+
+Launch authorised (G7, « Lancer »). Working tree `577a92d8` + `HeadingLead` cubic jump (uncommitted at measure time,
+`final-check` green). Disposable smoke `ppo_liquid` defaults ($\gamma$ 0.998, $c$ 1, `initial_sigma` 0.3), `save_0` =
+initial networks; sampled probe side 300, 32 tanks, 32 episodes (a first launch wrote nothing: output folder absent,
+rerun identical). Scratch `e2_credit_cubic.py` = M53's `e2_credit.py` with $x = 180°\,o^3$. Rows: nearest at 30–150°,
+step ≥ 10: 138 478.
+
+Known answer: realised sd of $180°\,o^3$ 11.5° (predicted 11.6°); next-decision $\Delta|\text{yaw}|$ slope −28.0° per 100°
+(−123 se): met.
+
+| quantity, slope per 100° of signed jump | cubic (this) | linear (M53, $\gamma$ 0.9995) |
+|---|---|---|
+| next $\Delta|\text{yaw}|$ (deg) | −28.0 (−123 se) | −7.4 (−77 se) |
+| gae$_t$ | +0.0085 (+0.9 se) | +0.0030 (+1.2 se) |
+| $c\,F_t$ | +0.0179 (+77 se) | +0.0047 (+54 se) |
+| **gae$_t$ + $c\,F_t$** | **+0.026 (+2.9 se)** | +0.0077 (+3.2 se) |
+
+- **E2 rule met** (> 2 se): the off-field turn stays credited under the cubic jump at its own exploration. The
+  prediction (0.75 se, from scaling M53 by the jump spread at a constant credit per degree) is **refuted**: per degree
+  the cubic jump moves the gun 3.8× more at the next decision (small jumps are executed within one decision, a linear
+  50° jump takes three) and its credit per degree is 3.4× larger; rows ×2.3 (139 k vs 59 k).
+- Differences with M53 besides the response: $\gamma$ 0.998 vs 0.9995 (default reverted in `4e049d75`), rows.
+- Scope: initial networks, untrained critic, train rules; says nothing on learning (G4) or the game (M7).
+- B6 protocol amended (2026-12-12, G4, « Oui, B cubique »): the variable is option B with the cubic jump $180°\,o^3$
+  (`208829f2` + the cubic response commit); reference 571, decision rule and stopping point unchanged.

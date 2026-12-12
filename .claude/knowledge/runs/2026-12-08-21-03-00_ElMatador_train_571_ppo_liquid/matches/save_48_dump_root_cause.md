@@ -1612,3 +1612,22 @@ $\rho$ times the oracle's (oracle = $z\,s$, unit sd): the M48 ratio is $\rho$ me
   learned on shared signal, the off-field one only on its own.
 - Open, the next link: why off-field rows' credit moves μ toward the *in-view* side direction (cos($e_{off}, e_{in}$)
   0.02, so not by overlap of the two directions).
+
+## M51 — removal test of the aim shaping divided by its sd (developer's proposal, 2026-12-12, existing export, 17 s)
+
+The developer: « il faut normaliser le potential reward (qui est hors GAE) pour que ça soit équilibré avec le bruit […]
+au moins le diviser par son écart type ». Replay on `save_4_side300_feat256` (M48 estimator, advantage re-normalised
+over armed live rows): $\hat A = \mathrm{norm}(\mathrm{GAE} + k F_1)$, $F_1 = (\gamma P' - P)/\sigma_R$; sd($F_1$) 0.0071,
+sd(GAE) 0.58 ⟹ proposal $k = 1/\mathrm{sd}(F_1)$ = 140 (≡ shaping scale $c$ 140).
+
+| $k$ | shaping share of Var($\hat A$) | off-field push (% oracle) | in-view push (% oracle) |
+|---|---|---|---|
+| 1 (run) | 0.00 | 0.6 % (+0.5 se) | 8.4 % (+5.0 se) |
+| 30 | 0.12 | 2.6 % (+1.9 se) | 15.6 % (+8.2 se) |
+| 140 (proposal) | 0.73 | 5.4 % (+3.6 se) | 24.1 % (+10.4 se) |
+| ∞ (shaping alone, limit) | 1.00 | 6.0 % (+3.8 se) | 23.6 % (+10.2 se) |
+
+- **Discarded lever (M6)**: at the limit the off-field push reaches 6 % of an ideal step and stays 4× below the in-view
+  one — the shaping pays the one-step alignment, mostly where the target is already in view (M25); the symptom (in-view
+  turn learned, off-field not) is not removed. Proposal ≡ $c$ 140, beyond $c$ 100 which dumped the reserve (568,
+  `docs/decisions.md` 2026-12-06), shaping 73 % of Var($\hat A$) (M37: aligned-fire credit 0.143 → 0.064 at $c$ 100).

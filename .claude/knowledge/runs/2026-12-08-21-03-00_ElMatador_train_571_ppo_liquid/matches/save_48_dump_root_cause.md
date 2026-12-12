@@ -1430,3 +1430,34 @@ Rule written before: 30–40° ≥ 0.8 ⟹ the front is the view edge; ≤ 0.4 �
   view, but the unzoomed view is out of the policy's training distribution (zoom on 100 % since s10): in-view turning
   halves (5–15°: 1.0–1.2 vs 2.2–2.7), kills per episode fall to 4–5 (15–20 zoomed). An inference-time test cannot
   separate « view edge » from « unfamiliar image »; only a training with a wider view could.
+
+## M44 — the circle: every credit verdict was underpowered by construction (2026-12-12, existing exports, < 10 s each)
+
+The developer: « on a toujours tourné en rond sur résoudre le premier pb du plan, c'est qu'on a pas trouvé la root cause ».
+Scratch readings (`edge_credit.py`, `worth_by_bearing.py`, `worth_los.py`, `conversion.py`, `arrival.py`, session
+scratchpad) on `save_{0,10,19,24,32}` exports and `save_48_side500_sto_feat`; nearest < 150 m, armed.
+
+1. **Field-edge credit** (|yaw| 22.5–30°, where one σ can bring the enemy into the zoomed field): $\hat A$ and $G_{0.998}$
+   slopes on $z$ within 1.6 se at every save s0–s48 (n 325–3 972); same at 30–40 / 40–60 / 60–150°.
+2. **Observed value by bearing** ($G_{0.998}$, σ_R): s48 0–2° 1.03, 2–5° 0.91, 5–10° 0.66, then 0.50 / 0.47 / 0.47 /
+   0.48 / 0.36 / 0.46 from 10° to 150° (± 0.05); s10 alike (1.3–1.5 under 10°, 0.2–0.7 beyond). The step is at
+   5–10°, inside the field, not at the 22.5° edge; unchanged on clear line of sight only (s48 clear share 0.81–0.98).
+   Observational: P(laid < 2° within 30 decisions) is 0.51 from 10–22.5° vs 0.11 from 90–180° at s48, and a gun
+   arriving laid after a turn is worth $G$ 0.88 vs 0.53 for all armed rows, yet $G$ differs by 0.07 between the
+   two bands ⟹ selection (why the enemy sits at that bearing under π), not causal worth; M26 / M35 interventions
+   measure the causal worth (> 0).
+3. **Power of the instrument**: M38 gives the worth of a 1σ gesture ≈ 0.001 σ_R against an advantage of unit sd,
+   i.e. a per-sample correlation $\rho \approx 10^{-3}$; a slope test on n rows expects $\rho\sqrt n$ se. Per-decision
+   tests (M25 n 92 130: 0.3 se; M32 and reading 1 at n ≤ 10⁴: ≤ 0.1 se) could not detect the predicted credit;
+   2 se needs n ≈ 4 × 10⁶. Option B jumps (M42: $\rho \approx 0.029$, n 2 395) predicted 1.4 se, measured +1.4 se —
+   consistent with B carrying its predicted gradient, not with « no gradient ».
+
+- **Verdict on the circle**: M25, M32 (credit part), M37, M39, M42 and reading 1 are not evidence of a missing credit;
+  they are the expected nulls of an instrument whose power at the predicted effect is 0.1–1.4 se. The established
+  facts are M26 / M35 (a held turn / a landed jump pays) and M38 (worth per gesture ≈ 10⁻³ of the advantage's sd).
+- Root-cause candidate (not yet measured as a chain): the worth of a turn is shared among the $T$ decisions that make
+  it (rate action at 10 Hz, 1–1.6° per σ); per-gesture worth ∝ $1/T$ ⟹ the gradient a training integrates for the
+  off-field turn is ∝ $1/T$ while its noise is not. Open: whether the training's sample budget at that SNR could
+  have learned the turn, against the drift of the other heads.
+- Correction of the previous session reply: « undoing learned s19→s24 » is not the origin; M32 already showed the
+  credit was absent before the undoing formed.

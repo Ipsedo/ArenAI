@@ -1390,3 +1390,25 @@ Panorama cameras are attached to the canon (`panorama_camera.cpp`): column = gun
 - **Correction of M36**: the 45° arm tested a fixed partial jump, not the estimator of option B (a Gaussian offset
   of sd $180°\,\sigma_o$ whose samples that land the enemy in the field carry the +0.073 of M35). The M6 verdict on B
   rests on the wrong evaluator; B is undecided, not discarded.
+
+## M42 — option B explored as in training: Gaussian jumps (2026-12-12 15:58–16:24)
+
+Launch authorised (G7, « Lancer »): probe option `--jump_sd` (new; signed jump ~ N(0, sd), toward the nearest > 0,
+capped 180°), `--jump_every 30 --jump_sd 60`, side 500, 10 / 2 / 30, sampled, 32 tanks, 64 episodes, export
+`save_48_side500_sto_jumpsd60`; `final-check` green first. Known answer (1 episode): toward −34° (−6.3 se), away +37°
+(+3.5 se, n 9), then on the full run −34° / +33° (≥ 44 se). Script `jump_credit.py --visible` (replays M34's +1.9 se
+on `save_48_side500_sto_jump0`).
+
+Rule written before the launch: on jumps with a visible nearest, slope of $G_{0.998}$ on the signed jump > 2 se ⟹ B has
+a policy gradient at that exploration width; within ± 2 se ⟹ none.
+
+| visible-nearest jumps (n 2 395) | value |
+|---|---|
+| slope of $G_{0.998}$ on the signed jump | **+0.032 per 100° (+1.4 se)** |
+| jumps that land the enemy within 22.5° | 277 (0.12): $G$ +0.236 vs +0.103 for the others |
+| toward − away, $G_{0.998}$ / hits in 10 s | +0.041 (+1.1 se) / +0.29 (+1.8 se) |
+
+- Verdict by the rule: **not met** — no policy gradient of B detected at sd 60° on 64 episodes: 12 % of the sampled
+  jumps land the enemy in the field and carry the value, the rest dilute it.
+- Outside the rule: per-sample correlation of the credit ≈ 1.4 / √2 395 ≈ 0.029 for a B jump against ≈ 0.002 for a
+  per-decision yaw gesture (M39: +0.6 se on 92 130 rows) — ≈ 15 × the signal per sample. Not a verdict.

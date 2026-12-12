@@ -1412,3 +1412,21 @@ a policy gradient at that exploration width; within ± 2 se ⟹ none.
   jumps land the enemy in the field and carry the value, the rest dilute it.
 - Outside the rule: per-sample correlation of the credit ≈ 1.4 / √2 395 ≈ 0.029 for a B jump against ≈ 0.002 for a
   per-decision yaw gesture (M39: +0.6 se on 92 130 rows) — ≈ 15 × the signal per sample. Not a verdict.
+
+## M43 — is the turning front the edge of the main view? Zoom forced off (2026-12-12 16:31–16:37)
+
+Launch authorised (G7, « Lancer »): `--zoom off`, side 500, 10 / 2 / 30, sampled, 32 tanks, 16 episodes (export
+`save_48_side500_sto_zoomoff`); reference `save_48_side500_sto_feat` (policy zoom, on 100 % of decisions). Mean yaw
+command toward the nearest (< 150 m, °/decision, ± se over episodes) by |yaw| band:
+
+| band | 0–5 | 5–10 | 10–15 | 15–20 | 20–25 | 25–30 | **30–40** | 40–60 | 60–90 | 90–150 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| zoomed (policy) | 0.55 | 2.72 | 2.22 | 1.00 | 0.74 | 0.89 | **0.24 ± 0.11** | 0.15 | 0.10 | 0.11 |
+| zoom off (± 39.6°) | 0.38 | 1.03 | 1.16 | 1.04 | 0.75 | 0.38 | **0.49 ± 0.08** | 0.28 | 0.14 | 0.02 |
+
+Rule written before: 30–40° ≥ 0.8 ⟹ the front is the view edge; ≤ 0.4 ⟹ not; between ⟹ undecided.
+
+- Verdict: **undecided** (0.49). The front moves out by ≈ 0.25°/decision at 30–60° once those bearings are in the main
+  view, but the unzoomed view is out of the policy's training distribution (zoom on 100 % since s10): in-view turning
+  halves (5–15°: 1.0–1.2 vs 2.2–2.7), kills per episode fall to 4–5 (15–20 zoomed). An inference-time test cannot
+  separate « view edge » from « unfamiliar image »; only a training with a wider view could.

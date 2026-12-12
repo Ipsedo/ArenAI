@@ -1,10 +1,14 @@
 """Capacity bench, dense labels: can the agent's PanoramaEncoder locate enemies by bearing column?
 
 Usage: bench_panorama_columns.py <panoramas.bin (header v2)> <out.csv> [--epochs 20] [--seeds 3] [--time_slice]
+       [--pool 1 2 4] [--conditions trained frozen]
 Labels: for each of the 64 encoder columns (5.6 deg), 1 when a living enemy within --label_range m has its bearing
 there (line of sight not checked), from the positions in the export header; bearing sign checked against the
 exported nearest-enemy yaw. Readout shared by every column (1x1 over the 4 fold channels), so one detector is
 learned for all bearings. Conditions: `trained` (encoder from scratch) and `frozen` (random encoder).
+--pool k: the panorama averaged over k x k blocks and repeated back to its size (same framing, 1/k of the
+pixels per side), one run per k. Resolution reading: AUC at k = 2 lower than at k = 1 by >= 0.05 in a band
+under 200 m => resolution still counts there; by < 0.02 in every band => plateau.
 Split by episode (last quarter held out). Metric: AUC, positive columns by distance band of their enemy against
 columns with no living enemy at any distance.
 Reading: trained AUC >= 0.9 below 100 m => pixels + architecture locate enemies (bottleneck = learning signal);
@@ -44,6 +48,8 @@ def main():
     ap.add_argument("--lr", type=float, default=1e-3)
     ap.add_argument("--label_range", type=float, default=200.0)
     ap.add_argument("--time_slice", action="store_true", help="time one epoch and exit")
+    ap.add_argument("--pool", type=int, nargs="+", default=[1])
+    ap.add_argument("--conditions", nargs="+", default=["trained", "frozen"], choices=["trained", "frozen"])
     args = ap.parse_args()
     dev = "cuda"
 
@@ -74,7 +80,7 @@ def main():
     td = col_dist[test_i]
 
     rows_out = []
-    for cond in ("trained", "frozen"):
+    for cond, pool in [(c, k) for c in args.conditions for k in args.pool]:
         for seed in range(args.seeds):
             torch.manual_seed(seed)
             rng = np.random.default_rng(seed)
@@ -85,7 +91,10 @@ def main():
             t0 = time.time()
 
             def logits(idx):
-                return readout(enc(pano[idx].to(dev)).view(len(idx), 4, COLUMNS))[:, 0]
+                x = pano[idx].to(dev).float()
+                if pool > 1:
+                    x = F.interpolate(F.avg_pool2d(x, pool), scale_factor=pool, mode="nearest")
+                return readout(enc(x).view(len(idx), 4, COLUMNS))[:, 0]
 
             for epoch in range(1, (1 if args.time_slice else args.epochs) + 1):
                 for idx in np.array_split(rng.permutation(train_i), max(1, len(train_i) // args.batch)):
@@ -103,7 +112,7 @@ def main():
                     with torch.no_grad():
                         score = torch.cat([logits(test_i[k:k + 256]).cpu()
                                            for k in range(0, len(test_i), 256)]).numpy()
-                    row = dict(cond=cond, seed=seed, epoch=epoch, loss=loss.item(),
+                    row = dict(cond=cond, pool=pool, seed=seed, epoch=epoch, loss=loss.item(),
                                minutes=(time.time() - t0) / 60)
                     empty = np.isinf(td)
                     for lo, hi in BANDS:

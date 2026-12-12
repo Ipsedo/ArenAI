@@ -1122,3 +1122,12 @@ recurrent state; ≤ 0.016 ⟹ it does not; between ⟹ partial.
   the opening (an input tracking episode time, or opening-specific scene features beyond enemy distance and living
   count) or from a learned prior on them. Candidates left, not measured: own health / damage, ammunition history in
   the sensors, the panorama of a fresh spawn (enemies spread around, none dead).
+- Own damage ruled out (same day, existing exports, proxy = steps with a negative reward so far): never-hit tanks fire
+  at nothing with `p_fire` ≥ 0.5 on 0.033–0.049 of armed « nothing » decisions at steps 10–110 and 0.003–0.008 after
+  step 600, as tanks hit 1–2 or ≥ 3 times (sides 500 / 687, with and without the reset) ⟹ the time lock is not the
+  life ratios. Left: fresh-spawn kinematics, fresh-spawn panorama — not pursued.
+- Stake (side 500, per tank-episode): 20.3 shots, 4.87 off axis, 1.87 off axis at `p_fire` ≥ 0.5, 0.57 confident at
+  nothing, **0.31 of them in the first 11 s** ⟹ ≈ 0.05 return per tank at the M15 individual worth (0.16 per withheld
+  shell), against +1.7 for a held turn (M26) and +7.9 for a laid gun (M27). Investigation of the opening lock stopped
+  there.
+

@@ -94,10 +94,25 @@ Code facts (tree at `1eef07d6`, re-verified at `4d0f3603`; no tank respawns mid-
 
 - **B7 — `TorchAction::to_actions()`**: removed (2026-12-12, « Supprimer »); its body (joysticks, $r^3$, buttons)
   moves into `HeadingLead::actuate`; its tests become `actuate` tests with $o = 0$.
-- **B8 — lead of the game path** (G1, phase 3): each agent (ppo, ppo_liquid, ppg, sac) keeps a private
-  `std::optional<HeadingLead>`, emplaced with `states.size()` at its first `act(states)` (2026-12-12, « Membre
-  privé de l'agent »; option refused: `nb_tanks` through `AgentFactory::get_agent`). A fresh agent per match /
-  game session already resets it.
+- **B8 — lead of the game path** (G1, phase 3): game decorator (2026-12-12, « Décorateur jeu »; supersedes the
+  first answer « Membre privé de l'agent », re-opened because $q = \pi\ \mathrm{rad/s} \times$ `wanted_frequency`
+  $\times$ `action_repeat` is run config). `HeadingLead(int nb_tanks, float decision_seconds)`,
+  $q =$ `ENEMY_TURRET_RADIAL_VELOCITY` $\times$ `decision_seconds`. New private
+  `arenai_agent/src/agents/heading_lead_agent.h`:
+  ```cpp
+  class HeadingLeadAgent final : public AbstractAgent {
+  public:
+      HeadingLeadAgent(std::shared_ptr<AbstractTorchAgent> agent, float decision_seconds);
+      std::vector<core::Action> act(const std::vector<core::State> &states) override;
+      void load(const std::filesystem::path &agent_folder) override;
+  private:
+      std::shared_ptr<AbstractTorchAgent> agent;
+      float decision_seconds;
+      std::optional<HeadingLead> lead; // emplaced with states.size() at the first act
+  };
+  ```
+  built by `AgentFactory`; `load` moves into `AbstractTorchAgent`; the four agents drop `AbstractAgent` and their
+  `act(states)`. Public `agent.h` / `factory.h` unchanged. A fresh agent per match / game session resets the lead.
 - **B9 — lead wrap**: $\ell \leftarrow \mathrm{wrap}_{(-180°, 180°]}(\ell + 180\,o)$ every decision
   (2026-12-12, « Oui, modulo 360° »): $\psi$ is an angle, the turret takes the short way.
 
@@ -110,7 +125,7 @@ Code facts (tree at `1eef07d6`, re-verified at `4d0f3603`; no tank respawns mid-
 1. Failing tests first (`arenai_agent/tests`): `HeadingLead` with $o = 0$ gives joysticks bit-identical to today's
    `to_actions()`; a 90° jump gives 5 decisions at full rate then the rate of $r$ alone; a jump against a saturated
    $r$ is carried, not lost; `reset` clears the lead.
-2. `arenai_agent/src/agents/heading_lead.{h,cpp}` with the validated declaration (B5); CMake source list.
+2. `arenai_agent/src/agents/heading_lead.{h,cpp}` (B5 with B8's constructor) and `heading_lead_agent.{h,cpp}` (B8).
 3. `ENEMY_NB_CONTINUOUS_ACTION` 2 + 2 → 2 + 2 + 1 (B3); per agent hyperparams (ppo, ppo_liquid, ppg, sac)
    `continuous_target_entropy` gets a fifth −1 (B4); every slice of the continuous action (probes: drive 0–2,
    canon_x 2, canon_y 3; SAC critic input 576 + 4 → 576 + 5) re-read for index 4 = $o$.

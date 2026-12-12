@@ -1491,3 +1491,32 @@ Rule (pooled s2–s8, armed, < 200 m): $\rho_{in}$ on 2–22.5°, $\rho_{off}$ o
 - $\rho_{off}$ > 2 se ⟹ **SNR refuted**: off-field credit existed while the in-view turn was learned and was not
   turned into behaviour ⟹ the cause is downstream of the credit (panorama → head path, M40).
 - otherwise undecided.
+
+## M46 — the turn credit during learning, s2–s8 (2026-12-12 17:12–17:43)
+
+Launches authorised (G7, « Lancer » ×3): sampled probe, side 300, economy 10 / 2 / 30, 32 tanks, 70 episodes per save,
+saves 8 then 2 / 4 / 6 (`save_{2,4,6,8}_side300`; run view in the scratchpad from 570's `config.json`, binary
+`3bf6c106` + probe options, `--force`: inference diff = probe options only), ≈ 8 min per save. Known answer: a
+1-episode s8 run gave −1.2 se (n 239: the test was undersized, reported and re-asked), then on every full export in
+view armed $\Delta|\text{yaw}|_1$ −0.75 / −1.25 / −1.23 / −0.94°/σ (−7.6 / −13.9 / −11.6 / −10.5 se) at s2 / s4 / s6 / s8.
+Script: scratch `rho_rule.py` (M45 populations: armed, < 200 m; in = 2–22.5°, off = 30–150°).
+
+| save (index) | $\rho_{in}$ (n) | $\rho_{off}$ (n) |
+|---|---|---|
+| s2 (≈ 54 k) | +0.037 ± 0.011, +3.3 se (8 377) | −0.001 ± 0.005 (34 455) |
+| s4 (≈ 108 k) | +0.016 ± 0.008, +2.0 se (15 629) | **+0.020 ± 0.005, +4.2 se** (46 089) |
+| s6 (≈ 162 k) | +0.016 ± 0.008, +1.9 se (14 657) | +0.009 ± 0.004, +2.1 se (55 020) |
+| s8 (216 k) | +0.010 ± 0.007, +1.6 se (24 005) | +0.007 ± 0.004, +1.8 se (64 342) |
+| pooled s2–s8 | +0.018 ± 0.004, +4.4 se (62 668) | **+0.0088 ± 0.0022, +4.0 se** (199 906) |
+
+- Verdict by the M45 rule: **SNR refuted** — $\rho_{off}$ > 2 se: while the in-view turn was being learned the
+  off-field turn had a per-sample credit half of the in-view one (s4: larger), ≈ 4–9 × its s48 value. Budget over
+  s0–s8: $\rho_{off}\sqrt{N f_{off}}$ ≈ 0.0088 × √(2.3 M × 0.13) ≈ 4.8 se reached the trainer.
+- Consequence: the credit for turning toward the off-field nearest existed early and was not turned into behaviour
+  (mean yaw toward it stays 0.10–0.36°/decision beyond 40°, M41) ⟹ the cause is downstream of the advantage, on the
+  path from that credit to $\mu_{yaw}$: the gradient must reach input features that carry the enemy's side off-field
+  — the panorama (M40: side present in the panorama columns, absent from the head inputs; M24: 0.3–0.7 % of an
+  oracle's gradient on the panorama encoder at s48). The s48 null of M41 is the late state, not the origin.
+- « Root cause C1 = stationary point / SNR » (M38, M41) withdrawn as origin: the stationary point is reached later.
+- Limits: z signed by the nearest's side (the trainer's gradient direction needs an input that separates sides);
+  one seed, side 300, train rules, observational credit (corr with $\hat A$, not an intervention).

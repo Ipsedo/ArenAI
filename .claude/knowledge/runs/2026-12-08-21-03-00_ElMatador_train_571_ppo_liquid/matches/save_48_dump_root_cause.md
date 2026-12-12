@@ -1049,3 +1049,10 @@ s32 0.09–0.18, s48 0.04–0.05; 570 linear 0.95–0.99).
 - Stake real: pitch errors above 1° cost hits at 100–150 m (0.72 → 0.14). Not measured: the share of the laying
   deficit (P2) due to pitch vs yaw. Exports are one frame late (view lag); with a gun that barely moves the lag is
   negligible here.
+- **Removal test of « pitch response back to linear » (M6), 2026-12-12**: at the limit value (linear, 570 s36) the flat
+  command is gone (1.25–2.46° per decision at 1–5°) but the pitch error is not lower (median 1.17–1.25° vs 571
+  0.97–1.12° at 60–150 m); in both runs the error ≈ the head reading of the pitch error (570 1.11–1.19°, 571
+  1.04–1.20°) ⟹ **discarded lever for the laying error**: the cubic dead zone explains the flat command, not the
+  error, which sits at the perception bound of M28 (C1 trunk). A remedy has to act on the fine-bearing credit /
+  perception, common to yaw and pitch.
+

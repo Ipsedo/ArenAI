@@ -19,6 +19,7 @@
 #include <arenai_model/shell_economy.h>
 #include <arenai_view/backend.h>
 
+#include "./agents/heading_lead.h"
 #include "./agents/ppo_liquid/liquid_hidden_state.h"
 #include "./agents/sac/sac_discrete.h"
 #include "./agents/torch_types.h"
@@ -37,6 +38,7 @@ using namespace arenai::agent;
 namespace {
     // dir_x, dir_y lead the continuous actions, the aim ones follow
     constexpr int NB_DIRECTION_ACTIONS = 2;
+    constexpr int HEADING_JUMP_ACTION = 4;
 }// namespace
 
 int main(const int argc, char **argv) {
@@ -350,7 +352,7 @@ int main(const int argc, char **argv) {
     csv << ";position_x;position_z;chassis_heading;shadow_p_fire;shadow_p_zoom";
     for (const auto &name: action_names) csv << ";shadow_mu_" << name;
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
-    csv << ";aim_p\n";
+    csv << ";aim_p;joy_canon_x\n";
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -391,10 +393,13 @@ int main(const int argc, char **argv) {
 
     constexpr float to_degrees = 180.f / std::numbers::pi_v<float>;
 
+    HeadingLead heading_lead(nb_tanks, wanted_frequency * static_cast<float>(action_repeat));
+
     for (int episode = 0; episode < nb_episodes; episode++) {
         reset_hidden();
 
         auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
+        for (int tank = 0; tank < nb_tanks; tank++) heading_lead.reset(tank);
 
         int step = 0;
         bool is_done = false;
@@ -501,10 +506,12 @@ int main(const int argc, char **argv) {
                             std::atan2(height - 4.f, depth + 20.f) - std::atan2(-4.f, 120.f);
                     }
 
-                    // inverse of the cubic aim response of TorchAction::to_actions
-                    if (!oracle_policy_yaw)
+                    // inverse of the cubic aim response of HeadingLead::actuate, no heading jump
+                    if (!oracle_policy_yaw) {
                         cont[i][NB_DIRECTION_ACTIONS] =
                             std::cbrt(std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f));
+                        cont[i][HEADING_JUMP_ACTION] = 0.f;
+                    }
                     if (!oracle_policy_pitch)
                         cont[i][NB_DIRECTION_ACTIONS + 1] =
                             std::cbrt(std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f));
@@ -545,12 +552,16 @@ int main(const int argc, char **argv) {
                     }
                     if (jump_left[i] > 0.f) {
                         const float rate = std::min(jump_left[i] / turret_step_deg, 1.f);
-                        // inverse of the cubic aim response of TorchAction::to_actions
+                        // inverse of the cubic aim response of HeadingLead::actuate, no heading jump
                         cont[i][NB_DIRECTION_ACTIONS] = jump_command[i] * std::cbrt(rate);
+                        cont[i][HEADING_JUMP_ACTION] = 0.f;
                         jump_left[i] -= rate * turret_step_deg;
                     }
                 }
             }
+
+            const auto actions =
+                heading_lead.actuate(TorchAction{continuous_action, discrete_action});
 
             const auto mu_acc = mu.accessor<float, 2>();
             const auto sigma_acc = sigma.accessor<float, 2>();
@@ -595,7 +606,7 @@ int main(const int argc, char **argv) {
                     for (int a = 0; a < model::ENEMY_NB_CONTINUOUS_ACTION; a++)
                         csv << ';'
                             << (shadow_values.defined() ? shadow_values[i][a].item<float>() : 0.f);
-                csv << ';' << aim_potentials[i] << '\n';
+                csv << ';' << aim_potentials[i] << ';' << actions[i].right_joystick.x << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {
@@ -665,8 +676,7 @@ int main(const int argc, char **argv) {
                     pending[i].push_back({step, geometry[i], shells_ratio[i]});
             }
 
-            const auto steps = env->step(
-                wanted_frequency, TorchAction{continuous_action, discrete_action}.to_actions());
+            const auto steps = env->step(wanted_frequency, actions);
 
             const TorchStep torch_step(steps);
             state = torch_step.get_states();

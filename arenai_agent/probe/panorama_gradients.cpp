@@ -19,6 +19,7 @@
 #include <arenai_view/backend.h>
 
 #include "./agents/entropy_alphas.h"
+#include "./agents/heading_lead.h"
 #include "./agents/ppo_liquid/liquid_hidden_state.h"
 #include "./agents/ppo_liquid/liquid_ppo_agent.h"
 #include "./agents/ppo_liquid/liquid_ppo_collector.h"
@@ -384,14 +385,18 @@ int main(const int argc, char **argv) {
         std::cout << "rollout : " << nb_steps << " steps, " << local_rows << " rows" << std::endl;
     };
 
+    HeadingLead heading_lead(
+        nb_tanks, wanted_frequency * static_cast<float>(env_config.at("action_repeat").get<int>()));
+
     for (int episode = 0; episode < nb_episodes; episode++) {
         auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
+        for (int tank = 0; tank < nb_tanks; tank++) heading_lead.reset(tank);
         aim_shaping->reset(torch::tensor(env->aim_potentials()));
         bool is_done = false;
         while (!is_done) {
             geometries.push_back(env->aim_geometry());
             const auto action = agent->act(state.to(device), true);
-            const auto steps = env->step(wanted_frequency, action.to_actions());
+            const auto steps = env->step(wanted_frequency, heading_lead.actuate(action));
             const TorchStep torch_step(steps);
             collector->on_transition(
                 torch_step.get_rewards(),

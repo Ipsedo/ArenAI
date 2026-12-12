@@ -1654,3 +1654,27 @@ B decision, credit $A_B = \mathrm{gae}_t + c\,(\gamma\phi(s_{end}) - \phi(s_t))/
 - Scope: the probe's jump is an imposed held turn of $\lceil \text{deg}/18 \rceil$ decisions, not a trained B action;
   policy not retrained; s48, side 500, train rules. Whether a policy learns B is a formulation (G3) then training (G4)
   question.
+
+## M53 — E2: option B credited under its own exploration at init (2026-12-12, plan `option-b-heading-offset`)
+
+Code: working tree on `424005bc` + the B implementation (`HeadingLead`, $o$ every decision, lead wrapped, uncommitted
+at measure time). Disposable smoke run `ppo_liquid` defaults (`initial_sigma` 0.3, $\gamma$ 0.9995, $c$ 1), `save_0`
+= initial networks ($\sigma_R$ = 1, untrained critic); sampled probe, side 300, 32 episodes × 101 decisions (every
+episode ends when no tank is armed), 32 tanks. Rows: nearest at $30° \le |\text{yaw}| \le 150°$, step ≥ 10: 59 024.
+Scratch `e2_credit.py` (trainer credit $A = \mathrm{gae}_t + c\,F_t$, `turn_credit_decomposition.load`), $x = 180°\,o$
+signed toward the nearest (sign from the data: toward $= -o\,\mathrm{sign}(\text{yaw})$, corr 0.23 with the next
+$\Delta|\text{yaw}|$); slope on $x$, se by episode.
+
+| quantity | slope per 100° | se | corr |
+|---|---|---|---|
+| next-decision $\Delta|\text{yaw}|$ (deg) | −7.37 | −76.8 | −0.233 |
+| gae$_t$ | +0.0030 | +1.2 | +0.005 |
+| $c\,F_t$ | +0.0047 | +54.3 | +0.197 |
+| **gae$_t$ + $c\,F_t$** | **+0.0077** | **+3.2** | +0.013 |
+
+- **E2 decision rule met** (> 2 se): under its own exploration ($\mathrm{sd}(180°\,o)$ = 50°, every decision) a B decision
+  toward the off-field nearest is credited by the trainer's estimator. The credit comes from the aim potential
+  ($F$ +54 se: a B decision is a lasting change of $\phi$); the event GAE alone is not significant at init (+1.2 se).
+- Per-sample corr 0.013 < 0.06 of M52 (sparse imposed held turns): the every-decision exploration dilutes it
+  (B1's recorded risk, partially realised). Scope: initial networks, untrained critic and return scaler, train rules;
+  says nothing on learning (G4) or the game (M7).

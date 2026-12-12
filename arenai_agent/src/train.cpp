@@ -12,6 +12,7 @@
 
 #include <arenai_model/constants.h>
 
+#include "./agents/heading_lead.h"
 #include "./agents/torch_types.h"
 #include "./core/curriculum.h"
 #include "./core/train_environment.h"
@@ -100,6 +101,10 @@ namespace arenai::agent {
             environment_options.action_repeat);
 
         const auto agent = agent_factory->get_agent();
+        HeadingLead heading_lead(
+            environment_options.nb_tanks,
+            environment_options.wanted_frequency
+                * static_cast<float>(environment_options.action_repeat));
         const auto collector = agent_factory->get_collector();
         const auto trainer = agent_factory->get_trainer();
         const auto aim_shaping = agent_factory->get_aim_potential_shaping();
@@ -173,12 +178,13 @@ namespace arenai::agent {
             auto state =
                 TorchState(env->reset(spawn_side, spawn_side, environment_options.shell_economy));
             aim_shaping->reset(torch::tensor(env->aim_potentials()));
+            for (int tank = 0; tank < environment_options.nb_tanks; tank++)
+                heading_lead.reset(tank);
 
             while (!is_done) {
 
-                std::vector<core::Action> actions_for_env;
-
-                actions_for_env = agent->act(state.to(torch_device), true).to_actions();
+                const auto actions_for_env =
+                    heading_lead.actuate(agent->act(state.to(torch_device), true));
 
                 // step environment
                 const auto steps = env->step(environment_options.wanted_frequency, actions_for_env);

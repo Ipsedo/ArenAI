@@ -74,11 +74,11 @@ flowchart TB
     X["x_(t−1) ∈ ℝ^128<br/>(ppo_liquid only)"] -.-> TRUNK
     TRUNK -.-> XN["x_t"]
 
-    TRUNK --> MU["Linear<br/>μ ∈ ℝ^4"]
-    TRUNK --> SG["Linear · SoftClamp[−5, −0.357] · exp<br/>σ ∈ ℝ^4"]
+    TRUNK --> MU["Linear<br/>μ ∈ ℝ^5"]
+    TRUNK --> SG["Linear · SoftClamp[−5, −0.357] · exp<br/>σ ∈ ℝ^5"]
     TRUNK --> DP["Linear · Sigmoid<br/>p ∈ [0, 1]^2"]
 
-    MU --> A["a = tanh(u), u ~ 𝒩(μ, σ)<br/>dir_x, dir_y, canon_x, canon_y"]
+    MU --> A["a = tanh(u), u ~ 𝒩(μ, σ)<br/>dir_x, dir_y, canon_x, canon_y, canon_o"]
     SG --> A
     DP --> D["d ~ Bernoulli(p)<br/>fire, zoom"]
 ```
@@ -129,17 +129,25 @@ h = \mathrm{SiLU}\big(\mathrm{LayerNorm}(W_o\, x)\big)
 
 **MLP (`ppo`, `ppg`, `sac`)**: two blocks `Linear (no bias) · LayerNorm · SiLU`,
 $576 \to 256 \to 128$; no memory. The `sac` critics use the same two blocks on a wider input,
-$580 \to 256 \to 128$ ([SAC](#sac)).
+$581 \to 256 \to 128$ ([SAC](#sac)).
 
 ## Heads
 
 - **Continuous actions** (direction joystick, canon joystick): $u \sim \mathcal{N}(\mu, \sigma)$,
-  $a = \tanh(u) \in [-1, 1]^4$. $\log \sigma$ goes through a `SoftClamp` (a sigmoid between the
+  $a = \tanh(u) \in [-1, 1]^5$. $\log \sigma$ goes through a `SoftClamp` (a sigmoid between the
   bounds) on $[-5, -0.357]$, so $\sigma \in [0.0067, 0.70]$.
   The two canon axes reach the joystick through the aim response $j = a^3$
-  (`TorchAction::to_actions()`): top rate unchanged, $\mathrm d j / \mathrm d a = 0$ at rest, so a
+  (`HeadingLead::actuate`): top rate unchanged, $\mathrm d j / \mathrm d a = 0$ at rest, so a
   noise $\sigma\varepsilon$ moves the gun by $\sigma^3|\varepsilon|^3$ of full scale. It is part of
   the actuator: $\log \pi$, entropy and losses stay on $a$.
+- **Heading jump** `canon_o` ($o = a_5$): a turret heading jump of $180°\,o$ per decision, carried
+  per tank by `HeadingLead` as a lead $\ell$ (rad) and executed at the turret's top rate through the
+  canon yaw joystick, with $q$ = `ENEMY_TURRET_RADIAL_VELOCITY` $\times$ `wanted_frequency`
+  $\times$ `action_repeat` the turret yaw of one decision at full joystick and $r = a_3$:
+  $\ell \leftarrow \mathrm{wrap}_{(-\pi, \pi]}(\ell + \pi o)$,
+  $j_x = \mathrm{clamp}(r^3 + \ell / q, -1, 1)$, $\ell \leftarrow \ell - q\,(j_x - r^3)$;
+  $\ell = 0$ at each episode start. Part of the actuator, like the aim response: $\ell$ is not
+  observed.
 - **Discrete actions** (fire, zoom): independent Bernoulli with probability $p$. With
   $m \in \lbrace 0, 1\rbrace^2$ the effect mask ($m_{fire} = 1$ iff the tank can fire, $m_{zoom} = 1$), a fire
   without effect carries no log-probability, no entropy and no gradient; `sac` also samples it
@@ -163,7 +171,7 @@ flowchart TB
         direction TB
         AE["3 encoders · Concatenate<br/>z ∈ ℝ^576"]
         AT["MLP 576 → 256 → 128<br/>h ∈ ℝ^128"]
-        PI["Policy heads<br/>μ, σ ∈ ℝ^4 · p ∈ [0, 1]^2"]
+        PI["Policy heads<br/>μ, σ ∈ ℝ^5 · p ∈ [0, 1]^2"]
         VP["Auxiliary value head — Linear<br/>V_π(s) ∈ ℝ"]
         AE --> AT
         AT --> PI
@@ -241,8 +249,8 @@ flowchart TB
     subgraph ONLINE["Online critic — TwinQNetwork (optimiser: critic)"]
         direction TB
         ENC["State encoder — StateEncoder<br/>3 encoders · Concatenate<br/>z ∈ ℝ^576"]
-        QIN["Concatenate (z, a)<br/>ℝ^580"]
-        Q1["Q1 — MLP 580 → 256 → 128 · Linear<br/>ℝ^4, one value per (fire, zoom)"]
+        QIN["Concatenate (z, a)<br/>ℝ^581"]
+        Q1["Q1 — MLP 581 → 256 → 128 · Linear<br/>ℝ^4, one value per (fire, zoom)"]
         Q2["Q2 — same structure, own weights<br/>ℝ^4"]
         ENC --> QIN
         QIN --> Q1
@@ -252,7 +260,7 @@ flowchart TB
     subgraph ACTOR["Actor head — SacActor (optimiser: actor)"]
         direction TB
         AH["MLP 576 → 256 → 128<br/>h ∈ ℝ^128"]
-        AP["Policy heads<br/>μ, σ ∈ ℝ^4 · p ∈ [0, 1]^2"]
+        AP["Policy heads<br/>μ, σ ∈ ℝ^5 · p ∈ [0, 1]^2"]
         AS["a = tanh(μ + σ ε), ε ~ 𝒩(0, I)<br/>combination law π(k) from p ⊙ m"]
         AH --> AP --> AS
     end
@@ -291,12 +299,12 @@ flowchart TB
 
 - **State encoder**: the three encoders of the [Actor](#actor) diagram and their concatenation,
   $z \in \mathbb{R}^{576}$, one instance held by the online critic and read by the actor.
-- **How actions enter**: the continuous action $a \in [-1, 1]^4$ (after $\tanh$) is concatenated to
+- **How actions enter**: the continuous action $a \in [-1, 1]^5$ (after $\tanh$) is concatenated to
   $z$ at the input; the discrete actions are not inputs but index the output. Each critic returns
   $Q(s, a, \cdot) \in \mathbb{R}^{4}$, one value per combination $k \in \lbrace 0, \dots, 3\rbrace$ of the
   $n_d = 2$ discrete actions, $k = d_{fire} + 2 d_{zoom}$.
 - **Each critic** $Q_c$, $c \in \lbrace 1, 2\rbrace$: two blocks `Linear (no bias) · LayerNorm · SiLU`,
-  $580 \to 256 \to 128$, then `Linear` $128 \to 4$. $Q_1$ and $Q_2$ have separate weights and share
+  $581 \to 256 \to 128$, then `Linear` $128 \to 4$. $Q_1$ and $Q_2$ have separate weights and share
   the state encoder.
 - **Target critic** $\bar Q_1, \bar Q_2$: a full copy with its own state encoder (its three
   encoders copied), initialised equal
@@ -313,7 +321,7 @@ and the heads.
 
 Notation: $\pi_i(a_i \mid s)$ the density of continuous axis $i$; $\pi_j(d \mid s)$ the Bernoulli
 of discrete action $j$ with probability $p_j$; $\pi(k \mid s) = \prod_j \mathrm{Bern}(k_j; p_j m_j)$
-the probability of combination $k$, $k_j$ its bit $j$; $\alpha^c \in \mathbb{R}^4$,
+the probability of combination $k$, $k_j$ its bit $j$; $\alpha^c \in \mathbb{R}^5$,
 $\alpha^d \in \mathbb{R}^2$ the temperatures.
 
 Soft value of a state, exact over the four discrete combinations, one sample

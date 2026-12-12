@@ -147,7 +147,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--initial_zoom_proba` | `0.5` | initial zoom probability |
 | `--initial_alpha` | `0.001` | initial entropy coefficient |
 | `--alpha_learning_rate` | `3e-4` | entropy coefficient learning rate |
-| `--continuous_target_entropy` | `[-1,-1,-1,-1]` | target entropy per continuous action |
+| `--continuous_target_entropy` | `[-1,-1,-1,-1,-1]` | target entropy per continuous action |
 | `--discrete_target_proba` | `0.01` | discrete entropy target |
 | `--hidden_size_sensors` | `64` | proprioception encoder width |
 | `--actor_hidden_sizes` | `[256,128]` | actor MLP (`ppo`, `ppg`) |
@@ -264,8 +264,9 @@ mkdir -p outputs/train_001_ppo_liquid/probes
 
 Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 `save_10_shots.csv` and `save_10_rewards.csv` next to `--output`. The per-decision CSV ends with
-`aim_p`, the training reward's aim potential $P(s)$ of the state acted on; the rewards
-CSV keeps the event reward.
+`aim_p`, the training reward's aim potential $P(s)$ of the state acted on, and `joy_canon_x`, the
+canon yaw joystick sent to the tank (aim response plus the carried heading jump); the rewards
+CSV keeps the event reward. The oracle and the yaw jumps write `canon_o` = 0.
 
 | option | default | meaning |
 |---|---|---|

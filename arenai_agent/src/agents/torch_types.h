@@ -48,8 +48,6 @@ namespace arenai::agent {
         torch::Tensor continuous_action;
         torch::Tensor discrete_action;
 
-        std::vector<core::Action> to_actions() const;
-
         static const std::vector<std::string> &continuous_action_names();
         static const std::vector<std::string> &discrete_action_names();
     };

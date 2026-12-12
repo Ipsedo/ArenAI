@@ -15,9 +15,6 @@ namespace arenai::agent {
         constexpr int64_t SHELLS_COLUMN = model::ENEMY_PROPRIOCEPTION_SIZE;
         constexpr int64_t COOLDOWN_COLUMN = model::ENEMY_PROPRIOCEPTION_SIZE + 1;
 
-        // aim response: fine rates around zero
-        float aim_response(const float action) { return action * action * action; }
-
         std::vector<float> column(const torch::Tensor &state, const int64_t index) {
             const auto values = state.select(-1, index).detach().cpu().contiguous().flatten();
             return {values.data_ptr<float>(), values.data_ptr<float>() + values.numel()};
@@ -109,7 +106,7 @@ namespace arenai::agent {
 
     torch::Tensor TorchState::discrete_action_mask(
         const torch::Tensor &fire_mask, const int64_t nb_discrete_actions) {
-        // same layout as TorchAction::to_actions: fire first, the others always have an effect
+        // same layout as HeadingLead::actuate: fire first, the others always have an effect
         auto ones_sizes = fire_mask.sizes().vec();
         ones_sizes.back() = nb_discrete_actions - 1;
         return torch::cat({fire_mask, torch::ones(ones_sizes, fire_mask.options())}, -1);
@@ -129,36 +126,9 @@ namespace arenai::agent {
             fire_mask.slice(0, start, end)};
     }
 
-    std::vector<core::Action> TorchAction::to_actions() const {
-        const auto batch_size = continuous_action.size(0);
-
-        std::vector<core::Action> actions;
-        actions.reserve(batch_size);
-
-        const auto cont_cpu = continuous_action.cpu();
-        const auto disc_cpu = discrete_action.cpu();
-        auto cont_acc = cont_cpu.accessor<float, 2>();
-        auto disc_acc = disc_cpu.accessor<float, 2>();
-
-        for (int i = 0; i < batch_size; i++) {
-            const controller::joystick joystick_direction{.x = cont_acc[i][0], .y = cont_acc[i][1]};
-            const controller::joystick joystick_canon{
-                .x = aim_response(cont_acc[i][2]), .y = aim_response(cont_acc[i][3])};
-            const controller::button fire_button(disc_acc[i][0] > 0.5f);
-            const controller::button zoom_button(disc_acc[i][1] > 0.5f);
-
-            actions.push_back(
-                {.left_joystick = joystick_direction,
-                 .right_joystick = joystick_canon,
-                 .fire_button = fire_button,
-                 .zoom_button = zoom_button});
-        }
-
-        return actions;
-    }
-
     const std::vector<std::string> &TorchAction::continuous_action_names() {
-        static const std::vector<std::string> names{"dir_x", "dir_y", "canon_x", "canon_y"};
+        static const std::vector<std::string> names{
+            "dir_x", "dir_y", "canon_x", "canon_y", "canon_o"};
         return names;
     }
 

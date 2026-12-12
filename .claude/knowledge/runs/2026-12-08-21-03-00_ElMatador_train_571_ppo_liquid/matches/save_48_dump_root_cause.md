@@ -733,3 +733,50 @@ time. Run 0 complete (16 episodes), run 1 stopped at episode 2. Miss: launched a
 without the known-answer check the method requires (an all-oracle episode must fire and hit
 ≥ 0.7 at 60–100 m, as on 570 s36). Fix prepared, not built: ray started 12 m from the pivot.
 
+## M20b — one tank in four with a perfect gun: corrected launch (2026-12-12 02:32–02:52)
+
+« Diagnostic jetable, pas un remède. » Relaunch authorised (G7, « Relancer avec validation »).
+Fix: clear-view ray started 12 m from the gun pivot. Validation, one all-oracle episode (side 687,
+36 s): 400 shots, hit / shell 0.855, 325 shots in 0–10 s, 0.96 / 0.95 / 0.78 at 0–60 / 60–100 /
+100–150 m (known answer ≥ 0.7 at 60–100 m: met). Then `--oracle --oracle_clear_view
+--oracle_every 4 --oracle_offset {0,1} --oracle_tolerance 1 --fire_gate_angle 5
+--fire_gate_distance 150 --fire_gate_every 4 --fire_gate_offset {0,1}`, 16 episodes each (9 min
+16 s each), sampled, 32 tanks, side 687: 8 tanks per episode have their gun servoed on the
+nearest enemy with a clear straight line and fire only within 1° and 150 m, their driving and
+the 24 other tanks stay the policy's. Exports `probes/save_48_side687_sto_oracle4_o{0,1}*`,
+script `n5_oracle.py`. Effect = oracle − policy tanks of the same episodes, se over 32 episodes.
+Rule written before: « policy » ⟹ hits from shots fired after 30 s ≥ 2 × the policy tanks',
+beyond 2 se, reserve kept; « game » ⟹ within 2 se.
+
+| per tank | oracle gun (256) | policy, same episodes (768) | effect (se) |
+|---|---|---|---|
+| hits | **18.80** | 3.68 | +15.13 (+28 se) |
+| hits, shots of 0–10 / 10–30 / 30–60 / 60–180 s | 10.66 / 3.54 / 2.10 / 2.51 | 2.79 / 0.68 / 0.14 / 0.06 | +7.87 / +2.86 / +1.95 / +2.45 |
+| hits, shots fired after 30 s | **4.61** | 0.21 | +4.40 (0.46, +9.5 se) |
+| shots | 22.56 | 13.69 | +8.87 |
+| hit / shell, same four windows | 0.88 / 0.78 / 0.79 / 0.79 | 0.29 / 0.24 / 0.19 / 0.20 | |
+| return | 7.62 | 0.12 | +7.50 (+24 se) |
+| emptied / dry within 10 s | 0.00 / 0.00 | 0.61 / 0.33 | |
+| reserve at 30 s (shells) | 22.1 | 2.0 | |
+| alive at 30 s / life (s) | 0.67 / 115 | 0.47 / 74 | |
+
+- Verdict by the rule: **policy**. With the same driving, in the same arena, a tank whose gun is
+  laid for it lands 4.61 hits with its shots of after 30 s (policy tanks of the same episodes
+  0.21; policy tanks of all-policy episodes 0.68, held-reserve ones 1.52: M15), hits 0.78–0.88
+  per shell at every window and never empties: its reserve grows to 22 shells at 30 s. The arena
+  offers late targets; the reserve economy holds by itself for a gun that is laid
+  ($h$ > 0.5 ⟹ refunds exceed shots).
+- ⟹ the low worth of a kept shell (M15–M17) comes from the policy's gun laying, not from the
+  game: the dump is downstream of target acquisition. Chain: target out of the main view on 0.62
+  of the hittable time (M21) and gun within 5° on 0.13–0.27 of it (M19) ⟹ few good shots and a
+  kept shell that buys ≈ 0.31 later hit ⟹ break-even $h^\ast$ 0.09–0.20 ⟹ mid shots pay ⟹ reserve
+  emptied.
+- Scope: the oracle reads true positions all around (360°) — an upper bound on what laying buys,
+  not a statement that the policy's observations allow it; 25 % of the tanks are oracles, so the
+  policy tanks of these episodes die sooner (alive at 30 s 0.47 against 0.65 all-policy) and
+  their own figures are not the all-policy ones; oracle late hits are then limited by enemies
+  left within 150 m (gun within 5° of an enemy < 150 m 0.05 of the time after 30 s: the near
+  ones are dead, the tank does not approach). One checkpoint, one seed, train rules.
+- Open: why the gun is not laid on a target that exists — out-of-view targets (panorama read
+  only under 60 m, 570 s36) against in-view targets not held (0.15–0.20 of the hittable time).
+

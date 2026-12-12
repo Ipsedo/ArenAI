@@ -89,8 +89,12 @@ salvo (570). None was shown to make the policy price a shell. Measured the same 
 discount (0.063); a hit is worth 0.48 raw to its shooter ⟹ break-even
 $h^\ast = \lambda/(g+2\lambda)$ = 0.09–0.17 (0.20 at $\gamma$ 1), under the 0.5 that holds the reserve for
 any finite shell price $\lambda$; the trigger is ordered by the expected
-gain. The salvo follows the learning signal. Open: the confident waste shots (0.33 of the waste),
-the 10 Hz leak of a closed trigger, why a kept shell buys only ≈ 0.31 later hit.
+gain. The salvo follows the learning signal. Why a kept shell buys only ≈ 0.31 later hit (M19–M21,
+2026-12-12): not the game — one tank in four given an oracle gun in the policy's arena lands
+4.61 hits with its shots of after 30 s (policy 0.21–1.52), hits 0.78–0.88 per shell and never
+empties ⟹ the dump is downstream of gun laying / target acquisition (hittable nearest out of
+the main view on 0.62 of the time). Open: the confident waste shots, the 10 Hz leak of a closed
+trigger, why the gun is not laid on a target that exists.
 
 Regressions with an attributed trigger: 495 (entropy 0.01), 511 (no respawn), 553 (spatial aim,
 game), 563 (nearest potential + λ 0.8, confounded), 568 / 569 ($c$ 100), 571 (cubic aim).

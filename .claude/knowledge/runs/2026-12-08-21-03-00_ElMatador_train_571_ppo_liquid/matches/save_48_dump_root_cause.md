@@ -1682,10 +1682,8 @@ $\Delta|\text{yaw}|$); slope on $x$, se by episode.
 ## B6 — tactical training of option B, protocol validated (2026-12-12, G4, « Valider ce protocole »)
 
 - Hypothesis: with $o$ the gun turns toward the nearest enemy outside the zoomed field (± 22.5°).
-- Variable: the fifth action (`208829f2`), launched at current defaults ($\gamma$ 0.9995; developer 2026-12-12: no option
-  replays a reference's older value). Reference: 571 chosen by the developer (2026-12-12), but 571 ran at $\gamma$ 0.998
-  (`d05df503` changed the default) ⟹ two variables differ (G5); pending: the developer imposes it in the chat, or 572
-  (current code without B) at equal save.
+- Variable: the fifth action alone; reference 571 (`b38d906d`). The unvalidated default $\gamma$ 0.9995 (`d05df503`,
+  run 572) is reverted to 0.998 before the launch, so the command passes no option and 571 differs by B only.
 - Decision rule (game match, M7, at the save count of 571 save_48): share of nearest enemies < 150 m beyond 40°
   (571: 58 %, M41) down by ≥ 10 points AND hit per shell not degraded ⟹ B kept; otherwise ⟹ B discarded.
 - Stop: save_48, or divergence (NaN, entropy collapse). Cost: the duration of 571. The developer launches it.

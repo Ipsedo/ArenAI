@@ -1461,3 +1461,33 @@ scratchpad) on `save_{0,10,19,24,32}` exports and `save_48_side500_sto_feat`; ne
   have learned the turn, against the drift of the other heads.
 - Correction of the previous session reply: « undoing learned s19→s24 » is not the origin; M32 already showed the
   credit was absent before the undoing formed.
+
+## M45 — training budget for the turn credit (2026-12-12, existing exports, < 10 s)
+
+Trainer at `b38d906d` (`liquid_ppo_hyperparams.h`): 32 tanks, rollout 300 decisions ⟹ 9 600 samples per rollout =
+899 index units (3 physics frames per decision); actor batch 2 400, 4 epochs, lr 1e-4, grad norm 0.5, target KL 0.05,
+advantage normalised per rollout. Samples seen: $N = I \cdot 32/3$ = 3.0 M at s10, 13.8 M at s48. Budget of a band
+$b$: $\rho_b \sqrt{N f_b}$ ($f_b$ = share of rows in the band, $\rho_b$ = per-sample corr($z$, $\hat A$)); a
+stationary signal is integrated to ≈ that many se over the run (epochs reuse samples, add no information).
+
+Pooled s48 policy-only sampled exports (sides 300 / 500 ×2 / 687 ×2 / 1000, armed, < 200 m, n 274 224 off-field):
+$\rho$ off-field (30–150°) **+0.0020 ± 0.0019** (adv), $G_{0.998}$ −0.0009 ± 0.0019; f_off 0.14–0.23 by save.
+By band, s48: 0–2° −0.004, 2–5° −0.001, 5–10° +0.007, 10–22.5° +0.011 (± 0.006), 22.5–30° +0.004, 30–40° −0.005,
+40–60° +0.010 (± 0.005), 60–90° +0.004, 90–150° −0.001 (± 0.003); s10 (8 episodes): every band within 1.8 se (± 0.02–0.05).
+
+- **In view (0–10°), where the turn is learned, $\rho$ is as null as off-field**: at a policy whose mean is already
+  optimal under its own continuation the per-decision gradient is zero by construction. A late save cannot tell
+  « no credit reachable » (SNR) from « at its optimum »: $\rho$ must be read where the in-view turn was being learned,
+  s1–s9 (s0 random, s10 already turning 2.7°/decision at 5–10°).
+- Budget at the s48 central $\rho$: off-field $\rho\sqrt{N f}$ ≈ 3 se over the whole run (upper 95 % 9) — not decisive.
+- Probe binary `build/arenai_agent/arenai_agent_probe` (15:57, `3bf6c106` + jump options): inference diff vs
+  `b38d906d` = probe options only (γ default change is training-only) ⟹ usable for 571.
+- Prepared, not launched (G7): sampled exports of s2 / s4 / s6 / s8 at side 300 (≈ 70 episodes each, ≈ 300 steps
+  per episode, ≈ 40 steps/s ⟹ ≈ 9 min per save); rule below, written before.
+
+Rule (pooled s2–s8, armed, < 200 m): $\rho_{in}$ on 2–22.5°, $\rho_{off}$ on 30–150°.
+- $\rho_{in}$ > 3 se and $\rho_{off}$ within ± 2 se with its upper bound < $\rho_{in}/3$ ⟹ **SNR supported**: the in-view
+  turn was learned on a credit the off-field turn never had.
+- $\rho_{off}$ > 2 se ⟹ **SNR refuted**: off-field credit existed while the in-view turn was learned and was not
+  turned into behaviour ⟹ the cause is downstream of the credit (panorama → head path, M40).
+- otherwise undecided.

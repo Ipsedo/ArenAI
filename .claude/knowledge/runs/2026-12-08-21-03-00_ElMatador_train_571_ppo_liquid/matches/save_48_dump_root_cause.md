@@ -1842,3 +1842,26 @@ aim (gun < 5°) at a hidden enemy on ≤ 0.05 of their aim time.
 - Reading of the ladder: fine holding (M56, +3.5) and off-field turn (M26, +3.3) are the two measured pieces; the rest of
   M27's +16.5 comes with +22 s of life (0 under the fine-only oracle) — a laid tank kills faster and survives, which
   multiplies its opportunities: an interaction of the pieces, not a third defect found. Not measured further.
+
+## M59 — linear heading-jump noise of option B against holding (2026-12-12 21:59–22:14)
+
+« Diagnostic jetable, pas un remède. » Launch authorised (G7, « Lancer »). M56 throw-away binary + `--jitter_sd <deg>
+--jitter_every 4 --jitter_offset {0,1}`: one tank in four gets, every decision, a Gaussian heading jump of sd 9° / 16°
+(= $180°\,\sigma_o$ of option B's linear jump at $\sigma_o$ 0.05 / 0.09) carried as a lead executed at the turret's top
+rate, as `HeadingLead` does; policy otherwise. Side 500, 10 / 2 / 30, sampled, 32 tanks, 8 episodes per offset and level;
+exports `save_48_side500_sto_jitter{9,16}_o{0,1}`; analysis `oracle_effect.py` (M56). Known answer (1 episode, 9°): added
+gun motion sd 8.1° per decision (expected ≈ 9°): met.
+
+Rule written before: share of target < 150 m time with gun < 2° (policy 0.28) below 0.15 at 9° and below 0.10 at 16° ⟹
+the cubic jump is justified; a fall < 0.05 ⟹ keep B linear.
+
+| per tank | 9° noise | 16° noise | policy, same episodes |
+|---|---|---|---|
+| share of target < 150 m time with gun < 2° (↑ better) | **0.104** (−0.18, −8.9 se) | **0.069** (−0.22, −17 se) | 0.28–0.29 |
+| hits (↑ better) | 4.7 (−3.6, −3.5 se) | 1.9 (−6.1, −11.8 se) | 8.1–8.3 |
+| return (↑ better) | 0.47 (−2.0) | −0.80 (−3.4) | 2.5–2.6 |
+
+- Verdict by the rule: **cubic jump justified** — both levels under their bound; linear B's exploration noise at its
+  trained scale removes 0.43–0.76 of a tank's hits under train rules.
+- Scope: policy not retrained (a B agent could learn a smaller $\sigma_o$ near targets, at an entropy cost elsewhere);
+  game play is deterministic (no such noise), the effect is on the training data and its credit. One checkpoint, side 500.

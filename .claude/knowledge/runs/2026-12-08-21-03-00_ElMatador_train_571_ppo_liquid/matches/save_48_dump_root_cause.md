@@ -1227,3 +1227,28 @@ previous target. Policy alone, nearest faced (< 5°, < 150 m): still within 5° 
 - **C1 is not a visibility artefact**: off-field nearest < 200 m, line of sight clear on 0.75; restricted to clear lines
   the per-decision turn credit stays null ($\hat A$ +1.2 se, $G_{0.998}$ −0.7 se armed; n 6 805), the gesture lasts a
   little longer ($\Delta|\text{yaw}|_{30}$ −1.35°, −2.2 se).
+
+## M35 — option B removal test at the limit value, visible targets (2026-12-12 14:08–14:36)
+
+Launch authorised (G7, « Lancer »): 64 more episodes, `--jump_every 30 --jump_deg 0` (export
+`save_48_side500_sto_jump0_b`), same setup as M33. Rule written before the launch (after M34): on jumps whose nearest
+enemy has a clear line of sight at the jump start, the 32 M33 episodes + the 64 new ones, event return ($\gamma$ 0.998)
+toward − away > 2 se ⟹ B stays a candidate; within ± 2 se ⟹ discarded.
+
+| jumps (96 episodes unless stated) | n | $G_{0.998}$ toward − away | $G_1$ | hits in the next 100 decisions |
+|---|---|---|---|---|
+| **visible nearest (rule)** | 3 299 | **+0.073 (+2.9 se)** | +0.084 (+2.7 se) | +0.36 (+2.7 se) |
+| visible, new 64 episodes alone | 2 102 | +0.060 (+2.1 se) | +0.063 (+1.9 se) | +0.29 (+2.1 se) |
+| visible, < 150 m | 2 438 | +0.099 (+2.7 se) | +0.111 (+2.5 se) | +0.50 (+2.8 se) |
+| hidden nearest | 1 539 | −0.008 (−0.3 se) | −0.016 | −0.04 |
+| all jumps | 4 838 | +0.046 (+2.2 se) | +0.051 (+2.0 se) | +0.22 (+2.0 se) |
+
+- Verdict by the rule: **B passes at the limit value** — a one-decision jump onto a visible enemy's bearing is worth
+  +0.07 scaled return (+0.36 hits within 10 s) over the same jump away, under the current policy; the new episodes
+  alone replicate the sign at +2.1 se. The M33 « discarded » verdict (all jumps, 32 episodes) is superseded: it was
+  diluted by jumps onto hidden enemies (worth 0) and under-powered.
+- Not done: the removal test at a proposed value (45° arm: visible +0.063, +1.4 se on 32 episodes — undecided);
+  the jitter risk of B (offset noise 180°·σ_o each decision, the 505 failure) is not measurable at inference — a G4 /
+  G3 matter.
+- Size: a per-decision yaw-noise gesture (1–2°) gets 0 credit (M25, M34); a jump of the enemy's bearing gets +0.07,
+  i.e. B turns the plateau into a credited decision. One checkpoint, one seed, side 500, train rules.

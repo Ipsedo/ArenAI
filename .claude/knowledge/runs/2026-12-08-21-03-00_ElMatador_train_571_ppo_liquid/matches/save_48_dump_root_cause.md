@@ -1273,3 +1273,33 @@ Launch authorised (G7, « Bras 45° (64 ép.) »): `--jump_every 30 --jump_deg 4
 - By `docs/rl_method.md` M6 (limit passed, proposed value failed) **B is a discarded lever**, readings: limit +2.9 se,
   45° +1.2 se. Only the developer re-opens it. What remains measured: what pays is putting a *visible* enemy in view
   and holding it; partial progress toward it is not credited by the event return, for the rate command or for B.
+
+## M37 — aim shaping weight $c$ against turn credit and fire credit (2026-12-12, existing export, < 10 s)
+
+Asked by the developer: « Nouvelle piste C1 ». Levers on record: coloured AR(1) noise removed (2026-11-21, « never
+propose again »), oracle training refused, privileged critic refused, panorama mask supervision refused, separate aim
+credit refused, per-head credit removed, horizon discarded (M25), bearing action B discarded (M36). Open: the weight
+$c$ of the knee aim potential, set to 1 by the developer on 2026-12-06 (« je suis sûr qu'il faut juste mettre c = un,
+et pas cent ») after 568 ($c$ 100: $cF$ 0.86–0.90 of Var($\hat A$), reserve dumped, but « finds targets more », armed
+< 5° 0.34 vs 0.15 at side 1000).
+
+Credit replay on `save_48_side500_sto_feat` (571, $c$ 1 at training): $\hat A_c = \mathrm{norm}(\mathrm{GAE} + cF/\sigma_R)$
+rebuilt offline (`turn_credit_decomposition.load`); turn credit = slope of $\hat A_c$ on the yaw noise toward the
+off-field nearest (30–150°, < 200 m, armed); fire credit = slope of $\hat A_c$ on $u$ = fire − `p_fire` (the Bernoulli
+score), armed, gun < 2° / ≥ 10° off every target.
+
+| $c$ | Var share of $cF$ | turn credit off-field (↑ mieux) | fire credit aligned < 2° (↑ mieux) | fire credit off axis ≥ 10° (↓ mieux) |
+|---|---|---|---|---|
+| 1 | 0.001 | +0.003 (+0.6 se) | **+0.143 (+2.5 se)** | −0.006 (−0.3 se) |
+| 3 | 0.005 | +0.004 (+0.9 se) | +0.143 (+2.5 se) | −0.005 |
+| 10 | 0.056 | +0.009 (+1.8 se) | +0.140 (+2.5 se) | −0.000 |
+| 30 | 0.342 | +0.018 (+4.1 se) | +0.120 (+2.3 se) | +0.011 (+0.5 se) |
+| 100 | 0.837 | **+0.026 (+8.8 se)** | +0.064 (+1.6 se) | +0.022 (+1.0 se) |
+
+- At the run's $c$ 1 the shaping is invisible in $\hat A$ (0.1 % of the variance): the turn gets no credit from any
+  source. The turn credit grows with $c$ and the aligned-fire credit decays only once $cF$ takes a large share of the
+  normalised advantage: $c$ 30 keeps 0.84 of it with the turn credit at +4.1 se; $c$ 100 halves it and makes off-axis
+  fire drift positive — the 568 mechanism.
+- Status by `docs/rl_method.md` M6: moving $c$ makes the symptom move; whether a non-policy-invariant potential at a
+  tuned weight is a remedy or a patch is the developer's call (the 2026-12-06 decision binds; this table is the new
+  evidence). Offline replay at fixed policy only; what a training at $c$ 10–30 does is a G4 question.

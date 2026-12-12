@@ -145,6 +145,10 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   mets jamais de titre sur les schémas / graphes ? »); a row, bar or axis label that needs the
   chat to be understood is rewritten until it does not. This overrides the visualize tool's own
   guidance (« no titles inside the tool output »).
+  Every chart or diagram comparing quantitative values states **inside the figure, per compared
+  quantity, which direction is better** — « ↑ mieux » / « ↓ mieux » on its axis, row label or
+  legend entry; a quantity with no better direction is marked as such (2026-12-12, « il faut
+  systématiquement indiquer lequel du plus et moins est le mieux »).
   Also drawn: architecture, gradient flow, data flow, class
   collaboration, causal chain, timeline. A design question shows the collaboration; a
   formulation proposal shows where the piece plugs in and where gradients stop.

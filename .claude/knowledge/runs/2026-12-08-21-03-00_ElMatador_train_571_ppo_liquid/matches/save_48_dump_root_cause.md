@@ -1595,3 +1595,20 @@ run's step, $\lambda \to 0$ = full whitening, the limit value). Same export and 
   $\rho$ +0.011 / −0.001 / +0.006 / +0.007 / +0.017 by quintile (n 33.7 k each), readout spread tiny ⟹ no bin
   where the credit flips; the negative whitened push likely rides on low-variance directions of $h$ (noise).
 - No remedy passes its removal test on P1 at this point. Stopping point of the investigation kept.
+
+## M50 — why the head learns the off-field turn slowly: the push is the credit (2026-12-12, algebra on M46 / M48)
+
+The developer: « pourquoi l'apprentissage est lent entre l'entrée et μ_yaw ? ». With $\hat A = \rho\,z\,s + \varepsilon$
+($\varepsilon$ uncorrelated with $z\,h$), the run's head step projected on « toward the off-field side » is
+$\rho$ times the oracle's (oracle = $z\,s$, unit sd): the M48 ratio is $\rho$ measured another way. Check: M48
+1.4 % (≤ 7 %) vs $\rho_{off}$ at s4 0.020 ± 0.005 (M46) — consistent.
+
+- **Correction of M46's reading**: M46 refuted « no off-field credit at all »; it did not refute the signal-to-noise
+  account of the slowness. The head moves toward the off-field side at the rate the credit allows: ≈ 1–2 % of a clean
+  « turn toward » step, ≈ 98 % of each update on that direction being noise from the other causes of $\hat A$
+  (M39: 66 % of Var($\hat A$) on the 9 % of rows with an own event within 10 decisions).
+- In view the push is 15 % of its oracle with $\rho_{in}$ ≈ 0.016: it does not come from its own credit (in-view rows
+  +6 %) but from every population pushing the in-view direction (off-field rows +9 %, M48) — the in-view turn is
+  learned on shared signal, the off-field one only on its own.
+- Open, the next link: why off-field rows' credit moves μ toward the *in-view* side direction (cos($e_{off}, e_{in}$)
+  0.02, so not by overlap of the two directions).

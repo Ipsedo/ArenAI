@@ -1006,5 +1006,10 @@ Controls met: μ from head inputs R² 1.000, shuffled R² 0.00, label aligned wi
 - New fact: **the pitch command ignores the error** (gain 0.01–0.05, R² ≤ 0.08; 570 linear 0.95–0.99, R² 0.22–0.26)
   while the pitch error is readable as well as yaw (head 1.04–1.20° at 60–150 m). Not explained; not in the step's
   rule. Lead only.
+- Camera parallax ruled out for the pitch lead (2026-12-12, `save_48_side500_sto_feat`, ad hoc scratch script, < 5 s):
+  with the error taken in the camera frame (camera (0, 4, −20) in the gun frame, axis crossing the gun's at 100 m;
+  camera − gun offset −1.6 / −0.7 / −0.1° at 0–60 / 60–100 / 100–150 m) the pitch command through the cube stays
+  flat — gain 0.05–0.08, R² 0.06–0.10 vs 0.06–0.08 in the gun frame (570 s36 R² 0.22–0.26); at 100–150 m both frames
+  coincide and the command is still flat.
 - Scope: one checkpoint, one seed, side 500 (687 for the free reading), train rules, sampled; credit nulls bound
   the slope within ≈ 2 se, not a proof of 0.

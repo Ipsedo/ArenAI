@@ -23,7 +23,7 @@
   decisions at < 60 m, within 5° on 16-17 % (uniform: 2.8 %).
 - Refuted (same export): « the critic has absorbed the potential, so the shaping cancels in the advantage » — correlation of
   $\gamma P' - P$ with $\gamma V' - V$ is 0.00-0.01 beyond 100 m, +0.05-0.07 under 60 m (expected strongly negative); $|\gamma P' - P|$ > 0.01
-  on 47-50 % of decisions (the sweep crosses peaks).
+  on 47-50 % of decisions (the sweep crosses peaks). `ev=48b3ac5f on=reward,loss,probe chk=c84d9dc6`
 - Origin of the sweep, four measurements (`probes/sweep_origin.md`): turret oracle with the agent's trigger at s15 side 1000 gives
   ×2.1-2.7 hits with a 360° field and ×1.2-1.4 with 45° (the event reward pays turning to the nearest enemy anywhere; the sweep is
   a local optimum); sweep removed (`--detrend_canon_x_steps 30`) ÷5-7 hits (the sweep makes the alignments); panoramas swapped

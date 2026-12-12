@@ -185,7 +185,7 @@ runs from train-rule kill and `tour<5°`; over half of its hits came after a fre
    instrument that exposed the cause, with the predicted change.
 7. **Escalate if needed.** If only a training can decide a remedy that passed the removal test,
    M3; a discarded lever is never escalated. If it cannot be isolated, M4.
-8. **Record.** A fact established about a run goes into that run's `run.md` (knowledge base, CLAUDE.md), phrased as fact
+8. **Record.** A fact established about a run goes into that run's `run.md` (knowledge base, CLAUDE.md), with its evidence tag (skill `knowledge-audit`), phrased as fact
    + evidence + scope. Refuted hypotheses are recorded too.
 
 ## Reading discipline

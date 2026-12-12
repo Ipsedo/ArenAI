@@ -36,7 +36,7 @@ Probe save_2 (54k, D=350, 2 episodes, sampled) vs 415 save_2:
 - **p(fire | can_fire) 0.88** (415 save_2: 0.43, save_3: 0.81), reserve emptied in 2 s, dry
   84 % of decisions (415: 53 %), lives 20 % longer → 0.77 vs 1.42 shells/s of life. The cadence
   drop is NOT a more stochastic fire head (CSV hypothesis refuted): it is fewer
-  hits → fewer refills, and a longer dry life.
+  hits → fewer refills, and a longer dry life. `ev=39ae97f9 on=distribution,entropy,loss,probe`
 - corr(μ canon, yaw/pitch error) −0.06 / −0.01: still no aim (as 415).
 
 Structural observation: in both runs the actor satisfies the post-tanh entropy target by

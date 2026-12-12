@@ -113,7 +113,9 @@ Tempted by a getter, a setter, a flag or one more parameter ⟹ skill `design-ga
   indicators; « bon / meilleur / progrès » only on game outcomes from a game match, as a prediction
   of the developer's verdict, bad news first.
 - Prior knowledge binds: a lever recorded as refused (`docs/decisions.md`), a cause recorded as
-  ruled out, a design recorded as intended is not re-opened without new evidence.
+  ruled out, a design recorded as intended is not re-opened without new evidence. Each such
+  entry carries an evidence tag; a code change to its premises makes it stale, to triage before
+  it binds (skill `knowledge-audit`).
 
 Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
 
@@ -266,6 +268,7 @@ run's effective commit, not the working tree.
 | is this run / checkpoint good in game, « bon en jeu », verdict on a run | `game-match` |
 | behaviour of one checkpoint (indicators, train rules) | `probe-checkpoint` |
 | evolution across saves | `probe-timeline` |
+| what is known about a run / lever / cause; is a decision or fact still true after code changes; writing a decision row or a refuting / ruling-out fact | `knowledge-audit` |
 | compile | `build` |
 | last step after C++ edits | `final-check` |
 | `.venv` missing (Python analysis tooling) | `setup-venv` |

@@ -22,6 +22,8 @@ M1–M6. This skill is the operational sequence.
 `docs/decisions.md` (refused / lifted levers) + `.claude/knowledge/INDEX.md` + the notes of the run lineage. Extract
 three lists and keep them in view: **refused levers**, **causes ruled out**, **intended designs**.
 None of them is re-proposed without new evidence, and the evidence is then stated first.
+Before an entry of these lists binds: skill `knowledge-audit` § « In `rl-hypothesis` step 2 »
+(stale evidence check).
 The developer says « on tourne en rond » ⟹ before any new proposal, name the circle: what was removed
 and never restored, and which runs varied only what was left.
 

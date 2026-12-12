@@ -1520,3 +1520,29 @@ Script: scratch `rho_rule.py` (M45 populations: armed, < 200 m; in = 2–22.5°,
 - « Root cause C1 = stationary point / SNR » (M38, M41) withdrawn as origin: the stationary point is reached later.
 - Limits: z signed by the nearest's side (the trainer's gradient direction needs an input that separates sides);
   one seed, side 300, train rules, observational credit (corr with $\hat A$, not an intervention).
+
+## M47 — is the off-field side readable by the head at s4? (2026-12-12 17:50–17:54)
+
+Launch on the developer's « okay go » (① of the proposal, ≈ 4 min announced): sampled probe s4, side 300, 32 episodes,
+`--features` + `--panorama_features` (export `save_4_side300_feat`, run view and binary as M46). Rule written before
+the reading: head-input AUC for the side of the off-field nearest ≤ chance + 2 se ⟹ the credit cancels at the head
+(representation); ≥ 0.60 ⟹ readable, the loss is in optimisation. Controls: shuffled labels at chance, panorama
+encoding above chance. `panorama_bearing_decoding.py` (side = left / right, |yaw| 30–150°; AUC, CV by tank-episode)
+and scratch `side_head.py` (< 100 m, + AUC of `mu_canon_x` alone).
+
+| side AUC, off-field nearest | panorama enc. (256) | head inputs (128) | main view (256) | $\mu_{yaw}$ alone | shuffled |
+|---|---|---|---|---|---|
+| s4, 0–60 m (n 98 675) | 0.755 | **0.723** | 0.575 | | 0.503 |
+| s4, 60–100 m (n 11 977) | 0.771 | **0.718** | 0.587 | | 0.501 |
+| s4, < 100 m (n 110 652) | | **0.733** | | 0.552 | |
+| s48, < 100 m (n 154 577, side 500) | | 0.623 | | 0.507 | |
+
+- Controls met (shuffled 0.50; panorama 0.76–0.77). Verdict by the rule: **side readable at s4** (0.72–0.73): a
+  linear readout of the head inputs separates the sides, the μ head reads 0.55 of it ⟹ the credit (M46, s4 +4.2 se)
+  met an input that carried the side and $\mu_{yaw}$ did not follow ⟹ **the loss is in optimisation of the head /
+  liquid path, not in the representation** at s4. By s48 the head inputs carry less (0.62) and μ none (0.51).
+- Correction of M40: its « head inputs = majority » was an accuracy reading; by AUC the s48 head inputs carry the
+  side at 0.62, not at chance.
+- Next link: the Adam step of the run advantage on the $\mu_{yaw}$ head (and the liquid input layer) at s4 projected on
+  « turn toward the off-field side », vs an oracle advantage (M24's instrument moved from the panorama encoder to the
+  head); then what the other terms of the same step (in-view rows, other heads, entropy, KL stop) do to that direction.

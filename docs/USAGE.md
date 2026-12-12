@@ -340,6 +340,27 @@ Projects the gradient of each actor objective term (policy gradient and entropy 
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 
+### Panorama gradients — `ppo_liquid` only
+
+Projects the policy gradient each actor head sends into the panorama encoder (canon yaw, canon pitch, drive, fire, zoom; canon yaw also split by bucket of the nearest enemy; entropy bonus) on the gradient of the canon yaw μ toward the nearest enemy, per bucket: off the main field (30–150°) at 0–60 / 60–100 / 100–200 / ≥ 200 m, in field (5–30°) under 100 m. Three advantages: the run's (event GAE + aim shaping, as the trainer), an oracle paying the canon yaw noise toward an off-field nearest enemy (scaled to the run advantage's row sd), and the run's shuffled across rows. Adam-preconditioned (the run's `actor_optim.pt`), mean and standard error over rollouts. Writes JSON.
+
+```bash
+./build/arenai_agent/arenai_agent_panorama_gradients \
+    --run_folder outputs/train_001_ppo_liquid \
+    --save save_10 \
+    --resources_folder resources \
+    --output outputs/train_001_ppo_liquid/probes/save_10_panorama_gradients.json \
+    --cuda
+```
+
+| option | default | meaning |
+|---|---|---|
+| `--nb_episodes` | `8` | episodes to play |
+| `--spawn_side` | `500` | spawn square side, metres |
+| `--tanks_per_block` | `8` | tanks per GPU block of chunks |
+| `--vision_num_threads` | CPU threads | vision rendering threads |
+| `--cuda` | off | agent on GPU |
+
 ### Drive-cut replay — `ppo_liquid` only
 
 Replays the actor update of the run from a save on rollouts played by that save, in two copies with the save's Adam state: the full loss, and the same loss with the drive outputs' gradient kept out of the trunk (liquid cell and encoders). Before training on each rollout, records per copy the fire probability of armed rows with a target within 5° (all, < 40 m), off-axis ≥ 20°, and the `dir_y` σ. Critic and entropy temperatures fixed at the save. Writes JSON.

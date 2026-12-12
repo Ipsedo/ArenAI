@@ -106,6 +106,11 @@ target_link_libraries(arenai_agent_trigger_gradients PRIVATE arenai_agent ${AREN
 target_include_directories(arenai_agent_trigger_gradients PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")
 arenai_copy_runtime_dlls(arenai_agent_trigger_gradients TORCH)
 
+add_executable(arenai_agent_panorama_gradients "${CMAKE_CURRENT_SOURCE_DIR}/probe/panorama_gradients.cpp")
+target_link_libraries(arenai_agent_panorama_gradients PRIVATE arenai_agent ${ARENAI_AGENT_LINK_LIBS})
+target_include_directories(arenai_agent_panorama_gradients PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")
+arenai_copy_runtime_dlls(arenai_agent_panorama_gradients TORCH)
+
 add_executable(arenai_agent_drive_cut_replay "${CMAKE_CURRENT_SOURCE_DIR}/probe/drive_cut_replay.cpp")
 target_link_libraries(arenai_agent_drive_cut_replay PRIVATE arenai_agent ${ARENAI_AGENT_LINK_LIBS})
 target_include_directories(arenai_agent_drive_cut_replay PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")

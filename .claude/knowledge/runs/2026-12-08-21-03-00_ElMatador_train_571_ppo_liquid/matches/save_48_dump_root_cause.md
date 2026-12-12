@@ -1631,3 +1631,26 @@ sd(GAE) 0.58 ⟹ proposal $k = 1/\mathrm{sd}(F_1)$ = 140 (≡ shaping scale $c$ 
   one — the shaping pays the one-step alignment, mostly where the target is already in view (M25); the symptom (in-view
   turn learned, off-field not) is not removed. Proposal ≡ $c$ 140, beyond $c$ 100 which dumped the reserve (568,
   `docs/decisions.md` 2026-12-06), shaping 73 % of Var($\hat A$) (M37: aligned-fire credit 0.143 → 0.064 at $c$ 100).
+
+## M52 — option B credited by the trainer's own advantage, aim potential included (2026-12-12, existing exports, 5 s each)
+
+The developer: « ouai fais la mesure » (B with the potential, M51 follow-up: a potential only pays lasting changes;
+B makes a turn one lasting decision). Scratch `b_with_potential.py` on the M33 / M42 exports: per jump, the jump as one
+B decision, credit $A_B = \mathrm{gae}_t + c\,(\gamma\phi(s_{end}) - \phi(s_t))/\sigma_R$ at the run's $c$ = 1
+(gae = event GAE with the critic, as the trainer); slope on the signed jump per 100°, se by episode.
+
+| export (jumps, visible) | $G$ event, critic-free (M33 / M42) | gae$_t$ | $F_B$ alone | **gae$_t$ + $F_B$** |
+|---|---|---|---|---|
+| Gaussian sd 60° — proposed value (3 670, 2 373) | +1.4 se | +2.1 se | +12.1 se | **+3.6 se** (visible +3.7) |
+| exact bearing — limit (1 774, 1 178) | +1.6 se | +4.0 se | +12.5 se | **+5.5 se** (visible +7.0) |
+| exact bearing, second set (3 006, 2 073) | +3.3 se | +6.9 se | +20.8 se | **+9.7 se** (visible +9.6) |
+
+- **Removal test on the credit: passed** at the limit (+5.5 / +9.7 se) and at the proposed value (+3.6 se): with the
+  estimator the trainer uses, a B decision toward the off-field nearest is credited; per-sample correlation ≈ 3.6/√3 670
+  ≈ 0.06 vs ≈ 0.002–0.02 for a per-decision yaw gesture (M44–M46). The aim potential, unchanged ($c$ = 1), doubles the
+  slope because a B decision is a lasting change of $\phi$ (no telescoping to 0).
+- **Correction of M33 (« discarded ») and M42 (« not met »)**: both read the critic-free return $G$, noisier than the
+  trainer's critic-based GAE; with gae$_t$ alone B is already credited (+2.0 to +6.9 se). B is a live candidate.
+- Scope: the probe's jump is an imposed held turn of $\lceil \text{deg}/18 \rceil$ decisions, not a trained B action;
+  policy not retrained; s48, side 500, train rules. Whether a policy learns B is a formulation (G3) then training (G4)
+  question.

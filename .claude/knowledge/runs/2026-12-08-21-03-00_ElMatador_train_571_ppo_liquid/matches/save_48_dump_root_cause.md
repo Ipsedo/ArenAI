@@ -559,7 +559,7 @@ per hit, each worth $\lambda$) = 0.054 / 0.588 = **0.09** (0.14–0.17 in the op
 Structural: $h^\ast < 1/2$ for every finite $\lambda$ and $g > 0$ — with $k$ shells refunded per
 hit, $h^\ast = \lambda/(g + k\lambda) < 1/k$ — so a reward-maximising trigger always fires
 reserve-negative shots; the gap closes only as $\lambda / g \to \infty$. (First written as
-$\lambda / g$ = 0.11 / 0.33, which left out the refund's worth; corrected 2026-12-12.)
+$\lambda / g$ = 0.11 / 0.33, which left out the refund's worth; corrected 2026-12-11.)
 
 Armed fire rate per decision against the bucket's hit / shell (side 500 / 687):
 
@@ -641,3 +641,95 @@ others' and clear-path hit ≤ 0.5.
 
 Scope: one checkpoint, one seed, train rules; prices read on the policy's own states; no remedy
 proposed (M6).
+
+## M19 — why a kept shell buys little later: target supply against take-up (2026-12-11 23:58, existing exports, `n4_supply.py` / `n4b_supply.py`, 6–33 s)
+
+Asked by the developer (« Oui, prépare-la »: separate the game from the policy). Per living tank,
+one decision in five: **supply** = a living enemy within 150 m whose low ballistic fire path
+clears the height map by > 1 m (a settled gun hits 0.81–0.97 there, 570 s36 oracle);
+**take-up** = gun within 5° of an enemy within 150 m. Held-reserve exports (`gate5_100`), mean
+± sd over 8 episodes. Rule written before: « game » ⟹ supply after 30 s ≤ 1/3 of the 0–10 s one;
+« policy » ⟹ ≥ 2/3 while the take-up given supply halves.
+
+| side 500, reserve held | 0–10 s | 10–30 | 30–60 | 60–120 | 120–180 |
+|---|---|---|---|---|---|
+| living tanks | 27.6 | 18.5 | 14.8 | 12.8 | 11.8 |
+| supply, per living tank-decision | 0.93 ± 0.04 | 0.73 ± 0.11 | 0.54 ± 0.11 | 0.35 ± 0.13 | 0.23 ± 0.12 |
+| hittable seconds per tank-episode | 8.0 | 8.4 | 7.4 | 8.2 | 5.1 |
+| gun within 5° of a near enemy, given supply | 0.27 ± 0.03 | 0.27 ± 0.10 | 0.25 ± 0.10 | 0.17 ± 0.08 | 0.13 ± 0.13 |
+| aligned and hittable seconds per tank-episode | 2.2 | 2.3 | 1.9 | 1.5 | 0.7 |
+| gun > 30° off the hittable nearest enemy | 0.62 | 0.71 | 0.65 | 0.69 | 0.71 |
+| median `p_fire`, armed, aligned, supply | 0.78 | 0.76 | 0.78 | 0.94 | 0.97 |
+
+Side 687 (held): supply 0.77 → 0.56 → 0.37 → 0.29 → 0.26; hittable seconds 7.1 / 8.5 / 7.1 / 9.6 /
+8.2; take-up 0.20 / 0.24 / 0.19 / 0.22 / 0.23; aligned-and-hittable seconds 1.4 / 1.9 / 1.3 / 2.2 /
+2.1; median `p_fire` aligned 0.83–0.90. Side 300 (held): supply 0.99 → 0.82 → 0.47 → 0.34 → 0.30;
+hittable seconds 7.8 / 6.6 / 4.1 / 5.2 / 4.3; take-up 0.41 → 0.37 → 0.26 → 0.26 → 0.24. Policy
+exports (tanks go dry): same supply (side 500: 0.92 → 0.67 → 0.54 → 0.40 → 0.32); take-up rises
+0.28 → 0.42–0.48 while the armed share given supply falls 0.89 → 0.16 → 0.00.
+
+- By the rule: **neither pure** — supply per living tank-decision after 30 s is 0.25–0.62 of the
+  opening's (between 1/3 and 2/3), the take-up does not halve (it is low from the first second).
+- Established: after 30 s a tank still has a hittable enemy for 20.7 s (side 500), 24.9 s (687),
+  13.6 s (300) per tank-episode — 1.7 to 3.5 × the hittable seconds of the opening 10 s — and
+  its gun is within 5° of a near enemy during 0.13–0.27 of them (> 30° off the hittable nearest
+  on 0.6–0.7 of the decisions, at every window, opening included). When it is aligned the
+  trigger is open (median `p_fire` 0.76–0.97, no closing with time).
+- ⟹ lead, observational: the late worth of a shell is bounded by the gun laying (target
+  acquisition), not by the targets the arena offers nor by the trigger. Intervention to confirm:
+  M20.
+
+## M21 — camera placement as a candidate cause (2026-12-12 00:05–00:16, existing exports, `n6_view.py` 13 s, `n7_parallax.py` < 1 s)
+
+Asked by the developer: « est-ce que ça ne pourrait pas être du fait de la position et de la
+direction de la caméra de l'agent ? […] ça serait peut être mieux qu'elle soit devant le canon et
+qu'elle pointe dans sa direction ? ». Code at `b38d906d` (`arenai_model/src/tank/parts/canon.cpp:
+137-147`): the vision camera is attached to the canon body, at (0, 4, −20) in its frame, looking
+at (0, 0, 100) — it follows the gun in yaw and pitch, 20 m behind and 4 m above, its axis
+crossing the gun axis at 100 m. Vertical field 45° on 256 × 128 ⟹ ± 39.6° wide, ± 22.5° at zoom
+× 2 (`ZOOM_MAGNIFICATION`); `p_zoom` > 0.5 on 1.00 of the decisions of s48: the policy is always
+zoomed.
+
+Target acquisition (decisions where the nearest enemy is hittable, held-reserve exports, sides
+500 / 687, all windows): out of the main view at zoom 2 on **0.62 / 0.63** (behind, > 90°: 0.34–
+0.43 of all), in view with the gun within 5° 0.18 / 0.22, in view with the gun ≥ 5° off 0.20 /
+0.15; stable from 0–10 s to 120–180 s (out of view 0.66–0.70 → 0.49–0.53). Unzoomed bound: out
+of view 0.50 / 0.51. ⟹ the unlaid gun of M19 is mostly a target outside the main view, which a
+camera at the muzzle does not change (same field).
+
+Parallax trace in the elevation (aligned shots on the nearest, |yaw| < 2°, policy exports of
+the four sides, median pitch of the target in the canon frame, > 0 = gun low):
+
+| distance (m) | n | policy | ballistic | target centred in the image | hit / shell | hit within 0.5° of ballistic |
+|---|---|---|---|---|---|---|
+| 20–40 | 359 | +1.36° | −0.16° | +3.56° | 0.78 | 0.95 (n 38) |
+| 40–60 | 747 | +0.48° | −0.23° | +1.81° | 0.80 | 0.83 (n 188) |
+| 60–80 | 1487 | −0.14° | −0.32° | +0.76° | 0.68 | 0.75 (n 546) |
+| 80–100 | 1655 | −0.57° | −0.40° | +0.22° | 0.63 | 0.75 (n 630) |
+| 100–130 | 1224 | −0.84° | −0.50° | −0.18° | 0.52 | 0.71 (n 462) |
+| 130–170 | 343 | −0.99° | −0.63° | −0.54° | 0.37 | 0.53 (n 153) |
+
+- The parallax leaves a trace under 60 m (gun 1.5° low at 20–40 m, 0.7° at 40–60 m, 0.35–0.4 of
+  the way to the image-centred aim) and none beyond 60 m; it costs hits under 40 m only (0.78
+  against 0.95, n 38). Interquartile range of the pitch 1.2–2.8° at every distance: dispersion,
+  not parallax, is the elevation error beyond 60 m. Consistent with 2026-11-12 (« parallax −30 %
+  < 50 m »).
+- Removal test for the dump (M6): the limit « no parallax » is the ballistic-aligned subset —
+  effect under 40 m only, where hit / shell is already 0.78–0.80, and no effect on the 0.62 of
+  hittable time spent with the target out of view ⟹ **discarded lever for the dump**; a real,
+  small term of the short-range aim.
+
+## M20 — one tank in four with a perfect gun: first launch invalid (2026-12-12 00:03–00:16)
+
+Launch authorised (G7, « Lancer 2 × 16 épisodes »). Throw-away patch on build B: `--oracle_every`
+/ `--oracle_offset` (the oracle drives the gun and trigger of tanks `i % every == offset` only,
+the others keep the policy) and `--oracle_clear_view` (the oracle's target = nearest enemy with a
+clear straight line from the gun pivot), with the fire gate 5° / 150 m on the same tanks.
+**Instrument broken, exports deleted, no verdict**: the clear-view ray started 6 m from the pivot
+(`in_sight`, `OWN_TANK_CLEARANCE`), i.e. inside the tank's own 10 m barrel as soon as the gun
+came within a few degrees of the target, so an aligned target read as masked — oracle tanks fired
+0.74 shell per tank (policy 18.1), none before 30 s, gun within 5° of a near enemy 0.38 of the
+time. Run 0 complete (16 episodes), run 1 stopped at episode 2. Miss: launched at full size
+without the known-answer check the method requires (an all-oracle episode must fire and hit
+≥ 0.7 at 60–100 m, as on 570 s36). Fix prepared, not built: ray started 12 m from the pivot.
+

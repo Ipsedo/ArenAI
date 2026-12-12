@@ -1687,3 +1687,40 @@ $\Delta|\text{yaw}|$); slope on $x$, se by episode.
 - Decision rule (game match, M7, at the save count of 571 save_48): share of nearest enemies < 150 m beyond 40°
   (571: 58 %, M41) down by ≥ 10 points AND hit per shell not degraded ⟹ B kept; otherwise ⟹ B discarded.
 - Stop: save_48, or divergence (NaN, entropy collapse). Cost: the duration of 571. The developer launches it.
+
+## M54 — P4 recomposition: the emptied reserve over shot classes (2026-12-12, existing exports, < 1 s each)
+
+Plan `2026-12-12_agent-problems-root-causes.md` step 4. Script
+`/tmp/claude-1000/-home-samuel-CLionProjects-ArenAI/5b1fa6a4-8304-4cd6-a5e4-84ae06573ff1/scratchpad/p4_recompose.py`.
+Shell accounting per tank-episode, policy unchanged: reserve 10, −1 at `fire_step`, +2 × `group_hits / group_size` at
+`land_step`, cap 30, emptied = reserve ≤ 0. Players: **W** off-axis shots (best target ≥ 5°, P3); **M** mid aligned
+shots (< 2° beyond 150 m, 2–5° beyond 100 m: C4, fired at break-even); **Gm** the missed part of good aligned shots
+(shell kept, hit kept: P2 precision / terrain M18). Counterfactual = remove a player's shells and their refunds; Shapley
+value over the 8 subsets per tank, se over episodes. Known answer: reconstructed vs exported emptied (min `shells` ≤ 0)
+agree on 0.964–0.996 of tank-episodes (reconstruction 0.004–0.036 low). Rule written before: a player with Shapley share
+≥ 0.5 = dominant; W and M both in [0.3, 0.7] ⟹ composite P3 + C4; Gm ≥ 0.3 ⟹ precision carries a share.
+
+| export | emptied | without W | without M | without W + M | share W / M / Gm |
+|---|---|---|---|---|---|
+| side 300, sampled | 0.39 ± 0.02 | 0.06 | 0.17 | 0.03 | **0.40** / 0.22 / 0.38 |
+| side 500, sampled (feat, 32 ep.) | 0.60 ± 0.01 | 0.11 | 0.13 | 0.01 | **0.38** / 0.34 / 0.27 |
+| side 500, deterministic | 0.52 ± 0.03 | 0.20 | 0.15 | 0.04 | 0.31 / **0.36** / 0.33 |
+| side 687, sampled (b, 24 ep.) | 0.73 ± 0.02 | 0.12 | 0.15 | 0.01 | **0.43** / 0.37 / 0.20 |
+| side 1000, sampled | 0.90 ± 0.02 | 0.09 | 0.20 | 0.00 | **0.52** / 0.38 / 0.10 |
+| side 500, laid gun tanks (M27, 2 × 128) | 0.35–0.38 | 0.01–0.03 | 0.13–0.17 | 0.00–0.02 | **0.46–0.58** / 0.20–0.25 / 0.22–0.29 |
+
+Shots per tank-episode (side 500 feat / 687 b): W 5.2 / 5.4 (of which `p_fire` < 0.2: 2.3 / 2.7), M 6.7 / 6.7, good
+8.9 / 6.2 with 3.3 / 2.3 missed shells.
+
+- Verdict by the rule: **composite P3 + C4** under the policy (W 0.31–0.43, M 0.34–0.38 at sides 500–687), with a
+  precision share Gm 0.20–0.33 (≥ 0.3 at side 300 and deterministic). W dominant at side 1000 (0.52) and for laid
+  tanks (0.46–0.58).
+- Structure: **two keys** — W and M are each nearly sufficient: removing either alone takes the emptied share from
+  0.52–0.90 to 0.06–0.20, removing both to ≤ 0.04. Neither class alone drains a reserve; together they exceed
+  the refunds of the good hits.
+- Oracle ladder reproduced: a laid gun (M27) cuts M (fewer mid shots relative to good) and Gm, not W ⟹ emptied 0.36,
+  and without W 0.01–0.03 ⟹ the dump left under laying is P3; with an oracle trigger as well (M20b) it is 0.
+- Consequence: P4 has no cause of its own: it is P3 (W, ≈ 0.4) plus C4 (M, ≈ 0.35, downstream of P1 / P2 through the
+  low shell worth) plus P2 precision (Gm, 0.2–0.3). Accounting only: a policy that keeps W or M shells would fire them
+  later (not modelled); one checkpoint, one seed, train rules; game exports sample `best_angle` once per second
+  (M30a) ⟹ not reproducible under game rules shot by shot.

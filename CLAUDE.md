@@ -132,7 +132,10 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   (« tu ne détailles que si je te le demande explicitement »); a request for ideas or proposals
   asks for their diagrams, not for the detail. This bound wins over the form bullets below and
   over `docs/rl_method.md` §Output shape; the technical detail a gate (G1–G5) requires is
-  delivered as diagrams and formulas, never as prose sections beyond the bound.
+  delivered as diagrams and formulas, never as prose sections beyond the bound. The app's
+  closing-message guidance (« your answer to the user in full ») does not lift this bound: the
+  closing message is the caption of the turn's diagrams; what it would explain becomes a diagram
+  (2026-12-12, « pourquoi as-tu continué avec du blah blah au lieu de me montrer l'archi nn »).
 - **Mathematics in LaTeX**: any explanation of a solution, a loss, a gradient, an estimator, a
   distribution, a geometry is given as formulas (`$…$`, `$$…$$`) with every symbol defined once
   — never a formula paraphrased in prose.
@@ -153,7 +156,9 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   systématiquement indiquer lequel du plus et moins est le mieux »).
   Also drawn: architecture, gradient flow, data flow, class
   collaboration, causal chain, timeline. A design question shows the collaboration; a
-  formulation proposal shows where the piece plugs in and where gradients stop.
+  formulation proposal shows where the piece plugs in and where gradients stop — when it touches
+  the network, the network diagram itself (encoders, cell, heads, tensor sizes, the new piece,
+  its gradient path), in addition to any illustrative diagram, which never replaces it.
 - **Compute time announced at launch** (developer, 2026-11-26: « dès que t'en lances il faut que tu
   m'indiques le temps de calcul »; 2026-11-27: « pour les benchs aussi »): **every** launch of
   compute expected to exceed 1 min — match, probe, offline bench, analysis script, build, background or

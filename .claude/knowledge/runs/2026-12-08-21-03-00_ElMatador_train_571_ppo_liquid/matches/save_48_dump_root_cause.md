@@ -1818,3 +1818,27 @@ left after M26 + M56 (prediction for a 5–22.5° band oracle: ≤ +2 hits; not 
 - Leads for the rest, not measured: the oracle's target choice (nearest with a clear line; the policy aims at blocked
   nearest enemies, M18 / M34) — « other target » +5.4 hits; and survival (+22 s of life under the laid oracle, 0 under
   the fine-only one).
+
+## M58 — target choice: does the policy aim at enemies hidden by terrain? (2026-12-12, existing exports, < 1 s each)
+
+Lead of M57 (the laid oracle aims at the nearest *clear-view* enemy). Scratch `target_choice.py` (session `5b1fa6a4…`):
+every 5th step, enemies < 150 m = other living tanks, bearing to the gun world yaw (`turret_yaw + chassis_heading`), eye
+to eye line of sight (6 m) against heightmap6. Validation: computed |bearing| of the nearest vs exported |yaw| median
+error 0.70–0.85°, within 5° on 0.95–0.96 (adequate for a 5° window). Known answer written before: laid oracle tanks
+aim (gun < 5°) at a hidden enemy on ≤ 0.05 of their aim time.
+
+| decisions with an enemy < 150 m | laid oracle (M27, o0 / o1) | policy, same episodes (o0 / o1) | policy, `save_48_side500_sto_feat` |
+|---|---|---|---|
+| gun < 5° of an enemy | 0.369 / 0.366 | 0.309 / 0.393 | 0.387 |
+| of which on a hidden enemy (↓ better) | 0.017 / 0.031 | **0.026 / 0.019** | **0.033** |
+| nearest hidden while another enemy < 150 m is visible | 0.052 / 0.066 | 0.060 / 0.058 | 0.054 |
+
+- Known answer met (0.017 / 0.031). **Target choice refuted** as the rest of the laid gain: the policy aims at a hidden
+  enemy on 0.02–0.03 of its aim time, as the oracle does; the « nearest hidden, another visible » case is 0.05–0.06 of
+  decisions. Per decision with an enemy < 150 m the gun is within 5° about as often (0.31–0.39 vs 0.37): what differs is
+  within 2° (0.28 vs 0.62, M55) and survival.
+- Pitch does not block the fine-only oracle of M56: with |yaw| < 5° the pitch + drop error is ≥ 5° on 0.10 of the policy
+  tanks' decisions.
+- Reading of the ladder: fine holding (M56, +3.5) and off-field turn (M26, +3.3) are the two measured pieces; the rest of
+  M27's +16.5 comes with +22 s of life (0 under the fine-only oracle) — a laid tank kills faster and survives, which
+  multiplies its opportunities: an interaction of the pieces, not a third defect found. Not measured further.

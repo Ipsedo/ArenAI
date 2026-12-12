@@ -346,7 +346,7 @@ Projects the gradient of each actor objective term (policy gradient and entropy 
 
 ### Panorama gradients — `ppo_liquid` only
 
-Projects the policy gradient each actor head sends into the panorama encoder (canon yaw, canon pitch, drive, fire, zoom; canon yaw also split by bucket of the nearest enemy; entropy bonus) on the gradient of the canon yaw μ toward the nearest enemy, per bucket: off the main field (30–150°) at 0–60 / 60–100 / 100–200 / ≥ 200 m, in field (5–30°) under 100 m. Three advantages: the run's (event GAE + aim shaping, as the trainer), an oracle paying the canon yaw noise toward an off-field nearest enemy (scaled to the run advantage's row sd), and the run's shuffled across rows. Adam-preconditioned (the run's `actor_optim.pt`), mean and standard error over rollouts. Writes JSON.
+Projects the policy gradient each actor head sends into actor parameter groups (`--projected`, the panorama encoder by default; one JSON entry per group under `groups`) (canon yaw, canon pitch, drive, fire, zoom; canon yaw also split by bucket of the nearest enemy; entropy bonus) on the gradient of the canon yaw μ toward the nearest enemy, per bucket: off the main field (30–150°) at 0–60 / 60–100 / 100–200 / ≥ 200 m, in field (5–30°) under 100 m. Three advantages: the run's (event GAE + aim shaping, as the trainer), an oracle paying the canon yaw noise toward an off-field nearest enemy (scaled to the run advantage's row sd), and the run's shuffled across rows. Adam-preconditioned (the run's `actor_optim.pt`), mean and standard error over rollouts. Writes JSON.
 
 ```bash
 ./build/arenai_agent/arenai_agent_panorama_gradients \
@@ -362,6 +362,7 @@ Projects the policy gradient each actor head sends into the panorama encoder (ca
 | `--nb_episodes` | `8` | episodes to play |
 | `--spawn_side` | `500` | spawn square side, metres |
 | `--tanks_per_block` | `8` | tanks per GPU block of chunks |
+| `--projected` | `panorama_encoder.` | actor parameter-name prefixes projected, one group each (e.g. `mu. liquid. panorama_encoder.`) |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 

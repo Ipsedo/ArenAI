@@ -3,7 +3,9 @@
 #include <filesystem>
 #include <fstream>
 #include <iostream>
+#include <map>
 #include <numbers>
+#include <stdexcept>
 #include <string>
 #include <thread>
 #include <vector>
@@ -134,6 +136,9 @@ int main(const int argc, char **argv) {
     parser.add_argument("--spawn_side").scan<'g', float>().default_value(500.f);
     parser.add_argument("--tanks_per_block").scan<'i', int>().default_value(8);
     parser.add_argument("--cuda").default_value(false).implicit_value(true);
+    parser.add_argument("--projected")
+        .nargs(argparse::nargs_pattern::at_least_one)
+        .default_value(std::vector<std::string>{"panorama_encoder."});
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
         .default_value(static_cast<int>(std::thread::hardware_concurrency()));
@@ -191,16 +196,27 @@ int main(const int argc, char **argv) {
     torch::optim::Adam actor_optim(actor->parameters(), params.actor_learning_rate);
     torch::load(actor_optim, (save_folder / "actor_optim.pt").string());
 
-    // projected parameters: the actor's panorama encoder
+    // projected parameters: one group per name prefix, laid end to end in one flat vector
+    const auto groups = parser.get<std::vector<std::string>>("--projected");
     std::vector<std::string> projected;
     std::vector<torch::Tensor> preconditioners;
-    for (const auto &item: actor->named_parameters()) {
-        if (item.key().rfind("panorama_encoder.", 0) != 0) continue;
-        const auto found = actor_optim.state().find(item.value().unsafeGetTensorImpl());
-        if (found == actor_optim.state().end()) continue;
-        projected.push_back(item.key());
-        const auto &state = static_cast<torch::optim::AdamParamState &>(*found->second);
-        preconditioners.push_back((1.f / (state.exp_avg_sq().sqrt() + 1e-8f)).flatten());
+    // [group] first index and size of the group in the flat vector
+    std::vector<int64_t> group_offsets, group_sizes;
+    int64_t offset = 0;
+    for (const auto &group: groups) {
+        group_offsets.push_back(offset);
+        for (const auto &item: actor->named_parameters()) {
+            if (item.key().rfind(group, 0) != 0) continue;
+            const auto found = actor_optim.state().find(item.value().unsafeGetTensorImpl());
+            if (found == actor_optim.state().end()) continue;
+            projected.push_back(item.key());
+            const auto &state = static_cast<torch::optim::AdamParamState &>(*found->second);
+            preconditioners.push_back((1.f / (state.exp_avg_sq().sqrt() + 1e-8f)).flatten());
+            offset += preconditioners.back().size(0);
+        }
+        group_sizes.push_back(offset - group_offsets.back());
+        if (group_sizes.back() == 0)
+            throw std::invalid_argument("no actor parameter starts with " + group);
     }
     const auto preconditioner = torch::cat(preconditioners).to(device);
 
@@ -208,10 +224,10 @@ int main(const int argc, char **argv) {
     critic->to(device);
     alphas.to(device);
     critic->eval();
-    std::vector<torch::Tensor> panorama_params;
-    for (const auto &item: actor->named_parameters())
-        if (std::ranges::find(projected, item.key()) != projected.end())
-            panorama_params.push_back(item.value());
+    std::map<std::string, torch::Tensor> named;
+    for (const auto &item: actor->named_parameters()) named[item.key()] = item.value();
+    std::vector<torch::Tensor> projected_params;
+    for (const auto &key: projected) projected_params.push_back(named.at(key));
     std::cout << "projected parameters : " << projected.size() << " tensors, "
               << preconditioner.size(0) << " values" << std::endl;
 
@@ -348,12 +364,12 @@ int main(const int argc, char **argv) {
                         .sum());
 
                 for (size_t k = 0; k < terms.size(); k++)
-                    local_sums[k] += flat_grad(terms[k], panorama_params);
+                    local_sums[k] += flat_grad(terms[k], projected_params);
                 for (int b = 0; b < NB_BUCKETS; b++) {
                     const auto in_bucket =
                         (bucket == static_cast<float>(b)).to(torch::kFloat) * valid;
                     const auto target = (mu.slice(1, 2, 3) * sign * in_bucket).sum();
-                    target_sums[b] += flat_grad(target, panorama_params);
+                    target_sums[b] += flat_grad(target, projected_params);
                     target_values[b] += target.item<double>();
                     target_rows[b] += in_bucket.sum().item<double>();
                 }
@@ -401,46 +417,59 @@ int main(const int argc, char **argv) {
     result["projected"] = projected;
     const auto cpu_preconditioner = preconditioner.cpu();
     for (int b = 0; b < NB_BUCKETS; b++) {
-        const auto &name = BUCKETS[b];
-        result["target_rows"][name] = target_rows[b];
-        result["target_mean"][name] = target_rows[b] > 0. ? target_values[b] / target_rows[b] : 0.;
-        if (target_rows[b] <= 0.) continue;
-        const auto g = (target_sums[b] / target_rows[b]).cpu();
-        for (size_t k = 0; k < names.size(); k++) {
-            std::vector<double> adam, sgd;
-            for (const auto &terms: rollout_terms) {
-                adam.push_back((g * terms[k] * cpu_preconditioner).sum().item<double>());
-                sgd.push_back((g * terms[k]).sum().item<double>());
-            }
-            const auto adam_tensor = torch::tensor(adam, torch::kFloat64);
-            const auto n = static_cast<double>(adam.size());
-            result[name][names[k]] = {
-                {"adam_dz_rollouts", adam},
-                {"adam_dz_mean", adam_tensor.mean().item<double>()},
-                {"adam_dz_se", n > 1. ? adam_tensor.std().item<double>() / std::sqrt(n) : 0.},
-                {"sgd_dz_mean", torch::tensor(sgd, torch::kFloat64).mean().item<double>()}};
-        }
+        result["target_rows"][BUCKETS[b]] = target_rows[b];
+        result["target_mean"][BUCKETS[b]] =
+            target_rows[b] > 0. ? target_values[b] / target_rows[b] : 0.;
     }
-    // gradient norms of each term on the panorama encoder (row mean, per rollout mean)
-    for (size_t k = 0; k < names.size(); k++) {
-        double norm = 0.;
-        for (const auto &terms: rollout_terms) norm += terms[k].norm().item<double>();
-        result["norm"][names[k]] = norm / static_cast<double>(rollout_terms.size());
+    for (size_t group = 0; group < groups.size(); group++) {
+        const auto slice = [&](const torch::Tensor &flat) {
+            return flat.slice(0, group_offsets[group], group_offsets[group] + group_sizes[group]);
+        };
+        auto &out = result["groups"][groups[group]];
+        out["values"] = group_sizes[group];
+        const auto group_preconditioner = slice(cpu_preconditioner);
+        for (int b = 0; b < NB_BUCKETS; b++) {
+            if (target_rows[b] <= 0.) continue;
+            const auto g = slice((target_sums[b] / target_rows[b]).cpu());
+            for (size_t k = 0; k < names.size(); k++) {
+                std::vector<double> adam, sgd;
+                for (const auto &terms: rollout_terms) {
+                    const auto term = slice(terms[k]);
+                    adam.push_back((g * term * group_preconditioner).sum().item<double>());
+                    sgd.push_back((g * term).sum().item<double>());
+                }
+                const auto adam_tensor = torch::tensor(adam, torch::kFloat64);
+                const auto n = static_cast<double>(adam.size());
+                out[BUCKETS[b]][names[k]] = {
+                    {"adam_dz_rollouts", adam},
+                    {"adam_dz_mean", adam_tensor.mean().item<double>()},
+                    {"adam_dz_se", n > 1. ? adam_tensor.std().item<double>() / std::sqrt(n) : 0.},
+                    {"sgd_dz_mean", torch::tensor(sgd, torch::kFloat64).mean().item<double>()}};
+            }
+        }
+        // gradient norm of each term on the group (row mean, per rollout mean)
+        for (size_t k = 0; k < names.size(); k++) {
+            double norm = 0.;
+            for (const auto &terms: rollout_terms) norm += slice(terms[k]).norm().item<double>();
+            out["norm"][names[k]] = norm / static_cast<double>(rollout_terms.size());
+        }
     }
     std::ofstream(parser.get<std::string>("--output")) << result.dump(2) << std::endl;
 
-    // summary: adam dz mean (se) of the canon yaw PG per advantage, per target bucket
-    for (int b = 0; b < NB_BUCKETS; b++) {
-        const auto &name = BUCKETS[b];
-        if (!result.contains(name)) continue;
-        std::cout << name << " (rows " << target_rows[b] << ", mu toward "
-                  << result["target_mean"][name].get<double>() << ")";
-        for (const auto &advantage: ADVANTAGES) {
-            const auto &cell = result[name]["pg_canon_x@" + advantage];
-            std::cout << "  " << advantage << " " << cell["adam_dz_mean"].get<double>() << " ("
-                      << cell["adam_dz_se"].get<double>() << ")";
+    // summary: adam dz mean (se) of the canon yaw PG per group, advantage and target bucket
+    for (const auto &group: groups)
+        for (int b = 0; b < NB_BUCKETS; b++) {
+            const auto &name = BUCKETS[b];
+            const auto &out = result["groups"][group];
+            if (!out.contains(name)) continue;
+            std::cout << group << " " << name << " (rows " << target_rows[b] << ", mu toward "
+                      << result["target_mean"][name].get<double>() << ")";
+            for (const auto &advantage: ADVANTAGES) {
+                const auto &cell = out[name]["pg_canon_x@" + advantage];
+                std::cout << "  " << advantage << " " << cell["adam_dz_mean"].get<double>() << " ("
+                          << cell["adam_dz_se"].get<double>() << ")";
+            }
+            std::cout << std::endl;
         }
-        std::cout << std::endl;
-    }
     return 0;
 }

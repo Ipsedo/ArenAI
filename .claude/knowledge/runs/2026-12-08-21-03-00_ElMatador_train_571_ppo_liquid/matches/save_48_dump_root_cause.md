@@ -1546,3 +1546,32 @@ and scratch `side_head.py` (< 100 m, + AUC of `mu_canon_x` alone).
 - Next link: the Adam step of the run advantage on the $\mu_{yaw}$ head (and the liquid input layer) at s4 projected on
   « turn toward the off-field side », vs an oracle advantage (M24's instrument moved from the panorama encoder to the
   head); then what the other terms of the same step (in-view rows, other heads, entropy, KL stop) do to that direction.
+
+## M48 — the head's step at s4: how much does one update turn toward the off-field side? (2026-12-12 18:11–18:38)
+
+Launch authorised (G7, « Lancer », announced as the last on P1 with its stopping point): s4, side 300, sampled,
+256 episodes, `--features` (export `save_4_side300_feat256`, 1.9 M rows). Instrument (offline, 15 s, scratch
+`head_step.py`): the μ head is linear, $\mu_{yaw} = w^\top h + b$ ($h$ = 128 head inputs; known answer: $R^2$ = 1.00000);
+only the canon-yaw policy term touches its row of $w$: $g = \tfrac{1}{n}\sum_i \hat A_i\,\tfrac{u_i-\mu_i}{\sigma_i^2}\,h_i$
+(SGD, epoch 1; $u$ pre-tanh action). Effect on « μ toward the nearest » for a target population $T$:
+$\Delta = g^\top e_T$, $e_T = \mathbb{E}_T[s_i h_i]$ ($s_i$ = +1 when +μ turns toward). se over 32 episode blocks.
+Oracle advantage = yaw noise toward the target, on the target rows.
+
+| target | oracle step | run step (all rows) | run / oracle | $\lVert e_T\rVert$ |
+|---|---|---|---|---|
+| off-field nearest (30–150°, < 100 m) | 291 ± 18 (×10⁻³) | **+4.1 ± 8.2 (+0.5 se)** | 1.4 % (≤ 7 % at +2 se) | 0.43 |
+| in-view nearest (2–22.5°, < 100 m) | 1 022 ± 32 | **+158 ± 33 (+4.8 se)** | 15 % | 1.28 |
+
+$\cos(e_{off}, e_{in})$ = +0.02. Of the in-view push, off-field rows give +95 (+4.7 se), in-view rows +64 (+3.3 se).
+
+- Rule written before (≥ 3× with both > 2 se ⟹ named; off-field > 2 se and comparable ⟹ trunk; else undecided):
+  **by its letter undecided** (off-field push not resolved), but the « comparable ⟹ trunk undoes it » branch is
+  excluded (off ≤ 20 vs in ≥ 92 at 2 se): one update turns μ toward an in-view enemy ≥ 4.5× (point 39×) more than
+  toward an off-field one.
+- Mechanism consistent with the numbers (lead, not a measured chain): $\Delta_T \approx \rho_T\,\lVert e_T\rVert^2$ up to
+  the oracle scale — the head's push toward a target is the credit times the squared amplitude of that target's
+  side in $h$; $\lVert e_{in}\rVert^2 / \lVert e_{off}\rVert^2$ = 9.0, $\rho_{in}/\rho_{off}$ ≈ 2 (M46) ⟹ ≈ 18× predicted.
+  The off-field side is readable in $h$ (AUC 0.73, M47) but with a mean amplitude 3× smaller and orthogonal to the
+  in-view one; the trunk's gradient to amplify it passes through the head weight on it, itself small — a slow
+  two-factor (saddle) growth. Not measured: the trunk's side of that product.
+- Stopping point reached: no further launch on P1 without a new request.

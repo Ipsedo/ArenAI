@@ -1368,3 +1368,25 @@ chance (0.494; free 0.641).
   developer (« c'est encore un coup de pansement à la con ») — a hand-designed path that compensates the missing credit.
   The measurement stands: the off-field side is in the panorama columns and not in the head inputs.
 
+
+## M41 — root cause of C1: a stationary point of the per-decision gradient (2026-12-12, existing exports)
+
+Mean yaw command toward the nearest (< 150 m, °/decision, response applied) by |yaw| band
+0–5 / 5–10 / 10–15 / 15–20 / 20–25 / 25–30 / 30–40 / 40–60 / 60–90 / 90–150°:
+571 s10 0.71 / 1.67 / 1.29 / 1.32 / 1.47 / 1.16 / 0.50 / 0.34 / 0.36 / 0.17; s24 0.09 / 0.91 / 1.39 / 0.84 / 0.96 / 0.67 /
+0.68 / 0.63 / 0.36 / 0.26; s48 0.55 / 2.72 / 2.22 / 1.00 / 0.74 / 0.89 / 0.24 / 0.15 / 0.10 / 0.11; 570 s36 0.09 beyond 30°.
+Zoom engaged on every decision from s10 (`p_zoom` > 0.5 on 100 % of decisions, with or without a target): main field
+± 22.5°. Nearest < 150 m: in the zoomed field 0.34–0.36, at 22.5–39.6° 0.06–0.07, beyond 39.6° 0.58–0.59.
+Panorama cameras are attached to the canon (`panorama_camera.cpp`): column = gun-relative bearing.
+
+- **Root cause**: under the policy, $Q^\pi(s, a)$ is flat in the yaw action whenever the nearest enemy is outside
+  the field: reaching the field takes $(|\theta| - 22.5°)/18°$ coordinated decisions and no one-decision deviation
+  changes any later event (M25: null at every horizon; M35–M36: only a jump that lands the enemy in the field is worth
+  anything; M39: no baseline changes this). Hence $\partial J/\partial \mu_{yaw} = \mathbb{E}[(Q^\pi - V^\pi)\,\partial \log\pi/\partial\mu] = 0$
+  there: « ignore the off-field enemy » is a stationary point of the per-decision policy gradient. The turning front
+  stalls at the field edge from s10 (formed by 280 k, never advanced), and the only input that sees the 58 % of
+  enemies beyond 40° — the panorama — never receives a gradient (M24) and is not wired to the head (M40). The
+  undoing of gestures (M25, M32) is a consequence. Global improvement exists: a held turn +1.7 return (M26).
+- **Correction of M36**: the 45° arm tested a fixed partial jump, not the estimator of option B (a Gaussian offset
+  of sd $180°\,\sigma_o$ whose samples that land the enemy in the field carry the +0.073 of M35). The M6 verdict on B
+  rests on the wrong evaluator; B is undecided, not discarded.

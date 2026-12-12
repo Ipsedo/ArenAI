@@ -34,6 +34,21 @@ floor, credit horizon, exploration, optimisation budget, representation…). For
 measurement whose outcome differs from its competitors'. Pick by eliminations per unit of cost.
 Instruments: `docs/rl_method.md` §Procedure 4.
 
+**Investigation budget** (developer, 2026-12-12, after a day of eight G7 launches on one link with
+no verdict: « je pensais qu'on allait vite être fixé », « trouve un moyen réaliste au niveau du
+temps de trancher »). Before the first launch of an investigation, in chat, one block:
+- **total cost**: every launch the plan needs, summed, wall-clock and end time — not launch by
+  launch;
+- **stopping point**: the verdict that ends it, and the budget after which it stops undecided;
+  no launch beyond it without a new request typed by the developer;
+- **power**: per evaluator, predicted effect vs the se of the planned n (from an existing export
+  or a timed slice). Predicted effect < 2 se ⟹ not launched: resize it or find another evaluator;
+  a null from an underpowered test is never reported as evidence.
+- **analytic first**: before any probe, try computing the quantity from tensors already exported
+  (a linear head, the advantage, a critic value: its exact gradient or step is algebra on the
+  export, seconds, no launch). 2026-12-12: the step of the linear μ head on `--features`
+  exports (2 s) decided what a day of gradient probes had not.
+
 ## 4. Run the fast evaluators — launch through G7
 
 Free: writing new analysis scripts over existing exports, adding a probe export or a new probe

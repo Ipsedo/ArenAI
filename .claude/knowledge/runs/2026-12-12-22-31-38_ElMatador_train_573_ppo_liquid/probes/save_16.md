@@ -214,3 +214,24 @@ $\gamma$ 0.998, corr with the trigger's exploration noise:
 - Reading with 571's oracle-gun result (one tank in four laid by an oracle: 4.61 late hits vs 0.21, never dry): a kept
   shell is cheap because the policy rarely finds and hits a target later; the dump follows from that, not from a missing
   reward term.
+
+## Where a kept shell's later use is lost, and what the heading jump does on target (existing exports, < 10 s each)
+
+Armed decisions after 30 s (step ≥ 300), side 500 sampled, by shot opportunity (line of sight not checked):
+
+| class | 573 s16 (n 34 472, armed 0.11 of late decisions) | 571 s48 (n 56 348, armed 0.15) |
+|---|---|---|
+| nearest < 150 m off the zoomed field (≥ 22.5°) | **0.685** | 0.415 |
+| no enemy < 150 m | 0.151 | 0.444 |
+| in field, gun > 5° off | 0.091 | 0.072 |
+| gun within 5° of a target | 0.073 (target median 245 m, 0.74 beyond 150 m) | 0.070 (238 m) |
+
+- A kept shell finds no use late mainly because the nearest enemy is off-field: the turn is the bottleneck of a shell's worth.
+
+Heading jump $180°\,|o|^3$ at s16: sampled median 3.1°, p90 41.7°, ≥ 30° on 0.156 of decisions ($\sigma_o$ median 0.22);
+off-field nearest median |yaw| 108° needs $|o|$ ≈ 0.84 = 2.6 $\sigma_o$; a sampled jump lands it in the field (toward, within
+22.5°) on 0.024 of off-field decisions. **On target** (best target < 5°, < 150 m, armed, n 25 032): the sampled jump exceeds
+5° on **0.311** of decisions (> 10°: 0.232), the mean jump (deterministic, game) on **0.278** ⟹ the gun stays on target ≈ 3
+decisions (0.3 s). Explains the 0–5° band leaving at −2.16°/decision and the game's lower « armed within 5° » (0.15 vs 0.20–0.33).
+- Lead: a full-range (± 180°) heading action decided every 0.1 s leaks large jumps everywhere — through its noise and
+  through its mean — spoiling holding and diluting the off-field turn's credit (side-blind, §credit).

@@ -32,3 +32,29 @@ Nearest < 150 m; « toward » = per-decision drop of |yaw| on consecutive decisi
 - Off-field entries: an enemy beyond 40° reaches the field (< 22.5°) in 0.90 of cases, median 2.2 s (571 s19 0.82 / 3.3 s, s48 0.68 / 3.6 s) — consistent with a side-blind random walk of the jump, not with an informed turn.
 - On target the gun leaves faster: 0–5° band −2.16 vs −1.02 / −0.73 °/dec; turret < 5° of the nearest 0.19 vs 0.215 / 0.242 — matches the weaker game « armed within 5° » (0.15 vs 0.20–0.33).
 - Shot range (shots from step 10, distance of the aimed target): median 120 m (571 s19 109, s48 123), > 100 m 0.57 (0.57 / 0.60), > 150 m 0.43 (0.38 / 0.41) with hit / shell 0.17 (0.13 / 0.15); 0–60 m 0.64, 60–100 m 0.51, 100–150 m 0.22. Game: impacts on the player median 52 m (571 s48 74 m, 570 s19 40 m), > 100 m 0.10.
+
+## Why the jump does not turn toward the off-field side: its credit at s16 (existing export, < 1 min)
+
+`turn_credit_decomposition.py` on the s16 export with the canon_o columns renamed to canon_x (scratch copy `o16.csv`):
+$z = (\operatorname{atanh} a_o - \mu_o)/\sigma_o$ signed toward the nearest; slope per σ of jump noise; trainer advantage
+$\hat A$ = norm(GAE(r/σ_R, critic) + c F/σ_R), σ_R 2.945. Known answer met: in view armed $\Delta|\text{yaw}|_1$ −2.13°/σ (−18.6 se).
+
+| cell (nearest 30–150°) | n | $\Delta|\text{yaw}|_1$ / $_{10}$ / $_{30}$ (°/σ) | adv slope (se) | gae (se) |
+|---|---|---|---|---|
+| 0–60 m armed | 8 432 | −2.56 / −2.50 / +0.80 | +0.064 (+2.8) | +2.6 |
+| 0–60 m dry | 16 470 | −1.91 / −1.76 / −0.05 | +0.007 (+1.5) | +0.9 |
+| 60–100 m armed | 24 670 | −2.92 / −2.92 / −0.02 | +0.020 (+2.2) | +1.8 |
+| 60–100 m dry | 35 657 | −2.76 / −2.69 / −0.08 | +0.003 (+1.7) | −0.3 |
+| 100–200 m armed | 13 595 | −3.50 / −3.73 / −0.30 | +0.012 (+2.7) | +1.9 |
+| 100–200 m dry | 39 777 | −3.11 / −2.56 / −0.18 | +0.002 (+2.9) | −1.5 |
+
+Off-field 60–200 m every row: corr($z$, $\hat A$) +0.0097.
+
+- A jump toward the off-field nearest moves the gun (−2.5 to −3.5°/σ at the next decision, still there at 10 decisions)
+  and is gone by 30 decisions (|Δ| ≤ 0.8°/σ, within 1.2 se) — the gesture does not last 3 s.
+- It is credited, weakly: corr ≈ 0.01–0.06 on armed rows (+2.2 to +2.8 se per cell), ≈ 0.002–0.007 on dry rows, which are
+  59–75 % of off-field rows (reserve dumped). Same order as the yaw's off-field credit during learning (M46: s4 0.020,
+  s8 0.007), far below the 0.06 of sparse imposed held jumps (M52). By M50 ($\Delta_{head} \approx \rho\,\times$ oracle step),
+  the μ_o row moves toward the side at ≈ 1 % of a clean step ⟹ consistent with corr(μ_o, side) 0.01–0.07.
+- Open: whether the side is readable in the head inputs at s16 (M47: 0.73 at s4, 0.62 at s48 for 571) — needs a
+  `--features` export.

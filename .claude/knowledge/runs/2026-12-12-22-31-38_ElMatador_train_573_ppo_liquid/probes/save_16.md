@@ -58,3 +58,23 @@ Off-field 60–200 m every row: corr($z$, $\hat A$) +0.0097.
   the μ_o row moves toward the side at ≈ 1 % of a clean step ⟹ consistent with corr(μ_o, side) 0.01–0.07.
 - Open: whether the side is readable in the head inputs at s16 (M47: 0.73 at s4, 0.62 at s48 for 571) — needs a
   `--features` export.
+
+## Is the off-field side readable by the head at s16? (2026-12-13 17:42–18:00, G7 « Lancer »)
+
+Sampled probe s16, side 500, 32 episodes, `--features` + `--panorama_features` (export `save_16_side500_feat`, same binary).
+Rule written before: head-input side AUC ≥ 0.60 ⟹ the side reaches the head, the block is the weak credit; at chance ⟹
+the panorama is not wired to the head. `panorama_bearing_decoding.py` (side, |yaw| 30–150°, CV by tank-episode) + scratch
+AUC of $-\mu$ alone (sign: toward = negative, §credit).
+
+| side AUC, off-field nearest | n | panorama enc. | head inputs | main view | $\mu_o$ alone | $\mu_x$ alone | shuffled |
+|---|---|---|---|---|---|---|---|
+| 0–60 m | 47 793 | 0.725 | **0.684** | 0.513 | 0.558 | 0.512 | 0.497 |
+| 60–100 m | 114 722 | 0.625 | **0.586** | 0.505 | 0.511 | 0.499 | 0.506 |
+| 100–200 m | 94 577 | 0.580 | **0.564** | 0.519 | 0.510 | 0.477 | 0.493 |
+
+- Controls met (shuffled 0.49–0.51; main view blind 0.51–0.52).
+- < 60 m: side in the head inputs (0.68 ≥ 0.60), $\mu_o$ reads 0.56 of it ⟹ block between head inputs and $\mu_o$: the weak
+  credit (corr 0.01–0.06, §credit; M50 mechanism) — same pattern as 571 s4 (M47: 0.72 / μ 0.55).
+- 60–200 m (78 % of rows): the panorama encoding itself carries the side weakly (0.63 / 0.58; 571 s4 at side 300: 0.77 at
+  60–100 m) and the head inputs less (0.59 / 0.56) ⟹ at range the side is barely in the representation; nothing for $\mu_o$ to read.
+- One seed, train rules, one save; panorama AUC at side 500 vs 571's side 300 not equal-condition.

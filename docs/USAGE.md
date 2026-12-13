@@ -25,7 +25,7 @@ Bundled agents (picked in the menu):
 
 ```
 resources/trained_models/ppo_liquid/config.json
-resources/trained_models/ppo_liquid/save_18/actor.pt    # PPO Liquid (easy)
+resources/trained_models/ppo_liquid/save_23/actor.pt    # PPO Liquid (easy)
 ```
 
 Your own agent: in the menu's AI page, pick the agent type (`ppo`, `ppo_liquid`, `ppg`) and a

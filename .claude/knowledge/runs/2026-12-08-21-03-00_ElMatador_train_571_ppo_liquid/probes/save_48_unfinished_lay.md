@@ -112,3 +112,43 @@ firing near aligned · firing far 2–5° · firing at nothing:
 - Standing: only « hit paid by its precision » moves the credit, at 60–100 m only; miss cost discarded (573 note).
 - Why event-reward variants have so little grip: a reward is non-zero on 0.012 of decisions (positive on 0.006) in this
   export; 11-19 rule recorded then: credit on events alone caps near a correlation of 0.02 for the turret.
+
+## Dense bell on the shell's passing distance (2026-12-13 night; the developer: « une sorte de cloche autour de chaque ennemi qui décroit avec la distance de l'obus […] pour être négatif si l'obus est loin de tout »)
+
+Prior: the miss-distance shot reward existed 07-21 → 11-06 (`comparisons/2026-11-02_ammo-dump-is-the-reward-optimum.md`:
+tolerance 10 m + 6°·D = 68 m at D 550, a 26 m miss paid 0.068 against 0.1 for a hit ⟹ a shot bonus; run 477 centred
+version ⟹ mute trigger). Recorded law (11-04): mean value of a shot negative ⟹ trigger absorbed to 0 (465, 471, 487),
+positive ⟹ dump. The candidate differs by its width (metres, not tens of metres) and its negative floor.
+
+Candidate, added to today's reward, per shell: $B(d) = (A + c)\,e^{-d^2/2\sigma^2} - c$, $A$ = 0.3, $\sigma$ the width, $c$ the
+floor. Scratch `bell.py` ($d$ = exported closest approach, 3–7 m for any hit: grades near misses only) and `bell_line.py`
+($d$ = passing distance of the gun line to the best-aligned enemy's centre at the shot: grades hits too). Exports 571
+`save_0_side300_sto`, `save_2_side300`, `save_4_side300`, `save_48_side500_sto_feat`. Rules written before the reading:
+aim signal iff the fine-correction credit at 60–100 m is ≥ +3.4 se and the far one ≥ +1 se; extinction flag iff the mean
+value of a fired shot is < 0 on the untrained save.
+
+`bell_line.py`, credit in se units (3 s return), save_48 unless said:
+
+| | today | 2 m, floor 0 | 2 m, floor −0.02 | 2 m, floor −0.1 | 4 m, floor −0.1 |
+|---|---|---|---|---|---|
+| fine correction 60–100 m | +2.4 | +2.4 | +2.4 | +2.6 | +1.9 |
+| fine correction 100–250 m | −1.5 | −1.1 | −1.1 | −1.2 | −1.2 |
+| firing, near and gun < 2° | +2.5 | +3.1 | +3.1 | +3.1 | +3.0 |
+| same, save_4 | +3.8 | +5.2 | +5.2 | +4.9 | +5.0 |
+| firing, far and gun 2–5° | −0.5 | −0.8 | −1.0 | **−2.1** | −1.8 |
+| firing at nothing within 5° | +1.2 | +1.0 | +0.6 | −0.8 | −0.6 |
+| same, save_4 | −2.9 | −3.1 | −3.3 | −4.3 | −3.7 |
+| mean value of a shot, save_0 (hit / shell 0.071) | +0.034 | +0.052 | +0.033 | **−0.042** | +0.003 |
+| same, save_2 | +0.063 | +0.089 | +0.071 | −0.002 | +0.048 |
+
+- **Aim rule not met**: the credit of a fine turret correction does not rise (+2.4 → +2.4 / +2.6), the far one stays ≤ 0.
+  With `bell.py` (closest approach) it falls to +2.0 / +2.1: paying near misses like hits flattens the hit.
+- **Trigger sharpened**: firing aligned is credited more (+2.5 → +3.1, early +3.8 → +5.2); with a floor of −0.1 firing far
+  and misaligned becomes discouraged (−0.5 → −2.1 se) and firing at nothing is no longer encouraged — what the flat miss
+  cost alone did not do (573 note).
+- **Extinction flag** at floor −0.1 with the 2 m bell (mean shot −0.042 on the untrained save, −0.002 at save_2); none at
+  −0.02 (effect on far shots halved, −1.0 se) nor with the 4 m bell (+0.003: at the edge).
+- Verdict: partial — acts on the trigger, not on the fine lay; reported, not put as an option (M6). Policy not retrained.
+- **Correction of the 573 note**: the trigger extinctions of runs 465, 471, 487 happened under scarcity without refill
+  (timeline note, era 1), not under the refill rule; the « no extinction predicted » of the miss-cost replay is therefore
+  contradicted by history and stands only as « the one-decision credit does not show it ».

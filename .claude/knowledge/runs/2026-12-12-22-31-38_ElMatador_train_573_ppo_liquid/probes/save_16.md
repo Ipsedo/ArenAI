@@ -320,7 +320,8 @@ Credit of firing (se) at $m$ = 0 → 0.16 → 0.48:
   The gun does not close the last 3° at any range (turret rate 180°/s): near targets tolerate it, far ones do not. « Best
   target » may change identity between the two instants (32 tanks): the reading is « within 1° of any living enemy ».
 - Early training (571 s4): no cell's credit moves with $m$ (a kept shell is re-fired 0.1 s later) ⟹ no trigger extinction
-  predicted by this reading; the extinctions of runs 345 / 392 / 465 / 471 / 479 / 487 were under the refill rule, where every
-  shot was marginal — premise gone since 2026-12-01. No export at save_0.
+  predicted by this reading. Corrected 2026-12-13: the extinctions of runs 465 / 471 / 487 happened under scarcity
+  without refill (timeline note, era 1), so history contradicts « no extinction »; the reading only says the one-decision
+  credit does not show it. No export at save_0 was used here (571 `save_0_side300_sto` exists).
 - Consequence for the audit section above: the 0.09-vs-0.5 gap is arithmetic of the rules, but it is not what holds the
   loop; the link that holds it is the gun not finishing its lay, so that waiting never improves the shot.

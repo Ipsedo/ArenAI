@@ -186,3 +186,31 @@ hit probability by (best angle, distance) cell from the export's shots, refund +
   and the expected waste, only makes the credit block-level: correlated exploration noise (removed 2026-11-21).
 - Stopping point of this investigation: no candidate passes; a per-shot cost in the reward (removed 2026-11-07 after ≥ 10
   attempts) re-opens only on the developer's typed request.
+
+## Is the reward misformulated for the dump? (existing export, < 1 min each)
+
+The developer: « c'est que mon reward est mal formulé ou qu'il y a un problème ». Reward at `60b3885b`: per tank
+$r = 3\,d_{dealt} + k - d_{recv} - D$ ($d$ = health fraction, kill $k$ = +1, death $D$ = 1; hit ×3 since `34d2928d`
+2026-11-10, no decision row); all-dry ⟹ living tanks truncated with next value 0 (correct: no hit possible any more);
+max steps also cut at 0. Positive part = 0.71 of $\sum|r|$.
+
+Reweighting by sign ($r^+ \approx 3d_{dealt} + k$, $r^- \approx -d_{recv} - D$; scratch `reweight.py`), critic-free return
+$\gamma$ 0.998, corr with the trigger's exploration noise:
+
+| weighting | leak, 1 decision | leak, 3 s | aligned < 2°, 1 decision |
+|---|---|---|---|
+| current (hit ×3, received ×1) | −0.010 (−3.7 se) | −0.035 (−12.0) | −0.008 |
+| symmetric (hit ×1, received ×1) | −0.006 (−2.0) | −0.019 (−6.6) | −0.011 |
+| survival ×3 (hit ×3, received ×3) | −0.006 | −0.019 | −0.011 |
+| limit: survival only | **+0.005 (+1.8)** | **+0.018 (+6.3)** | −0.013 |
+| limit: hits only | −0.013 (−4.4) | −0.042 (−14.4) | −0.005 |
+
+- Weighting survival more makes waste *less* punished; under survival alone waste is credited. The lever « price
+  vulnerability more » fails its removal test in the wrong direction. Waste is punished through lost future hits only.
+- Survival-only credit is not the all-dry cut: it is present with > 300 decisions left (+0.015, +4.7 se). Per-decision split
+  by distance (damage received in the next 3 s after a leak decision: hit / miss / none) shows no protective effect of a
+  missed shot (< 60 m −0.177 / none −0.158; 60–100 m −0.088 / −0.082) ⟹ mechanism of the block reading unresolved
+  (survival-in-window selection of the 3 s block is a candidate); not used.
+- Reading with 571's oracle-gun result (one tank in four laid by an oracle: 4.61 late hits vs 0.21, never dry): a kept
+  shell is cheap because the policy rarely finds and hits a target later; the dump follows from that, not from a missing
+  reward term.

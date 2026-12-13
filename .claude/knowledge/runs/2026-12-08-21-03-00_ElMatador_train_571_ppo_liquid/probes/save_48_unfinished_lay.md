@@ -75,3 +75,40 @@ per sd; armed, nearest = best-aligned, same target; mean of per-episode slopes):
   60–100 m carries to far targets is a learning claim no replay decides.
 - The negative credit at 3–6° (turning toward the tracked target is credited against, today and graded) is not explained.
 - Not re-opened: curriculum toward far sides (570 §18), miss cost (573 note), resolution / zoom (570 §10–§11: not the bound).
+
+## Reward leads, several at once (2026-12-13 night; the developer: « c'est qu'il y a un problème plus général dans la récompense, cherche plusieurs pistes »)
+
+Circle named first (prior notes: `comparisons/2026-11-30_reward-landscape-557-558.md`, same question asked on 11-30;
+`comparisons/2026-12-11_shell-economy-dump-timeline.md`): the event reward $3\,d_{dealt} + k - d_{recv} - D$ has not changed
+since `34d2928d` (11-10); everything varied around it is (a) a price on the shot or the reserve — fire / miss cost, empty
+penalty, refill, starvation — each extinguished the trigger or moved the dump, (b) a state signal for the aim — the aim
+potential, ≥ 8 trials then four forms from 11-30 to 12-06, off in practice since $c$ = 1. Never varied: what one hit is worth.
+
+Reward read at HEAD: a hit pays 3 × damage / the health of the **part** hit — chassis 10 points ⟹ 0.3, wheel / turret /
+canon 5 points ⟹ 0.6; the tank dies when any part is at 0. Scratch `part_pay.py`, `reward_variants.py` on
+`save_48_side500_sto_feat` (32 ep., sampled; 7 221 single hits, reward found at the landing step for 0.95), < 3 s each.
+
+New fact — **the hit pays more off the centre**: hits 0.575 chassis / 0.347 small part / 0.078 kill, mean 0.495. Reward per
+hit (kill excluded) by gun-to-chassis-centre angle at the shot, 0–1 / 1–2 / 2–3 / 3–5°: 0.356 / 0.404 / 0.421 / 0.460 under
+60 m, 0.381 / 0.413 / 0.417 / 0.440 at 60–100 m (se 0.005–0.009), small-part share 0.19–0.26 → 0.46–0.54; aiming 1–3° above
+the centre (turret) 0.447–0.479 per hit against 0.341–0.359 at the centre. Reward per **shot**: under 60 m 0.408 / 0.425 /
+0.399 / 0.365 (maximum at 1–2°), 60–100 m 0.366 / 0.359 / 0.290 / 0.210 ⟹ inside 2–3° the premium of the small parts cancels
+the hits lost. Every aim error of the knowledge base, and the aim potential, are measured to the chassis centre.
+
+Variants replayed, rule written before (lead iff the credit of a fine correction at 60–100 m gains ≥ 1 se unit over today,
+or the far cell turns positive). Credit in se units, 3 s return: fine correction 60–100 m · fine correction 100–250 m ·
+firing near aligned · firing far 2–5° · firing at nothing:
+
+| variant | 571 s48 | 573 s16 |
+|---|---|---|
+| today | +2.4 · −1.5 · +2.5 · −0.5 · +1.2 | +1.9 · −0.8 · +1.1 · +1.0 · +1.0 |
+| no kill bonus (kill = 0.15 / 0.13 of the positive reward) | +1.9 · −1.6 · +2.3 · −0.3 · +1.1 | +1.5 · −0.7 · +1.1 · +0.9 · +1.4 |
+| same pay for every part | +2.4 · −1.2 · +2.5 · −0.7 · +1.2 | +2.1 · −0.6 · +1.3 · +0.8 · +0.9 |
+| hits and kills only (damage taken + death = 0.30 of Σ\|r\|) | +2.2 · −1.3 · +2.4 · −0.6 · +0.9 | +1.7 · −0.7 · +1.6 · +0.4 · +0.2 |
+| hit paid by its precision (section above) | +3.4 · −1.5 | – |
+
+- **None of the three is a lead**: the kill bonus carries signal (removing it lowers the credit), the damage taken is not
+  the noise, equal pay per part moves nothing in the trainer's credit although the premium exists.
+- Standing: only « hit paid by its precision » moves the credit, at 60–100 m only; miss cost discarded (573 note).
+- Why event-reward variants have so little grip: a reward is non-zero on 0.012 of decisions (positive on 0.006) in this
+  export; 11-19 rule recorded then: credit on events alone caps near a correlation of 0.02 for the turret.

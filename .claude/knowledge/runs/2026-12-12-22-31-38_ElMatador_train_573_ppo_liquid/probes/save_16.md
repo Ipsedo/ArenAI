@@ -165,3 +165,24 @@ Reserve potential (candidate): one-step $F_{res} = c\,p\,(\gamma\,n_{t+1} - n_t)
   decision cadence dilutes the trigger's credit (lead for a coarser trigger timescale, observational).
 - Jump: no return signal at any timescale up to 3 s (its earlier credit was the aim potential's) ⟹ turning to an off-field
   enemy does not pay in events within the episode horizon read here; not a cadence effect.
+
+## Removal test of a slower trigger cadence (existing export, accounting replay, ≈ 1 min)
+
+Candidate: the fire head sampled once every $K$ decisions, the drawn « fire » spends one shell at the first armed decision of
+the block (at most one shell per block). Replay on `save_16_side500_feat`, policy unchanged: `p_fire` at the block start,
+hit probability by (best angle, distance) cell from the export's shots, refund +2 three decisions later; one draw.
+
+| $K$ | emptied | shots / tank | leak shots | aligned < 2° shots |
+|---|---|---|---|---|
+| 1 (known answer: 0.68) | **0.37 — not met** | 17.7 | 7.2 | 5.2 |
+| 5 | 0.03 | 6.6 | 2.2 | 2.1 |
+| 10 | 0.00 | 3.4 | 1.1 | 1.1 |
+| 30 | 0.00 | 1.2 | 0.4 | 0.4 |
+
+- Known answer not met (0.37 vs exported 0.68): the replay is not a valid instrument for the emptied share.
+- Structural, independent of that: one shell per block caps the fire rate at $1/(K \times 0.1\,\text{s})$ and cuts aligned shots
+  in the same proportion as wasted ones (5.2 → 1.1 at $K$ 10) ⟹ the candidate is a fire-rate limit (refused 2026-10-25,
+  2026-11-09), not a removal of the cause; **not proposed**. Holding the trigger's noise over a block instead keeps the rate
+  and the expected waste, only makes the credit block-level: correlated exploration noise (removed 2026-11-21).
+- Stopping point of this investigation: no candidate passes; a per-shot cost in the reward (removed 2026-11-07 after ≥ 10
+  attempts) re-opens only on the developer's typed request.

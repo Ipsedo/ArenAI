@@ -21,14 +21,7 @@ All commands run from the repo root, on a `./build_linux.sh` tree (`build/`).
 
 Resources are read from `resources/` next to the executable (copied there by the build).
 
-Bundled agents (picked in the menu):
-
-```
-resources/trained_models/ppo_liquid/config.json
-resources/trained_models/ppo_liquid/save_23/actor.pt    # PPO Liquid (easy)
-```
-
-Your own agent: in the menu's AI page, pick the agent type (`ppo`, `ppo_liquid`, `ppg`) and a
+No trained agent is bundled. Your own agent: in the menu's AI page, pick the agent type (`ppo`, `ppo_liquid`, `ppg`) and a
 `save_K/` folder holding `actor.pt`; `config.json` is taken from that folder or its parent.
 
 ## Train

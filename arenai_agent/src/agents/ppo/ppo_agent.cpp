@@ -17,6 +17,10 @@ namespace arenai::agent {
         actor->to(device);
     }
 
+    std::vector<core::Action> TorchPpoAgent::act(const std::vector<core::State> &states) {
+        return act(TorchState(states), false).to_actions();
+    }
+
     TorchAction TorchPpoAgent::act(const TorchState &state, const bool sample) {
         TorchAction action;
         torch::Tensor continuous_pre_tanh;

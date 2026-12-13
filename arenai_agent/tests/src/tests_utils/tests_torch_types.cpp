@@ -1,3 +1,5 @@
+#include <cmath>
+
 #include <agents/torch_types.h>
 
 #include <arenai_agent_tests/tests_utils/tests_torch_types.h>
@@ -6,6 +8,70 @@
 using namespace arenai;
 using namespace arenai::core;
 using namespace arenai::agent;
+
+TEST_F(TorchTypesTest, SingleActionMapping) {
+    const auto continuous = torch::tensor({{0.1f, -0.2f, 0.3f, -0.4f}});
+    const auto discrete = torch::tensor({{1.f, 0.f}});
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    ASSERT_EQ(actions.size(), 1);
+    ASSERT_FLOAT_EQ(actions[0].left_joystick.x, 0.1f);
+    ASSERT_FLOAT_EQ(actions[0].left_joystick.y, -0.2f);
+    ASSERT_FLOAT_EQ(actions[0].right_joystick.x, 0.027f);
+    ASSERT_FLOAT_EQ(actions[0].right_joystick.y, -0.064f);
+    ASSERT_TRUE(actions[0].fire_button.pressed);
+    ASSERT_FALSE(actions[0].zoom_button.pressed);
+}
+
+TEST_F(TorchTypesTest, AimAxesCubicResponse) {
+    const std::vector<float> values{-1.f, -0.5f, 0.f, 0.26f, 0.5f, 1.f};
+
+    for (const float a: values) {
+        const auto continuous = torch::tensor({{a, a, a, a}});
+        const auto discrete = torch::tensor({{1.f, 0.f}});
+
+        const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+        ASSERT_FLOAT_EQ(actions[0].right_joystick.x, a * a * a);
+        ASSERT_FLOAT_EQ(actions[0].right_joystick.y, a * a * a);
+        ASSERT_FLOAT_EQ(actions[0].left_joystick.x, a);
+        ASSERT_FLOAT_EQ(actions[0].left_joystick.y, a);
+        ASSERT_TRUE(actions[0].fire_button.pressed);
+        ASSERT_FALSE(actions[0].zoom_button.pressed);
+    }
+}
+
+TEST_F(TorchTypesTest, AimNoiseAttenuated) {
+    constexpr float sigma = 0.05f;
+    const auto continuous = torch::tensor({{0.f, 0.f, sigma, -sigma}});
+    const auto discrete = torch::zeros({1, 2});
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    ASSERT_NEAR(actions[0].right_joystick.x, 0.000125f, 1e-9f);
+    ASSERT_NEAR(actions[0].right_joystick.y, -0.000125f, 1e-9f);
+}
+
+TEST_F(TorchTypesTest, IndependentFireAndZoom) {
+    const auto continuous = torch::zeros({1, model::ENEMY_NB_CONTINUOUS_ACTION});
+    const auto discrete = torch::tensor({{0.f, 1.f}});
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    ASSERT_FALSE(actions[0].fire_button.pressed);
+    ASSERT_TRUE(actions[0].zoom_button.pressed);
+}
+
+TEST_F(TorchTypesTest, BothActionsEngagedTogether) {
+    const auto continuous = torch::zeros({1, model::ENEMY_NB_CONTINUOUS_ACTION});
+    const auto discrete = torch::tensor({{1.f, 1.f}});
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    ASSERT_TRUE(actions[0].fire_button.pressed);
+    ASSERT_TRUE(actions[0].zoom_button.pressed);
+}
 
 TEST_F(TorchTypesTest, SingleStateToTensor) {
     constexpr int H = core::VISION_HEIGHT, W = core::VISION_WIDTH;
@@ -118,6 +184,67 @@ TEST_F(TorchTypesTest, RejectsAProprioceptionOfTheWrongSize) {
 
     ASSERT_THROW(TorchState({state}), c10::Error);
 }
+
+TEST_P(TensorToActionsParamTest, BatchSizePreserved) {
+    const auto batch = GetParam();
+
+    const auto continuous = torch::randn({batch, model::ENEMY_NB_CONTINUOUS_ACTION});
+    const auto discrete = torch::rand({batch, 2});
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    ASSERT_EQ(static_cast<int>(actions.size()), batch);
+}
+
+TEST_P(TensorToActionsParamTest, ContinuousValuesMatchTensor) {
+    const auto batch = GetParam();
+
+    const auto continuous = torch::randn({batch, model::ENEMY_NB_CONTINUOUS_ACTION});
+    const auto discrete = torch::rand({batch, 2});
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    auto acc = continuous.accessor<float, 2>();
+    for (int i = 0; i < batch; ++i) {
+        ASSERT_FLOAT_EQ(actions[i].left_joystick.x, acc[i][0]);
+        ASSERT_FLOAT_EQ(actions[i].left_joystick.y, acc[i][1]);
+        ASSERT_FLOAT_EQ(actions[i].right_joystick.x, std::pow(acc[i][2], 3.f));
+        ASSERT_FLOAT_EQ(actions[i].right_joystick.y, std::pow(acc[i][3], 3.f));
+    }
+}
+
+TEST_P(TensorToActionsParamTest, DiscreteButtonsConsistent) {
+    const auto batch = GetParam();
+
+    const auto discrete = torch::rand({batch, 2});
+    const auto continuous = torch::zeros({batch, model::ENEMY_NB_CONTINUOUS_ACTION});
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    auto acc = discrete.accessor<float, 2>();
+    for (int i = 0; i < batch; ++i) {
+        ASSERT_EQ(actions[i].fire_button.pressed, acc[i][0] > 0.5f);
+        ASSERT_EQ(actions[i].zoom_button.pressed, acc[i][1] > 0.5f);
+    }
+}
+
+TEST_P(TensorToActionsParamTest, WorksWithGPUTensor) {
+    const auto batch = GetParam();
+
+    auto continuous = torch::randn({batch, model::ENEMY_NB_CONTINUOUS_ACTION});
+    auto discrete = torch::rand({batch, 2});
+
+    if (torch::cuda::is_available()) {
+        continuous = continuous.cuda();
+        discrete = discrete.cuda();
+    }
+
+    const auto actions = TorchAction{continuous, discrete}.to_actions();
+
+    ASSERT_EQ(static_cast<int>(actions.size()), batch);
+}
+
+INSTANTIATE_TEST_SUITE_P(TorchTypes, TensorToActionsParamTest, testing::Values(1, 2, 4, 8, 16, 32));
 
 TEST_P(StatesToTensorParamTest, OutputShapeCorrect) {
     const auto batch = GetParam();

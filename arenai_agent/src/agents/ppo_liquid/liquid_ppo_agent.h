@@ -1,6 +1,8 @@
 #ifndef ARENAI_LIQUID_PPO_AGENT_H
 #define ARENAI_LIQUID_PPO_AGENT_H
 
+#include <arenai_agent/agent.h>
+
 #include "../../networks/recurrent/liquid_actor.h"
 #include "../torch_agent.h"
 #include "./liquid_hidden_state.h"
@@ -8,7 +10,8 @@
 
 namespace arenai::agent {
 
-    class TorchLiquidPpoAgent final : public AbstractTorchAgent {
+    class TorchLiquidPpoAgent final : public virtual AbstractAgent,
+                                      public virtual AbstractTorchAgent {
     public:
         TorchLiquidPpoAgent(
             const std::shared_ptr<LiquidActor> &actor,
@@ -17,6 +20,7 @@ namespace arenai::agent {
 
         TorchAction act(const TorchState &state, bool sample) override;
 
+        std::vector<core::Action> act(const std::vector<core::State> &states) override;
         void load(const std::filesystem::path &agent_folder) override;
 
     private:

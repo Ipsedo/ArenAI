@@ -661,13 +661,7 @@ classDiagram
     class AbstractTorchAgent {
         <<interface>>
         +act(state, sample) TorchAction
-        +load(agent_folder)
     }
-    class HeadingLead {
-        +actuate(action) Action[]
-        +reset(tank)
-    }
-    class HeadingLeadAgent
     class AbstractStepCollector {
         <<interface>>
         +on_transition(rewards, aim_shaping, done, truncated)
@@ -691,9 +685,7 @@ classDiagram
     AbstractTorchAgentFactory ..> AbstractStepCollector : stores
     AbstractTorchAgentFactory ..> AbstractTrainer : learns
     AbstractTorchAgentFactory ..> AimPotentialShaping : aim shaping with the agent's discount and scale
-    AbstractAgent <|.. HeadingLeadAgent
-    HeadingLeadAgent o-- AbstractTorchAgent : acts at the mode
-    HeadingLeadAgent *-- HeadingLead : actuates
+    AbstractAgent <.. AbstractTorchAgent : same class implements both
 ```
 
 - the **agent** chooses actions (and, while training, records what it did);
@@ -707,13 +699,9 @@ classDiagram
   $\hat A_t = \mathrm{norm}\big(\mathrm{GAE}_\lambda(r/\sigma_R)_t + c F_t/\sigma_R\big)$ ($\sigma_R$ the
   return scaler's sd, `shaped_advantages`), and the critic learns the event return only; `sac` stores $r + F$ ($c = 1$).
 
-Each concrete agent class (for example `TorchPpoAgent`) implements `AbstractTorchAgent`
-(tensors). `HeadingLead` turns its `TorchAction` into joysticks and buttons: aim response, and the
-turret heading jump `canon_o` carried per tank as a lead executed at the turret's top rate
-([neural architecture](neural_architecture.md#heads)). Training and the probes own one
-`HeadingLead`, reset at each episode start; `AgentFactory` wraps the agent in `HeadingLeadAgent`,
-the public `AbstractAgent` of the game and of `arenai_agent_match`: the game runs exactly the code
-that was trained.
+Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
+(tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used
+by the game and the probes): the game runs exactly the code that was trained.
 
 ### Training loop
 
@@ -737,12 +725,10 @@ sequenceDiagram
         Main->>Env: reset(side, side, shell_economy)
         Env-->>Main: first states
         Main->>Shaping: reset(aim_potentials())
-        Note over Main: HeadingLead.reset(tank) for every tank
 
         loop every decision, until the episode ends
             Main->>Agent: act(state, sample = true)
-            Agent-->>Main: one TorchAction per tank
-            Note over Main: HeadingLead.actuate: joysticks,<br/>heading jump carried per tank
+            Agent-->>Main: one action per tank
             Main->>Env: step(dt, actions)
             Note over Env: action_repeat physics frames<br/>(advance_frame + tick_frame, rewards summed),<br/>then one render_frame and read_states
             Env-->>Main: states, rewards, done, truncated

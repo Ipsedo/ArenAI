@@ -193,7 +193,8 @@ TEST_P(PpgSaveLoadParamTest, AgentLoadsSavedActor) {
 
     // a fresh agent reloads the saved actor and acts deterministically like it
     const auto other_factory = make_factory(cfg);
-    const auto other_agent = other_factory->get_agent();
+    const auto other_agent = std::dynamic_pointer_cast<AbstractAgent>(other_factory->get_agent());
+    ASSERT_NE(other_agent, nullptr);
     ASSERT_NO_THROW(other_agent->load(save_dir));
 
     const auto state = make_state(cfg, 4);

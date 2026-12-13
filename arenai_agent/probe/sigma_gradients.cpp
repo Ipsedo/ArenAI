@@ -15,7 +15,6 @@
 #include <arenai_model/shell_economy.h>
 #include <arenai_view/backend.h>
 
-#include "./agents/heading_lead.h"
 #include "./agents/ppo_liquid/liquid_hidden_state.h"
 #include "./agents/ppo_liquid/liquid_ppo_agent.h"
 #include "./agents/ppo_liquid/liquid_ppo_collector.h"
@@ -251,12 +250,8 @@ int main(const int argc, char **argv) {
         rollout_index++;
     };
 
-    HeadingLead heading_lead(
-        nb_tanks, wanted_frequency * static_cast<float>(env_config.at("action_repeat").get<int>()));
-
     for (int episode = 0; episode < nb_episodes; episode++) {
         auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
-        for (int tank = 0; tank < nb_tanks; tank++) heading_lead.reset(tank);
 
         bool is_done = false;
         int episode_step = 0;
@@ -294,7 +289,7 @@ int main(const int argc, char **argv) {
                         frames[i].numel());
                 }
             }
-            const auto steps = env->step(wanted_frequency, heading_lead.actuate(action));
+            const auto steps = env->step(wanted_frequency, action.to_actions());
             const TorchStep torch_step(steps);
 
             record.details = env->last_step_reward_details();

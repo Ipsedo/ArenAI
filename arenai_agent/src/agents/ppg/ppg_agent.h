@@ -1,13 +1,15 @@
 #ifndef ARENAI_PPG_AGENT_H
 #define ARENAI_PPG_AGENT_H
 
+#include <arenai_agent/agent.h>
+
 #include "../../networks/actor.h"
 #include "../torch_agent.h"
 #include "./ppg_collector.h"
 
 namespace arenai::agent {
 
-    class TorchPpgAgent final : public AbstractTorchAgent {
+    class TorchPpgAgent final : public virtual AbstractAgent, public virtual AbstractTorchAgent {
     public:
         TorchPpgAgent(
             const std::shared_ptr<DistillationActor> &actor, torch::Device device,
@@ -15,6 +17,7 @@ namespace arenai::agent {
 
         TorchAction act(const TorchState &state, bool sample) override;
 
+        std::vector<core::Action> act(const std::vector<core::State> &states) override;
         void load(const std::filesystem::path &agent_folder) override;
 
     private:

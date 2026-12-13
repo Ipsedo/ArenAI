@@ -3,7 +3,6 @@
 
 #include <arenai_agent/factory.h>
 
-#include "./heading_lead_agent.h"
 #include "./ppg/ppg_agent.h"
 #include "./ppo/ppo_agent.h"
 #include "./ppo_liquid/liquid_ppo_agent.h"
@@ -46,19 +45,17 @@ namespace arenai::agent {
     std::shared_ptr<AbstractAgent> AgentFactory::create_ppo_agent(
         const int &nb_sensors, const int &nb_continuous_actions, const int &nb_discrete_action,
         const bool cuda) {
-        return std::make_shared<HeadingLeadAgent>(
-            std::make_shared<TorchPpoAgent>(
-                std::make_shared<Actor>(
-                    nb_sensors, nb_continuous_actions, nb_discrete_action,
-                    get_value<int>("hidden_size_sensors"),
-                    get_value<std::vector<int>>("actor_hidden_sizes"),
-                    get_value<std::vector<std::tuple<int, int>>>("vision_channels"),
-                    get_value<std::vector<int>>("group_norm_nums"),
-                    get_value<std::vector<std::tuple<int, int>>>("panorama_channels"),
-                    get_value<std::vector<int>>("panorama_group_norm_nums"),
-                    get_value<int>("panorama_output_channels"), 0.f, std::vector{0.5f, 0.5f}),
-                cuda ? torch::kCUDA : torch::kCPU),
-            wanted_frequency * static_cast<float>(action_repeat));
+        return std::make_shared<TorchPpoAgent>(
+            std::make_shared<Actor>(
+                nb_sensors, nb_continuous_actions, nb_discrete_action,
+                get_value<int>("hidden_size_sensors"),
+                get_value<std::vector<int>>("actor_hidden_sizes"),
+                get_value<std::vector<std::tuple<int, int>>>("vision_channels"),
+                get_value<std::vector<int>>("group_norm_nums"),
+                get_value<std::vector<std::tuple<int, int>>>("panorama_channels"),
+                get_value<std::vector<int>>("panorama_group_norm_nums"),
+                get_value<int>("panorama_output_channels"), 0.f, std::vector{0.5f, 0.5f}),
+            cuda ? torch::kCUDA : torch::kCPU);
     }
 
     std::shared_ptr<AbstractAgent> AgentFactory::create_liquid_ppo_agent(
@@ -75,29 +72,24 @@ namespace arenai::agent {
             get_value<int>("unfolding_steps"), get_value<float>("delta_t"), 0.f,
             std::vector{0.5f, 0.5f});
 
-        return std::make_shared<HeadingLeadAgent>(
-            std::make_shared<TorchLiquidPpoAgent>(
-                actor, std::make_shared<LiquidHiddenState>(actor),
-                cuda ? torch::kCUDA : torch::kCPU),
-            wanted_frequency * static_cast<float>(action_repeat));
+        return std::make_shared<TorchLiquidPpoAgent>(
+            actor, std::make_shared<LiquidHiddenState>(actor), cuda ? torch::kCUDA : torch::kCPU);
     }
 
     std::shared_ptr<AbstractAgent> AgentFactory::create_ppg_agent(
         const int &nb_sensors, const int &nb_continuous_actions, const int &nb_discrete_action,
         const bool cuda) {
-        return std::make_shared<HeadingLeadAgent>(
-            std::make_shared<TorchPpgAgent>(
-                std::make_shared<DistillationActor>(
-                    nb_sensors, nb_continuous_actions, nb_discrete_action,
-                    get_value<int>("hidden_size_sensors"),
-                    get_value<std::vector<int>>("actor_hidden_sizes"),
-                    get_value<std::vector<std::tuple<int, int>>>("vision_channels"),
-                    get_value<std::vector<int>>("group_norm_nums"),
-                    get_value<std::vector<std::tuple<int, int>>>("panorama_channels"),
-                    get_value<std::vector<int>>("panorama_group_norm_nums"),
-                    get_value<int>("panorama_output_channels"), 0.f, std::vector{0.5f, 0.5f}),
-                cuda ? torch::kCUDA : torch::kCPU),
-            wanted_frequency * static_cast<float>(action_repeat));
+        return std::make_shared<TorchPpgAgent>(
+            std::make_shared<DistillationActor>(
+                nb_sensors, nb_continuous_actions, nb_discrete_action,
+                get_value<int>("hidden_size_sensors"),
+                get_value<std::vector<int>>("actor_hidden_sizes"),
+                get_value<std::vector<std::tuple<int, int>>>("vision_channels"),
+                get_value<std::vector<int>>("group_norm_nums"),
+                get_value<std::vector<std::tuple<int, int>>>("panorama_channels"),
+                get_value<std::vector<int>>("panorama_group_norm_nums"),
+                get_value<int>("panorama_output_channels"), 0.f, std::vector{0.5f, 0.5f}),
+            cuda ? torch::kCUDA : torch::kCPU);
     }
 
 }// namespace arenai::agent

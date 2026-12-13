@@ -152,3 +152,43 @@ value of a fired shot is < 0 on the untrained save.
 - **Correction of the 573 note**: the trigger extinctions of runs 465, 471, 487 happened under scarcity without refill
   (timeline note, era 1), not under the refill rule; the « no extinction predicted » of the miss-cost replay is therefore
   contradicted by history and stands only as « the one-decision credit does not show it ».
+
+## The bell improved for the aim: peak in a well, then read at every decision (2026-12-13 night; the developer: « tu as mon idée, améliore là pour régler la visée »)
+
+Why the narrow bell left the aim untouched: 0.71–0.83 of misses pass > 10 m from any enemy (median 24–35 m) ⟹ flat floor,
+no direction to correct. Rules written before each reading: aim met iff the fine-correction credit is ≥ +3.4 se at
+60–100 m and ≥ +1 se at 100–250 m; firing far and misaligned ≤ −2 se; mean shot > 0 on the untrained save; for step 2,
+trigger credits within 1 unit of step 1.
+
+**Step 1 — peak in a well, on the shell** (`bell2.py`): $R(d) = A\,e^{-d^2/2\sigma_1^2} - c\,(1 - e^{-d^2/2\sigma_2^2})$, $d$ the
+passing distance of the gun line to the best-aligned enemy's centre at the shot. Best variant: replaces the damage pay of a
+hit (kill kept), $A$ 1.0, $\sigma_1$ 2 m, $c$ 0.1, $\sigma_2$ 15 m (mean value of a hit 0.53). save_48, credit in se units, today →
+variant: firing near aligned +2.5 → +4.2 (save_4 +3.8 → +6.8), firing far within 1° +3.2 → +5.7, firing far 2–5° −0.5 →
+−2.0, firing at nothing +1.2 → −1.0; mean shot on the untrained save +0.023 (today +0.034; flat floor −0.1: −0.036).
+**Fine correction: +2.4 → +1.9, far −1.5 → 0.0 — aim rule not met by any shell-attached variant** (8 tried): one
+decision of turret noise moves the passing point by 0.1–0.7 m, the 11-19 cap again (credit on events alone ≈ 0.02).
+
+**Step 2 — the same bell at every decision** (`bell3.py`, `bell3b.py`): $\Phi_t = e^{-d_t^2/2\sigma_p^2}$ on the shell that
+would be fired now, $F_t = \gamma\Phi_{t+1} - \Phi_t$, signal = 3 s return of step 1 + $w F_t$. save_48, $\sigma_p$ 2 m:
+
+| weight $w$ (share of the variance) | fine 60–100 m | fine 100–250 m | 3–10° | fire near aligned | fire far < 1° | fire far 2–5° | fire at nothing |
+|---|---|---|---|---|---|---|---|
+| today's reward | +2.4 | −1.5 | −1.4 / −0.3 | +2.5 | +3.2 | −0.5 | +1.2 |
+| 0 (step 1 alone) | +1.9 | +0.0 | −0.8 | +4.2 | +5.7 | −2.0 | −1.0 |
+| 3 (0.05) | +2.8 | +0.7 | −0.1 | +3.9 | +4.7 | −1.8 | −0.6 |
+| 10 (0.38) | **+3.6** | **+1.4** | +1.0 | +2.5 | +2.6 | −1.3 | −0.1 |
+| 30 (0.84) | +3.8 | +1.7 | +1.9 | +0.9 | +1.0 | −0.7 | +0.5 |
+| 100 (0.98) | +3.7 | +1.7 | +2.2 | +0.1 | +0.3 | −0.2 | +0.8 |
+
+$\sigma_p$ 4 m: far aim higher (+2.2 at $w$ 10), fine 60–100 m lower (+2.6).
+
+- **The trade-off of the lineage, measured in one table**: the aim term and the shell term share one signal; aim credit
+  rises with $w$ while the trigger's falls to nothing (run 568: aim term at 0.86–0.90 of the variance, reserve dumped;
+  run 570: 0.0007, no aim signal). At a share ≈ 0.4 the aim rule is met and the trigger sits at today's level with the
+  waste signs right; the « within 1 unit of step 1 » rule is not met, nor « far misaligned ≤ −2 » (−1.3).
+- Weights are not transferable to the trainer (its advantage uses the critic, the replay a critic-free 3 s return): the
+  quantity to carry is the share of the variance.
+- Family: step 2 is the aim potential again (≥ 12 trials). New in it: metric narrow shape (slope in the last degrees,
+  where the knee of 15° has 0.56 × the credit per degree), a middle share never trained, and a priced shot (step 1).
+- Not established: any learning. Verdict: lead with a measured trade-off, not put as an option (pre-stated rules met in
+  part); refused levers it touches — separate aim credit (2026-11-24), per-head credit (removed 2026-12-06) — not proposed.

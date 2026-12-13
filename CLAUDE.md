@@ -124,9 +124,12 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
 - **No internal label**: everything that reaches the developer — chat prose, diagram, table, question —
   names a thing by what it is (« tirs dans le vide », « visée fine »), never by Claude's working ids
   (plan problem / cause ids P1 / C4, note sections M27, shot-class letters W / M, option letters,
-  undefined symbols or acronyms); a label is used only after being defined in that same answer
+  undefined symbols or acronyms), nor by RL or statistics jargon (crédit, avantage, corrélation,
+  pas, gradient, valeur limite, AUC) — the game's words (« tank à sec », « rapporte plus qu'un
+  saut au hasard »); a label is used only after being defined in that same answer
   (2026-12-12, « c'est quoi p trois, c quarte et p deux serieux ?... Tu crois que je lis dans tes
-  pensees ou quoi ? »).
+  pensees ou quoi ? »; 2026-12-13, « ton illustration ne sert à rien lol j'ai rien compris », on
+  a box chain labelled « crédit », « pas propre », « valeur limite »).
 - French. **Conclusion first, one sentence**, then only the numbers that carry it. No filler, no
   hedging, no repetition.
 - **Default length: ≤ 5 sentences of prose** (« pas de blah blah », 2026-11-25; 2026-12-12, « 10
@@ -159,6 +162,9 @@ Any learning problem or idea of a fix ⟹ skill `rl-hypothesis`.
   mets jamais de titre sur les schémas / graphes ? »); a row, bar or axis label that needs the
   chat to be understood is rewritten until it does not. This overrides the visualize tool's own
   guidance (« no titles inside the tool output »).
+  **One point per diagram** (2026-12-13): numbers to compare are a chart, not a box-and-arrow
+  chain; a box chain holds ≤ 5 boxes and ≤ 1 number per box; causes and remedies go in two
+  diagrams, never one.
   Every chart or diagram comparing quantitative values states **inside the figure, per compared
   quantity, which direction is better** — « ↑ mieux » / « ↓ mieux » on its axis, row label or
   legend entry; a quantity with no better direction is marked as such (2026-12-12, « il faut

@@ -78,3 +78,22 @@ AUC of $-\mu$ alone (sign: toward = negative, §credit).
 - 60–200 m (78 % of rows): the panorama encoding itself carries the side weakly (0.63 / 0.58; 571 s4 at side 300: 0.77 at
   60–100 m) and the head inputs less (0.59 / 0.56) ⟹ at range the side is barely in the representation; nothing for $\mu_o$ to read.
 - One seed, train rules, one save; panorama AUC at side 500 vs 571's side 300 not equal-condition.
+
+## The sampled-trigger leak carries the training-rule dump (existing export, < 10 s)
+
+Export `save_16_side500_feat` (32 episodes, sampled), shots merged with `p_fire` at `fire_step`; M54's accounting
+(reserve 10, −1 per shot, +2 × hits per landed shell, cap 30, emptied = reserve ≤ 0), policy unchanged.
+« Leak » = shot fired while the policy's own `p_fire` < 0.5 (a deterministic trigger would not fire).
+
+| | value |
+|---|---|
+| shots per tank-episode | 21.6 |
+| leak share / off-axis (≥ 5°) share / both | 0.41 / 0.35 / 0.24 |
+| hit / shell, leak vs confident | 0.10 vs 0.49 |
+| emptied: policy / without leak / without off-axis / without leak off-axis | 0.68 / **0.02** / 0.04 / 0.07 |
+
+- The reserve emptied under training rules is the sampling of a trigger the policy itself puts under 0.5: removing
+  those shots takes emptied 0.68 → 0.02. Explains game (deterministic) dry at 30 s 0.28 vs sampled-probe 0.73.
+- Leak shots hit 0.10 ≈ the break-even hit rate of a shell measured on 571 s48 (0.09–0.17 at $\gamma$ 0.998) ⟹ under the
+  objective they are nearly free, so nothing pushes `p_fire` lower there.
+- Accounting only (kept shells would be fired later, not modelled); one save, one seed, train rules.

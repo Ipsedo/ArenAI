@@ -235,3 +235,56 @@ off-field nearest median |yaw| 108° needs $|o|$ ≈ 0.84 = 2.6 $\sigma_o$; a sa
 decisions (0.3 s). Explains the 0–5° band leaving at −2.16°/decision and the game's lower « armed within 5° » (0.15 vs 0.20–0.33).
 - Lead: a full-range (± 180°) heading action decided every 0.1 s leaks large jumps everywhere — through its noise and
   through its mean — spoiling holding and diluting the off-field turn's credit (side-blind, §credit).
+
+## Environment audit: action, environment, reward outside the network (2026-12-13 evening, existing exports, nothing launched)
+
+The developer: « cherche la root cause (action, env, reward), bref dans tout ce qu'il y a autour », the heading jump suspected
+to be a patch. Code read at HEAD `75c877a6` (`arenai_core`, `arenai_model/src/tank`, `arenai_agent/src/core`, `train.cpp`,
+`heading_lead.cpp`); scratch scripts `env_audit.py`, `shell_worth.py`, `noise_bins.py`, `det.py`, `far.py`, `where.py`,
+`frames.py`, `pano.py` (each < 20 s). **No defect found in the code** (shell leaves along the observed axis, reward counted
+once at landing, cooldown 4 frames = one shot per 2 decisions, all-dry cut correct).
+
+New fact, spawn: every tank is created unrotated and `GunLaying` starts at world yaw 0 ⟹ **all guns point north (+z) at the
+first decision** (573 s16: gun world heading mean 0.3°, sd 10.7°). Enemy in the zoomed field (best angle < 22.5°) at step 0 by
+z-position third: south 0.98 / middle 0.95 / north 0.30 (overall 0.745); every target is first seen from behind.
+
+Where training decisions go (573 s16, side 500, sampled, 32 episodes, 534 889 living rows): dry 0.686; armed with a living
+enemy in the zoomed field 0.241; armed with none in the field 0.073. By time: dry 0.02 / 0.21 / 0.48 / 0.74 / 0.90 / 0.94 at
+0–5 / 5–10 / 10–20 / 20–40 / 40–80 / 80–200 s. Shots: 0.63 of shots and 0.69 of hits before 10 s, hit / shell 0.40 → 0.21
+(0–10 s → after 40 s); rows after 40 s = 0.49 of decisions for 0.03 of hits. Tank-lives: 0.69 go dry, first dry median 11.9 s,
+life median 46 s, 0.67 of a dried tank's life spent dry.
+
+Shell budget per tank-episode by what was on the gun axis at the shot (reserve 10, −1 per shot, +2 per hit):
+
+| shot class | 571 s48 deterministic (8 ep) share / hit / net shells | 573 s16 sampled (32 ep) share / hit / net shells |
+|---|---|---|
+| living target < 100 m within 5° | 0.37 / 0.67 / **+2.36** | 0.34 / 0.65 / **+2.19** |
+| living target ≥ 100 m within 5° | 0.46 / 0.37 / −2.30 | 0.31 / 0.29 / −2.75 |
+| wreck within 5°, no living target within 5° | 0.04 / 0.02 / −0.71 | 0.04 / 0.09 / −0.70 |
+| nothing within 5° | 0.14 / 0.07 / −2.23 | 0.31 / 0.15 / −4.60 |
+
+By distance of the best-aligned target, every shot, 571 s48 deterministic: hit / shell 0.62 / 0.39 / 0.23 at < 100 / 100–150 /
+> 150 m (net +0.24 / −0.22 / −0.54 shell per shot). By gun-to-target angle at the shot, 150–250 m: 0.66 / 0.51 / 0.28 / 0.11
+at 0–1 / 1–2 / 2–3 / 3–5°; the trigger there is nearly flat in the angle (`p_fire` 0.26 / 0.18 / 0.17 / 0.11) while at
+60–100 m it is graded (0.80 / 0.68 / 0.57 / 0.37).
+
+- **Reading** (structural, every number above or already recorded): the rule keeps a reserve only above hit / shell 0.5
+  ($\Delta = 2h - 1$); the reward charges a miss nothing but the shell, priced ≈ 0.05 raw against 0.48 per hit (571 s48,
+  M-notes) ⟹ firing pays from $h^\ast \approx 0.09$. Shots with $0.09 < h < 0.5$ are paid by the reward and drain the
+  reserve: these are the far shots (0.23–0.39). « Empties the reserve » and « aims badly from far » are the same shots.
+  Once dry (0.69 of decisions) no aim action changes the return, and the armed-with-nothing-in-field situation is 0.07 of
+  decisions ⟹ the off-field turn is practised on a sliver. Loop: far miss → dry → no practice → far miss.
+- Trigger noise is not the cause of the dump: 571 s48 deterministic vs sampled first dry 10.4 vs 10.8 s, dry share 0.64 vs
+  0.73 (already in 571 `probes/save_48_sto_det.md`). The accounting « without leak shots emptied 0.68 → 0.02 » above ignores
+  that the wanted shots of 571 deterministic alone hit 0.42 < 0.5; in 573 s16 sampled the wanted shots (`p_fire` ≥ 0.5) hit
+  0.53, noise shots 0.41 of shots at 0.12.
+- The heading jump acts on none of these links (and breaks the hold on target, section above).
+- Not established: that removing the 0.09-vs-0.5 gap makes the policy learn far aim or the off-field turn (no evaluator run);
+  the two environment places that set the gap (a price for a missed shot in the reward; the recharge rule) are refused
+  levers (`docs/decisions.md` 2026-11-06 / 11-07 / 11-09) — reported to the developer, not proposed.
+- Lead not measured: the vision is a third-person `CollisionCamera` (12 m behind, 2.4 m above the gun, optical axis crossing
+  the gun axis 60 m ahead); pulled in by the ground it shifts the gun axis by up to ≈ 1.7° in the image. Gun raised > 15° /
+  > 20° above the chassis plane on 0.115 / 0.048 of armed decisions (571 s48 det) — camera distance is not exported.
+- Real images re-read (570 s36 dumps): main view, a target at 150–270 m is ≈ 12 × 5 px; panorama, a living enemy is ≈ 40 × 15 px
+  at 45 m, ≈ 10 × 4 px at 90–125 m, ≈ 5 × 2 px or hidden by relief at 165–265 m, among decor objects and hatched debris of
+  the same size (consistent with the side AUC 0.73 / 0.63 / 0.58 above).

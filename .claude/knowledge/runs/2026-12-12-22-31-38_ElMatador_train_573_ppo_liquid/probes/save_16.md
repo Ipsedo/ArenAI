@@ -147,3 +147,21 @@ Reserve potential (candidate): one-step $F_{res} = c\,p\,(\gamma\,n_{t+1} - n_t)
   refused 2026-11-09).
 - Common to the jump, the leak and the aligned shots: the per-decision credit of the trigger is ≤ 0.02 in correlation —
   even an aligned shot is not credited (+0.5 se). The cause is upstream of any punishment: the noise of the advantage per decision.
+
+## Where the per-decision noise comes from: timescale of the credit (existing export, < 1 min each)
+
+- Shell flight is short (aligned shots: median 2 / 3 / 4 / 5 decisions at 0–60 / 60–100 / 100–150 / > 150 m, p90 ≤ 12) ⟹
+  the hit lands well inside the GAE window ($\lambda$ 0.95); not a cause.
+- Aligned < 2°, < 100 m (n 4 612, fired 0.76): no credit for firing at any $\lambda$ (0.95 / 0.99 / 1: corr +0.011 / −0.009 /
+  −0.010, all < 1 se) — underpowered (se ≈ 0.015); 0.59 of the not-fired aligned decisions fire within the next 3.
+- Block test: corr of the summed exploration noise over the next $k$ decisions with the critic-free return ($\gamma$ 0.998):
+
+| $k$ (decisions) | 1 | 3 | 10 | 30 |
+|---|---|---|---|---|
+| leak trigger (n ≈ 120 k) | −0.010 (−3.7 se) | −0.016 (−5.7) | −0.024 (−8.2) | **−0.035 (−12.0)** |
+| heading jump toward off-field, armed, < 200 m (n ≈ 95 k) | +0.001 (+0.4) | +0.003 (+0.8) | +0.006 (+1.9) | +0.004 (+1.1) |
+
+- Leak: the cost of a wasted shot is spread over seconds; read over 3 s its signal is 3.5× the one-decision signal ⟹ the 0.1 s
+  decision cadence dilutes the trigger's credit (lead for a coarser trigger timescale, observational).
+- Jump: no return signal at any timescale up to 3 s (its earlier credit was the aim potential's) ⟹ turning to an off-field
+  enemy does not pay in events within the episode horizon read here; not a cadence effect.

@@ -97,3 +97,20 @@ Export `save_16_side500_feat` (32 episodes, sampled), shots merged with `p_fire`
 - Leak shots hit 0.10 ≈ the break-even hit rate of a shell measured on 571 s48 (0.09–0.17 at $\gamma$ 0.998) ⟹ under the
   objective they are nearly free, so nothing pushes `p_fire` lower there.
 - Accounting only (kept shells would be fired later, not modelled); one save, one seed, train rules.
+
+## Does the objective penalise the leak shots, and does the horizon change it? (existing export, < 1 min)
+
+Scratch `leak_credit.py` on `save_16_side500_feat`: leak states = armed, step ≥ 10, `p_fire` < 0.5 (n 122 549, fired 0.067);
+slope of the trainer advantage (critic of the run, $\lambda$ 0.95) and of the critic-free return on $u$ = fire − `p_fire`.
+
+| $\gamma$ | advantage slope | critic-free return slope |
+|---|---|---|
+| 0.998 | −0.056 (−3.6 se) | −0.042 (−3.7 se) |
+| 0.9995 | −0.057 (−3.6 se) | −0.053 (−3.7 se) |
+| 1 | −0.057 (−3.6 se) | −0.058 (−3.7 se) |
+
+- The objective already says « do not fire » in leak states (−3.6 se), weakly: per-sample correlation ≈ −0.014. The
+  leak is not unpriced; it is learned away slowly (CSV `fire` 0.95 → 0.39 shots/s from 137 k to 458 k).
+- Horizon: same push from $\gamma$ 0.998 to 1 ⟹ **lever « longer horizon » fails its removal test for the leak** (limit value
+  changes nothing).
+- Same regime as the jump: a correct but tiny per-decision credit. Marker: leak share and `p_fire` off axis at s32 / s48.

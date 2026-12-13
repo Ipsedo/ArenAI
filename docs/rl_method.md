@@ -127,7 +127,11 @@ hyperparameter, default or coefficient moved to make the symptom move.
   every link measured, a report proposes no remedy and nothing that modifies the agent; its next
   step is a measurement of the problem: what the policy reads, what the learning signal says,
   what differs from the reference run that does not show the symptom. A correlation is a lead,
-  never a cause.
+  never a cause. The words « cause », « cause racine », « root cause » in an answer to
+  the developer are reserved to a chain whose every link is measured, the link a remedy would act
+  on included (its removal reading done); before that the answer says « piste » and names the
+  link not yet measured (2026-12-13: a « cause racine » announced with diagrams, refuted by its
+  own removal test in the next turn).
 - **Intervention on the agent at inference** (reset, clamp, ablation, oracle substitution, weight
   swap): a patch whenever it is offered to make the symptom move. It is an evaluator only when
   it separates two causes named beforehand; then announce it as « diagnostic jetable, pas un

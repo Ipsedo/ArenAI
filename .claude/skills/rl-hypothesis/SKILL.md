@@ -24,8 +24,16 @@ three lists and keep them in view: **refused levers**, **causes ruled out**, **i
 None of them is re-proposed without new evidence, and the evidence is then stated first.
 Before an entry of these lists binds: skill `knowledge-audit` § « In `rl-hypothesis` step 2 »
 (stale evidence check).
-The developer says « on tourne en rond » ⟹ before any new proposal, name the circle: what was removed
-and never restored, and which runs varied only what was left.
+
+**Run lineage** = every run from the current one back to the last change of the piece under suspicion, not the
+current run alone. Its notes are loaded by query, not by guess (2026-12-13, « on tourne en rond serieux... »: a
+session concluded from run 573's notes alone, announced a cause, then re-measured three readings already written
+on the same export in 571 `matches/save_48_dump_root_cause.md` and 570 `probes/save_36_far_cause.md`):
+- per symptom, `kb_query.py <its words> --files` (skill `knowledge-audit` § Navigate), then read every
+  `*root_cause*` / `*_cause*` / timeline note of the lineage it lists, last chain section first;
+- **the circle, named unasked** as soon as the symptom is recorded on ≥ 2 runs, in the first answer and before any
+  measurement: what was removed and never restored, which runs varied only what was left, and the measurement that
+  moved in none of them. « on tourne en rond » from the developer means this was skipped: name it before anything else.
 
 ## 3. Candidate causes and the discriminating measurement
 
@@ -50,6 +58,9 @@ temps de trancher »). Before the first launch of an investigation, in chat, one
   exports (2 s) decided what a day of gradient probes had not.
 
 ## 4. Run the fast evaluators — launch through G7
+
+Before any reading, new or re-run: `kb_query.py <quantity> <run or export>`; a hit on the same quantity and
+population ⟹ cite it instead of measuring, or state which premise or population differs.
 
 Free: writing new analysis scripts over existing exports, adding a probe export or a new probe
 executable, reading existing CSV and exports with a script under 1 min. Gated by `CLAUDE.md` G7

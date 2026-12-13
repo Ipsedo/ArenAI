@@ -288,3 +288,39 @@ at 0–1 / 1–2 / 2–3 / 3–5°; the trigger there is nearly flat in the angl
 - Real images re-read (570 s36 dumps): main view, a target at 150–270 m is ≈ 12 × 5 px; panorama, a living enemy is ≈ 40 × 15 px
   at 45 m, ≈ 10 × 4 px at 90–125 m, ≈ 5 × 2 px or hidden by relief at 165–265 m, among decor objects and hatched debris of
   the same size (consistent with the side AUC 0.73 / 0.63 / 0.58 above).
+
+## Removal test of a miss cost in the reward (2026-12-13 night, existing exports, nothing launched)
+
+The developer re-opened the lever (typed: « je rouvre le coût du tir raté dans la récompense »; refused 2026-11-07 / 11-09).
+Candidate: $r' = r - m$ per shell that lands without a hit; $g$ = 0.48 mean raw reward of a hit; static break-even
+$h^\ast = m/(g+m)$, $m = g$ ⟹ 0.5 = the reserve's own threshold (limit value; beyond it the reward would forbid shots the
+reserve can afford). Scratch `miss_cost.py` (critic-free return, $\gamma$ 0.998, slope on $u$ = fire − `p_fire`, armed and
+able to fire, step ≥ 10, mean ± se of per-episode slopes), `kept_shell.py`, `converge.py`; each < 5 s. Thresholds were not
+written before the reading (stated as such): reading rule used = credit of firing ≤ −2 se on the symptom shots, ≥ 0 on near shots.
+
+Credit of firing (se) at $m$ = 0 → 0.16 → 0.48:
+
+| cell (best-aligned living target) | 573 s16 sampled, 32 ep | 571 s48 sampled, 8 ep | 571 s4 side 300, 70 ep (`p_fire` flat 0.55) |
+|---|---|---|---|
+| near < 100 m, gun < 2° (hit 0.72–0.80) | −0.3 → −0.0 → +0.8 | +0.4 → +0.6 → +0.8 | +2.8 → +3.3 → +2.6 |
+| far ≥ 100 m, gun < 1° (hit 0.38–0.52) | −1.2 → −1.1 → −0.4 | +1.2 → +1.9 → +4.6 | +1.8 → +1.5 → −0.1 |
+| far ≥ 100 m, gun 2–5° (hit 0.17–0.22; 0.19–0.20 of shots) | −2.0 → −2.5 → −2.6 (slope −0.135 → −0.138) | +2.2 → +1.9 → +0.6 | −0.5 → −0.7 → −0.6 |
+| nothing within 5° (hit 0.06–0.14; 0.25–0.52 of shots) | −2.1 → −4.0 → **−6.1** | +0.4 → −0.5 → **−4.1** | −2.7 → −3.6 → −3.2 |
+
+- **Symptom shots (far, misaligned): not turned.** At the limit value the credit is unchanged at 573 s16 and goes from
+  « fire » to neutral at 571 s48 ⟹ **removal test failed on that population**; lever reported discarded (M6), not put as an
+  option. Shots at nothing: clearly discouraged (observational slope). Near shots keep a non-negative credit.
+- **What remains at the limit** (`kept_shell.py`): a shell kept on a far 2–5° decision is fired again in 0.96 / 0.94 / 0.97 of
+  cases (573 s16 / 571 s48 / 571 s4), median 0.9 / 1.8 / 0.1 s later, and that later shot hits 0.17 / 0.16 / 0.22 against
+  0.23 / 0.19 / 0.19 for the shot now ⟹ on a finite reserve that is spent anyway a miss cost is a tax ($\Delta$credit
+  $\approx -m\,(\bar h_{later} - h_{now})$), it prices « now or a second later », not « fire or keep ».
+- **Why later is no better** (`converge.py`, armed, gun 2–5° off the best-aligned living target, start median 3.0–3.4°):
+  571 s48 deterministic, after 1 s median 2.9 / 3.1 / 3.4° at 60–100 / 100–150 / 150–250 m, after 3 s 3.3 / 3.3 / 3.8°;
+  within 1° after 1 s 0.09 / 0.08 / 0.06; sampled 571 s48 the same (2.9 / 3.1 / 4.0°), 573 s16 worse (3.5 / 4.6 / 4.6°).
+  The gun does not close the last 3° at any range (turret rate 180°/s): near targets tolerate it, far ones do not. « Best
+  target » may change identity between the two instants (32 tanks): the reading is « within 1° of any living enemy ».
+- Early training (571 s4): no cell's credit moves with $m$ (a kept shell is re-fired 0.1 s later) ⟹ no trigger extinction
+  predicted by this reading; the extinctions of runs 345 / 392 / 465 / 471 / 479 / 487 were under the refill rule, where every
+  shot was marginal — premise gone since 2026-12-01. No export at save_0.
+- Consequence for the audit section above: the 0.09-vs-0.5 gap is arithmetic of the rules, but it is not what holds the
+  loop; the link that holds it is the gun not finishing its lay, so that waiting never improves the shot.

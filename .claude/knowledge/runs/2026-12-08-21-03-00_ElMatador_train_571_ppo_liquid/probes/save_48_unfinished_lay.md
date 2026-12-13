@@ -42,3 +42,36 @@ Reachable targets only (clearance > 1 m), deterministic (sampled in brackets):
   by the reward does not extract it. The remaining link is on the learning side; no environment link survives
   (drift, actuation, speed, terrain measured).
 - Scope: one run, one save, train rules; exported errors carry the one-frame gun lag (≈ 0.1° for this gun's 0.3°/dec motion).
+
+## Leads outside the network (2026-12-13 late; the developer: « on ne touche plus au réseau de neurones […] Cherche d'autres trucs »)
+
+Prior chain reused, not re-measured: 570 `probes/save_36_far_cause.md` §17–§19 — under 100 m the event reward is flat inside
+± 2° of yaw (hit 0.75 / 0.72 / 0.73 / 0.75 at 0–0.5 / … / 1.5–2° at 60–100 m), so nothing in the signal asks for a finer
+yaw at the trained distances; §18: opening the far sides does not tighten it (s56 / s72); §20 lead L2 (shot dispersion
+with gun speed) is moot since the cubic command (gun motion 0.3°/dec).
+
+Candidate tested: **hit paid by its precision** — hit reward × $w(\rho)$, $\rho = d\,\sin(\text{gun-to-target angle at the
+shot})/3.75\,\text{m}$ (aim-line offset at the target over the tank half-size; proxy: the exported `group_miss` of a hit is
+3–7 m whatever the aim, it measures the hull surface to the chassis origin), $w$ normalised to mean 1 over hits (mean hit
+reward unchanged). Scratch `graded_hit.py` on `save_48_side500_sto_feat` (32 ep., sampled), 1.3 s. Rule written before the
+reading: signal present iff the credit of a fine correction toward the target is ≥ +2 se at 60–100 m and above today's.
+
+Reward of a shot by gun error at the shot, target < 100 m (0–1 / 1–2 / 2–3 / 3–5°): today 0.379 / 0.359 / 0.313 / 0.241;
+graded ($w = 1-\rho$) 0.867 / 0.534 / 0.230 / 0.068; limit (inner quarter only) 2.149 / 0.073 / 0.012 / 0.005. Target
+100–250 m: today 0.264 / 0.222 / 0.120 / 0.065; graded 0.445 / 0.091 / 0 / 0.
+
+Credit of a fine correction (slope of the 3 s critic-free return on the turret exploration noise signed toward the target,
+per sd; armed, nearest = best-aligned, same target; mean of per-episode slopes):
+
+| cell | n | today | graded | limit |
+|---|---|---|---|---|
+| 60–100 m, error 1–3° | 4 065 | +0.069 (+2.4 se) | +0.124 (+3.4 se) | +0.226 (+3.9 se) |
+| 60–100 m, error 3–6° | 2 093 | −0.077 (−2.0 se) | −0.080 (−1.5 se) | −0.085 (−1.1 se) |
+| 100–250 m, error 1–3° | 1 725 | −0.031 (−1.5 se) | −0.037 (−1.5 se) | −0.066 (−1.6 se) |
+| < 60 m, error 1–3° | 1 787 | +0.004 (+0.1 se) | −0.024 (−0.4 se) | +0.028 (+0.2 se) |
+
+- Rule met at 60–100 m (× 1.8, limit × 3.3). **No effect at 100–250 m nor under 60 m** ⟹ partial: by M6 the lever does not
+  pass on every population of the symptom; reported as a lead, not put as an option. Whether a yaw reading sharpened at
+  60–100 m carries to far targets is a learning claim no replay decides.
+- The negative credit at 3–6° (turning toward the tracked target is credited against, today and graded) is not explained.
+- Not re-opened: curriculum toward far sides (570 §18), miss cost (573 note), resolution / zoom (570 §10–§11: not the bound).

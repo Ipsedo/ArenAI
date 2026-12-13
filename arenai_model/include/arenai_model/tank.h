@@ -50,6 +50,8 @@ namespace arenai::model {
         int nb_landed_shells = 0;
         int nb_hits = 0;
         float sum_miss_distance = 0.f;
+        // m, line of flight to the nearest enemy centre, one per landed shell
+        std::vector<float> passing_distances;
     };
 
     class EnemyTank : virtual public Tank {

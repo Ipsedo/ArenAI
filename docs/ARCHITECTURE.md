@@ -689,10 +689,14 @@ classDiagram
 ```
 
 - the **agent** chooses actions (and, while training, records what it did);
-- the **collector** completes each transition with its reward and termination flags;
+- the **collector** completes each transition with its reward and termination flags; in training
+  a landed shell pays $R(d) = e^{-d^2/2\sigma_1^2} - c_w(1 - e^{-d^2/2\sigma_2^2})$ (`ShellPassReward`,
+  $d$ its line of flight's distance to the nearest enemy centre, $\sigma_1$ = 2 m, $c_w$ = 0.1, $\sigma_2$ = 15 m)
+  in place of the damage it dealt; kill, damage received and death are the model's;
 - the **trainer** decides by itself when enough data is stored, then updates the networks;
-- the **aim potential shaping** computes $c\,F$, $F = \gamma P(s')(1-e) - P(s)$, $P$ the
-  alignment of each tank's gun with the firing solution on its nearest living enemy in line of sight
+- the **aim potential shaping** computes $c\,F$, $F = \gamma P(s')(1-e) - P(s)$,
+  $P = \max_{j} e^{-(D_j \varepsilon_j)^2/2\sigma_p^2}$ over the living enemies $j$ in line of sight, $D_j$ the range,
+  $\varepsilon_j$ the angle of the gun axis off the low ballistic firing solution, $\sigma_p$ = 2 m
   (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation),
   $c$ the agent's `--aim_shaping_scale`. It travels apart from the event reward $r$: `ppo`,
   `ppo_liquid`, `ppg` add it to the advantage after the GAE, one step only,

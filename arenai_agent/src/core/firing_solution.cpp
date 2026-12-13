@@ -1,22 +1,14 @@
 #include "./firing_solution.h"
 
-#include <algorithm>
 #include <cmath>
-#include <numbers>
 
 #include <arenai_model/constants.h>
 
 namespace arenai::agent {
 
     namespace {
-        constexpr float PI = std::numbers::pi_v<float>;
-        // rad, knee of the profile: near linear under it, logarithmic beyond
-        constexpr float KNEE_ANGLE = 15.f * PI / 180.f;
-
-        // 1 at 0, 0 at pi
-        float profile(const float error) {
-            return 1.f - std::log1p(error / KNEE_ANGLE) / std::log1p(PI / KNEE_ANGLE);
-        }
+        // m, miss of the gun line at the target's range
+        constexpr float MISS_WIDTH = 2.f;
 
         // rad above the horizon, nullopt beyond range or straight above / below
         std::optional<float> low_elevation(const glm::vec3 &offset) {
@@ -34,19 +26,30 @@ namespace arenai::agent {
                 (g * x * x + 2.f * y * squared_speed)
                 / (x * (squared_speed + std::sqrt(discriminant))));
         }
+
+        // unit launch direction, nullopt when unreachable
+        std::optional<glm::vec3> launch_direction(const glm::vec3 &offset) {
+            const auto elevation = low_elevation(offset);
+            if (!elevation) return std::nullopt;
+
+            const float heading = std::atan2(offset.x, offset.z);
+            return glm::vec3(
+                std::cos(*elevation) * std::sin(heading), std::sin(*elevation),
+                std::cos(*elevation) * std::cos(heading));
+        }
     }// namespace
 
     FiringSolution::FiringSolution(const glm::vec3 &pivot, const glm::vec3 &target)
-        : heading(std::atan2(target.x - pivot.x, target.z - pivot.z)),
-          elevation(low_elevation(target - pivot)) {}
+        : range(glm::distance(pivot, target)), direction(launch_direction(target - pivot)) {}
 
     float FiringSolution::aim_quality(const glm::vec3 &axis) const {
-        if (!elevation) return 0.f;
+        if (!direction) return 0.f;
 
-        const float yaw_error = std::remainder(std::atan2(axis.x, axis.z) - heading, 2.f * PI);
-        const float elevation_error = std::asin(std::clamp(axis.y, -1.f, 1.f)) - *elevation;
+        const float error =
+            std::atan2(glm::length(glm::cross(axis, *direction)), glm::dot(axis, *direction));
+        const float miss = range * error;
 
-        return 0.5f * (profile(std::abs(yaw_error)) + profile(std::abs(elevation_error)));
+        return std::exp(-miss * miss / (2.f * MISS_WIDTH * MISS_WIDTH));
     }
 
 }// namespace arenai::agent

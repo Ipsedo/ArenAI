@@ -25,6 +25,17 @@ namespace arenai::model {
         return glm::length(p - closest);
     }
 
+    // ray from a through b, unbounded beyond b
+    inline float distance_to_ray(const glm::vec3 &a, const glm::vec3 &b, const glm::vec3 &p) {
+        const glm::vec3 ab = b - a;
+        const float length_squared = glm::length2(ab);
+
+        const float t =
+            length_squared > 0.f ? std::max(glm::dot(p - a, ab) / length_squared, 0.f) : 0.f;
+
+        return glm::length(p - (a + t * ab));
+    }
+
 }// namespace arenai::model
 
 #endif// ARENAI_GEOMETRY_H

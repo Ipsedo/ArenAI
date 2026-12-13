@@ -11,6 +11,7 @@
 
 #include "../metrics/metric.h"
 #include "./episode_shooting.h"
+#include "./shell_pass_reward.h"
 
 namespace arenai::agent {
 
@@ -128,6 +129,8 @@ namespace arenai::agent {
         int nb_hits_episode;
 
         std::vector<model::RewardDetail> step_reward_details;
+
+        ShellPassReward shell_pass_reward;
 
         // engine of the current episode
         const model::AbstractPhysicEngine *physic_engine;

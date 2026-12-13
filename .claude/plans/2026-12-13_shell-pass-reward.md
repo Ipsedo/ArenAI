@@ -2,7 +2,8 @@
 
 ## Status
 
-`validated`, 2026-12-13 (« Commiter le plan »; execution: « Arrêter ici » — a later session applies it).
+`in progress`, 2026-12-13: steps 1–4 coded, `final-check` green (E1, E2). Left: E3 smoke (GPU taken by run 573
+at execution time), P8, then hand the command over for E4. Validated 2026-12-13 (« Commiter le plan »).
 
 - Decided by the developer (2026-12-13, typed). Their idea: « une sorte de cloche autour de chaque
   ennemi qui décroit avec la distance de l'obus par rapport à l'ennemi pour être négatif si l'obus
@@ -136,18 +137,16 @@ Not shared (no gate): `ShellPassReward` (new, `arenai_agent/src/core`, used by
 
 ## Steps
 
-Ordered; filled in once the pieces are answered.
+Done (commit `feat(agent): reward the shell's passing distance and bell the aim potential`):
+`RewardDetail::passing_distances` (P6), `ShellPassReward`, event reward per P1, `FiringSolution` bell
+and maximum over enemies in sight (P3, P4), default scale 3 (P5), `docs/USAGE.md`,
+`docs/ARCHITECTURE.md`, `docs/decisions.md` (three rows; the two 2026-12-01 aim rows `replaced`).
 
-1. `RewardDetail` per P6; `JoltEnemyTank`: line-of-flight passing distance of each landed shell
-   (private), unit test in `arenai_model/tests`.
-2. `ShellPassReward` (`arenai_agent/src/core`) + tests (peak at 0, zero crossing, well depth,
-   monotone); `TrainTankEnvironment::step` composes the event reward per P1.
-3. `FiringSolution::aim_quality` per P4, `TrainTankEnvironment::aim_potentials` per P3,
-   `AIM_POTENTIAL_SCALE` removed; tests of `tests_firing_solution.cpp` rewritten.
-4. Default scale per P5 (`*_hyperparams.h`), `docs/USAGE.md` (default), `docs/neural_architecture.md`
-   (advantage formula), `docs/ARCHITECTURE.md` if a class enters a diagram, `docs/decisions.md`
-   (rows: imposition, pieces, metric meanings).
-5. Skill `final-check`; evaluators.
+Left:
+1. E3 smoke once no training holds the GPU (scratchpad, `ppo_liquid`, few minutes).
+2. P8 typed answer ⟹ command handed to the developer (one run with the defaults, or run A with
+   `--aim_shaping_scale 0` then run B).
+3. Last commit deletes this plan.
 
 ## Evaluators
 

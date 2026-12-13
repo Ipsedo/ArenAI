@@ -14,9 +14,11 @@ namespace {
 
     double degrees(const double angle) { return angle * PI / 180.; }
 
-    // knee profile, theta_c = 15 deg
-    double knee(const double error) {
-        return 1. - std::log1p(error / degrees(15.)) / std::log1p(PI / degrees(15.));
+    // m
+    constexpr double MISS_WIDTH = 2.;
+
+    double bell(const double miss) {
+        return std::exp(-miss * miss / (2. * MISS_WIDTH * MISS_WIDTH));
     }
 
     // low ballistic elevation from the origin to (horizontal, height), double precision
@@ -41,8 +43,11 @@ namespace {
             .aim_quality(axis(yaw_error, low_elevation(distance, height)));
     }
 
-    // profile value of the yaw term when the elevation is laid
-    float yaw_term(const double yaw_error) { return 2.f * quality(200.f, 0.f, yaw_error) - 1.f; }
+    // target on +z at distance, level, gun laid in yaw and elevation_error off in elevation
+    float elevation_quality(const float distance, const double elevation_error) {
+        return FiringSolution(glm::vec3(0.f), {0.f, 0.f, distance})
+            .aim_quality(axis(0., low_elevation(distance, 0.) + elevation_error));
+    }
 }// namespace
 
 TEST(FiringSolutionTest, LaidGunIsOneAtAnyDistance) {
@@ -65,50 +70,40 @@ TEST(FiringSolutionTest, LaidGunIsOneFromAnyPivotAndHeading) {
         1e-5f);
 }
 
-TEST(FiringSolutionTest, QuarterTurnOffWithLaidElevation) {
-    const float expected = 0.5f * (1.f + 1.f - std::log(7.f) / std::log(13.f));
-    ASSERT_NEAR(quality(100.f, 0.f, degrees(90.)), expected, 1e-5f);
-    ASSERT_NEAR(0.3f * expected, 0.1862f, 1e-4f);
+TEST(FiringSolutionTest, OneWidthMissAtAnyRange) {
+    for (const float distance: {20.f, 100.f, 400.f, 1500.f})
+        ASSERT_NEAR(elevation_quality(distance, MISS_WIDTH / distance), std::exp(-0.5), 1e-4f)
+            << "at " << distance << " m";
 }
 
-TEST(FiringSolutionTest, YawTermAtTheKnee) {
-    ASSERT_NEAR(yaw_term(degrees(15.)), 1.f - std::log(2.f) / std::log(13.f), 1e-5f);
+TEST(FiringSolutionTest, BellOfTheMissAtTheRange) {
+    for (const float miss: {0.5f, 1.f, 3.f, 6.f})
+        ASSERT_NEAR(elevation_quality(250.f, miss / 250.), bell(miss), 1e-4f) << miss << " m";
 }
 
-TEST(FiringSolutionTest, YawTermFallsMonotonicallyFromOneToZero) {
-    ASSERT_NEAR(yaw_term(0.), 1.f, 1e-5f);
-    ASSERT_NEAR(yaw_term(PI), 0.f, 1e-5f);
-    float previous = yaw_term(0.);
-    for (int step = 1; step <= 180; step++) {
-        const float current = yaw_term(degrees(step));
-        ASSERT_LT(current, previous);
-        ASSERT_NEAR(current, knee(degrees(step)), 1e-5f);
+TEST(FiringSolutionTest, FallsMonotonicallyWithTheError) {
+    float previous = quality(100.f, 0.f, 0.);
+    for (int step = 1; step <= 60; step++) {
+        const float current = quality(100.f, 0.f, degrees(0.1 * step));
+        ASSERT_LT(current, previous) << 0.1 * step << " deg";
         previous = current;
     }
 }
 
-TEST(FiringSolutionTest, BehindTheGunIsHalfWithLaidElevation) {
-    ASSERT_NEAR(quality(80.f, 0.f, PI), 0.5f, 1e-5f);
-}
-
-TEST(FiringSolutionTest, YawErrorIsSymmetricAndWrapped) {
-    ASSERT_NEAR(yaw_term(degrees(30.)), yaw_term(degrees(-30.)), 1e-5f);
-    ASSERT_NEAR(yaw_term(degrees(340.)), yaw_term(degrees(20.)), 1e-5f);
-}
-
-TEST(FiringSolutionTest, ElevationErrorIsSymmetric) {
-    const FiringSolution solution(glm::vec3(0.f), {0.f, 0.f, 250.f});
-    const double laid = low_elevation(250., 0.);
-    const float above = solution.aim_quality(axis(0., laid + degrees(5.)));
-    const float below = solution.aim_quality(axis(0., laid - degrees(5.)));
-    ASSERT_NEAR(above, below, 1e-5f);
-    ASSERT_NEAR(above, 0.5 * (1. + knee(degrees(5.))), 1e-5f);
+TEST(FiringSolutionTest, ErrorIsSymmetricAndWrapped) {
+    ASSERT_NEAR(quality(60.f, 0.f, degrees(1.5)), quality(60.f, 0.f, degrees(-1.5)), 1e-5f);
+    ASSERT_NEAR(quality(60.f, 0.f, degrees(358.5)), quality(60.f, 0.f, degrees(1.5)), 1e-5f);
+    ASSERT_NEAR(elevation_quality(60.f, degrees(1.)), elevation_quality(60.f, degrees(-1.)), 1e-5f);
 }
 
 TEST(FiringSolutionTest, LevelGunMissesTheDropAtRange) {
-    const FiringSolution solution(glm::vec3(0.f), {0.f, 0.f, 1500.f});
     ASSERT_NEAR(
-        solution.aim_quality(axis(0., 0.)), 0.5 * (1. + knee(low_elevation(1500., 0.))), 1e-5f);
+        elevation_quality(1500.f, -low_elevation(1500., 0.)),
+        bell(1500. * low_elevation(1500., 0.)), 1e-4f);
+}
+
+TEST(FiringSolutionTest, OffTheTargetIsZero) {
+    ASSERT_NEAR(quality(80.f, 0.f, PI / 2.), 0.f, 1e-6f);
 }
 
 TEST(FiringSolutionTest, OutOfRangeTargetIsZero) {

@@ -13,13 +13,14 @@ namespace arenai::agent {
         // m, world
         FiringSolution(const glm::vec3 &pivot, const glm::vec3 &target);
 
-        // in [0, 1]; unit gun axis, world; 0 when the target is out of range
+        // in [0, 1], bell of the gun line's miss at the target's range; unit axis, world
         float aim_quality(const glm::vec3 &axis) const;
 
     private:
-        // rad
-        float heading;
-        std::optional<float> elevation;
+        // m
+        float range;
+        // unit, world
+        std::optional<glm::vec3> direction;
     };
 
 }// namespace arenai::agent

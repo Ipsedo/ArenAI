@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <numbers>
 #include <numeric>
 
@@ -20,14 +19,11 @@ using namespace arenai;
 using namespace arenai::agent;
 
 namespace {
-    constexpr float HIT_REWARD_SCALE = 3.f;
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
     // m
     constexpr float SIGHT_TOLERANCE = 8.f;
     // m, where a sight ray starts: out of the tank's own bodies
     constexpr float OWN_TANK_CLEARANCE = 6.f;
-    // the reward of a hit
-    constexpr float AIM_POTENTIAL_SCALE = 0.3f;
 }// namespace
 
 namespace arenai::agent {
@@ -106,6 +102,9 @@ namespace arenai::agent {
                     reward_details[i].nb_landed_shells += detail.nb_landed_shells;
                     reward_details[i].nb_hits += detail.nb_hits;
                     reward_details[i].sum_miss_distance += detail.sum_miss_distance;
+                    reward_details[i].passing_distances.insert(
+                        reward_details[i].passing_distances.end(), detail.passing_distances.begin(),
+                        detail.passing_distances.end());
 
                     if (has_hit) {
                         nb_hits_per_tanks[i]++;
@@ -129,9 +128,13 @@ namespace arenai::agent {
             for (int i = 0; i < nb_tanks; i++)
                 if (!done[i]) truncated[i] = true;
 
+        // the landed shells pay their passing distance in place of the damage they dealt
+        std::vector shell_rewards(nb_tanks, 0.f);
         for (int i = 0; i < nb_tanks; i++) {
             if (already_done[i]) continue;
-            rewards[i] += (HIT_REWARD_SCALE - 1.f) * reward_details[i].hit
+            for (const float distance: reward_details[i].passing_distances)
+                shell_rewards[i] += shell_pass_reward(distance);
+            rewards[i] += shell_rewards[i] - reward_details[i].hit
                           + (RECEIVED_REWARD_SCALE - 1.f) * reward_details[i].received;
         }
 
@@ -166,7 +169,7 @@ namespace arenai::agent {
 
                 const auto &detail = reward_details[i];
 
-                reward_hit_metric->add(HIT_REWARD_SCALE * detail.hit);
+                reward_hit_metric->add(shell_rewards[i]);
                 reward_received_metric->add(RECEIVED_REWARD_SCALE * detail.received);
 
                 if (detail.nb_landed_shells > 0)
@@ -402,21 +405,14 @@ namespace arenai::agent {
                     const auto axis =
                         glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
 
-                    int nearest = -1;
-                    float nearest_distance = std::numeric_limits<float>::infinity();
                     for (int j = 0; j < tanks.size(); j++) {
                         if (j == i || tanks[j]->is_dead()) continue;
 
-                        if (const float distance = glm::distance(pivot, positions[j]);
-                            distance < nearest_distance && in_sight(eyes[i], eyes[j])) {
-                            nearest = j;
-                            nearest_distance = distance;
-                        }
+                        if (const float quality =
+                                FiringSolution(pivot, positions[j]).aim_quality(axis);
+                            quality > result[i] && in_sight(eyes[i], eyes[j]))
+                            result[i] = quality;
                     }
-
-                    if (nearest >= 0)
-                        result[i] = AIM_POTENTIAL_SCALE
-                                    * FiringSolution(pivot, positions[nearest]).aim_quality(axis);
                 }
 
                 return result;

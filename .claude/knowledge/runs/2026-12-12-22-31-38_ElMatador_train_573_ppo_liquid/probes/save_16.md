@@ -114,3 +114,36 @@ slope of the trainer advantage (critic of the run, $\lambda$ 0.95) and of the cr
 - Horizon: same push from $\gamma$ 0.998 to 1 ⟹ **lever « longer horizon » fails its removal test for the leak** (limit value
   changes nothing).
 - Same regime as the jump: a correct but tiny per-decision credit. Marker: leak share and `p_fire` off axis at s32 / s48.
+
+## Is a dry tank vulnerable, and does a reserve potential punish waste? (existing exports, < 1 min each)
+
+The developer: « il faut donc punir le gaspillage d'obus […] on dirait qu'il s'en fiche de ne plus avoir d'obus et de se retrouver vulnérable ».
+
+Death rate (deaths / tank-min, step ≥ 10) by the arena's armed share at the same decision, own reserve dry vs armed:
+
+| arena armed share | 573 s16 sampled armed / dry | 571 s48 side 500 deterministic armed / dry |
+|---|---|---|
+| 0–0.2 | 0.07 / 0.06 | 0.00 / 0.05 |
+| 0.2–0.4 | 0.32 / 0.41 | 0.10 / 0.23 |
+| 0.4–0.6 | 0.79 / 0.73 | 0.46 / 0.58 |
+| 0.6–1 | 2.03 / 2.32 | 1.91 / 1.24 |
+
+- **Premise refuted under training rules**: own dryness does not raise the death rate at equal arena state; deaths follow how many
+  *others* are armed (×30 from the lowest to the highest band). A dry tank loses only its future kills, which the critic
+  prices at ≈ 0.054 per shell (571 s48) — the « s'en fiche » is the objective's correct reading of this game's rules.
+
+Reserve potential (candidate): one-step $F_{res} = c\,p\,(\gamma\,n_{t+1} - n_t)/\sigma_R$ added to the actor advantage only
+(as the aim shaping), $n$ = shells, $p$ = 0.054; scratch `reserve_potential.py`, corr of the advantage with fire − `p_fire`:
+
+| c | leak states (`p_fire` < 0.5) | aligned < 2° | off-axis ≥ 20° |
+|---|---|---|---|
+| 0 (run) | −0.010 (−3.6 se) | +0.004 (+0.5 se) | −0.013 (−2.5 se) |
+| 1 | −0.011 | +0.004 | −0.014 |
+| 3 | −0.012 | +0.002 | −0.016 |
+| 10 | −0.017 (−6.1 se) | −0.001 | −0.022 |
+
+- **Discarded lever (M6)**: at ×10 the shell's price the leak credit grows only ×1.7 and good aligned shots lose their (already
+  null) credit; at the proposed value nothing moves. A punishment strong enough to matter is a fire cost (removed 2026-11-07,
+  refused 2026-11-09).
+- Common to the jump, the leak and the aligned shots: the per-decision credit of the trigger is ≤ 0.02 in correlation —
+  even an aligned shot is not credited (+0.5 se). The cause is upstream of any punishment: the noise of the advantage per decision.

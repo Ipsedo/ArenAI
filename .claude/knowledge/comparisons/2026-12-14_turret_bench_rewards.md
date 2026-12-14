@@ -88,3 +88,22 @@ failed, the virtual-shell series was not run. 574's replica aims (within 1 deg 0
 p_fire < 0.5 (det. 1.4 vs sampled 5.4 hits/ep), as 574 s11 near-aligned p_fire 0.48.
 Missing from the bench and candidate for the game's dump: incoming fire and death (a kept shell is worth nothing
 to a dead tank), the game's episode end when all tanks are dry.
+
+## Bench v3: incoming fire and death (2026-12-14) — calibration failed again
+
+Measured on 574 save_11 side 500 comp export (8 episodes, 256 lives): incoming hit chance per decision 0.058 (0-5 s),
+0.020 (5-10 s), 0.004 (10-20 s), 0.0007 (20-40 s), 0 after; 0.13 health per hit (received -0.13); 35 % of lives
+die, median life 380 decisions; incoming rate armed 0.042 vs dry 0.006. Added as an exogenous schedule, received
+and death added to every reward as in the game. Calibration (rate, 5 seeds,
+`outputs/turret_bench/2026-12-14_death_calibration.json`), same rule:
+
+| reward | within 1 deg ↑ | det. hits/ep ↑ | sampled emptied 10 s |
+|---|---|---|---|
+| today | 0.095 | **7.07 ± 1.20** | 0.04 ± 0.01 |
+| bellpot (574) | **0.420** | 1.49 ± 0.12 | 0.02 ± 0.02 |
+
+Verdict: fires 10/10, **no dump** (0.04 / 0.02 < 0.30) ⟹ calibration failed; the virtual-shell series not run.
+Reading: with clean perception (yaw error given), the game's economy, crowd, incoming fire and death, the current
+reward and 574's do not learn a dump. The dump needs something the bench lacks — candidates: perception (the game
+trigger is not selective: near-aligned p_fire 0.48 vs off-axis 0.21 on 574 s11), opponents learning the same policy
+(endogenous incoming fire), training stage (random init fires every other decision), the recurrent policy.

@@ -9,7 +9,9 @@ cubic response, 10 Hz decisions), fire cooldown 1/6 s (masked like the game's ca
 measured hit / shell by distance x |yaw|, against the tank closest to the gun line; shell flight d / 250 m/s.
 Observation: the in-view tank (|yaw| < 40 deg) closest to the gun line, its yaw error with noise 1.6 deg (< 150 m)
 or 6 deg and its distance; none in view: the side of the tank closest to the gun line, right 75 % of the time;
-shells, in-view flag, heading lead.
+shells, in-view flag, heading lead. Incoming fire as measured on 574 save_11 (hit chance per decision 0.058 for
+0-5 s, 0.020 to 10 s, 0.004 to 20 s, ~0 after; 0.13 health per hit), received -0.13 per hit and death -1 added to
+every reward as in the game, death ends the life.
 Agent as the game's PPO liquid: gamma 0.998, lambda 0.95, clip 0.2, tanh Gaussian gun, Bernoulli fire masked when
 dry, entropies held by learned alphas (gun target -1, fire target H(Bernoulli 0.01)), aim shaping c F added to the
 advantage after the GAE in return units; MLP 64-64 in place of the vision network.
@@ -43,6 +45,9 @@ EP_LEN, N_ENV, ROLL = 300, 128, 64
 GAMMA, LAM = 0.998, 0.95
 K_MAX, CROWD_MEAN = 16, 9.0
 AIM_SHAPING = 3.0
+# 574 save_11 side 500: incoming hit chance per decision by step band, health lost per hit
+INCOMING = ((50, 0.0584), (100, 0.0202), (200, 0.0043), (400, 0.0007), (10 ** 9, 0.0))
+DAMAGE_PER_HIT = 0.13
 FIRE_TARGET_H = -(0.01 * math.log(0.01) + 0.99 * math.log(0.99))
 GUN_TARGET_H = -1.0
 
@@ -65,6 +70,7 @@ class Env:
         self.health, self.active = np.zeros((n, K_MAX), int), np.zeros((n, K_MAX), bool)
         self.shells, self.t, self.lead = np.zeros(n, int), np.zeros(n, int), np.zeros(n)
         self.cool = np.zeros(n, int)
+        self.damage, self.dead = np.zeros(n), np.zeros(n, bool)
         self.pending = np.zeros((n, 12, K_MAX))
         self.pending_pass, self.pending_n = np.zeros((n, 12)), np.zeros((n, 12))
         self.phi = np.zeros(n)
@@ -83,6 +89,7 @@ class Env:
         self.active[idx] = np.arange(K_MAX)[None, :] < count[:, None]
         self.place(np.zeros((self.n, K_MAX), bool) | m[:, None])
         self.t[m], self.shells[m], self.lead[m], self.cool[m] = 0, 10, 0, 0
+        self.damage[m], self.dead[m] = 0, False
         self.pending[m], self.pending_pass[m], self.pending_n[m] = 0, 0, 0
         self.phi[m] = self.potential()[m]
 
@@ -111,7 +118,7 @@ class Env:
 
     def can_fire(self):
         # dry or in the game's 1/6 s cooldown: one shell per two decisions at most
-        return (self.shells > 0) & (self.cool == 0)
+        return (self.shells > 0) & (self.cool == 0) & ~self.dead
 
     def step(self, a, fire):
         armed = self.can_fire()
@@ -150,10 +157,19 @@ class Env:
             self.place(killed)
             self.pending[killed[:, None, :].repeat(12, 1)] = 0
 
+        # incoming fire on the living, as in 574's games; death ends the life
+        rate = np.select([self.t < lim for lim, _ in INCOMING], [p for _, p in INCOMING])
+        incoming = ~self.dead & (self.rng.uniform(size=self.n) < rate)
+        self.damage = self.damage + DAMAGE_PER_HIT * incoming
+        dies = ~self.dead & (self.damage >= 1)
+        self.dead = self.dead | dies
+        received, death = -DAMAGE_PER_HIT * incoming, -1.0 * dies
+
         _, _, miss_after = self.line()
         phi = np.exp(-miss_after ** 2 / 8.0)
         shaping = GAMMA * phi - self.phi
         self.phi = phi
+        shaping = np.where(self.dead & ~dies, 0.0, shaping)
         if self.reward.startswith("simbell"):
             # a virtual shell every decision weighted w, a fired one weighted 1
             w = float(self.reward.split("_")[-1])
@@ -165,8 +181,9 @@ class Env:
                  "dealt": 0.45 * hits, "bell": passed + kill, "bellpot": passed + kill}[self.reward]
             if self.reward != "bellpot":
                 shaping = np.zeros(self.n)
+        r = r + received + death
         self.t += 1
-        done = self.t >= EP_LEN
+        done = (self.t >= EP_LEN) | dies
         info = {"armed": armed, "fired": fired, "hits": hits, "landed": landed, "shaping": shaping,
                 "off": fired & (ay >= 20)}
         return r.astype(np.float32), done, info
@@ -287,7 +304,7 @@ def evaluate(agent, command, seed, oracle=False, sampled=False):
                 fire = (torch.rand_like(fl) < torch.sigmoid(fl)).numpy()
             else:
                 a, fire = torch.tanh(mu).numpy(), (fl > 0).numpy()
-        armed = env.shells > 0
+        armed = (env.shells > 0) & ~env.dead
         within1 += (armed & (ay < 1)).sum()
         armed_n += armed.sum()
         _, _, info = env.step(a, fire)
@@ -298,7 +315,7 @@ def evaluate(agent, command, seed, oracle=False, sampled=False):
         if t == 29:
             reached += (env.line()[1] < 5).sum()
         if t == 99:
-            emptied10 = env.shells == 0
+            emptied10 = (env.shells == 0)[~env.dead]
     return {"turned_3s": reached / 64, "within_1deg": within1 / max(armed_n, 1),
             "hit_per_shell": hits / max(landed, 1), "hits_per_episode": hits / 64,
             "off_share": off / max(fired, 1), "emptied_10s": float(emptied10.mean()), "fired_per_episode": fired / 64}

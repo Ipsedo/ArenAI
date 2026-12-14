@@ -45,3 +45,17 @@ Terms per living decision: `armed` $= \mathbb 1[n_t > 0]$; `lay` $= \mathbb 1[n_
 s2: lay term fine lay 0–60 m +2.5 (angular 1° bell +4.0) vs real +0.2. Reading: `armed` prices an off-axis shot at every save (−10.6 to −12.4 se, real pays it +1.6 to +2.8) and alone does not pay an aligned one; `lay` pays the turn and the lay under 60 m in the learning phase (s2–s8), not beyond 60 m, not at s48, and charges a shot (the gun moves off after firing); no weighting tested pays every gesture. Scope: replays under the recorded policies, not retrained; yaw only. Prior decisions touched: fire / miss cost (11-07, 11-09, 12-13), dense non-potential aim reward (2026-07, 11-11).
 
 Removal test of the two redesign terms (same table): `armed` passes for the dump / off-axis shots only, fails turn, lay, far; `lay` passes turn and lay under 60 m at s2–s8 only, fails 60–100 m, s48, far; neither measured on the idle player ⟹ both **discarded levers (patches)**, never options. What remains at the limit: no reward form tested credits a one-decision gesture at a trained save, while a held turn pays (+1.7 return, 571 M26) and a settled gun earns ×2 kill reward (570 FC §19) — the sustained gesture is what the policy never samples.
+
+## Durable-gesture candidates (same day, `held_gesture_credit.py`, 3–35 s, no launch)
+
+Candidates listed: (1) reward window (developer's idea: decision credited by the reward over its next W decisions); (2) gesture held over W decisions (block decision / temporal commitment); (3) correlated exploration noise — recorded « never propose again » (`comparisons/2026-11-18_coloured-ar1-exploration-noise.md`: the policy cancels it, KL regime); (4) state-dependent exploration with noise weights resampled every W decisions (gSDE), set aside 11-18, never trained; (5) aim-only decision period > 0.1 s; (6) heading jump (removed 12-13). Free readings: (1) = `winR`, credit of $z_t$ on $\frac1W\sum_{i<W}L_{t+i}$; (2)/(5) lower bound = `sumZ`, credit of $Z = \sum_{i<W} z_{t+i}$ (the policy's own independent noises, which it cannot undo inside the window) on $L_t$.
+
+| cell (armed) | 571 s4 sumZ W1 / W10 / W30 | 571 s8 | 571 s48 | 574 s11 | winR W30 (s4 / s8 / s48 / 574) |
+|---|---|---|---|---|---|
+| turn off-field 0–60 m | +2.9 / +6.4 / +5.2 | +1.4 / +5.4 / **+10.1** | +0.2 / −0.5 / −1.0 | −0.8 / −1.5 / −0.6 | +2.7 / +1.6 / +0.6 / 0.0 |
+| turn off-field 60–100 m | +2.2 / +4.7 / +3.8 | +0.9 / +3.1 / +3.4 | −0.9 / **−5.0 / −7.9** | −0.5 / −3.9 / **−10.2** | +1.6 / −0.1 / 0.0 / −0.5 |
+| fine lay < 5°, 0–60 m | +1.0 / +3.5 / +11.0 | −0.1 / −1.3 / +1.1 | +0.3 / +0.5 / +2.7 | +0.2 / −1.2 / −0.4 | +0.3 / −0.3 / −0.7 / −0.1 |
+| fire aligned < 2°, < 100 m | +4.7 / +12.0 / +10.0 | +2.5 / +4.7 / +6.5 | +1.8 / +3.6 / +4.9 | +1.9 / +0.9 / −0.6 | −1.3 / −2.1 / −0.9 / −1.3 |
+| fire ≥ 20° off | +1.9 / +2.4 / +2.4 | +2.1 / +8.1 / +10.4 | +3.0 / +5.2 / +11.5 | +1.7 / +6.5 / +6.9 | −1.7 / −1.8 / +0.2 / +1.1 |
+
+Verdicts: (1) reward window **fails** — no cell gains, and the aligned shot loses its credit (s4 +4.7 → −1.3). (2) durable gesture: turn under 100 m paid in the learning phase (s4 / s8 up to +6.4 / +10.1 se), but **punished** at 60–100 m on trained saves (571 s48 −7.9, 574 s11 −10.2 at W30) and fine lay inconsistent (the |yaw| reading crosses zero near the axis: unreliable < 5°) ⟹ fails the removal test as it stands; a longer burst of fire is paid off-axis as much as aligned (the unpriced shot again). Not readable here: (4) gSDE, (5) aim period — need a probe or a training.

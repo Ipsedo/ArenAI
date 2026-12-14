@@ -1,0 +1,44 @@
+# Run 575, save_2 — panorama swap, far aim, reserve (side 500), vs 574 save_2
+
+| | |
+|---|---|
+| save | save_2, index ≈ 54 k, frontier bin 0 (side ≈ 290 trained; side 500 never seen) |
+| binary | `build/arenai_agent/arenai_agent_probe` at `7ce5c712`; `--force`: diff vs run code = reward / probe `aim_p` only, no network / observation / dynamics change (same for 574 s2) |
+| setup | side 500, 8 episodes, 32 tanks, sampled actions, economy 10 / 2 / 30, CUDA, GPU shared with training 575; plain + `--swap_panorama` per run, 21:14–21:20 (2026-12-14) |
+| reference | 574 save_2 (equal index, same binary) |
+
+## Panorama swap (turret < 5° of best target, step ≥ 10, per-episode mean ± sd)
+
+| | plain | swapped | Δ |
+|---|---|---|---|
+| 575 s2 | 0.402 ± 0.041 | 0.298 ± 0.031 | **−0.105 (−5.8 se)** |
+| 574 s2 | 0.323 ± 0.076 | 0.276 ± 0.044 | −0.047 (−1.5 se) |
+
+575 reads the panorama at 54 k: the drop is in every distance bucket (0–60 m aligned 0.51 → 0.12, hit / shell
+0.34 → 0.01; ≥ 250 m 0.59 → 0.46). Lineage: 574 s9 +0.007, 570 s4 −0.084, 570 s36 −0.15.
+
+## Far aim (armed share with turret < 5°; hit / shell by best-target distance)
+
+| distance | 575 aligned | 574 aligned | 575 hit/shell ↑ | 574 hit/shell ↑ | median angle at fire 575 / 574 ↓ |
+|---|---|---|---|---|---|
+| 0–60 m | 0.51 | **0.70** | 0.34 | **0.52** | 6.0° / **3.2°** |
+| 60–100 m | 0.36 | **0.51** | 0.10 | **0.23** | 10.4° / **6.1°** |
+| 100–150 m | 0.29 | **0.50** | 0.04 | **0.17** | 8.1° / **5.2°** |
+| 150–250 m | **0.42** | 0.38 | 0.03 | **0.05** | **5.7°** / 7.3° |
+| ≥ 250 m | **0.59** | 0.51 | 0.02 | **0.03** | 4.0° / 4.1° |
+
+575 aims worse than 574 under 150 m at equal index (hit / shell overall 0.053 vs 0.127, −4.1 se); beyond 150 m
+neither hits (≤ 0.05). Higher aligned share beyond 150 m without hits = turret pointed at far targets, not laid.
+
+## Reserve and trigger
+
+Both dump the reserve as before: emptied by 10 s 0.98 vs 0.96, first empty median 3.1 vs 2.9 s. Trigger not
+selective in either (aligned p_fire 0.42 vs off-axis 0.44; 574 0.51 / 0.52); 575 fires less off axis (−12 se) but
+equally less aligned.
+
+## Conclusions
+
+- Established (one seed, 8 episodes): panorama read at s2 (−5.8 se), first in lineage this early.
+- Established: aim under 150 m below 574 at equal index; no far aim (> 150 m) in either.
+- Within noise: reserve dump, share of aligned shots.
+- Caveats: side 500 beyond trained sides; 575's three changes confounded (G5 imposed).

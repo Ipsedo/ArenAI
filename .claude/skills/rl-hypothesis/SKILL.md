@@ -49,6 +49,13 @@ reach and its evaluator; then run, in the same turn, **every** candidate whose e
 (existing exports, < 1 min), and report them side by side. A refuted candidate is followed by the
 next ones, never by a stop.
 
+**Redesign means replace, not add** (developer, 2026-12-14: « pourquoi n'as-tu encore une fois pas
+cherché à faire une refonte du reward. J'en ai ras le cul de ton biais d'additivité, ça règle pas
+les soucis de rajouter des choses »). When the developer asks to redesign a piece (reward, action,
+episode…), every candidate is a **whole replacement** derived from the game's objective (the
+developer's game criteria, `docs/rl_method.md` « Game outcome »), stated as its full formula; at
+least half the candidates remove terms. « current + a term » is not a redesign candidate.
+
 **Investigation budget** (developer, 2026-12-12, after a day of eight G7 launches on one link with
 no verdict: « je pensais qu'on allait vite être fixé », « trouve un moyen réaliste au niveau du
 temps de trancher »). Before the first launch of an investigation, in chat, one block:

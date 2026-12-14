@@ -41,8 +41,19 @@ def resolve_save(arg, save):
         return load_run(p.parent), p.name
     run = load_run(arg)
     if save is None:
-        raise SystemExit("specify --save save_N when the input is a run")
+        raise SystemExit("specify --save save_N (or last) when the input is a run")
+    if save == "last":
+        return run, last_save(run.path)
     return run, save if str(save).startswith("save_") else f"save_{save}"
+
+
+def last_save(run_path):
+    """Highest-numbered save_K holding an actor.pt (numeric order, never lexicographic)."""
+    saves = [p for p in Path(run_path).glob("save_*")
+             if p.name[5:].isdigit() and (p / "actor.pt").exists()]
+    if not saves:
+        raise SystemExit(f"no save_K in {run_path}")
+    return max(saves, key=lambda p: int(p.name[5:])).name
 
 
 def repr_signature(save_dir):

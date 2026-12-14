@@ -6,7 +6,8 @@ description: Run the probe (arenai_agent_probe) on an ArenAI checkpoint (outputs
 # Checkpoint probe
 
 Input: `outputs/train_NNN_<agent>/save_K` (or a run + `--save K`), optionally spawn sides, number
-of episodes, deterministic mode.
+of episodes, deterministic mode. « dernière save / sauvegarde » ⟹ run + `--save last` (numeric
+order, resolved at launch); never pick K from a listing (`ls` sorts `save_10` before `save_9`).
 Output: `<run>/probes/save_K_side<S>[_det].{csv,_shots.csv,log,json}`, `<kdir>/probes/save_K.md` (`<kdir>` = the run folder of the knowledge base, CLAUDE.md)
 and a chat summary.
 
@@ -88,6 +89,12 @@ rewrite the reading: `.venv/bin/python .claude/skills/probe-checkpoint/scripts/r
 <run>/probes/save_K_side<S> [reference exports…]` (≈ 5 s): shells fired per tank by 1–30 s,
 first empty reserve, emptied by 3–30 s, dry among the living, mean ± sd over episodes, and
 (first − reference) / se per reference. A tank killed before emptying counts as not emptied.
+
+Far-aim question (« vise-t-il de loin ») ⟹ `.venv/bin/python
+.claude/skills/probe-checkpoint/scripts/far_aim_reading.py <name>=<export prefix> …` (≈ 1 s): per
+best-target distance bucket, armed share within 5°, shots, hit / shell, median angle at fire.
+Panorama question (« utilise-t-il le panorama ») ⟹ a second pass with `--swap_panorama`, same
+side / episodes; read turret < 5° per episode, as is vs swapped (570 s36: −0.15, read).
 
 ## 4. Interpret
 

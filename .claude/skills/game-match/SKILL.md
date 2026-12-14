@@ -33,6 +33,10 @@ compiles unchanged back to `db9a825a` (552).
     --output <run>/matches/save_K_side<S> --nb_matches 8 --spawn_side <S> --cuda
 ```
 
+« dernière save / sauvegarde » ⟹ `save_K` = `python3 -c "import sys; sys.path.insert(0,
+'.claude/skills/probe-checkpoint/scripts'); import probe_checkpoint as p; print(p.last_save('<run>'))"`
+at launch time, the same K as the probe of that request; never from an `ls` listing.
+
 Sides **1000 and 500**, 8 matches each, seeds 0–7 (default) so two checkpoints face the same
 spawns. Measured 2026-11-25 with a training on the same GPU: ~65 s per match, **~9 min per side
 of 8 matches, ~18 min per checkpoint**; announce it at launch (`CLAUDE.md` « Answers to the developer »).

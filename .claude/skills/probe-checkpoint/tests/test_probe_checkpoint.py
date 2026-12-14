@@ -77,6 +77,14 @@ def test_resolve_save(run_folder):
         pc.resolve_save(str(run_folder), None)
 
 
+def test_last_save_is_numeric_not_lexicographic(run_folder):
+    for k in (9, 10, 11):
+        (run_folder / f"save_{k}").mkdir()
+        (run_folder / f"save_{k}" / "actor.pt").touch()
+    (run_folder / "save_12").mkdir()
+    assert pc.resolve_save(str(run_folder), "last")[1] == "save_11"
+
+
 def test_repr_signature_keeps_the_head_layers(tmp_path):
     (tmp_path / "actor_repr.txt").write_text(
         "Actor(\n"

@@ -42,6 +42,13 @@ floor, credit horizon, exploration, optimisation budget, representation…). For
 measurement whose outcome differs from its competitors'. Pick by eliminations per unit of cost.
 Instruments: `docs/rl_method.md` §Procedure 4.
 
+**Never one hypothesis** (developer, 2026-12-14, after a single lead was tested and reported:
+« t'as testé qu'une seule hypothèse […] Tu crois qu'Einstein a pondu la relativité du premier
+coup ? »). Before the first evaluator: a table of ≥ 5 candidates, each with the symptoms it would
+reach and its evaluator; then run, in the same turn, **every** candidate whose evaluator is free
+(existing exports, < 1 min), and report them side by side. A refuted candidate is followed by the
+next ones, never by a stop.
+
 **Investigation budget** (developer, 2026-12-12, after a day of eight G7 launches on one link with
 no verdict: « je pensais qu'on allait vite être fixé », « trouve un moyen réaliste au niveau du
 temps de trancher »). Before the first launch of an investigation, in chat, one block:

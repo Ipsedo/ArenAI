@@ -42,3 +42,30 @@ equally less aligned.
 - Established: aim under 150 m below 574 at equal index; no far aim (> 150 m) in either.
 - Within noise: reserve dump, share of aligned shots.
 - Caveats: side 500 beyond trained sides; 575's three changes confounded (G5 imposed).
+
+## Reward decomposition (plain export `save_2_side500_rewards.csv`, read 2026-12-14 22:10)
+
+The probe binary (built 18:28, before `abdbde2a`) pays the run's reward: every row without a landing has
+`reward − hit − kill − received − death` in $[-0.001, 0.01] = w R(m)$ (0 of 52 208 outside), and single-shell
+hit rows reach `reward − kill` 1.196 > 1.01 (hit pay inside). The « diff vs run code = reward » of the table
+above does not hold for the reward.
+
+Mean per tank-decision, ×1e-3, episode mean ± se (8 episodes, 54 912 tank-decisions; virtual term on the 2 704
+landing rows imputed at the episode mean):
+
+| term | value |
+|---|---|
+| landed shell bell $\sum R(d_k)$ | −2.36 ± 0.43 (bounds −2.90 / −2.31) |
+| hit pay $h$ | +0.41 ± 0.08 |
+| received | −0.41 ± 0.08 |
+| death | −0.12 ± 0.05 |
+| kill | +0.03 ± 0.02 |
+| virtual shell $w R(m_t)$ | −0.07 ± 0.06 |
+| total | −2.52 ± 0.46 |
+
+Virtual shell per decision: 0.38 at the floor (< −0.9e-3: no enemy in sight or miss beyond ≈ 32 m), 0.16
+positive, 0.043 above 5e-3 (miss under ≈ 2.3 m); median −0.59e-3.
+
+- Established (side 500, never trained, sampled actions): the virtual shell term nets to zero within its se; the
+  mean reward is the landed shells' well (shells landing far from any enemy).
+- Scope: a mean level, not a gradient share; the training side (≈ 290) is read from the CSV (`../analysis.md`).

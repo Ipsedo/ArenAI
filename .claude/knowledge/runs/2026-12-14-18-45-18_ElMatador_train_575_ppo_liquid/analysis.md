@@ -53,8 +53,19 @@ Means ± sd of rows per window, equal index, every run at frontier bin 0:
   negative rows at 74–76 k (573 crossed zero in the same window, 574 at ≈ 30 k). All α at floor, decaying together.
   Single-row `ev` −3.15 at 28 k, recovered next row.
 - `fire` 0.64 at 60–76 k, the lowest of the four (574 0.95); `dry` 0.80 = 571 / 573, within noise of 574 (0.74 ± 0.07).
-- `r − r_hit − r_rcv` 0.2e-3 → 2.0e-3 (0–10 k → 60–76 k; 574 flat at −0.3e-3): sum of virtual shell bell, hit
-  pay, kill and death terms, not separable in the CSV.
+- Reward terms per tank-decision, ×1e-3, windows 0–10 / 10–20 / 20–40 / 40–60 / 60–76 k (hit pay = −`r_rcv`:
+  every damage paid to the shooter is charged to the victim, `DAMAGE_REWARD` 1 on both sides):
+
+  | term | 0–10 k | 10–20 k | 20–40 k | 40–60 k | 60–76 k |
+  |---|---|---|---|---|---|
+  | landed shell bell (`r_hit`) | −1.50 | −1.09 | −0.40 | +1.07 | +2.29 |
+  | hit pay (−`r_rcv`) | +0.59 | +0.60 | +0.77 | +1.23 | +1.62 |
+  | received (`r_rcv`) | −0.59 | −0.60 | −0.77 | −1.23 | −1.62 |
+  | kill + death + virtual shell (`r − r_hit`) | −0.44 | −0.40 | −0.23 | +0.14 | +0.37 |
+
+  `KILL_REWARD` = `DEATH_PENALTY` = 1 ⟹ kill + death ≤ 0 ⟹ virtual shell term ≥ +0.37e-3 at 60–76 k (mean
+  $R(m_t)$ ≥ 0.037, floor −0.1, peak 1), of `r` 2.67e-3. 574's kill + death (same code path, no virtual shell)
+  stays at −0.27e-3 … −0.30e-3 from 0 to 76 k while kill/ep goes 1.2 → 10.3.
 - Early-stop rule at 76 k: not met (`fire` 0.64, `hit` rising); its window 100–150 k opens ≈ 22:45.
 
 ## Diagnosis
@@ -64,13 +75,14 @@ Means ± sd of rows per window, equal index, every run at frontier bin 0:
   three windows.
 - Established: tightest landed miss of the lineage at equal index.
 - Within noise: `dry` vs lineage; the 52–58 k dip.
-- Undecided from the CSV: share of the virtual shell bell in `r`; panorama use, far aim, reserve selectivity at
+- Established: the virtual shell term is positive on the training side at 60–76 k (≥ +0.37e-3 per tank-decision);
+  at save_2 on side 500 it nets to zero (−0.07e-3 ± 0.06e-3, `probes/save_2.md`).
+- Indicative: its rise over the run (the last row above moves by +0.81e-3; kill + death not separable, flat in 574).
+- Undecided from the CSV: panorama use, far aim, reserve selectivity at
   76 k (save_2 reading in `probes/save_2.md`); whether the lower `fire` is a held trigger or fewer armed states.
 
 ## Options (no decision)
 
-- Reward decomposition of the residual: `probes/save_2_side500_rewards.csv` already exported, offline read under
-  1 min.
 - Trajectory of panorama read and aim under 150 m: same probe pair on save_3 (81 k) against 574 save_3
   (`probe-checkpoint`, launch gate).
 

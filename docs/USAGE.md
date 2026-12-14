@@ -286,6 +286,8 @@ CSV keeps the event reward.
 | `--oracle_camera_center` | off | oracle aims with the camera centre |
 | `--detrend_canon_x_steps` | `0` | canon yaw detrending window |
 | `--swap_panorama` | off | each tank reads the panorama of the previous one |
+| `--sde_every` | `0` (off) | canon exploration noise as a fixed function of the actor features, its weights redrawn every N decisions per tank (same σ) |
+| `--aim_period` | `1` | the canon actions are sampled every N decisions and held in between |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 

@@ -81,6 +81,8 @@ int main(const int argc, char **argv) {
     parser.add_argument("--jump_deg").scan<'g', float>().default_value(45.f);
     parser.add_argument("--jump_sd").scan<'g', float>().default_value(0.f);
     parser.add_argument("--swap_panorama").default_value(false).implicit_value(true);
+    parser.add_argument("--sde_every").scan<'i', int>().default_value(0);
+    parser.add_argument("--aim_period").scan<'i', int>().default_value(1);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
         .default_value(static_cast<int>(std::thread::hardware_concurrency()));
@@ -104,6 +106,8 @@ int main(const int argc, char **argv) {
     const float jump_deg = parser.get<float>("--jump_deg");
     const float jump_sd = parser.get<float>("--jump_sd");
     const bool swap_panorama = parser.get<bool>("--swap_panorama");
+    const int sde_every = parser.get<int>("--sde_every");
+    const int aim_period = parser.get<int>("--aim_period");
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
     const bool oracle = parser.get<bool>("--oracle");
@@ -404,6 +408,10 @@ int main(const int argc, char **argv) {
         std::vector<std::deque<PendingShot>> pending(nb_tanks);
         // held yaw jump of one tank in four: degrees left to turn, signed command
         std::vector<float> jump_left(nb_tanks, 0.f), jump_command(nb_tanks, 0.f);
+        // state-dependent canon noise: weights [tanks, features, 2] redrawn every sde_every decisions
+        torch::Tensor sde_weights;
+        // canon command held between aim decisions, [tanks, 2]
+        torch::Tensor held_canon;
 
         while (!is_done) {
             if (step == reset_hidden_at) reset_hidden();
@@ -451,6 +459,29 @@ int main(const int argc, char **argv) {
                 } else {
                     continuous_action = gaussian_tanh_sample(acted_mu, sigma).first;
                     discrete_action = bernoulli_sample(discrete);
+
+                    if (sde_every > 0 && features.defined()) {
+                        if (step % sde_every == 0)
+                            sde_weights = torch::randn({nb_tanks, features.size(1), 2});
+                        // unit-variance noise, a fixed function of the features inside a window
+                        const auto phi = features / features.norm(2, 1, true).clamp_min(1e-6);
+                        const auto eps = torch::einsum("tf,tfc->tc", {phi, sde_weights});
+                        const auto canon = torch::indexing::Slice(2, 4);
+                        continuous_action.index_put_(
+                            {torch::indexing::Slice(), canon},
+                            torch::tanh(
+                                acted_mu.index({torch::indexing::Slice(), canon})
+                                + sigma.index({torch::indexing::Slice(), canon}) * eps));
+                    }
+                    if (aim_period > 1) {
+                        const auto canon = torch::indexing::Slice(2, 4);
+                        if (step % aim_period == 0 || !held_canon.defined())
+                            held_canon =
+                                continuous_action.index({torch::indexing::Slice(), canon}).clone();
+                        else
+                            continuous_action.index_put_(
+                                {torch::indexing::Slice(), canon}, held_canon);
+                    }
                 }
 
                 // discrete actions : fire, zoom

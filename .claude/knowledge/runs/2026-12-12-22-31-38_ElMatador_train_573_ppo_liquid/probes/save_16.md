@@ -354,3 +354,6 @@ Probe built at `60b3885b` in a scratch worktree (2 min, removed after), exports 
 | fine lay < 5°, 60–100 m | n 16 | −0.5 / 0.0 (n 128) | +1.3 / +0.7 | +1.7 / −0.2 |
 
 Held jumps (W10 / W30) are unstable across saves (fine lay 0–60 m at s8 −3.9 / −7.1). Verdict: with the heading command, the laid-gun reward pays the turn from s4 on; **no term pays the fine lay during learning** (s2–s8 ≤ 1.8 se) ⟹ removal test not passed; the fine lay stays the open symptom, with the far aim and the idle player.
+
+### Correction (2026-12-14 12:05)
+Held-jump credits above used a row-independent se on overlapping windows (overstated); a second export of save_16 side 500 (`_comp`) gives turn 0–60 m −1.5 vs +2.7 and fine lay 0–60 m −0.6 vs +2.5 under the real reward: the s16 heading-jump readings do not replicate at 8 episodes. See the 574 note `probes/limit_dense_credit.md` § Correction.

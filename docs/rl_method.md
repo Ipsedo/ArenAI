@@ -132,6 +132,14 @@ hyperparameter, default or coefficient moved to make the symptom move.
   on included (its removal reading done); before that the answer says « piste » and names the
   link not yet measured (2026-12-13: a « cause racine » announced with diagrams, refuted by its
   own removal test in the next turn).
+- **One root for all symptoms** (developer, 2026-12-14: « si ça règle pas tous les problèmes
+  c'est que c'est pas la solution », « le problème vient du reward et il est la source de tous les
+  pb », « chercher parmi les root causes la solution qui les règle toutes »). The agent's symptoms
+  (dump, unfinished lay, off-field turn, far aim, trigger waste, any new one) are presumed to share
+  one cause in the reward. A candidate cause is a chain that reaches **every** recorded symptom; a
+  remedy is judged on all of them, never on « its own » symptom — one that leaves symptoms
+  standing is not the solution, say so first. Network architecture is out of scope
+  (`docs/decisions.md` 2026-12-13).
 - **Intervention on the agent at inference** (reset, clamp, ablation, oracle substitution, weight
   swap): a patch whenever it is offered to make the symptom move. It is an evaluator only when
   it separates two causes named beforehand; then announce it as « diagnostic jetable, pas un

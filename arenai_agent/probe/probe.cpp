@@ -375,7 +375,7 @@ int main(const int argc, char **argv) {
         jumps_csv << "episode;step;tank;toward;deg;yaw;distance\n";
     }
     std::mt19937 jump_rng(0);
-    rewards_csv << "episode;step;tank;reward;done;truncated\n";
+    rewards_csv << "episode;step;tank;reward;done;truncated;hit;kill;received;death;fired;hits\n";
 
     const auto features_path = parser.get<std::string>("--features");
     std::ofstream features_out;
@@ -749,12 +749,15 @@ int main(const int argc, char **argv) {
             const auto step_dones = torch_step.get_is_done().to(torch::kFloat).reshape({-1});
             const auto step_truncateds =
                 torch_step.get_is_truncated().to(torch::kFloat).reshape({-1});
+            const auto details = env->last_step_reward_details();
             for (int i = 0; i < nb_tanks; i++)
                 rewards_csv << episode << ';' << step << ';' << i << ';'
                             << step_rewards[i].item<float>() << ';' << step_dones[i].item<float>()
-                            << ';' << step_truncateds[i].item<float>() << '\n';
+                            << ';' << step_truncateds[i].item<float>() << ';' << details[i].hit
+                            << ';' << details[i].kill << ';' << details[i].received << ';'
+                            << details[i].death << ';' << details[i].nb_fired_shells << ';'
+                            << details[i].nb_hits << '\n';
 
-            const auto details = env->last_step_reward_details();
             for (int i = 0; i < nb_tanks; i++) {
                 episode_kills += details[i].kill;
                 episode_hits += details[i].nb_hits;

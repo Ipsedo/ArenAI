@@ -59,3 +59,17 @@ Candidates listed: (1) reward window (developer's idea: decision credited by the
 | fire ≥ 20° off | +1.9 / +2.4 / +2.4 | +2.1 / +8.1 / +10.4 | +3.0 / +5.2 / +11.5 | +1.7 / +6.5 / +6.9 | −1.7 / −1.8 / +0.2 / +1.1 |
 
 Verdicts: (1) reward window **fails** — no cell gains, and the aligned shot loses its credit (s4 +4.7 → −1.3). (2) durable gesture: turn under 100 m paid in the learning phase (s4 / s8 up to +6.4 / +10.1 se), but **punished** at 60–100 m on trained saves (571 s48 −7.9, 574 s11 −10.2 at W30) and fine lay inconsistent (the |yaw| reading crosses zero near the axis: unreliable < 5°) ⟹ fails the removal test as it stands; a longer burst of fire is paid off-axis as much as aligned (the unpriced shot again). Not readable here: (4) gSDE, (5) aim period — need a probe or a training.
+
+## Exploration modes at inference (2026-12-14 08:35–08:48, G7 authorised « Compiler et lancer »)
+
+Probe options added in `arenai_agent/probe/probe.cpp` (probe-local): `--aim_period K` (canon_x / canon_y sampled every K decisions, held between), `--sde_every K` (canon noise $\varepsilon_t = \phi_t^\top W / \lVert\phi_t\rVert$, $\phi$ the actor features, $W \sim \mathcal N(0, I)$ per tank redrawn every K decisions; same σ). Build 17 s. Run view of 571 in the scratchpad: config = 572's with `gamma` 0.998 (571's config.json is missing). Known answer (1 episode, save_8 side 300): aim 5 ⟹ one canon command per 5-step block 1.00; sde 10 ⟹ noise sd 1.02, lag-1 autocorrelation 0.71. Then 8 episodes each, sampled, GPU shared with training 574. Reader `.claude/skills/probe-checkpoint/scripts/gesture_visits.py` (known answer: reference vs itself = 0.0).
+
+| metric (mean ± sd over 8 episodes; (se)) | s8 side 300: today / aim 0.5 s / view noise 1 s | s48 side 500: today / aim 0.5 s / view noise 1 s |
+|---|---|---|
+| settled on target ↑ | 0.025 / 0.006 (−11.9) / 0.031 (+1.8) | 0.034 / 0.003 (−7.1) / 0.054 (+2.3) |
+| off-field turned within 3 s ↑ | 0.161 / 0.189 (+2.1) / 0.190 (+1.2) | 0.118 / 0.128 (+1.3) / 0.125 (+0.9) |
+| armed within 5° ↑ | 0.178 / 0.081 (−11.0) / 0.176 (−0.2) | 0.113 / 0.046 (−10.3) / 0.147 (+3.6) |
+| hits per tank ↑ | 7.12 / 2.37 (−19.3) / 6.60 (−0.9) | 7.62 / 2.52 (−12.6) / 6.93 (−1.4) |
+| emptied ↓ | 0.757 / 0.980 / 0.750 | 0.598 / 0.938 / 0.645 |
+
+Verdict (rule stated before: settled and turned up beyond 2 se without fewer hits): **aim period fails** — a held rate command keeps the turret moving, so holding the decision makes the gun overshoot (settled ÷ 4–10, hits ÷ 3); **view-dependent held noise does not meet it** — settled +1.8 / +2.3 se, turned +1.2 / +0.9 se, hits −0.9 / −1.4 se. Reading: a durable gesture in *command* space (the canon command is a rate) is not a durable gun position; the gun at rest on a target is command 0 held, a turn is the integral of the command. Scope: policies not retrained (inference only).

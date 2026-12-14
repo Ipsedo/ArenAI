@@ -22,3 +22,15 @@ Worse first: **never fires at the idle player** — 0 impacts in 16 matches (571
 Open lead (unexplained, not established): an immobile tank is never shot — training tanks always move; s9 already 1.9 / 0.8 impacts.
 
 Prediction: against the player, harmless — the developer would judge it worse than 571 s32 whatever its reserve. No game label.
+
+## Idle player reading (2026-12-14, match exports, free)
+
+Rows = alive tank-seconds with shells, gun within 5° of its best target. Fire share per row on the player vs on enemies:
+
+| best target distance | 574 s11 player (n) | 574 s11 enemies | 571 s32 player (n) | 571 s32 enemies |
+|---|---|---|---|---|
+| < 100 m | — (0) | 0.175 | 0.476 (147) | 0.387 |
+| 100–200 m | 0.004 (480) | 0.045 | 0.255 (51) | 0.070 |
+| > 200 m | 0.000 (181) | 0.013 | 0.179 (28) | 0.024 |
+
+574 s11 never lays on the player within 100 m and, laid at 100–200 m, fires at it 10× less than at an enemy at the same range; 571 s32 fires at the player more than at enemies. The player is not ignored for being far only: 574 discriminates it. Cause not measured (candidates: something the vision shows of the player — colour, model, immobility — or where the 574 tanks drive).

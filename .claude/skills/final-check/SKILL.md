@@ -12,9 +12,9 @@ clang-format 23 on C/C++ sources), build of the tree, `ctest --output-on-failure
 ## 0. Self-review first
 
 The pipeline checks that the code compiles and passes; it does not check that it is right.
-Before running it, re-read the diff against `CLAUDE.md`:
+Before running it, re-read the diff against `CLAUDE.md` and `.claude/rules/cpp.md`:
 
-- no shared surface changed without a validated question (`design-gate` §5 checklist: getters,
+- no shared surface changed without a validated question (`design-gate` § Self-review: getters,
   threaded parameters, usage leaks, flags/defaults);
 - no comment longer than one line, none that paraphrases or justifies;
 - nothing unrequested: no extra option, default, feature, refactor.
@@ -28,7 +28,7 @@ cmake --build build --target check
 ```
 
 Untracked files are formatted too (ignored ones are not): no staging needed. Bash timeout
-≥ 10 min (cold build) or `run_in_background`; announce the duration first (CLAUDE.md).
+≥ 10 min (cold build) or `run_in_background`; announce the duration first (`.claude/rules/answers.md`).
 
 ## 2. Read failures
 

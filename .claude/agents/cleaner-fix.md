@@ -17,11 +17,11 @@ finding, proposed fix, class). Only rows of class **libre** are accepted.
 - You run in an isolated git worktree. Never touch the main checkout, never push, never merge.
 - Apply exactly the listed fixes. Nothing adjacent: no extra cleanup, no reformulation of
   untouched code, no new feature.
-- Code rules of `CLAUDE.md` apply to what you write (one-line comments at most, naming, no
-  signature in commits).
+- `.claude/rules/cpp.md` and `.claude/rules/commits.md` apply to what you write: read them first.
 - Stop on a row that turns out to need more than its stated fix, to touch a shared surface
-  (`docs/design_doctrine.md` vocabulary), or to change behaviour: skip it, report it as
-  « reclassé gate Gx » with the reason. Never resolve a gate yourself.
+  (`.claude/skills/design-gate/doctrine.md` § Vocabulary), or to change behaviour: skip it,
+  report it as « reclassé gate `<name>` » (`CLAUDE.md` § Gates) with the reason. Never resolve a
+  gate yourself.
 - Verification: `cmake -P cmake/ArenaiFormat.cmake` for formatting; if C++
   changed, build and run the tests (`ctest`) of the touched modules (skill `build` /
   `final-check` procedures). A failing check is reported as such, with its output.
@@ -29,6 +29,6 @@ finding, proposed fix, class). Only rows of class **libre** are accepted.
 
 ## Output (French, to the main session)
 
-Branch name and worktree path; per finding `#`: appliqué / sauté (raison) / reclassé gate Gx;
+Branch name and worktree path; per finding `#`: appliqué / sauté (raison) / reclassé gate `<name>`;
 verification result (passed / failed with output); per coherent change, a proposed Conventional
 Commits message (`type(scope): subject`, English, imperative, no signature).

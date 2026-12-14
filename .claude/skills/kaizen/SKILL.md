@@ -1,76 +1,99 @@
 ---
 name: kaizen
-description: Continuous improvement of the harness (改善) — find waste in how Claude works in this repo, without waiting for a miss, and propose small improvement steps the developer selects; the selected steps go to `harness-improvement`. Use whenever the developer says « kaizen » (with or without a scope — « kaizen sur les sondes », « kaizen sur ce qu'on vient de faire »), « amélioration continue », « qu'est-ce qu'on peut améliorer dans ta façon de travailler », and on Claude's own initiative as soon as it observes waste in its own work (step redone, avoidable question, repeated manual command, rule loaded for nothing, stale or duplicate harness text). Not for a correction from the developer, a stated working rule or a broken rule — that is a miss, go straight to `harness-improvement`. Not for the code or the agent.
+description: Trigger word « kaizen ». Any work on the harness itself — a rule, a skill, an agent, a hook — « mets ça dans le harnais », « améliore le harnais », « crée un skill », « pourquoi tu n'as pas suivi la règle ».
 ---
 
-# Kaizen — continuous improvement of the harness
+# Kaizen — the harness improves in its own session
 
-A miss is not required: the current standard works and can still be made better. A miss
-(correction from the developer, stated rule, broken rule) is not a kaizen ⟹ `harness-improvement`.
+## Doctrine
 
-Terms:
-- **Harness**: everything that steers Claude in this repo — `CLAUDE.md`, `.claude/skills/*`
-  (body and `description`), `.claude/agents/*`, normative `docs/*.md`, hooks/settings in
-  `.claude/`, `.claude/knowledge/`, memory. The only scope of a kaizen: never the game, the agent or the tooling code.
-- **Standard**: the harness text or hook that currently governs a situation. Every improvement
-  starts from the standard and ends as a new standard; no standard ⟹ writing one is the step.
-- **Waste** (muda) — work that brought the developer nothing:
-  - `W1 rework` — a step redone, an artefact rewritten, a build or probe relaunched for a
-    reason the harness could have stated upfront;
-  - `W2 avoidable question` — a question to the developer whose answer was already in the harness, the
-    code or a previous answer; or a missing question that cost a round trip;
-  - `W3 manual repetition` — the same commands or checks typed by hand across tasks, that a
-    script, a hook or a skill step would carry;
-  - `W4 overload` — text loaded every turn (CLAUDE.md, skill descriptions, memory index) that
-    rarely changes an action; a skill loading more than its procedure needs;
-  - `W5 stale standard` — a rule, path, command, default or memory note that no longer matches
-    the repo; a duplicated rule; two rules that drifted apart;
-  - `W6 detour` — a correct result reached by a longer path than the harness could have
-    pointed to (wrong skill first, search for a known location, output the developer had to trim).
-- **Gemba**: the place where the work happened — this transcript, the files, the git log, the
-  run folders. A waste is recorded only with evidence from there (turn, `path:line`, command);
-  a waste imagined from the armchair is not a row.
-- **Small step**: one improvement = one change in one layer, reversible, checkable on the next
-  occurrence. A large idea is split into steps or dropped.
+- Kaizen is a session the developer opens, not an edit made mid-task: in flow, a correction fixes
+  the work and the task goes on.
+- Feedback lands at the lowest layer that absorbs it: the know-how first, the doctrine when the
+  know-how could not, the philosophy only when the understanding of the activity changed.
+- A fix shaped like the incident is tampering (Deming): a few whys (Ohno) climb from the incident
+  to the pull that caused it, and the pull is what gets fixed.
+- Reorient before compensating: rename, reshape the flow; a compensation comes last and is called
+  one.
+- Rework before adding: the fix is an edit or a deletion; a new line shows that no existing home
+  fits.
+- A fix that contradicts its rationale: one of the two changes, explicitly.
+- The harness is not responsible for a misprompt.
 
-## Scope of one kaizen
+## Opening
 
-- the developer names a scope (« kaizen sur X ») ⟹ that scope: the skill, doc, procedure or stretch of
-  work he names.
-- « kaizen » alone ⟹ the work of this session.
-- Own initiative ⟹ the single waste just observed. Finish the atomic step in progress (never
-  leave a build, an edit or a measurement half-done), run this procedure on that waste, then
-  resume the task.
+Everything that went wrong in the scope goes on the table: this session by default, or the scope
+the developer names. The misses are grouped by the pull they share; one root, one group, one
+round, one fix. A group is named in the session's words, never by the mechanism of its fix. One
+number per group; the developer answers with the numbers, the rest is dropped on purpose.
 
-## Procedure — PDCA
+A miss is the harness's when a loaded line pulled toward it or failed to pull against it. It is
+the request's when the words asked for it and nothing loaded could have told: those go in their
+own group, dropped by default.
 
-1. **Go to the gemba.** Re-read the scope: transcript turns, the skills that ran, the harness
-   files that were loaded and those that should have been. `grep -rn` the harness for the
-   standard governing each situation.
-2. **List the wastes**, each with its class W1–W6, its evidence and the current standard
-   (`path:line` or « none »). Drop any without evidence.
-3. **Plan**: for each waste, one small step, and the gain expected at the next occurrence,
-   stated so that it can be checked (« the probe binary check runs before the build », not
-   « smoother »). No step that touches a gate G1–G6, the developer's authority or what counts as free
-   work without saying so in the row.
-4. **Report to the developer** (French, conclusion first), one table, most valuable row first:
+A rule the developer states (« mets ça dans le harnais ») is a round of its own, opened at once.
 
-   | # | gaspillage | preuve | standard actuel | petit pas | gain vérifiable |
-   |---|---|---|---|---|---|
+## Round
 
-   No waste found ⟹ say so in one line; never pad the table.
-5. **The developer selects**: `AskUserQuestion`, multiSelect over the rows (> 4 rows ⟹ options =
-   groups of rows by harness file). Nothing is changed before his answer.
-6. **Do**: invoke `harness-improvement` once per selected row, passing the row as its input.
-7. **Check**: that skill's replay check is the immediate check. The real one is the next
-   occurrence: when the situation returns, note in one line whether the gain held.
-8. **Act**: gain held ⟹ the change is the standard, and the baseline of the next kaizen. Gain
-   absent ⟹ revert the step and say so; a step kept without its gain is itself W5.
+One group per turn. Read `.claude/philosophy/README.md`, then the rationale files of the harness
+files the group touches, whole, before the edit.
 
-## Rules
+The turn holds:
+1. the moment in plain words, the developer's own words quoted, why it is an issue;
+2. the attractors: each loaded line that pulled, by its words, where it sits, how it pulled, the
+   doctrine among them;
+3. the verdict, from the triage below;
+4. the lines that change, as a diff;
+5. the same pull elsewhere in the harness.
 
-- Improve the system, never Claude's « attention »: a row whose step is « be more careful » is
-  not a row.
-- Small steps, often: prefer three one-line rows over one restructuring.
-- Removing text is an improvement as much as adding it; W4 and W5 rows usually delete.
-- Never answer a kaizen with a memory note.
+```
+ know-how followed, went wrong      ──▶ rewrite the know-how
+ several pulls on the same moment   ──▶ what loads together, where each line sits
+ doctrine not complied with         ──▶ the step pulling against it, or the maxim's place
+ doctrine complied with, unfit      ──▶ rewrite the doctrine, up to its rationale
+```
+
+The developer decides; the edit lands before the next group, then its commit is asked. A line is
+tested against the cases it was right about: a fix that would now miss them is the pendulum. A
+change to a gate, to the developer's authority or to what counts as free work is itself a
+question to the developer.
+
+When what the edit governs can be produced on demand (a chat answer, a report), a fresh sub-agent
+receives a real case from the session and the edited element alone; the developer validates the
+expected output once.
+
+## Where a line lives
+
+| it applies… | home | loaded |
+|---|---|---|
+| to every task | `CLAUDE.md` (postures, gates) or an unscoped file of `.claude/rules/` | always |
+| when touching some files | a file of `.claude/rules/` with `paths:` | on those files |
+| inside one procedure | that skill's body | when the skill triggers |
+| the skill did not trigger | its `description`: the situation in the session's words, the developer's literal phrasing | every prompt |
+| to one bounded step in a fresh context | `.claude/agents/<name>.md` | at dispatch |
+| mechanically, without judgement | a hook or a script (settings through skill `update-config`) | outside the model |
+| as the reason of a prescription | `.claude/philosophy/<name>.md` | at kaizen |
+
+A fact about a run, a decision of the developer, a fact about the product or the machine is not
+harness text: rule `documents`, § Where it goes.
+
+## Writing an element
+
+- Shape: the doctrine, a few maxims that hold in every case, identifiable at the top; the
+  know-how after it, what usually works and what it is for; a footer `Rationale: φ<name>`. A line
+  that carries a condition or a step is know-how.
+- Held goes unsaid: what the model, Claude Code's docs or the loaded context already hold is not
+  written; what departs from the default is.
+- One home per fact, pointers elsewhere. A rule holds one concept, so a fix reads and edits one
+  file; a rule that needs explaining to apply is a skill.
+- Named after the concept, never after the symptom it was written against.
+- The ruling only: no date, no quote, no story of the incident; those go in the commit message.
+- A behaviour is named to push away from it only when the model goes to it unprompted, and then by
+  its own pejorative name.
+- An example only where the line is ambiguous without one: the line first, the illustration
+  after, anonymous.
+- An agent is one step's context: the facts and skills that step needs; its definition says what
+  it brings back.
+- English, the field's own terms; the developer's trigger phrases stay French in descriptions.
+
+Rationale: φkaizen, φthree-layer-harness, φattractors, φsystems-of-compensations, φcontext-economics

@@ -325,3 +325,19 @@ Credit of firing (se) at $m$ = 0 → 0.16 → 0.48:
   credit does not show it. No export at save_0 was used here (571 `save_0_side300_sto` exists).
 - Consequence for the audit section above: the 0.09-vs-0.5 gap is arithmetic of the rules, but it is not what holds the
   loop; the link that holds it is the gun not finishing its lay, so that waiting never improves the shot.
+
+## Reward variants with the heading-jump gesture (2026-12-14, `reward_redesign_replay.py` / `held_gesture_credit.py --axis canon_o`, no launch)
+
+Developer's question: re-test the reward variants with the heading command. Export `save_16_side500` (sampled). Noise $z$ = heading-jump noise signed toward the nearest (sign from the yaw change 5 decisions later; one σ moves the gun 2.6–3.5° vs 0.5° for the yaw rate noise). Credit in se on the critic-free λ-return; terms as in the 574 note `probes/limit_dense_credit.md`.
+
+| cell (armed) | yaw-rate noise: real / lay | heading jump: real / armed / lay / mix 1,1,1 | heading jump held: W10 / W30 (real) |
+|---|---|---|---|
+| turn off-field 0–60 m | −0.5 / +0.7 | **+2.7** / −0.5 / **+2.4** / **+2.7** | +4.9 / +5.2 |
+| turn off-field 60–100 m | +1.1 / +0.1 | +1.3 / +0.2 / **+6.2** / **+3.2** | +1.7 / +5.2 |
+| turn off-field 100–150 m | −0.3 / −0.5 | +1.6 / −1.4 / **+2.8** / +1.2 | +4.3 / +7.6 |
+| fine lay < 5°, 0–60 m | +0.5 / +0.2 | **+2.5** / **+2.4** / **+2.5** / **+3.0** | +4.1 / +2.3 |
+| fine lay < 5°, 60–100 m | +0.9 / +0.2 | +1.7 / **+3.1** / −0.2 / +1.0 | +7.0 / +5.0 |
+| fine lay < 5°, 100–150 m | −0.6 / +0.2 | −1.7 / −0.7 / −1.0 / −1.4 | **−3.7 / −3.3** |
+| fire ≥ 20° off (fire noise) | — | +0.2 / **−13.1** / +0.1 / −3.1 | — |
+
+Reading: with the heading jump, the turn toward an off-field enemy is credited at every distance once the reward pays the laid gun (`lay` +2.4 / +6.2 / +2.8) or once the jump is held (+4.3 to +7.6); fine lay under 60 m is credited by every term; fine lay at 60–100 m only by `armed`; fine lay at 100–150 m is **punished** by every term (jump noise near the target, cf. 0.31 of on-target decisions jumping > 5°). Removal test over all symptoms: not passed (fine lay 60–150 m, far > 150 m and idle player not reached). One trained save (≈ 432 k); learning-phase saves need a binary at `60b3885b`.

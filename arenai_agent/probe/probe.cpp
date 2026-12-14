@@ -83,6 +83,9 @@ int main(const int argc, char **argv) {
     parser.add_argument("--swap_panorama").default_value(false).implicit_value(true);
     parser.add_argument("--sde_every").scan<'i', int>().default_value(0);
     parser.add_argument("--aim_period").scan<'i', int>().default_value(1);
+    parser.add_argument("--brake_below").scan<'g', float>().default_value(0.f);
+    parser.add_argument("--vernier").scan<'g', float>().default_value(0.f);
+    parser.add_argument("--idle_every").scan<'i', int>().default_value(0);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
         .default_value(static_cast<int>(std::thread::hardware_concurrency()));
@@ -108,6 +111,10 @@ int main(const int argc, char **argv) {
     const bool swap_panorama = parser.get<bool>("--swap_panorama");
     const int sde_every = parser.get<int>("--sde_every");
     const int aim_period = parser.get<int>("--aim_period");
+    const float brake_below =
+        parser.get<float>("--brake_below") * std::numbers::pi_v<float> / 180.f;
+    const float vernier = parser.get<float>("--vernier") * std::numbers::pi_v<float> / 180.f;
+    const int idle_every = parser.get<int>("--idle_every");
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
     const bool oracle = parser.get<bool>("--oracle");
@@ -544,6 +551,42 @@ int main(const int argc, char **argv) {
                                              && std::abs(pitch_error) < oracle_tolerance
                                          ? 1.f
                                          : 0.f;
+                }
+            }
+
+            // brake (canon command 0) or vernier (oracle fine lay) once both errors are under the bound
+            if (brake_below > 0.f || vernier > 0.f) {
+                const float decision_seconds = static_cast<float>(action_repeat) * wanted_frequency;
+                const float turret_step = model::ENEMY_TURRET_RADIAL_VELOCITY * decision_seconds;
+                const float canon_step = model::ENEMY_CANON_RADIAL_VELOCITY * decision_seconds;
+                constexpr float gain = 0.3f;
+                auto cont = continuous_action.accessor<float, 2>();
+                for (int i = 0; i < nb_tanks; i++) {
+                    if (!geometry[i].alive || geometry[i].view_distance < 0.f) continue;
+                    const float drop = std::atan(
+                        model::GRAVITY * geometry[i].view_distance
+                        / (2.f * model::SHELL_SPEED * model::SHELL_SPEED));
+                    const float yaw_error = geometry[i].view_yaw;
+                    const float pitch_error = geometry[i].view_pitch + drop;
+                    const float bound = std::max(brake_below, vernier);
+                    if (std::abs(yaw_error) >= bound || std::abs(pitch_error) >= bound) continue;
+                    if (vernier > 0.f) {
+                        cont[i][NB_DIRECTION_ACTIONS] =
+                            std::cbrt(std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f));
+                        cont[i][NB_DIRECTION_ACTIONS + 1] =
+                            std::cbrt(std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f));
+                    } else {
+                        cont[i][NB_DIRECTION_ACTIONS] = 0.f;
+                        cont[i][NB_DIRECTION_ACTIONS + 1] = 0.f;
+                    }
+                }
+            }
+
+            // idle tanks (index multiple of idle_every): no drive, no aim, no fire, like the game's player
+            if (idle_every > 0) {
+                for (int i = 0; i < nb_tanks; i += idle_every) {
+                    continuous_action[i].zero_();
+                    discrete_action[i].zero_();
                 }
             }
 

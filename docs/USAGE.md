@@ -288,6 +288,9 @@ CSV keeps the event reward.
 | `--swap_panorama` | off | each tank reads the panorama of the previous one |
 | `--sde_every` | `0` (off) | canon exploration noise as a fixed function of the actor features, its weights redrawn every N decisions per tank (same σ) |
 | `--aim_period` | `1` | the canon actions are sampled every N decisions and held in between |
+| `--brake_below` | `0` (off) | canon commands set to 0 once the yaw and pitch errors to the nearest enemy are both under N degrees |
+| `--vernier` | `0` (off) | the oracle lays the canon once both errors are under N degrees, the policy elsewhere |
+| `--idle_every` | `0` (off) | every N-th tank (index multiple of N) neither drives, aims nor fires |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 

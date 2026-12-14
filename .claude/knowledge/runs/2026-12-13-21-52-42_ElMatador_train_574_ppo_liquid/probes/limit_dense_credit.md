@@ -29,3 +29,19 @@ Exports 574 save_11 side 500 and 571 save_48 side 500 `sto_feat`. Credit = slope
 | horizon too short (prior, 571 M25) | turn, dump | γ = 1: turn credit within 2 se | refuted (prior) |
 
 Reading: one reward-side mechanism survives, the unpriced shell, and it reaches the trigger side only (dump, waste, far shots); prior removal test of the miss cost (573 note): a kept shell is re-fired 1–2 s later at no better hit rate because the gun stays ≈ 3° off — the lay bounds what a shell price can buy. Turn and fine lay are paid by no reward variant tested, the perfect one included: their cause is outside the reward's definition (one decision's noise moves the gun 0.4–0.6° and is undone). Idle player: unexplained.
+
+## Reward redesign terms replayed (same day, `reward_redesign_replay.py`, 2–5 s per run, no launch)
+
+Terms per living decision: `armed` $= \mathbb 1[n_t > 0]$; `lay` $= \mathbb 1[n_t>0]\,e^{-(d_t\tan|\psi_t|)^2/2\cdot 2^2}$ (nearest enemy, yaw only); `mix` = weighted sum of real / armed / lay at unit return sd. Credit = noise slope on the critic-free λ-return (se). Exports 571 save_0 / 2 / 4 / 8 side 300 (learning phase), save_48 side 500, 574 save_11 side 500.
+
+| gesture | 571 s4: real / armed / lay / mix 3,1,1 | 571 s8 | 571 s48 |
+|---|---|---|---|
+| turn off-field 0–60 m | +3.0 / +2.4 / **+5.4** / +3.6 | +1.2 / −0.1 / **+4.5** / +1.6 | +0.4 / +0.9 / +0.1 / +0.4 |
+| turn off-field 60–100 m | +2.2 / +1.0 / +1.3 / +2.2 | +0.9 / −1.3 / +0.4 / +0.5 | −0.9 / +0.9 / +1.2 / −0.6 |
+| fine lay < 5°, 0–60 m | +1.0 / +1.5 / **+3.4** / +1.9 | −0.2 / +1.0 / +0.6 / +0.1 | +0.3 / +1.1 / +0.4 / +0.5 |
+| fire, nearest ≥ 20° off | +1.9 / **−12.0** / −1.6 / −0.6 | +2.1 / **−10.6** / −1.4 / −0.1 | +2.8 / **−10.7** / 0.0 / +1.4 |
+| fire aligned < 2°, < 100 m | **+4.7** / −0.8 / −3.3 / +2.4 | +2.6 / −1.1 / −1.8 / +1.4 | +1.8 / −0.5 / −1.1 / +1.2 |
+
+s2: lay term fine lay 0–60 m +2.5 (angular 1° bell +4.0) vs real +0.2. Reading: `armed` prices an off-axis shot at every save (−10.6 to −12.4 se, real pays it +1.6 to +2.8) and alone does not pay an aligned one; `lay` pays the turn and the lay under 60 m in the learning phase (s2–s8), not beyond 60 m, not at s48, and charges a shot (the gun moves off after firing); no weighting tested pays every gesture. Scope: replays under the recorded policies, not retrained; yaw only. Prior decisions touched: fire / miss cost (11-07, 11-09, 12-13), dense non-potential aim reward (2026-07, 11-11).
+
+Removal test of the two redesign terms (same table): `armed` passes for the dump / off-axis shots only, fails turn, lay, far; `lay` passes turn and lay under 60 m at s2–s8 only, fails 60–100 m, s48, far; neither measured on the idle player ⟹ both **discarded levers (patches)**, never options. What remains at the limit: no reward form tested credits a one-decision gesture at a trained save, while a held turn pays (+1.7 return, 571 M26) and a settled gun earns ×2 kill reward (570 FC §19) — the sustained gesture is what the policy never samples.

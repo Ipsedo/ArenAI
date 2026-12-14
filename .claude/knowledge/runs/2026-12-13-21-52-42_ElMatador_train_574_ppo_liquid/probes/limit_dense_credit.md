@@ -95,3 +95,18 @@ Verdict: **no replacement passes.** The one-decision turn and fine lay are unpai
 2. **Replication.** Two exports of 573 save_16 side 500 (heading-jump noise, real reward) disagree beyond their se: turn off-field 0–60 m +2.7 vs −1.5, fine lay 0–60 m +2.5 vs −0.6 (`save_16_side500` 285 k rows vs `save_16_side500_comp` 125 k rows). Between-export spread ≈ 4 se ⟹ the per-row se understates episode-level noise; single-export readings near ±3 se are not evidence.
 3. **Replacement rewards with the heading jump** (573 s4 side 300 / s16 side 500 `_comp`, se robust): turn one decision today +2.8 / −1.5, exchange +2.8 / −0.9, dealt +2.3 / −1.8; fine lay ≤ +0.5 / ≤ −0.5 everywhere; aligned fire −0.9 / +3.2 (today); off-axis fire punished only by armed time (−5.6 / −6.9) and economy (−6.5 / −15.4). No candidate passes; the s4 / s16 signs disagree.
 Next reading needed before any conclusion: the same credits on ≥ 32 episodes per save, two independent seeds of episodes.
+
+## Replicated reading on 32 episodes (2026-12-14 12:02–12:32, G7 « Refaire en 32 épisodes »)
+
+Exports `571 save_4_side300_comp32` (yaw-rate command, run view), `573 save_4_side300_comp32`, `573 save_16_side500_comp32` (heading jump; probe at `60b3885b` + component export, scratch worktree removed). `replacement_reward_replay.py --episodes even|odd`: two independent halves of 16 episodes, se robust inside a tank life. Credit (se), even / odd:
+
+| cell | reward | 571 s4 (rate) | 573 s4 (heading) | 573 s16 (heading) |
+|---|---|---|---|---|
+| turn off-field < 100 m | every candidate | −0.9 … +0.6 | −0.3 … +0.7 | −1.7 … +1.8 |
+| fine lay < 5°, < 100 m | every candidate | −1.0 … +1.7 | −0.7 … +2.4 (kill − death even only) | −2.0 … +0.5 |
+| fire aligned < 2°, < 100 m | today | +1.8 / 0.0 | +2.7 / +1.0 | +1.0 / +2.1 |
+| fire ≥ 20° off | armed time | −4.5 / −6.9 | −6.7 / −4.3 | −8.7 / −9.3 |
+| fire ≥ 20° off | economy | −6.3 / −6.3 | −6.3 / −7.0 | −20.3 / −21.5 |
+| fire ≥ 20° off | today | +0.6 / −0.7 | +0.5 / +1.3 | +1.4 / +0.9 |
+
+Verdict (replicated in both halves): under every reward form tested and with either gun command, a one-decision turn or fine lay gets **no detectable credit** at 16 episodes per half (all |t| < 2.5, signs disagree between halves); the earlier single-export « heading jump pays the turn » readings (8 episodes) do not replicate. The only replicated reward effect: a reward that prices the shell (armed time, hits − fired / 2) punishes the off-axis shot (−4 to −22 se) and stops paying the aligned one (−1.9 to +1.4). Not re-read on 32 episodes: the additive `lay` term.

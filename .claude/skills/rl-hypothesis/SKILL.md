@@ -102,6 +102,13 @@ defined once), the structure as a diagram (plug-in point, gradient flow and deta
 causal chain). The same form applies to the technical detail that precedes a formulation
 question.
 
+**Removal check before any option** (developer, 2026-12-14, « on dirait que tu m'as encore chié
+dessus avec un coup de pansement non ? », after two reward terms were put as « Recommandé » options
+while each paid its gesture in one band and one phase only): before writing an `AskUserQuestion`
+that offers a remedy, write its removal-test row — every recorded symptom × every population where
+it is observed, limit value and proposed value. Any cell not passed ⟹ the piece is a patch: no
+option, no « Recommandé », report it as « levier écarté » with the failing cells.
+
 Then the gates, each one explicit:
 
 | situation | gate |

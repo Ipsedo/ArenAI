@@ -13,3 +13,19 @@ Instrument `.claude/skills/rl-hypothesis/scripts/limit_dense_credit.py` (≈ 2 s
 | fire at $h \ge 0.5$ | +7.6 | +2.7 | +2.5 | +0.8 |
 
 Verdict (decision rule stated before the reading: every gesture paid beyond 2 se at the limit, else the lead falls): **lead refuted as the common root.** Even a perfect per-decision reward does not pay one decision of turning or of fine laying (≤ 1.9 se on 12–36 k rows; one-step effect 1e-4 hit per σ): one decision's noise moves the gun 0.4–0.6° and, the turret being fast (2.7–11.5° per decision), a degree gained is worth almost nothing in discounted hits. The trigger part holds: the real reward does not punish a shot below break-even (+1.6 / +0.9 se), the limit reward does (−12.7 / −9.8 se). Scope: one limit form of $\Phi$ (time-to-lay at γ 0.998), 574 fine-lay cells small; idle-player symptom not reached by this instrument.
+
+## Batch of reward-side candidates (same day, `reward_root_batch.py`, 5 s / 34 s, no launch)
+
+Exports 574 save_11 side 500 and 571 save_48 side 500 `sto_feat`. Credit = slope of the gesture's noise on the critic-free λ-return (se).
+
+| candidate | symptoms it would reach | reading 571 s48 / 574 s11 | verdict |
+|---|---|---|---|
+| sparse landing-only reward (section above) | all | perfect per-decision reward: turn ≤ 1.9 se, fine lay ≤ 1.3 se; bad shots −12.7 / −9.8 se | refuted for turn and lay, holds for the trigger |
+| others' events (received, death, kill) drown the own-aim credit | turn, lay, trigger | others' share of return variance 0.25 / 0.23; own-only return: turn ≤ 1.2 / ≤ 1.1 se, fine lay ≤ 1.0 / ≤ 0.3 se (100–150 m on 574: +2.9, n 152) | refuted |
+| a kept shell dies with its tank (short life) | dump, trigger | shells held at death 0.21 / 0.16, none with ≥ 3 (n 597 / 111); remaining life at armed decisions median 66 / 29 s | refuted |
+| immobile targets ignored | idle player | armed within 5° of an immobile (< 0.5 m/s) nearest vs moving, < 100 m: 0.14–0.15 vs 0.13–0.19 / 0.04–0.08 vs 0.08–0.11; p_fire 0.42–0.43 vs 0.51–0.59 / 0.47–0.64 vs 0.47–0.60 | same mild gap in both runs: does not explain 574's 0 impacts vs 571's 15.9 per match |
+| the reward pays any shot by its outcome (no price for a shell) | dump, trigger waste, far shots | firing with the nearest ≥ 20° off: **+3.4 / +1.2 se** (own-only +3.3 / +2.8); firing aligned < 2°, < 100 m: +1.6 / +0.8 se | holds: an off-axis shot is credited as much as an aligned one |
+| reward flat inside 2–3° (hit box) | fine lay | 574 pays the passing distance (bell 2 m): fine-lay credit still −0.1 to −0.3 se < 100 m | refuted as the lay's cause |
+| horizon too short (prior, 571 M25) | turn, dump | γ = 1: turn credit within 2 se | refuted (prior) |
+
+Reading: one reward-side mechanism survives, the unpriced shell, and it reaches the trigger side only (dump, waste, far shots); prior removal test of the miss cost (573 note): a kept shell is re-fired 1–2 s later at no better hit rate because the gun stays ≈ 3° off — the lay bounds what a shell price can buy. Turn and fine lay are paid by no reward variant tested, the perfect one included: their cause is outside the reward's definition (one decision's noise moves the gun 0.4–0.6° and is undone). Idle player: unexplained.

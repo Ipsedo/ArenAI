@@ -8,7 +8,7 @@ was launched from it; its open steps E3 / P8 are moot) — that file is deleted 
 - Developer's idea (2026-12-14, typed): « et si on calcule le reward de cloche a chaque frame comme si on simulait
   un tir ? Avec un facteur plus important quand le tir est effectif par rapport a quand il est simulé », then
   « A mon avis c'est LA solution », then « oui go pour le plan ».
-- Not decided: G5 typed imposition (several changes vs 574 in one run), G4 protocol.
+- Not decided: G4 protocol.
 
 ## Why
 
@@ -106,13 +106,12 @@ the composition inside `step`.
 - **V7** (G2, « Constante »): $w$ is a private constant, no CLI option.
 - **V8** (G1, « Suppression nette »): signatures above.
 - **V9** (G1, « Colonne supprimée »): `aim_potentials()` and probe column `aim_p` removed.
+- **V10** (G5, typed 2026-12-14, « j'impose un seul entraînement »): one run against 574 carries three changes
+  (virtual shell added, potential shaping removed, hit pay restored); its result is not attributable to one of
+  them (isolating alternative refused: three runs, ≈ 3 × 23 h). Record this imposition in the run's `analysis.md`.
 
 ## Open pieces
 
-- **G5** (typed in the chat, no button): against 574 the run changes three things at once (virtual shell added,
-  potential shaping removed, hit pay restored); a result cannot be attributed to one of them. Isolating
-  alternative: three runs, one change each, ≈ 3 × 23 h. Proceed with one run only on the developer's typed
-  imposition, recorded here and in the run's `analysis.md`.
 - **G4** protocol (E4), asked at the hand-over.
 - Metrics (G2): none added; `aim_p` disappears from the CSV; `r_hit` keeps $\sum R(d_k)$ (without $h_k$).
 

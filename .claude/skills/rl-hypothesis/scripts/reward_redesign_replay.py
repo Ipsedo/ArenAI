@@ -43,6 +43,7 @@ def main():
     ap.add_argument("prefixes", nargs="+")
     ap.add_argument("--gamma", type=float, default=0.998)
     ap.add_argument("--lam", type=float, default=0.95)
+    ap.add_argument("--axis", default="canon_x", help="noise axis: canon_x, or canon_o (heading jump, run 573)")
     ap.add_argument("--sigma_m", type=float, default=2.0)
     ap.add_argument("--weights", default="1,1,1", help="mix weights real,armed,lay")
     args = ap.parse_args()
@@ -67,9 +68,13 @@ def main():
         ret["mix"] = sum(wi * ret[k] / ret[k].std() for wi, k in zip(w, ("real", "armed", "lay")))
 
         turn = ((nxt.yaw - d.yaw + 180) % 360) - 180
-        z = (np.arctanh(d.act_canon_x.clip(-0.999999, 0.999999)) - d.mu_canon_x) / d.sigma_canon_x
-        small = (~end) & (turn.abs() < 40)
-        sign = -np.sign(np.corrcoef(d.act_canon_x[small], turn[small])[0, 1])
+        act, mu, sg = d["act_" + args.axis], d["mu_" + args.axis], d["sigma_" + args.axis]
+        z = (np.arctanh(act.clip(-0.999999, 0.999999)) - mu) / sg
+        # sign of the noise toward the enemy from the yaw change 5 decisions later (a jump runs over several)
+        fut = d.groupby(["episode", "tank"]).yaw.shift(-5)
+        turn5 = ((fut - d.yaw + 180) % 360) - 180
+        small = (~end) & turn5.notna() & (turn5.abs() < 90)
+        sign = -np.sign(np.corrcoef(act[small], turn5[small])[0, 1])
         zz = (z * sign * np.sign(d.yaw)).values
         u = (d.fire - d.p_fire).values
         ok = (~end) & (z.abs() < 4).values & (d.step >= 10).values & (armed > 0)

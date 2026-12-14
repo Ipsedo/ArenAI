@@ -341,3 +341,16 @@ Developer's question: re-test the reward variants with the heading command. Expo
 | fire ≥ 20° off (fire noise) | — | +0.2 / **−13.1** / +0.1 / −3.1 | — |
 
 Reading: with the heading jump, the turn toward an off-field enemy is credited at every distance once the reward pays the laid gun (`lay` +2.4 / +6.2 / +2.8) or once the jump is held (+4.3 to +7.6); fine lay under 60 m is credited by every term; fine lay at 60–100 m only by `armed`; fine lay at 100–150 m is **punished** by every term (jump noise near the target, cf. 0.31 of on-target decisions jumping > 5°). Removal test over all symptoms: not passed (fine lay 60–150 m, far > 150 m and idle player not reached). One trained save (≈ 432 k); learning-phase saves need a binary at `60b3885b`.
+
+### Learning-phase saves (2026-12-14 08:57–09:04, G7 « Compiler et sonder »)
+
+Probe built at `60b3885b` in a scratch worktree (2 min, removed after), exports `outputs/train_573_ppo_liquid/probes/save_{2,4,8}_side300` (8 episodes, sampled, GPU shared with training 574). Heading-jump noise, credit in se:
+
+| cell (armed) | s2: real / lay | s4: real / lay | s8: real / lay | s16 (side 500): real / lay |
+|---|---|---|---|---|
+| turn off-field 0–60 m | +1.3 / +1.2 | −0.8 / **+2.8** | −0.4 / **+4.0** | +2.7 / +2.4 |
+| turn off-field 60–100 m | −1.5 / +0.8 (n 273) | +0.6 / +1.0 | +1.2 / **+2.4** | +1.3 / +6.2 |
+| fine lay < 5°, 0–60 m | +0.4 / +0.4 | −0.6 / +0.9 | +0.2 / 0.0 | +2.5 / +2.5 |
+| fine lay < 5°, 60–100 m | n 16 | −0.5 / 0.0 (n 128) | +1.3 / +0.7 | +1.7 / −0.2 |
+
+Held jumps (W10 / W30) are unstable across saves (fine lay 0–60 m at s8 −3.9 / −7.1). Verdict: with the heading command, the laid-gun reward pays the turn from s4 on; **no term pays the fine lay during learning** (s2–s8 ≤ 1.8 se) ⟹ removal test not passed; the fine lay stays the open symptom, with the far aim and the idle player.

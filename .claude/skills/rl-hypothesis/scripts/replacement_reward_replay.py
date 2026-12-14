@@ -69,10 +69,14 @@ def main():
     ap.add_argument("--lam", type=float, default=0.95)
     ap.add_argument("--axis", default="canon_x")
     ap.add_argument("--hold", type=int, default=10)
+    ap.add_argument("--episodes", choices=["all", "even", "odd"], default="all",
+                    help="episode subset: two parities are independent replications")
     args = ap.parse_args()
     for prefix in args.prefixes:
         d = pd.read_csv(prefix + ".csv", sep=";")
         d = d.merge(pd.read_csv(prefix + "_rewards.csv", sep=";"), on=["episode", "step", "tank"], how="left")
+        if args.episodes != "all":
+            d = d[d.episode % 2 == (0 if args.episodes == "even" else 1)]
         d = d.sort_values(["episode", "tank", "step"]).reset_index(drop=True).fillna(0)
         nxt = d.groupby(["episode", "tank"]).shift(-1)
         cut = ((d.done > 0) | (d.truncated > 0)).values
@@ -102,7 +106,7 @@ def main():
             ("fire >= 20 off", u, ok & (ay >= 20)),
         ]
         returns = {k: backward_sum(f(d).astype(float).values, args.gamma * args.lam, end) for k, f in CANDIDATES.items()}
-        print(f"##### {prefix.split('/')[-1]}  rows {len(d)}  axis {args.axis}")
+        print(f"##### {prefix.split('/')[-1]}  rows {len(d)}  axis {args.axis}  episodes {args.episodes}")
         print(f"  {'cell (se rows / se lives)':<26} " + " ".join(f"{k:>11}" for k in CANDIDATES))
         for name, noise, m in cells:
             print(f"  {name:<26} " + " ".join(

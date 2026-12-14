@@ -28,3 +28,19 @@ Turret < 5° 0.437 ± 0.054 → 0.441 ± 0.046 (Δ +0.004): not read, as at s9.
 | 571 s32 | 0.60 | 0.51 | 0.29 | **0.12** ± 0.06 | **0.13** ± 0.06 |
 
 Median angle at fire 1.3 / 1.3 / 2.0° under 150 m vs 2.3 / 1.7 / 2.5°. Beyond 150 m no gain (within sds, below 571).
+
+## Remedy probes (2026-12-14 10:11–10:30, G7 « Lancer »)
+
+New probe options `--brake_below`, `--vernier`, `--idle_every` (probe-local); known answer on 1 episode each: brake ⟹ canon command 0 on 0.88 of decisions within 1.5° (0.10 elsewhere), vernier ⟹ corr(command, yaw) −0.80 within 1.5°, idle ⟹ idle tanks never fire (drift ≤ 11 m, pushed or on slope). Then 8 episodes each, side 500, sampled, GPU shared with training 574. Readers `gesture_visits.py`, `far_aim_reading.py`, `idle_target_reading.py`. Reference = `save_11_side500` (today).
+
+| metric (mean ± sd; (se) vs today) | today | brake < 3° | oracle fine lay < 2° | zoom forced on | oracle pitch (policy yaw) |
+|---|---|---|---|---|---|
+| settled on target ↑ | 0.063 | 0.048 (−1.6) | 0.088 (+2.2) | 0.039 (−2.9) | 0.063 (0.0) |
+| off-field turned within 3 s ↑ | 0.064 | 0.038 (−2.3) | 0.046 (−2.5) | 0.021 (**−6.8**) | 0.072 (+1.1) |
+| hits per tank ↑ | 5.42 ± 0.71 | 4.51 (−2.3) | 5.20 (−0.4) | 4.66 (−1.7) | 4.47 (−1.9) |
+| hit / shell 60–100 m ↑ | 0.60 | 0.50 | 0.60 | 0.51 | 0.48 |
+| hit / shell 150–250 m ↑ | 0.082 ± 0.028 | 0.129 ± 0.050 | 0.069 | **0.162 ± 0.047** (≈ +4 se) | 0.056 |
+
+Idle tanks (`--idle_every 4`): armed within 5° of an idle nearest under 100 m 0.118 vs active 0.077, p_fire there 0.56 vs 0.58 (n 3919 / 9321); 100–200 m idle n 341, never laid (active 0.017).
+
+Verdicts: brake fails (fewer hits); a perfect fine lay under 2° raises the settled share but **not the hits** (+0 at 60–100 m, 5.20 vs 5.42 per tank) ⟹ the last 2° are not what limits hits at this save; forced zoom doubles far hits (150–250 m 0.082 → 0.162) but loses acquisition (turned −6.8 se, within 5° −4.8 se); oracle pitch with policy yaw is an invalid instrument here (it lays on the nearest in view while the policy's yaw follows another target: angle at fire 12–26°). Immobility alone is not why the player is spared: idle training-style tanks under 100 m are laid on and fired at like moving ones.

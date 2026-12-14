@@ -73,3 +73,18 @@ Probe options added in `arenai_agent/probe/probe.cpp` (probe-local): `--aim_peri
 | emptied ↓ | 0.757 / 0.980 / 0.750 | 0.598 / 0.938 / 0.645 |
 
 Verdict (rule stated before: settled and turned up beyond 2 se without fewer hits): **aim period fails** — a held rate command keeps the turret moving, so holding the decision makes the gun overshoot (settled ÷ 4–10, hits ÷ 3); **view-dependent held noise does not meet it** — settled +1.8 / +2.3 se, turned +1.2 / +0.9 se, hits −0.9 / −1.4 se. Reading: a durable gesture in *command* space (the canon command is a rate) is not a durable gun position; the gun at rest on a target is command 0 held, a turn is the integral of the command. Scope: policies not retrained (inference only).
+
+## Whole replacement rewards (2026-12-14 11:33–11:37, G7 « Lancer »; `replacement_reward_replay.py`)
+
+Probe `_rewards.csv` now carries `hit; kill; received; death; fired; hits`. Exports `571 save_4_side300_comp` (8 episodes, 47 k rows, run view config) and `574 save_11_side500_comp` (65 k rows). Candidates replace the reward (no addition): kill + death; hit + received; 0.1 × armed; hit; hits − fired / 2 (close to the refused fire cost). Rule written before: retained iff turn, fine lay < 100 m and aligned fire > +2 se and off-axis fire < −2 se. Credit (se), 571 s4 / 574 s11:
+
+| cell | today | kill − death | exchange | armed time | dealt | economy |
+|---|---|---|---|---|---|---|
+| turn off-field < 100 m | +0.1 / −0.9 | −0.3 / −1.3 | +0.1 / −0.3 | +0.8 / −1.0 | +1.2 / −0.8 | +1.1 / −0.1 |
+| turn held 1 s < 100 m | +0.2 / −2.6 | −2.3 / −3.6 | −1.1 / −0.2 | −0.1 / −4.0 | +1.5 / −3.3 | +2.3 / −0.3 |
+| fine lay < 5°, < 100 m | +1.4 / +1.4 | +1.0 / +1.3 | +1.0 / +1.0 | +1.5 / +0.6 | +1.1 / +0.8 | +0.4 / +1.0 |
+| fine lay held 1 s | +3.1 / +5.9 | +1.3 / +2.4 | +1.2 / +4.8 | +3.8 / +2.2 | +2.1 / +5.4 | +3.5 / +6.9 |
+| fire aligned < 2°, < 100 m | +1.6 / +2.4 | +1.5 / +2.2 | +0.4 / +1.8 | +1.0 / +1.0 | +1.0 / +1.5 | −0.1 / −0.1 |
+| fire ≥ 20° off | −1.2 / +1.4 | −0.7 / +0.4 | −0.2 / +1.9 | −4.9 / −7.9 | −1.0 / +2.4 | −4.7 / −9.8 |
+
+Verdict: **no replacement passes.** The one-decision turn and fine lay are unpaid under every reward form (≤ 1.5 se); a held fine lay is paid under every form; only the rewards that price the shell (armed time, economy) punish the off-axis shot, and they stop paying the aligned one. The credit pattern of the aim gestures is invariant to the reward's form across 5 replacements and the earlier additive variants: what moves it is the gesture's duration (heading command, held gesture), not the reward. 571 s4 here is 47 k rows (the earlier s4 export, 431 k rows, had more power).

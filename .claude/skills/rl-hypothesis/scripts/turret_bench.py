@@ -11,7 +11,8 @@ Agent: PPO (gamma 0.998, lambda 0.95, clip 0.2, tanh Gaussian gun, Bernoulli fir
 Commands: rate = the gun turns 18 deg a^3 per decision; heading = a jump of 180 deg a^3 held as a lead, executed at
 the turret rate. Rewards (each replaces the others): today (hit +0.45, kill +1), kill (+1), armed (0.1 per armed
 decision), economy (hits - fired / 2), dealt (hit +0.45), bell (574: R(d) per landed shell, d = distance x tan|yaw|,
-+ kill). Evaluation (deterministic, 64 episodes): off-field target reached within 5 deg in 3 s, armed decisions
++ kill), simbell_W (W x R(miss) of a virtual shell every decision + R(d) per landed
+shell + kill; simbell_nokill_W without kill), bellpot (bell + 3 x (gamma phi' - phi), phi = exp(-miss^2 / 8)). Evaluation (deterministic, 64 episodes): off-field target reached within 5 deg in 3 s, armed decisions
 within 1 deg, hit / shell, hits per episode, emptied by 10 s. --oracle evaluates a perfect servo (known answer).
 """
 import argparse
@@ -65,6 +66,8 @@ class Env:
             self.pending_pass = np.zeros((self.n, 12))
             self.pending_n = np.zeros((self.n, 12))
         self.t[m] = 0
+        self.phi = getattr(self, "phi", np.zeros(self.n))
+        self.phi[m] = 0
         self.shells[m] = 10
         self.lead[m] = 0
         self.pending[m] = 0
@@ -113,8 +116,19 @@ class Env:
         self.health = self.health - hits.astype(int)
         kill = self.health <= 0
 
-        r = {"today": 0.45 * hits + kill, "kill": kill.astype(float), "armed": 0.1 * armed,
-             "economy": hits - 0.5 * fired, "dealt": 0.45 * hits, "bell": passed + kill}[self.reward]
+        miss = self.dist * np.tan(np.radians(np.minimum(np.abs(self.yaw), 89)))
+        phi = np.exp(-miss ** 2 / 8.0)
+        if self.reward.startswith("simbell"):
+            # a virtual shell every decision weighted w, a fired one weighted 1
+            w = float(self.reward.split("_")[-1])
+            r = w * bell(miss) + passed + (0 if "nokill" in self.reward else kill)
+        elif self.reward == "bellpot":
+            # 574: bell + potential shaping 3 (gamma phi' - phi), phi = aim quality
+            r = passed + kill + 3 * (GAMMA * phi - self.phi)
+        else:
+            r = {"today": 0.45 * hits + kill, "kill": kill.astype(float), "armed": 0.1 * armed,
+                 "economy": hits - 0.5 * fired, "dealt": 0.45 * hits, "bell": passed + kill}[self.reward]
+        self.phi = phi
         if kill.any():
             self.new_target(kill)
         self.t += 1

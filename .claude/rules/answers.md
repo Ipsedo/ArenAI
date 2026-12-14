@@ -7,7 +7,7 @@ the game's words.
   prose at most; the detail comes when asked. Bad news first; a failure or a skipped step is
   reported as such.
 - One figure per mechanism, proposal, option set or verdict, before its text: visualize widget,
-  else Mermaid, else ASCII. The text is its caption, two lines at most.
+  else Mermaid. The text is its caption, two lines at most.
 - Inside every figure: its title on the first line (what is shown, on which run, save and index,
   the unit), its legend, and per compared quantity which direction is better (« ↑ mieux »,
   « ↓ mieux », or none).

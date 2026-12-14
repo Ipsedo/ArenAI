@@ -64,3 +64,27 @@ collapses as w grows: deterministic hits fall to 0 from w = 0.03 (rate) and w = 
 **Instrument gap**: the bench's 574 replica (`bellpot`) stops firing (0.12 / 0 hits per episode deterministic) while
 574 fires and dumps in game matches (deterministic too): the bench does not reproduce the game's firing. Its fire
 verdicts do not transfer until this gap is explained (p_fire level under the deterministic threshold not exported).
+
+## Bench v2: crowd and game agent (2026-12-14) — calibration failed on the dump
+
+Why v1 stopped firing under 574's reward (code of c0b7920c read): (1) one target, while 574's shell bell pays the
+passing distance to the tank nearest the shell — 574 save_11 side 500 shots export: 79 % of shots >= 20 deg off the
+nearest tank, but 29 % within 2 deg (44 % within 5 deg) of another tank; 8.9 tanks within 250 m (q10 4, q90 14);
+(2) the aim shaping is added to the advantage after the GAE (`aim_shaping_scale` 3), not to the reward; (3) learned
+entropy alphas (gun target -1, fire Bernoulli 0.01); (4) fire cooldown 1/6 s masked as can_fire. All four reproduced.
+Readings with "off-axis = >= 20 deg from the nearest tank" counted shots aimed at another tank as off-axis.
+Oracle (servo on the tank closest to the gun line, fire < 1 deg): turned 0.94, within 1 deg 0.82, 6.7 hits/ep.
+
+Calibration (rate, 5 seeds, `outputs/turret_bench/2026-12-14_crowd_calibration.json`), rule stated before: faithful
+iff fires (det. hits > 0 in >= 4/5 seeds) and dumps (sampled emptied by 10 s >= 0.30).
+
+| reward | turned ↑ | within 1 deg ↑ | det. hits/ep ↑ | sampled hits/ep ↑ | sampled off share ↓ | sampled emptied 10 s |
+|---|---|---|---|---|---|---|
+| today | 0.41 | 0.065 | **6.10 ± 0.70** | **8.84 ± 1.24** | 0.125 | 0.11 ± 0.03 |
+| bellpot (574) | **0.88** | **0.395** | 1.37 ± 0.31 | 5.43 ± 0.24 | **0.092** | 0.03 ± 0.01 |
+
+Verdict: fires in 10/10 seeds (v1 firing gap closed), **dump not reproduced** (0.11 / 0.03 < 0.30) ⟹ calibration
+failed, the virtual-shell series was not run. 574's replica aims (within 1 deg 0.40 vs 0.07) and fires at
+p_fire < 0.5 (det. 1.4 vs sampled 5.4 hits/ep), as 574 s11 near-aligned p_fire 0.48.
+Missing from the bench and candidate for the game's dump: incoming fire and death (a kept shell is worth nothing
+to a dead tank), the game's episode end when all tanks are dry.

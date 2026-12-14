@@ -48,3 +48,26 @@ Protocol: early stop at 100–150 k iff `fire` < 0.05 with `hit` not rising; dec
 - Marker at 100–150 k: fire, hit, Hc, skip; bin 1 opening (571 261 k, 573 163 k).
 - Indicator at save_19: true-geometry probe (both errors within 1° at 60–100 / 100–150 m vs 571 save_19) — launch under G7.
 - Decision at save_32: game match vs 571 save_32, rule E4.
+
+## Update at 289 k (2026-12-14 06:47, ≈ save_10, running, 32.4 k steps/h)
+
+Bin 1 at 78 k (571 261 k, 573 163 k); bin 2 closed. Equal-index windows (mean ± sd over rows):
+
+| index | run | hit ↑ | kill/ep ↑ | miss (m) ↓ | dry ↓ | ep (s) | Hc | kl | skip ↓ |
+|---|---|---|---|---|---|---|---|---|---|
+| 120–180 k | 571 | 0.252 ± 0.019 | 9.4 | **21.6** | 0.756 | 23.5 | +0.004 | 0.018 | **0.002** |
+| | 573 | **0.310** ± 0.014 | 13.2 | 19.7 | **0.710** | 28.2 | −0.17 | 0.019 | 0.003 |
+| | 574 | 0.286 ± 0.012 | **14.1** | 28.1 | 0.729 | 25.1 | −0.58 | 0.037 | 0.119 |
+| 230–290 k | 571 | 0.333 ± 0.009 | 16.2 | **22.2** | 0.696 | 29.9 | −0.25 | 0.028 | 0.022 |
+| | 573 | **0.362** ± 0.012 | **17.1** | 23.8 | **0.621** | 51 | −0.07 | 0.016 | **0.009** |
+| | 574 | 0.326 ± 0.012 | 16.8 | 29.2 | 0.700 | 35.2 | −0.73 | 0.042 | 0.254 |
+
+(573's row miss 19.7 at 120–180 k is the best of that slice; table bolding per slice.)
+
+- The 34 k lead is gone: hit / kill/ep at 230–290 k ≡ 571 within sd, below 573 (−0.036 hit, 3 sd). Plateau hit 0.31–0.35 since ≈ 250 k.
+- Miss distance of landed shells **larger**: 28–29 m from ≈ 115 k vs 22–24 m (571 / 573), rising 23 → 29 m from 86 k while hit rose — the reward pays passes near a centre, yet the mean landed miss grows (lead, not cause: the mean mixes the shells that hit and those landing far; a probe reads the per-shot distribution).
+- KL regime from ≈ 100 k: skip 0.025 (86 k) → 0.30 (289 k), kl 0.04 near target 0.05, Hc −0.73; 571 reached skip 0.24 only at ≈ 345 k. `alpha_canon_x` off floor and rising from 112 k (3.4e-4 → 1.25e-3): yaw σ under its target (571: 1245 k).
+- `fire` / `dry` single-row extremes (fire 0.009 at 279 k, ev −1.78 at 289 k) are isolated rows of short windows.
+- Undecided: whether the earlier bin-1 opening carries the equal-index comparison (574 spends more of its rows at sides 300–420); at equal frontier state bin 1, 574 hit 0.293 vs 0.365 / 0.361 mixes training time.
+
+Markers: save_19 true-geometry probe (plan indicator); KL regime (skip > 0.3) and miss trend; decision at save_32 game match vs 571 save_32.

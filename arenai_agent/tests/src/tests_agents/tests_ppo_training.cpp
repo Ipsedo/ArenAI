@@ -106,8 +106,7 @@ TEST_F(PpoTrainingTest, TrainingUpdatesActorParameters) {
 
         agent->act(make_state(cfg, nb_tanks), true);
         collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-            torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         trainer->step();
     }
 
@@ -169,8 +168,7 @@ TEST_F(PpoTrainingTest, MaskedFireReceivesNoUpdate) {
 
         agent->act(state, true);
         collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-            torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         trainer->step();
     }
 
@@ -199,8 +197,7 @@ TEST_F(PpoTrainingTest, EachNetworkTrainsItsOwnPanoramaEncoder) {
 
         factory->get_agent()->act(make_state(cfg, nb_tanks), true);
         factory->get_collector()->on_transition(
-            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-            torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         factory->get_trainer()->step();
     }
     factory->get_trainer()->save(after);

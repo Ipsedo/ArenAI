@@ -1,15 +1,13 @@
 #include "./firing_solution.h"
 
 #include <cmath>
+#include <limits>
 
 #include <arenai_model/constants.h>
 
 namespace arenai::agent {
 
     namespace {
-        // m, miss of the gun line at the target's range
-        constexpr float MISS_WIDTH = 2.f;
-
         // rad above the horizon, nullopt beyond range or straight above / below
         std::optional<float> low_elevation(const glm::vec3 &offset) {
             constexpr float squared_speed = model::SHELL_SPEED * model::SHELL_SPEED;
@@ -42,14 +40,11 @@ namespace arenai::agent {
     FiringSolution::FiringSolution(const glm::vec3 &pivot, const glm::vec3 &target)
         : range(glm::distance(pivot, target)), direction(launch_direction(target - pivot)) {}
 
-    float FiringSolution::aim_quality(const glm::vec3 &axis) const {
-        if (!direction) return 0.f;
+    float FiringSolution::miss(const glm::vec3 &axis) const {
+        if (!direction) return std::numeric_limits<float>::infinity();
 
-        const float error =
-            std::atan2(glm::length(glm::cross(axis, *direction)), glm::dot(axis, *direction));
-        const float miss = range * error;
-
-        return std::exp(-miss * miss / (2.f * MISS_WIDTH * MISS_WIDTH));
+        return range
+               * std::atan2(glm::length(glm::cross(axis, *direction)), glm::dot(axis, *direction));
     }
 
 }// namespace arenai::agent

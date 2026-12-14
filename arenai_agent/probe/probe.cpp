@@ -361,7 +361,7 @@ int main(const int argc, char **argv) {
     csv << ";position_x;position_z;chassis_heading;shadow_p_fire;shadow_p_zoom";
     for (const auto &name: action_names) csv << ";shadow_mu_" << name;
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
-    csv << ";aim_p\n";
+    csv << '\n';
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -500,7 +500,6 @@ int main(const int argc, char **argv) {
 
             const auto geometry = env->aim_geometry(oracle_half_yaw);
             const auto wrecks = env->wreck_sightings();
-            const auto aim_potentials = env->aim_potentials();
             const bool write_frames = frames_out.is_open() && step % frames_every == 0;
             const auto frame_geometry =
                 write_frames ? env->aim_geometry(frames_half_yaw) : std::vector<AimGeometry>();
@@ -669,7 +668,7 @@ int main(const int argc, char **argv) {
                     for (int a = 0; a < model::ENEMY_NB_CONTINUOUS_ACTION; a++)
                         csv << ';'
                             << (shadow_values.defined() ? shadow_values[i][a].item<float>() : 0.f);
-                csv << ';' << aim_potentials[i] << '\n';
+                csv << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {

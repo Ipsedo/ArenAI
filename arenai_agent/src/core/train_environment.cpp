@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <numbers>
 #include <numeric>
 
@@ -20,6 +21,8 @@ using namespace arenai::agent;
 
 namespace {
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
+    // weight of the virtual shell of every decision against a real one
+    constexpr float VIRTUAL_SHELL_WEIGHT = 0.01f;
     // m
     constexpr float SIGHT_TOLERANCE = 8.f;
     // m, where a sight ray starts: out of the tank's own bodies
@@ -128,14 +131,16 @@ namespace arenai::agent {
             for (int i = 0; i < nb_tanks; i++)
                 if (!done[i]) truncated[i] = true;
 
-        // the landed shells pay their passing distance in place of the damage they dealt
+        // the landed shells pay their passing distance on top of the damage they dealt
+        const auto virtual_misses = virtual_shell_misses();
         std::vector shell_rewards(nb_tanks, 0.f);
         for (int i = 0; i < nb_tanks; i++) {
             if (already_done[i]) continue;
             for (const float distance: reward_details[i].passing_distances)
                 shell_rewards[i] += shell_pass_reward(distance);
-            rewards[i] += shell_rewards[i] - reward_details[i].hit
-                          + (RECEIVED_REWARD_SCALE - 1.f) * reward_details[i].received;
+            rewards[i] +=
+                shell_rewards[i] + (RECEIVED_REWARD_SCALE - 1.f) * reward_details[i].received;
+            if (!done[i]) rewards[i] += VIRTUAL_SHELL_WEIGHT * shell_pass_reward(virtual_misses[i]);
         }
 
         render_frame(true);
@@ -379,7 +384,7 @@ namespace arenai::agent {
             });
     }
 
-    std::vector<float> TrainTankEnvironment::aim_potentials() {
+    std::vector<float> TrainTankEnvironment::virtual_shell_misses() {
         return apply_on_enemies<std::vector<float>>(
             [this](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
                 constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
@@ -395,7 +400,7 @@ namespace arenai::agent {
                         + glm::vec3(0.f, model::PANORAMA_CAMERA_HEIGHT, 0.f));
                 }
 
-                std::vector result(tanks.size(), 0.f);
+                std::vector result(tanks.size(), std::numeric_limits<float>::infinity());
 
                 for (int i = 0; i < tanks.size(); i++) {
                     if (tanks[i]->is_dead()) continue;
@@ -408,10 +413,9 @@ namespace arenai::agent {
                     for (int j = 0; j < tanks.size(); j++) {
                         if (j == i || tanks[j]->is_dead()) continue;
 
-                        if (const float quality =
-                                FiringSolution(pivot, positions[j]).aim_quality(axis);
-                            quality > result[i] && in_sight(eyes[i], eyes[j]))
-                            result[i] = quality;
+                        if (const float miss = FiringSolution(pivot, positions[j]).miss(axis);
+                            miss < result[i] && in_sight(eyes[i], eyes[j]))
+                            result[i] = miss;
                     }
                 }
 

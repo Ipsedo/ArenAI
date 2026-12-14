@@ -68,8 +68,6 @@ namespace arenai::agent {
         // view_*: the nearest enemy within view_half_yaw of the canon axis (radians)
         std::vector<AimGeometry> aim_geometry(float view_half_yaw = std::numbers::pi_v<float>);
 
-        std::vector<float> aim_potentials();
-
         // best-aligned dead tank of each tank, nullopt when none
         std::vector<std::optional<WreckSighting>> wreck_sightings();
 
@@ -144,6 +142,9 @@ namespace arenai::agent {
 
         // clear ray from eye to target, out of the eye's own tank
         bool in_sight(const glm::vec3 &eye, const glm::vec3 &target) const;
+
+        // m, per tank: the miss of a shell fired now at the best-laid enemy in sight, infinity when none
+        std::vector<float> virtual_shell_misses();
     };
 
 }// namespace arenai::agent

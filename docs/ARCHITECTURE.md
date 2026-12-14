@@ -650,13 +650,7 @@ classDiagram
         +get_agent() AbstractTorchAgent
         +get_collector() AbstractStepCollector
         +get_trainer() AbstractTrainer
-        +get_aim_potential_shaping() AimPotentialShaping
         +get_config() json
-    }
-    class AimPotentialShaping {
-        +reset(potentials)
-        +shape(life_ends, next_potentials) Tensor
-        +get_metrics()
     }
     class AbstractTorchAgent {
         <<interface>>
@@ -664,7 +658,7 @@ classDiagram
     }
     class AbstractStepCollector {
         <<interface>>
-        +on_transition(rewards, aim_shaping, done, truncated)
+        +on_transition(rewards, done, truncated)
         +on_episode_end(final_state)
     }
     class AbstractTrainer {
@@ -684,24 +678,27 @@ classDiagram
     AbstractTorchAgentFactory ..> AbstractTorchAgent : acts
     AbstractTorchAgentFactory ..> AbstractStepCollector : stores
     AbstractTorchAgentFactory ..> AbstractTrainer : learns
-    AbstractTorchAgentFactory ..> AimPotentialShaping : aim shaping with the agent's discount and scale
     AbstractAgent <.. AbstractTorchAgent : same class implements both
 ```
 
 - the **agent** chooses actions (and, while training, records what it did);
-- the **collector** completes each transition with its reward and termination flags; in training
-  a landed shell pays $R(d) = e^{-d^2/2\sigma_1^2} - c_w(1 - e^{-d^2/2\sigma_2^2})$ (`ShellPassReward`,
-  $d$ its line of flight's distance to the nearest enemy centre, $\sigma_1$ = 2 m, $c_w$ = 0.1, $\sigma_2$ = 15 m)
-  in place of the damage it dealt; kill, damage received and death are the model's;
-- the **trainer** decides by itself when enough data is stored, then updates the networks;
-- the **aim potential shaping** computes $c\,F$, $F = \gamma P(s')(1-e) - P(s)$,
-  $P = \max_{j} e^{-(D_j \varepsilon_j)^2/2\sigma_p^2}$ over the living enemies $j$ in line of sight, $D_j$ the range,
-  $\varepsilon_j$ the angle of the gun axis off the low ballistic firing solution, $\sigma_p$ = 2 m
-  (`TrainTankEnvironment::aim_potentials`, `FiringSolution`, simulator poses, training only), $e$ the episode cut (death or truncation),
-  $c$ the agent's `--aim_shaping_scale`. It travels apart from the event reward $r$: `ppo`,
-  `ppo_liquid`, `ppg` add it to the advantage after the GAE, one step only,
-  $\hat A_t = \mathrm{norm}\big(\mathrm{GAE}_\lambda(r/\sigma_R)_t + c F_t/\sigma_R\big)$ ($\sigma_R$ the
-  return scaler's sd, `shaped_advantages`), and the critic learns the event return only; `sac` stores $r + F$ ($c = 1$).
+- the **collector** completes each transition with its reward and termination flags;
+- the **trainer** decides by itself when enough data is stored, then updates the networks:
+  `ppo`, `ppo_liquid`, `ppg` take $\hat A_t = \mathrm{norm}(\mathrm{GAE}_\lambda(r/\sigma_R)_t)$
+  ($\sigma_R$ the return scaler's sd, `value_targets`) and the critic learns the full return.
+
+In training (`TrainTankEnvironment::step`), the reward of a decision for a tank is
+$r_t = w\,R(m_t) + \sum_{k} \big(R(d_k) + h_k\big) + K_t - E_t - M_t$:
+
+- $R(x) = e^{-x^2/2\sigma_1^2} - c_w(1 - e^{-x^2/2\sigma_2^2})$ (`ShellPassReward`, $\sigma_1$ = 2 m,
+  $c_w$ = 0.1, $\sigma_2$ = 15 m);
+- $m_t$ the miss of a virtual shell fired at the end of the decision, $m_t = \min_j D_j\,\varepsilon_j$
+  over the living enemies $j$ in line of sight, $D_j$ the range, $\varepsilon_j$ the angle of the gun
+  axis off the low ballistic firing solution (`FiringSolution::miss`, simulator poses, training only);
+  no enemy in sight ⟹ $R(\infty) = -c_w$; $w$ = 0.01, paid to the tanks alive at the end of the decision;
+- $d_k$ the passing distance of each shell landed during the decision (its line of flight's
+  distance to the nearest enemy centre), $h_k$ the damage pay of a hit;
+- $K_t$ kill, $E_t$ damage received, $M_t$ death: the model's.
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used
@@ -718,7 +715,6 @@ sequenceDiagram
     participant Agent as AbstractTorchAgent
     participant Collector as AbstractStepCollector
     participant Trainer as AbstractTrainer
-    participant Shaping as AimPotentialShaping
     participant Out as Output folder
 
     Main->>Out: config.json (options and hyper-parameters)
@@ -728,7 +724,6 @@ sequenceDiagram
         Curriculum-->>Main: spawn side for this episode
         Main->>Env: reset(side, side, shell_economy)
         Env-->>Main: first states
-        Main->>Shaping: reset(aim_potentials())
 
         loop every decision, until the episode ends
             Main->>Agent: act(state, sample = true)
@@ -736,9 +731,7 @@ sequenceDiagram
             Main->>Env: step(dt, actions)
             Note over Env: action_repeat physics frames<br/>(advance_frame + tick_frame, rewards summed),<br/>then one render_frame and read_states
             Env-->>Main: states, rewards, done, truncated
-            Main->>Shaping: shape(done or truncated, aim_potentials())
-            Shaping-->>Main: aim shaping c F
-            Main->>Collector: on_transition(rewards, aim shaping, done, truncated)
+            Main->>Collector: on_transition(rewards, done, truncated)
             Main->>Trainer: step()
             Note over Trainer: updates the networks<br/>when its buffer is ready
             Main->>Out: save_K/ every save_every steps, metrics.csv rows
@@ -769,7 +762,7 @@ sequenceDiagram
 | to change… | look at |
 |---|---|
 | how a tank moves, aims, fires, takes damage | `arenai_model/src/tank/` |
-| the reward | `arenai_model/src/tank/jolt_enemy_tank.cpp`, `arenai_agent/src/core/train_environment.cpp`, `arenai_agent/src/core/aim_potential_shaping.cpp` |
+| the reward | `arenai_model/src/tank/jolt_enemy_tank.cpp`, `arenai_agent/src/core/train_environment.cpp`, `arenai_agent/src/core/shell_pass_reward.cpp` |
 | what an agent observes | `arenai_core/include/arenai_core/types.h` (`State`), `EnemyTank::get_proprioception` |
 | how the scene is drawn | `arenai_view/src/vulkan/` and `arenai_view/shaders/` (GLSL, compiled at build time) |
 | the network of an agent | `arenai_agent/src/networks/`, [neural_architecture.md](neural_architecture.md) |

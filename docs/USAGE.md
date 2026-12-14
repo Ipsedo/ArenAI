@@ -123,8 +123,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--actor_learning_rate` | `1e-4` | actor learning rate |
 | `--critic_learning_rate` | `3e-4` | critic learning rate |
 | `--gamma` | `0.998` | discount factor |
-| `--gae_lambda` | `0.95` | GAE λ of the event rewards |
-| `--aim_shaping_scale` | `3` | scale $c$ of the aim potential shaping $c\,F$, added to the advantage after the GAE, one step only |
+| `--gae_lambda` | `0.95` | GAE λ |
 | `--clip_epsilon` | `0.2` | PPO clip range |
 | `--target_kl` | `0.05` | KL early-stop threshold |
 | `--grad_norm_max` | `0.5` | gradient norm clip |
@@ -256,9 +255,7 @@ mkdir -p outputs/train_001_ppo_liquid/probes
 ```
 
 Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
-`save_10_shots.csv` and `save_10_rewards.csv` next to `--output`. The per-decision CSV ends with
-`aim_p`, the training reward's aim potential $P(s)$ of the state acted on; the rewards
-CSV keeps the event reward and its model-side parts (`hit`, `kill`, `received`, `death`, `fired`,
+`save_10_shots.csv` and `save_10_rewards.csv` next to `--output`. The rewards CSV keeps the event reward and its model-side parts (`hit`, `kill`, `received`, `death`, `fired`,
 `hits`).
 
 | option | default | meaning |

@@ -101,3 +101,20 @@ TEST(TrainEnvironmentTest, EpisodeEndsTruncatedWhenEveryLivingTankIsDry) {
         EXPECT_EQ(truncated, !done) << i;
     }
 }
+
+TEST(TrainEnvironmentTest, LoneTankEarnsTheVirtualShellWell) {
+    const auto env = std::make_unique<TrainTankEnvironment>(
+        view::make_vulkan_backend(), 1, ARENAI_ASSETS_DIR, FREQUENCY, MAX_EPISODE_STEPS, 1,
+        ACTION_REPEAT);
+    env->seed(7);
+    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
+
+    const std::vector actions{action(false)};
+
+    for (int t = 0; t < 30; t++) {
+        const auto steps = env->step(FREQUENCY, actions);
+        // no enemy in sight: w R(infinity) = 0.01 * -0.1
+        ASSERT_NEAR(std::get<1>(steps[0]), -0.001f, 1e-6f) << t;
+    }
+    env->stop_drawing();
+}

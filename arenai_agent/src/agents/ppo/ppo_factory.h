@@ -19,7 +19,6 @@ namespace arenai::agent {
         std::shared_ptr<AbstractTorchAgent> get_agent() override;
         std::shared_ptr<AbstractStepCollector> get_collector() override;
         std::shared_ptr<AbstractTrainer> get_trainer() override;
-        std::shared_ptr<AimPotentialShaping> get_aim_potential_shaping() override;
 
         nlohmann::json get_config() const override;
 
@@ -32,8 +31,6 @@ namespace arenai::agent {
         std::shared_ptr<PpoStepCollector> collector;
         std::shared_ptr<TorchPpoAgent> agent;
         std::shared_ptr<PpoTrainer> trainer;
-
-        std::shared_ptr<AimPotentialShaping> aim_potential_shaping;
     };
 
 }// namespace arenai::agent

@@ -99,19 +99,16 @@ TEST_F(LiquidPpoTrainingTest, HiddenStateAdvancesAndResetsAcrossEpisodes) {
     // first episode: two steps
     agent->act(make_state(cfg, nb_tanks), true);
     collector->on_transition(
-        torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-        torch::zeros({nb_tanks, 1}));
+        torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
     agent->act(make_state(cfg, nb_tanks), true);
     collector->on_transition(
-        torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-        torch::zeros({nb_tanks, 1}));
+        torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
     collector->on_episode_end(make_state(cfg, nb_tanks));
 
     // second episode: one step
     agent->act(make_state(cfg, nb_tanks), true);
     collector->on_transition(
-        torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-        torch::zeros({nb_tanks, 1}));
+        torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
     collector->on_episode_end(make_state(cfg, nb_tanks));
 
     const auto rollout = rollout_buffer->get_rollout();
@@ -163,8 +160,7 @@ TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
 
         agent->act(make_state(cfg, nb_tanks), true);
         collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-            torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         trainer->step();
     }
 
@@ -229,8 +225,7 @@ TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
 
         agent->act(state, true);
         collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-            torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         trainer->step();
     }
 
@@ -278,8 +273,7 @@ TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
 
         agent->act(make_state(cfg, nb_tanks), true);
         collector->on_transition(
-            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-            torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         trainer->step();
     }
 
@@ -310,8 +304,7 @@ TEST_F(LiquidPpoTrainingTest, EachNetworkTrainsItsOwnPanoramaEncoder) {
 
         factory->get_agent()->act(make_state(cfg, nb_tanks), true);
         factory->get_collector()->on_transition(
-            torch::randn({nb_tanks, 1}), torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}),
-            torch::zeros({nb_tanks, 1}));
+            torch::randn({nb_tanks, 1}), torch::zeros({nb_tanks, 1}), torch::zeros({nb_tanks, 1}));
         factory->get_trainer()->step();
     }
     factory->get_trainer()->save(after);

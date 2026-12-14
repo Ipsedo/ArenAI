@@ -13,8 +13,8 @@ namespace arenai::agent {
         // m, world
         FiringSolution(const glm::vec3 &pivot, const glm::vec3 &target);
 
-        // in [0, 1], bell of the gun line's miss at the target's range; unit axis, world
-        float aim_quality(const glm::vec3 &axis) const;
+        // m, the gun line's miss at the target's range, infinity when unreachable; unit axis, world
+        float miss(const glm::vec3 &axis) const;
 
     private:
         // m

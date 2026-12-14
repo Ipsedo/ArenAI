@@ -102,7 +102,6 @@ namespace arenai::agent {
         const auto agent = agent_factory->get_agent();
         const auto collector = agent_factory->get_collector();
         const auto trainer = agent_factory->get_trainer();
-        const auto aim_shaping = agent_factory->get_aim_potential_shaping();
 
         std::cout << "Parameters : " << trainer->count_parameters() << std::endl;
 
@@ -112,9 +111,7 @@ namespace arenai::agent {
 
         // metrics
 
-        auto trainer_metrics = trainer->get_metrics();
-        const auto aim_metrics = aim_shaping->get_metrics();
-        trainer_metrics.insert(trainer_metrics.end(), aim_metrics.begin(), aim_metrics.end());
+        const auto trainer_metrics = trainer->get_metrics();
         const auto env_metrics = env->get_metrics();
 
         // curriculum observability: the side played this episode
@@ -172,7 +169,6 @@ namespace arenai::agent {
 
             auto state =
                 TorchState(env->reset(spawn_side, spawn_side, environment_options.shell_economy));
-            aim_shaping->reset(torch::tensor(env->aim_potentials()));
 
             while (!is_done) {
 
@@ -187,11 +183,8 @@ namespace arenai::agent {
 
                 // complete the pending transition - maybe train
                 collector->on_transition(
-                    torch_step.get_rewards(),
-                    aim_shaping->shape(
-                        torch_step.get_is_done().logical_or(torch_step.get_is_truncated()),
-                        torch::tensor(env->aim_potentials())),
-                    torch_step.get_is_done(), torch_step.get_is_truncated());
+                    torch_step.get_rewards(), torch_step.get_is_done(),
+                    torch_step.get_is_truncated());
                 trainer->step();
 
                 // step ending stuff

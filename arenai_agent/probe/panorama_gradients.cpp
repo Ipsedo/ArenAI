@@ -27,7 +27,6 @@
 #include "./agents/ppo_objective.h"
 #include "./agents/return_scaler.h"
 #include "./agents/torch_types.h"
-#include "./core/aim_potential_shaping.h"
 #include "./core/train_environment.h"
 #include "./distributions/bernoulli.h"
 #include "./distributions/gaussian_tanh.h"
@@ -117,9 +116,8 @@ namespace {
         const auto segment_ends = with_episode_ends(cuts, rollout.episode_ends);
         const auto rewards = scaler->scale(rollout.rewards, segment_ends, rollout.valids);
         const auto deltas = rewards + gamma * next_values * (1.f - cuts) - value_tensor;
-        return shaped_advantages(
-                   generalized_advantages(deltas, segment_ends, gamma * lambda),
-                   scaler->in_return_units(rollout.aim_shapings), value_tensor,
+        return value_targets(
+                   generalized_advantages(deltas, segment_ends, gamma * lambda), value_tensor,
                    rollout.valids.to(torch::kFloat))
             .advantages;
     }
@@ -236,8 +234,6 @@ int main(const int argc, char **argv) {
     const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
     const auto agent =
         std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
-    const auto aim_shaping =
-        std::make_shared<AimPotentialShaping>(params.gamma, params.aim_shaping_scale);
 
     auto graphics_backend = view::make_vulkan_backend();
     std::cout << "Vulkan device : " << graphics_backend->renderer_info() << std::endl;
@@ -386,7 +382,6 @@ int main(const int argc, char **argv) {
 
     for (int episode = 0; episode < nb_episodes; episode++) {
         auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
-        aim_shaping->reset(torch::tensor(env->aim_potentials()));
         bool is_done = false;
         while (!is_done) {
             geometries.push_back(env->aim_geometry());
@@ -394,11 +389,7 @@ int main(const int argc, char **argv) {
             const auto steps = env->step(wanted_frequency, action.to_actions());
             const TorchStep torch_step(steps);
             collector->on_transition(
-                torch_step.get_rewards(),
-                aim_shaping->shape(
-                    torch_step.get_is_done().logical_or(torch_step.get_is_truncated()),
-                    torch::tensor(env->aim_potentials())),
-                torch_step.get_is_done(), torch_step.get_is_truncated());
+                torch_step.get_rewards(), torch_step.get_is_done(), torch_step.get_is_truncated());
             if (rollout_buffer->nb_complete_steps() >= static_cast<size_t>(params.rollout_size))
                 consume_rollout();
             is_done = env->is_episode_terminated();

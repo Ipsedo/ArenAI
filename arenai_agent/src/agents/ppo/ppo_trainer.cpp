@@ -328,9 +328,8 @@ namespace arenai::agent {
 
         const auto deltas = rewards + gamma * next_values * (1.f - cuts) - values;
 
-        const auto [advantages, returns] = shaped_advantages(
-            generalized_advantages(deltas, segment_ends, gamma * gae_lambda),
-            return_scaler->in_return_units(rollout.aim_shapings), values, valids);
+        const auto [advantages, returns] = value_targets(
+            generalized_advantages(deltas, segment_ends, gamma * gae_lambda), values, valids);
 
         return {.advantages = advantages, .returns = returns};
     }

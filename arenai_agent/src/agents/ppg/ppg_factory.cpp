@@ -32,9 +32,7 @@ namespace arenai::agent {
                   params.actor_epochs, params.critic_epochs, params.rollout_size,
                   params.actor_batch_size, params.actor_gpu_batch_size, params.critic_batch_size,
                   params.critic_gpu_batch_size, params.actor_aux_epochs, params.critic_aux_epochs,
-                  params.beta_clone, params.n_pi)),
-          aim_potential_shaping(
-              std::make_shared<AimPotentialShaping>(params.gamma, params.aim_shaping_scale)) {}
+                  params.beta_clone, params.n_pi)) {}
 
     std::shared_ptr<AbstractTorchAgent> PpgTorchAgentFactory::get_agent() { return agent; }
 
@@ -43,10 +41,6 @@ namespace arenai::agent {
     }
 
     std::shared_ptr<AbstractTrainer> PpgTorchAgentFactory::get_trainer() { return trainer; }
-
-    std::shared_ptr<AimPotentialShaping> PpgTorchAgentFactory::get_aim_potential_shaping() {
-        return aim_potential_shaping;
-    }
 
     nlohmann::json PpgTorchAgentFactory::get_config() const { return config; }
 

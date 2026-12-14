@@ -4,7 +4,7 @@ Usage: held_gesture_credit.py <probe prefix> [...] [--gamma 0.998] [--lam 0.95] 
 Needs <prefix>.csv and <prefix>_rewards.csv. z_t = yaw noise toward the nearest enemy (as turn_credit_decomposition.py),
 u_t = fire sample - p_fire. For each window W (all W decisions in the same life):
   move  : |yaw|_{t+W} - |yaw|_t per unit of Z = sum_{i<W} z_{t+i}  (deg; < 0 = the summed gesture closes the angle)
-  sumZ  : credit of Z on the critic-free lambda-return from t (se) — a W-long gesture made of the policy's own
+  sumZ  : credit of Z (se robust inside a tank life: windows overlap) on the critic-free lambda-return from t (se) — a W-long gesture made of the policy's own
           independent noises (lower bound of a held or correlated gesture, which the policy cannot undo inside W)
   winR  : credit of z_t alone on the window reward sum_{i<W} L_{t+i} / W (se) — a reward window on today's
           independent per-decision noise
@@ -37,6 +37,19 @@ def slope(z, x):
     b = (zc * (x - x.mean())).sum() / (zc ** 2).sum()
     res = x - x.mean() - b * zc
     return b, res.std() / (z.std() * np.sqrt(len(z)))
+
+
+def cluster_t(z, x, cl):
+    """slope / se robust to correlation inside a tank life (overlapping windows share rows)."""
+    m = np.isfinite(x) & np.isfinite(z)
+    z, x, cl = z[m], x[m], cl[m]
+    if len(z) < 50 or z.std() == 0:
+        return np.nan
+    zc = z - z.mean()
+    b = (zc * (x - x.mean())).sum() / (zc ** 2).sum()
+    res = x - x.mean() - b * zc
+    score = pd.Series(zc * res).groupby(cl).sum().values
+    return b / (np.sqrt((score ** 2).sum()) / (zc ** 2).sum())
 
 
 def forward_window(x, life, w):
@@ -106,10 +119,10 @@ def main():
                 c = cache[w]
                 Z = c["Zz"] if kind == "z" else c["Zu"]
                 bm, _ = slope(Z[m], c["move"][m]) if kind == "z" else (np.nan, np.nan)
-                b1, s1 = slope(Z[m], L[m])
+                t1 = cluster_t(Z[m], L[m], life[m])
                 b2, s2 = slope(noise[m], c["win"][m])
                 mv = f"{bm:+.2f}" if np.isfinite(bm) else "  -  "
-                out.append(f"{mv} / {b1 / s1:+5.1f} / {b2 / s2:+5.1f}")
+                out.append(f"{mv} / {t1:+5.1f} / {b2 / s2:+5.1f}")
             print(f"  {name:<26} {m.sum():>7} | " + " | ".join(out))
 
 

@@ -17,6 +17,19 @@ import pandas as pd
 DIST = ((0, 60), (60, 100), (100, 150), (150, 250))
 
 
+def cluster_t(z, x, cl):
+    """slope / se with the se robust to correlation inside a cluster (one tank life)."""
+    m = np.isfinite(x) & np.isfinite(z)
+    z, x, cl = z[m], x[m], cl[m]
+    if len(z) < 50 or z.std() == 0:
+        return np.nan
+    zc = z - z.mean()
+    b = (zc * (x - x.mean())).sum() / (zc ** 2).sum()
+    res = x - x.mean() - b * zc
+    score = pd.Series(zc * res).groupby(cl).sum().values
+    return b / (np.sqrt((score ** 2).sum()) / (zc ** 2).sum())
+
+
 def backward_sum(x, decay, reset):
     out, run = np.zeros(len(x)), 0.0
     for i in range(len(x) - 1, -1, -1):

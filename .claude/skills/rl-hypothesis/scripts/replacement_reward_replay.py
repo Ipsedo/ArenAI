@@ -9,7 +9,7 @@ the reward):
   armed time : 0.1 * 1[shells > 0]                (stay dangerous)
   dealt      : hit                                (damage dealt only)
   economy    : hits - fired / 2                   (reserve-neutral shot: close to the refused fire cost)
-Credit (se) of each gesture's noise on the critic-free lambda-return; `held` = the same with the noise summed over
+Credit (in se: rows assumed independent / robust to correlation inside a tank life) of each gesture's noise on the critic-free lambda-return; `held` = the same with the noise summed over
 the next --hold decisions (a gesture that lasts). Rule (stated before reading): a candidate is retained iff turn,
 fine lay < 100 m and aligned fire > +2 se and off-axis fire < -2 se.
 """
@@ -26,6 +26,19 @@ CANDIDATES = {
     "dealt": lambda d: d.hit,
     "economy": lambda d: d.hits - 0.5 * d.fired,
 }
+
+
+def cluster_t(z, x, cl):
+    """slope / se with the se robust to correlation inside a cluster (one tank life)."""
+    m = np.isfinite(x) & np.isfinite(z)
+    z, x, cl = z[m], x[m], cl[m]
+    if len(z) < 50 or z.std() == 0:
+        return np.nan
+    zc = z - z.mean()
+    b = (zc * (x - x.mean())).sum() / (zc ** 2).sum()
+    res = x - x.mean() - b * zc
+    score = pd.Series(zc * res).groupby(cl).sum().values
+    return b / (np.sqrt((score ** 2).sum()) / (zc ** 2).sum())
 
 
 def backward_sum(x, decay, reset):
@@ -66,6 +79,7 @@ def main():
         gap = (nxt.step.isna() | (nxt.step != d.step + 1)).values
         end = cut | gap
         life = pd.Series(np.concatenate([[0], np.cumsum(end[:-1].astype(int))]))
+        lives = (d.episode.astype(str) + "_" + d.tank.astype(str)).values
 
         act, mu, sg = d["act_" + args.axis], d["mu_" + args.axis], d["sigma_" + args.axis]
         z = (np.arctanh(act.clip(-0.999999, 0.999999)) - mu) / sg
@@ -89,9 +103,11 @@ def main():
         ]
         returns = {k: backward_sum(f(d).astype(float).values, args.gamma * args.lam, end) for k, f in CANDIDATES.items()}
         print(f"##### {prefix.split('/')[-1]}  rows {len(d)}  axis {args.axis}")
-        print(f"  {'cell':<26} " + " ".join(f"{k:>11}" for k in CANDIDATES))
+        print(f"  {'cell (se rows / se lives)':<26} " + " ".join(f"{k:>11}" for k in CANDIDATES))
         for name, noise, m in cells:
-            print(f"  {name:<26} " + " ".join(f"{slope_se(noise[m], returns[k][m]):>+11.1f}" for k in CANDIDATES))
+            print(f"  {name:<26} " + " ".join(
+                f"{slope_se(noise[m], returns[k][m]):>+5.1f}/{cluster_t(noise[m], returns[k][m], lives[m]):>+5.1f}"
+                for k in CANDIDATES))
 
 
 if __name__ == "__main__":

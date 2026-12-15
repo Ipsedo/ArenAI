@@ -51,7 +51,7 @@ Facts live in the archive: `K570` = `.claude/knowledge/runs/2026-12-06-15-14-40_
 | O1 — the level-opening rule | formulation | the window counted in episodes → counted in decisions · the criterion « hit/shell stops rising » → another, the developer's · the gate itself (all levels open failed on 566 under another reward) · leave |
 | O2 — the flank | formulation | re-open the panorama supervision · the 360° direction with a servo · leave |
 | O3 — the opening burst | formulation, after step 1 | the developer's, once the start cue is found |
-| O4 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count (it takes `nb_tanks` from the run's config; no option) or at sides of equal spacing · match notes lead with side 1000, the developer's setting · criterion « trouve les ennemis » (gun within 5° of any target) → the flank-turn reading (`flank_turn.py`) · per-level hit/shell exported by the curriculum (training metric, CSV-only) · the readings that cube the command (`flank_turn_probe.py`, `off_axis_turn.py`, `lay_by_distance.py`) on a linear export |
+| O4 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count (it takes `nb_tanks` from the run's config; no option) or at sides of equal spacing · match notes lead with side 1000, the developer's setting · criterion « trouve les ennemis » (gun within 5° of any target) → the flank-turn reading (`flank_turn.py`) · per-level hit/shell exported by the curriculum (training metric, CSV-only) |
 
 ## Steps left
 

@@ -33,7 +33,7 @@ def load(prefix):
     cols = ["episode", "step", "best_angle", "best_distance", "mu_canon_x", "act_canon_x", "canon_relative_elevation"]
     d = pd.read_csv(prefix + ".csv", sep=";", usecols=cols)
     d = d[d.step >= 10].rename(columns={"episode": "group"})
-    d["noise"] = 18 * (d.act_canon_x ** 3 - np.tanh(d.mu_canon_x) ** 3)
+    d["noise"] = 18 * (d.act_canon_x - np.tanh(d.mu_canon_x))
     return d[(d.best_angle < 22.5) & (d.canon_relative_elevation > -20)], "noise"
 
 

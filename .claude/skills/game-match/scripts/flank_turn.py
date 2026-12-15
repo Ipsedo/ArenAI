@@ -3,7 +3,7 @@
 Usage: flank_turn.py <name>=<match export prefix> ...   (reads <prefix>_tanks.csv, ~1 s per export)
 
 Rows: living tanks, second >= 1. Cells: nearest target < 60 m / 60-150 m x off the gun by 22.5-45 deg,
-45-135 deg (flank), > 135 deg (behind). The turret column is the joystick (after the cubic aim response);
+45-135 deg (flank), > 135 deg (behind). The turret column is the canon joystick the game played;
 toward = it reduces |nearest_yaw| (sign control printed: must be negative / positive). Shares are
 mean +- sd over matches; "gun <10deg within N s" counts spells of the cell, from their first decision.
 The idle player sits at (0, 40): it is the nearest target when its distance equals nearest_distance.

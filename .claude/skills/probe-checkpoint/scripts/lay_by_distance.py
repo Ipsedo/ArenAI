@@ -11,7 +11,7 @@ Per distance band of that enemy:
   miss    : median of distance * angle (m)
   hull    : half-width of a hull (3.75 m) seen from the band's median distance (deg)
   noise   : probe only, rows under 5 deg: sd of the sampled minus the mean turret rotation (deg / decision)
-  still   : match only, rows under 5 deg: share of turret commands under 0.05 (a rotation under 0.003 deg)
+  still   : match only, rows under 5 deg: share of turret commands under 0.05 (under 0.9 deg per decision)
 """
 import os
 import sys

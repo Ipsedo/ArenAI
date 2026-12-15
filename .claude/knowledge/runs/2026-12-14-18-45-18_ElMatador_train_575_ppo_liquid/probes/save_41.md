@@ -34,3 +34,37 @@ stays at 0.06.
 - Toward / away under 60 m, deterministic: 0.219 ± 0.029 / 0.209 ± 0.033 (se over episodes); save_0: 0.000 / 0.000.
   Side-blind, as in the game (`../matches/save_41.md`).
 - Scope: train rules, 32 tanks, one seed, 8 episodes; reward changes of 575 confounded (G5 imposed).
+
+## Side of the nearest enemy read from the panorama encoding (2026-12-15, 23:18–23:27)
+
+| | |
+|---|---|
+| binary | `build/arenai_agent/arenai_agent_probe` built 2026-12-14 18:28, called directly (`probe_checkpoint.py` has no feature option) |
+| setup | side 500, 8 episodes, 32 tanks, sampled, economy 10 / 2 / 30, CUDA, GPU free, `--features --panorama_features` |
+| exports | `save_41_side500_feat` (203 046 decisions, 275 s), `save_0_side500_feat` (51 136 decisions, 50 s) |
+| readout | `.claude/skills/rl-hypothesis/scripts/panorama_bearing_decoding.py`: AUC of a linear decoder, left / right of the nearest living enemy 30–150° off the gun, folds by tank-episode, 6 000 rows per class; 4 min |
+| asked | launch gate, plan `2026-12-15_run-575-game-roots` step 1 (T1) |
+
+Written before the reading (the developer's choice at the gate, « Référence = non entraîné »): 0.63–0.76 under
+100 m and 0.10–0.15 above `save_0` ⟹ 575 reads the side as 570 s36 and 573 s16; at `save_0` ⟹ training taught the
+encoder nothing of the side; above 0.78 ⟹ better than the lineage. No ceiling: the dense bench's 0.93 is a detection
+AUC (567 s32), not this label.
+
+| band | 575 s41 (n) | 575 save_0 (n) | s41 − save_0 | 570 s36 | 573 s16 | s41 head inputs | s41 main view | s41 shuffled |
+|---|---|---|---|---|---|---|---|---|
+| 0–60 m | 0.784 (14 601) | 0.533 (13 951) | +0.251 | 0.761 | 0.725 | 0.640 | 0.617 | 0.494 |
+| 60–100 m | 0.649 (30 419) | 0.616 (21 173) | +0.033 | 0.668 | 0.625 | 0.530 | 0.509 | 0.496 |
+| 100–200 m | 0.462 (44 200) | 0.424 (811) | — | 0.550 | 0.580 | 0.529 | 0.532 | 0.517 |
+
+- Under 60 m 575 s41 reads the side as the lineage does (0.784; 570 s36 0.761, 0.782 with the Adam decoder), 0.25
+  above its own `save_0`. The 0.004 over the 0.78 bound is not read: the untrained reference itself moves by
+  0.07–0.08 between runs (575 `save_0` 0.533 / 0.616, 570 `save_0` 0.616 / 0.551).
+- At 60–100 m 0.649 is inside the lineage (0.625–0.668) and 0.03 above `save_0`, under that 0.07–0.08: training
+  adds nothing measurable to the side reading there.
+- Beyond 100 m not read: 0.462 is under the shuffled control, the script's decoder under-fits this band
+  (570 `save_36_far.md`), and `save_0` has 811 rows.
+- What reaches the heads holds less than the encoding: 0.640 / 0.530. The main-view encoding reads 0.617 under 60 m
+  (570 s36: 0.48–0.52): not explained.
+- Scope: train rules, 32 tanks, side 500 (never trained: frontier bin 1, sides ≤ 370), sampled, one seed, no fold sd
+  printed. « The root of the flank is downstream of vision » is not concluded: the side label has no measured
+  ceiling.

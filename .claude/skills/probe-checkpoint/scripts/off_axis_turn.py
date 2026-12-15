@@ -3,7 +3,7 @@
 Usage: off_axis_turn.py <name>=<export prefix> [...]   (first = reference)
 Rows: living tanks, step >= 10, nearest enemy < 150 m, armed and dry together.
 State of the virtual shell at the start of decision t = w R(m) paid at the end of decision t - 1
-(reward - hit - kill - received - death on rows without a landing): floor when < -0.9e-3
+(reward - hit - kill - received - death on rows where no shell lands, shots export): floor when < -0.9e-3
 (nobody in sight, or miss beyond ~32 m), slope otherwise.
 Per cell (|yaw| band of the nearest x floor / slope; 22.5-180 = beyond the zoomed field, pooled),
 per-episode mean +- se over episodes:
@@ -25,7 +25,11 @@ def load(prefix):
     d = pd.read_csv(prefix + ".csv", sep=";",
                     usecols=["episode", "step", "tank", "distance", "yaw", "shells", "mu_canon_x"])
     r = pd.read_csv(prefix + "_rewards.csv", sep=";")
-    r["virt"] = (r.reward - r.hit - r.kill - r.received - r.death).where(r.hit == 0)
+    s = pd.read_csv(prefix + "_shots.csv", sep=";", usecols=["episode", "tank", "land_step"]).drop_duplicates()
+    r = r.merge(s.assign(landing=True), how="left", left_on=["episode", "tank", "step"], right_on=["episode", "tank", "land_step"])
+    r["landing"] = r.landing.notna()
+    r["rest"] = r.reward - r.hit - r.kill - r.received - r.death
+    r["virt"] = r.rest.where(~r.landing & r.rest.between(-0.00101, 0.01001))
     r = r.sort_values(["episode", "tank", "step"])
     g = r.groupby(["episode", "tank"])
     r["virt_start"] = g.virt.shift(1).where(g.step.shift(1) == r.step - 1)

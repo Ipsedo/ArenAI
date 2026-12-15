@@ -70,38 +70,38 @@ positive, 0.043 above 5e-3 (miss under ≈ 2.3 m); median −0.59e-3.
   mean reward is the landed shells' well (shells landing far from any enemy).
 - Scope: a mean level, not a gradient share; the training side (≈ 290) is read from the CSV (`../analysis.md`).
 
-## Off-axis turn against the virtual shell's floor (plain exports, read 2026-12-14 23:40)
+## Off-axis turn against the virtual shell's floor (plain exports)
 
 Question: does the gun turn toward an enemy far off its axis, where the virtual shell is flat? Instrument:
 `.claude/skills/probe-checkpoint/scripts/off_axis_turn.py 574=<574 s2 prefix> 575=<575 s2 prefix>` (0.5 s). Rows:
-living tanks, step ≥ 10, nearest enemy < 150 m (every row), armed and dry together (dry 0.87 in both). Floor =
+living tanks, step ≥ 10, nearest enemy < 150 m (every row), armed and dry together (dry 0.89 in both). Floor =
 $w R(m)$ paid at the end of the previous decision < −0.9e-3 (nobody in sight, or miss beyond ≈ 32 m); slope
-otherwise; both exports come from the same binary, so 574's rows carry the virtual term too. Target of the
-command readings = the nearest enemy by distance (`yaw`), not the reward's best-laid enemy in sight. Per-episode
-mean ± se, 8 episodes each.
+otherwise; decisions on which a shell lands (shots export) carry no virtual reading and are left out; both exports
+come from the same binary, so 574's rows carry the virtual term too. Target of the command readings = the nearest
+enemy by distance (`yaw`), not the reward's best-laid enemy in sight. Per-episode mean ± se, 8 episodes each.
 
 Prediction written before the reading: if the flat zone limits the turn, 575 turns on the slope only (floor ≈ 574,
 slope > floor); if it does not, 575 turns on the floor too, above 574.
 
 | | 574 s2 | 575 s2 | (575 − 574) / se |
 |---|---|---|---|
-| decisions on the floor ↓ | 0.616 ± 0.030 | **0.408** ± 0.013 | −6.3 |
-| floor at t ⟹ off the floor at t + 1 s ↑ | 0.071 ± 0.005 | **0.167** ± 0.014 | +6.6 |
-| floor at t ⟹ $w R(m)$ > 0 at t + 3 s ↑ | 0.018 ± 0.003 | **0.041** ± 0.005 | +3.8 |
-| nearest beyond 22.5°, floor: commanded rotation toward it (°/decision, max 18) ↑ | +0.004 ± 0.007 | **+0.040** ± 0.015 | +2.2 |
-| same, slope ↑ | −0.004 ± 0.017 | **+0.035** ± 0.012 | +1.9 |
-| nearest beyond 22.5°, floor: corr(tanh μ canon_x, sign yaw), negative = toward ↓ | −0.002 ± 0.020 | **−0.103** ± 0.026 | −3.1 |
-| same, slope ↓ | −0.020 ± 0.018 | **−0.087** ± 0.024 | −2.2 |
-| nearest within 5°, slope: commanded rotation toward it ↑ | **+0.737** ± 0.072 | +0.039 ± 0.008 | −9.7 |
+| decisions on the floor ↓ | 0.600 ± 0.031 | **0.382** ± 0.014 | −6.3 |
+| floor at t ⟹ off the floor at t + 1 s ↑ | 0.049 ± 0.005 | **0.124** ± 0.010 | +6.7 |
+| floor at t ⟹ $w R(m)$ > 0 at t + 3 s ↑ | 0.007 ± 0.001 | **0.026** ± 0.003 | +5.3 |
+| nearest beyond 22.5°, floor: commanded rotation toward it (°/decision, max 18) ↑ | +0.002 ± 0.005 | **+0.041** ± 0.017 | +2.2 |
+| same, slope ↑ | −0.007 ± 0.017 | **+0.034** ± 0.012 | +2.0 |
+| nearest beyond 22.5°, floor: corr(tanh μ canon_x, sign yaw), negative = toward ↓ | +0.001 ± 0.019 | **−0.103** ± 0.029 | −3.0 |
+| same, slope ↓ | −0.017 ± 0.018 | **−0.086** ± 0.024 | −2.3 |
+| nearest within 5°, slope: commanded rotation toward it ↑ | **+0.739** ± 0.071 | +0.039 ± 0.007 | −9.8 |
 
-575 floor − slope, commanded rotation beyond 22.5°, paired per episode: +0.006 ± 0.016.
+575 floor − slope, commanded rotation beyond 22.5°, paired per episode: +0.007 ± 0.018.
 
 - Established (one export each, side 500 never trained at 54 k): 575's gun sits on the virtual shell's floor on
-  fewer decisions and leaves it within 1 s 2.3 times as often as 574's.
-- Within noise: the command toward the nearest beyond 22.5° is above 574's in every band by 1.2–2.2 se, same
-  sign everywhere; at 0.04 °/decision it is not a turn (571 s10, another reward: 0.17–0.50 beyond 30°).
+  fewer decisions and leaves it within 1 s 2.5 times as often as 574's.
+- Within noise: the command toward the nearest beyond 22.5° is above 574's by ≈ 2 se; at 0.04 °/decision it is
+  not a turn (571 s10, another reward: 0.17–0.50 beyond 30°).
 - Prediction « the flat zone limits the turn » not met at this save: no floor / slope contrast in 575.
-- Established: within 5° of the nearest, 575 commands 19 times less rotation toward it than 574 (−9.7 se), in
+- Established: within 5° of the nearest, 575 commands 19 times less rotation toward it than 574 (−9.8 se), in
   line with its worse aim under 150 m above.
 - Scope: floor exits include enemy and chassis motion; 575 vs 574 carries three changes (G5 imposed); the
   one-frame lag of the geometry readers biases the < 5° band in both exports alike.

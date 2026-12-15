@@ -31,6 +31,8 @@ Facts live in the archive: `K570` = `.claude/knowledge/runs/2026-12-06-15-14-40_
 
 ## Decided
 
+- The base is not retrained: 570 is its reference (training gate, 2026-12-16, « Garder 570 »);
+  the two codes differ by the aim potential, ≈ 0.07 % of the advantage variance on 570.
 - The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell
   removed with nothing in its place; landed-shell bell removed, hit pay 3 ×; bundled preset =
   570 save_36.
@@ -46,25 +48,23 @@ Facts live in the archive: `K570` = `.claude/knowledge/runs/2026-12-06-15-14-40_
 
 | piece | gate | options |
 |---|---|---|
-| O1 — the reference of the base | training | train the base once (the developer launches) · take 570 as its reference (the base differs from 570's code by the aim potential, ≈ 0.07 % of the advantage variance on 570) |
-| O2 — the level-opening rule | formulation | the window counted in episodes → counted in decisions · the criterion « hit/shell stops rising » → another, the developer's · the gate itself (all levels open failed on 566 under another reward) · leave |
-| O3 — the flank | formulation | re-open the panorama supervision · the 360° direction with a servo · leave |
-| O4 — the opening burst | formulation, after step 2 | the developer's, once the start cue is found |
-| O5 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count (it takes `nb_tanks` from the run's config; no option) or at sides of equal spacing · match notes lead with side 1000, the developer's setting · criterion « trouve les ennemis » (gun within 5° of any target) → the flank-turn reading (`flank_turn.py`) · per-level hit/shell exported by the curriculum (training metric, CSV-only) · the readings that cube the command (`flank_turn_probe.py`, `off_axis_turn.py`, `lay_by_distance.py`) on a linear export |
+| O1 — the level-opening rule | formulation | the window counted in episodes → counted in decisions · the criterion « hit/shell stops rising » → another, the developer's · the gate itself (all levels open failed on 566 under another reward) · leave |
+| O2 — the flank | formulation | re-open the panorama supervision · the 360° direction with a servo · leave |
+| O3 — the opening burst | formulation, after step 1 | the developer's, once the start cue is found |
+| O4 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count (it takes `nb_tanks` from the run's config; no option) or at sides of equal spacing · match notes lead with side 1000, the developer's setting · criterion « trouve les ennemis » (gun within 5° of any target) → the flank-turn reading (`flank_turn.py`) · per-level hit/shell exported by the curriculum (training metric, CSV-only) · the readings that cube the command (`flank_turn_probe.py`, `off_axis_turn.py`, `lay_by_distance.py`) on a linear export |
 
 ## Steps left
 
-1. **→ O1** through the training gate.
-2. The start cue of the opening burst on 570 save_36: ask agent `archivist` for the open section
-   of `K571/matches/save_48_dump_root_cause.md`, then the cheapest loop per lead, rivals side by
-   side (skill `rl-hypothesis`).
-3. O2 through the formulation gate: the rule drawn with its formula first, one question per
+1. **→ The start cue of the opening burst** on 570 save_36: ask agent `archivist` for the open
+   section of `K571/matches/save_48_dump_root_cause.md`, then the cheapest loop per lead, rivals
+   side by side (skill `rl-hypothesis`).
+2. O1 through the formulation gate: the rule drawn with its formula first, one question per
    piece. Then the removal test of the stated remedy (T1).
-4. O5 through its gates, one question per independent choice; skill texts on « kaizen ».
-5. O3, and O4 once step 2 has read.
-6. Tactical training (training gate; the developer launches): the tree differs from `b32c5a84`
+3. O4 through its gates, one question per independent choice; skill texts on « kaizen ».
+4. O2, and O3 once step 1 has read.
+5. Tactical training (training gate; the developer launches): the tree differs from `b32c5a84`
    by the tested variable only; verdict read in a game match led by side 1000.
-7. Homes: one row per decision in `docs/decisions.md`; `docs/USAGE.md` and
+6. Homes: one row per decision in `docs/decisions.md`; `docs/USAGE.md` and
    `docs/ARCHITECTURE.md` in the commit that changes the curriculum or a probe option; facts in
    the run's folder.
 
@@ -72,8 +72,8 @@ Facts live in the archive: `K570` = `.claude/knowledge/runs/2026-12-06-15-14-40_
 
 Written before any code. Launches go through the launch gate.
 
-- **T1 — removal test of the O2 remedy**: replayed offline on the per-level hit/shell series
-  once exported (O5), the stated rule opens the third level before 600 k on 574 and 575 (570:
+- **T1 — removal test of the O1 remedy**: replayed offline on the per-level hit/shell series
+  once exported (O4), the stated rule opens the third level before 600 k on 574 and 575 (570:
   fourth level at 617 k); at its limit value the frontier cannot be held by a rising hit/shell.
 - **T2 — tactical training** (decision rule to put through the training gate): against 570
   save_36 at equal index, game match at 16 tanks side 1000, beyond both match-to-match sds:

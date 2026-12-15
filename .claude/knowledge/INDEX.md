@@ -3,8 +3,9 @@
 One line per run note of this directory. Game verdicts: `game_labels.md`. A note is a dated
 fact: reward, economy, observation and defaults are read in the code at the relevant commit, and
 `docs/decisions.md` prevails on what is refused, removed or validated.
-Checkpoints trained before the cubic aim response (`feat(agent): cubic aim response`, 2026-12-08)
-read canon_x / canon_y as linear rates: probe or match them only with a binary at their commit.
+Checkpoints of runs 571–575 were trained under the cubic aim response (`b38d906d`, 2026-12-08, removed
+2026-12-16) and read canon_x / canon_y as $a^3$: probe or match them only with a binary at their commit
+(575: `outputs/train_575_ppo_liquid/probe_bin`, `match_bin`, built 2026-12-14 18:28).
 
 - [SAC train 293 diagnosis](runs/undated/sac-train-293-diagnosis.md) — 97 % of deaths by starvation; reward scale inflated Q ×25 and detuned the α clamp + grad clip; γ 0.99 + scale removed
 - [SAC train 309 diagnosis](runs/undated/sac-train-309-diagnosis.md) — hits only in the initial high-entropy phase; α collapsed in 30k steps; buffer = 10 episodes; spray+starvation = positive local optimum

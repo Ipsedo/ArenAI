@@ -61,19 +61,14 @@ namespace arenai::model {
                 * glm::vec4(glm::vec3(0.f), 1.f));
 
             glm::vec3 closest;
-            const float distance =
-                distance_to_segment(tracked.last_shell_pos, shell_pos, enemy_pos, closest);
-            if (distance < tracked.min_distance) {
+            if (const float distance =
+                    distance_to_segment(tracked.last_shell_pos, shell_pos, enemy_pos, closest);
+                distance < tracked.min_distance) {
                 tracked.min_distance = distance;
                 tracked.enemy_pos_at_t = enemy_pos;
                 tracked.shell_pos_at_t = closest;
                 tracked.has_sample = true;
             }
-
-            tracked.passing_distance = std::min(
-                tracked.passing_distance,
-                tracked.has_hit ? distance_to_ray(tracked.last_shell_pos, shell_pos, enemy_pos)
-                                : distance);
         }
 
         tracked.last_shell_pos = shell_pos;
@@ -120,7 +115,6 @@ namespace arenai::model {
                 detail.nb_landed_shells++;
                 detail.sum_miss_distance +=
                     glm::length(tracked.shell_pos_at_t - tracked.enemy_pos_at_t);
-                detail.passing_distances.push_back(tracked.passing_distance);
 
                 if (tracked.has_hit) {
                     detail.nb_hits++;
@@ -202,7 +196,6 @@ namespace arenai::model {
              .enemy_pos_at_t = glm::vec3(0.f),
              .shell_pos_at_t = glm::vec3(0.f),
              .has_sample = false,
-             .passing_distance = std::numeric_limits<float>::infinity(),
              .final_shell_pos = glm::vec3(0.f),
              .has_final_pos = false,
              .damage_fraction = 0.f,

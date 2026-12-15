@@ -18,8 +18,6 @@ namespace arenai::model {
         glm::vec3 enemy_pos_at_t;
         glm::vec3 shell_pos_at_t;
         bool has_sample;
-        // m, as min_distance but a hit's last segment runs on through the hull
-        float passing_distance;
 
         glm::vec3 final_shell_pos;
         bool has_final_pos;

@@ -2,31 +2,23 @@
 
 #include <algorithm>
 #include <cmath>
-#include <limits>
 #include <numbers>
 #include <numeric>
 
 #include <arenai_agent/file_reader.h>
-#include <arenai_model/constants.h>
 #include <arenai_utils/cache.h>
 #include <arenai_utils/singleton.h>
 #include <arenai_view/backend.h>
 #include <arenai_view/camera.h>
 
 #include "../metrics/mean_metric.h"
-#include "./firing_solution.h"
 
 using namespace arenai;
 using namespace arenai::agent;
 
 namespace {
+    constexpr float HIT_REWARD_SCALE = 3.f;
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
-    // weight of the virtual shell of every decision against a real one
-    constexpr float VIRTUAL_SHELL_WEIGHT = 0.01f;
-    // m
-    constexpr float SIGHT_TOLERANCE = 8.f;
-    // m, where a sight ray starts: out of the tank's own bodies
-    constexpr float OWN_TANK_CLEARANCE = 6.f;
 }// namespace
 
 namespace arenai::agent {
@@ -55,7 +47,7 @@ namespace arenai::agent {
           fire_metric(std::make_shared<MeanMetric>("fire", 256, 2)),
           hit_metric(std::make_shared<MeanMetric>("hit", 16, 2, true)),
           kill_metric(std::make_shared<MeanMetric>("kill", 16, 1)), nb_kills_episode(0),
-          nb_fires_episode(0), nb_hits_episode(0), physic_engine(nullptr) {}
+          nb_fires_episode(0), nb_hits_episode(0) {}
 
     std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
     TrainTankEnvironment::step(const float time_delta, const std::vector<core::Action> &actions) {
@@ -105,9 +97,6 @@ namespace arenai::agent {
                     reward_details[i].nb_landed_shells += detail.nb_landed_shells;
                     reward_details[i].nb_hits += detail.nb_hits;
                     reward_details[i].sum_miss_distance += detail.sum_miss_distance;
-                    reward_details[i].passing_distances.insert(
-                        reward_details[i].passing_distances.end(), detail.passing_distances.begin(),
-                        detail.passing_distances.end());
 
                     if (has_hit) {
                         nb_hits_per_tanks[i]++;
@@ -131,16 +120,10 @@ namespace arenai::agent {
             for (int i = 0; i < nb_tanks; i++)
                 if (!done[i]) truncated[i] = true;
 
-        // the landed shells pay their passing distance on top of the damage they dealt
-        const auto virtual_misses = virtual_shell_misses();
-        std::vector shell_rewards(nb_tanks, 0.f);
         for (int i = 0; i < nb_tanks; i++) {
             if (already_done[i]) continue;
-            for (const float distance: reward_details[i].passing_distances)
-                shell_rewards[i] += shell_pass_reward(distance);
-            rewards[i] +=
-                shell_rewards[i] + (RECEIVED_REWARD_SCALE - 1.f) * reward_details[i].received;
-            if (!done[i]) rewards[i] += VIRTUAL_SHELL_WEIGHT * shell_pass_reward(virtual_misses[i]);
+            rewards[i] += (HIT_REWARD_SCALE - 1.f) * reward_details[i].hit
+                          + (RECEIVED_REWARD_SCALE - 1.f) * reward_details[i].received;
         }
 
         render_frame(true);
@@ -174,7 +157,7 @@ namespace arenai::agent {
 
                 const auto &detail = reward_details[i];
 
-                reward_hit_metric->add(shell_rewards[i]);
+                reward_hit_metric->add(HIT_REWARD_SCALE * detail.hit);
                 reward_received_metric->add(RECEIVED_REWARD_SCALE * detail.received);
 
                 if (detail.nb_landed_shells > 0)
@@ -220,8 +203,6 @@ namespace arenai::agent {
 
         nb_fires_episode = 0;
         nb_hits_episode = 0;
-
-        physic_engine = engine.get();
     }
 
     std::vector<model::RewardDetail> TrainTankEnvironment::last_step_reward_details() const {
@@ -382,56 +363,6 @@ namespace arenai::agent {
 
                 return result;
             });
-    }
-
-    std::vector<float> TrainTankEnvironment::virtual_shell_misses() {
-        return apply_on_enemies<std::vector<float>>(
-            [this](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
-                constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
-
-                std::vector<glm::vec3> positions;
-                std::vector<glm::vec3> eyes;
-                positions.reserve(tanks.size());
-                eyes.reserve(tanks.size());
-                for (const auto &tank: tanks) {
-                    positions.emplace_back(tank->get_chassis()->get_model_matrix() * origin);
-                    eyes.push_back(
-                        glm::vec3(tank->get_canon()->get_model_matrix() * origin)
-                        + glm::vec3(0.f, model::PANORAMA_CAMERA_HEIGHT, 0.f));
-                }
-
-                std::vector result(tanks.size(), std::numeric_limits<float>::infinity());
-
-                for (int i = 0; i < tanks.size(); i++) {
-                    if (tanks[i]->is_dead()) continue;
-
-                    const auto canon_matrix = tanks[i]->get_canon()->get_model_matrix();
-                    const auto pivot = glm::vec3(canon_matrix * origin);
-                    const auto axis =
-                        glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
-
-                    for (int j = 0; j < tanks.size(); j++) {
-                        if (j == i || tanks[j]->is_dead()) continue;
-
-                        if (const float miss = FiringSolution(pivot, positions[j]).miss(axis);
-                            miss < result[i] && in_sight(eyes[i], eyes[j]))
-                            result[i] = miss;
-                    }
-                }
-
-                return result;
-            });
-    }
-
-    bool TrainTankEnvironment::in_sight(const glm::vec3 &eye, const glm::vec3 &target) const {
-        const auto to_target = target - eye;
-        const float distance = glm::length(to_target);
-        if (distance <= OWN_TANK_CLEARANCE) return false;
-
-        if (const auto hit =
-                physic_engine->ray_cast(eye + to_target * (OWN_TANK_CLEARANCE / distance), target))
-            return glm::length(*hit - target) < SIGHT_TOLERANCE;
-        return true;
     }
 
     EpisodeShooting TrainTankEnvironment::episode_shooting() const {

@@ -233,9 +233,6 @@ TEST_F(RewardTest, MissedShellPaysNothing) {
         << "the shell tracker should have sampled a landed shell";
     ASSERT_EQ(landed_detail.nb_hits, 0);
     ASSERT_FLOAT_EQ(landed_detail.hit, 0.f);
-    ASSERT_EQ(landed_detail.passing_distances.size(), 1);
-    ASSERT_FLOAT_EQ(landed_detail.passing_distances[0], landed_detail.sum_miss_distance)
-        << "a miss passes where its tracked segments pass";
     ASSERT_FLOAT_EQ(landed_detail.kill, 0.f);
     ASSERT_FLOAT_EQ(total_reward, 0.f) << "the model's reward is the game's objective only";
 }
@@ -285,10 +282,6 @@ TEST_F(RewardTest, HitPaysTheHealthFractionRemoved) {
 
     ASSERT_EQ(landed_detail.nb_landed_shells, 1);
     ASSERT_EQ(landed_detail.nb_hits, 1);
-    ASSERT_EQ(landed_detail.passing_distances.size(), 1);
-    ASSERT_LT(landed_detail.passing_distances[0], landed_detail.sum_miss_distance)
-        << "a hit's line of flight runs on through the hull toward the centre";
-    ASSERT_LT(landed_detail.passing_distances[0], 2.f) << "the gun was laid on the enemy";
     ASSERT_FLOAT_EQ(landed_detail.hit, DAMAGE_REWARD * lost_fraction);
     ASSERT_FLOAT_EQ(landed_detail.kill, 0.f) << "a single touch is not a kill";
     ASSERT_FLOAT_EQ(total_reward, landed_detail.hit);

@@ -11,7 +11,6 @@
 
 #include "../metrics/metric.h"
 #include "./episode_shooting.h"
-#include "./shell_pass_reward.h"
 
 namespace arenai::agent {
 
@@ -128,23 +127,12 @@ namespace arenai::agent {
 
         std::vector<model::RewardDetail> step_reward_details;
 
-        ShellPassReward shell_pass_reward;
-
-        // engine of the current episode
-        const model::AbstractPhysicEngine *physic_engine;
-
         bool are_all_done();
 
         // no living tank armed, no shell in flight
         bool are_all_dry();
 
         void add_dry_share();
-
-        // clear ray from eye to target, out of the eye's own tank
-        bool in_sight(const glm::vec3 &eye, const glm::vec3 &target) const;
-
-        // m, per tank: the miss of a shell fired now at the best-laid enemy in sight, infinity when none
-        std::vector<float> virtual_shell_misses();
     };
 
 }// namespace arenai::agent

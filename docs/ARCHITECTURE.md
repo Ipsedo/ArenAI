@@ -688,17 +688,8 @@ classDiagram
   ($\sigma_R$ the return scaler's sd, `value_targets`) and the critic learns the full return.
 
 In training (`TrainTankEnvironment::step`), the reward of a decision for a tank is
-$r_t = w\,R(m_t) + \sum_{k} \big(R(d_k) + h_k\big) + K_t - E_t - M_t$:
-
-- $R(x) = e^{-x^2/2\sigma_1^2} - c_w(1 - e^{-x^2/2\sigma_2^2})$ (`ShellPassReward`, $\sigma_1$ = 2 m,
-  $c_w$ = 0.1, $\sigma_2$ = 15 m);
-- $m_t$ the miss of a virtual shell fired at the end of the decision, $m_t = \min_j D_j\,\varepsilon_j$
-  over the living enemies $j$ in line of sight, $D_j$ the range, $\varepsilon_j$ the angle of the gun
-  axis off the low ballistic firing solution (`FiringSolution::miss`, simulator poses, training only);
-  no enemy in sight ⟹ $R(\infty) = -c_w$; $w$ = 0.01, paid to the tanks alive at the end of the decision;
-- $d_k$ the passing distance of each shell landed during the decision (its line of flight's
-  distance to the nearest enemy centre), $h_k$ the damage pay of a hit;
-- $K_t$ kill, $E_t$ damage received, $M_t$ death: the model's.
+$r_t = 3\,H_t + K_t - E_t - M_t$: $H_t$ the damage pay of its hits (the health fraction removed
+from the part touched), $K_t$ kill, $E_t$ damage received, $M_t$ death, all four the model's.
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used
@@ -762,7 +753,7 @@ sequenceDiagram
 | to change… | look at |
 |---|---|
 | how a tank moves, aims, fires, takes damage | `arenai_model/src/tank/` |
-| the reward | `arenai_model/src/tank/jolt_enemy_tank.cpp`, `arenai_agent/src/core/train_environment.cpp`, `arenai_agent/src/core/shell_pass_reward.cpp` |
+| the reward | `arenai_model/src/tank/jolt_enemy_tank.cpp`, `arenai_agent/src/core/train_environment.cpp` |
 | what an agent observes | `arenai_core/include/arenai_core/types.h` (`State`), `EnemyTank::get_proprioception` |
 | how the scene is drawn | `arenai_view/src/vulkan/` and `arenai_view/shaders/` (GLSL, compiled at build time) |
 | the network of an agent | `arenai_agent/src/networks/`, [neural_architecture.md](neural_architecture.md) |

@@ -538,13 +538,12 @@ int main(const int argc, char **argv) {
                             std::atan2(height - 4.f, depth + 20.f) - std::atan2(-4.f, 120.f);
                     }
 
-                    // inverse of the cubic aim response of TorchAction::to_actions
                     if (!oracle_policy_yaw)
                         cont[i][NB_DIRECTION_ACTIONS] =
-                            std::cbrt(std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f));
+                            std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f);
                     if (!oracle_policy_pitch)
                         cont[i][NB_DIRECTION_ACTIONS + 1] =
-                            std::cbrt(std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f));
+                            std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f);
                     if (!oracle_policy_fire)
                         disc[i][0] = std::abs(yaw_error) < oracle_tolerance
                                              && std::abs(pitch_error) < oracle_tolerance
@@ -571,9 +570,9 @@ int main(const int argc, char **argv) {
                     if (std::abs(yaw_error) >= bound || std::abs(pitch_error) >= bound) continue;
                     if (vernier > 0.f) {
                         cont[i][NB_DIRECTION_ACTIONS] =
-                            std::cbrt(std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f));
+                            std::clamp(-gain * yaw_error / turret_step, -1.f, 1.f);
                         cont[i][NB_DIRECTION_ACTIONS + 1] =
-                            std::cbrt(std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f));
+                            std::clamp(-gain * pitch_error / canon_step, -1.f, 1.f);
                     } else {
                         cont[i][NB_DIRECTION_ACTIONS] = 0.f;
                         cont[i][NB_DIRECTION_ACTIONS + 1] = 0.f;
@@ -618,8 +617,7 @@ int main(const int argc, char **argv) {
                     }
                     if (jump_left[i] > 0.f) {
                         const float rate = std::min(jump_left[i] / turret_step_deg, 1.f);
-                        // inverse of the cubic aim response of TorchAction::to_actions
-                        cont[i][NB_DIRECTION_ACTIONS] = jump_command[i] * std::cbrt(rate);
+                        cont[i][NB_DIRECTION_ACTIONS] = jump_command[i] * rate;
                         jump_left[i] -= rate * turret_step_deg;
                     }
                 }

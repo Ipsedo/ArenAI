@@ -1,13 +1,13 @@
-# Run 575 — CSV analysis at 408 k
+# Run 575 — CSV analysis at 586 k
 
 ## Header
 
 | | |
 |---|---|
 | run | `outputs/train_575_ppo_liquid`, ppo_liquid, 32 tanks |
-| launch → last row | 2026-12-14 18:45 → 2026-12-15 07:19, running |
-| final index | 408 k (save_15 at 405 k, `save_every` 27 k) |
-| throughput | 32.5 k steps/h, 1.04 M tank-steps/h |
+| launch → last row | 2026-12-14 18:45 → 2026-12-15 11:05, running |
+| final index | 586 k (save_21 at 567 k, `save_every` 27 k) |
+| throughput | 35.9 k steps/h, 1.15 M tank-steps/h |
 | effective commit | `abdbde2a` (clean tree at launch, binary built from it; high confidence) |
 
 ## What this run tests
@@ -26,7 +26,7 @@ save_11.
 
 ## CSV reading
 
-Bin 1 opens at 297 k (574: 78 k, 573: 163 k, 571: 261 k); no further bin by 408 k. Means ± sd of rows per window,
+Bin 1 opens at 297 k (574: 78 k, 573: 163 k, 571: 261 k); no further bin by 586 k (571: bin 2 at 583 k, 573: 436 k). Means ± sd of rows per window,
 equal index:
 
 | run | window | frontier bin | side | hit ↑ | kill/ep ↑ | fire | dry ↓ | miss (m) ↓ | ep (s) | Hc | kl | skip |
@@ -39,6 +39,10 @@ equal index:
 | 573 | 390–408 k | 1 | 358 | **0.389** ± 0.002 | 18.4 ± 0.3 | 0.41 | **0.64** | 23.1 | 82 | −0.22 | 0.022 | 0.02 |
 | 574 | 390–408 k | 1 | 324 | 0.369 ± 0.006 | 19.8 ± 0.6 | 0.28 | 0.74 | 28.1 | 116 | −0.52 | 0.025 | 0.10 |
 | 575 | 390–408 k | 1 | 314 | 0.362 ± 0.005 | 18.8 ± 0.4 | 0.60 | 0.71 | 22.9 | 56 | −0.72 | 0.040 | 0.23 |
+| 571 | 540–586 k | 2 | 370 | 0.374 ± 0.019 | 19.7 ± 1.3 | 0.50 | 0.70 | 24.2 | 62 | −0.72 | 0.031 | 0.17 |
+| 573 | 540–586 k | 2 | 400 | 0.382 ± 0.013 | 18.3 ± 0.9 | 0.27 | 0.69 | **20.9** | 132 | −0.53 | 0.024 | 0.03 |
+| 574 | 540–586 k | 1 | 304 | **0.457** ± 0.026 | **22.6** ± 0.9 | 0.21 | **0.47** | 26.3 | 176 | −0.92 | 0.031 | 0.14 |
+| 575 | 540–586 k | 1 | 324 | 0.381 ± 0.013 | 19.9 ± 0.9 | 0.33 | 0.70 | 22.2 | 109 | −0.57 | 0.033 | 0.24 |
 
 - Trajectory: `hit` 0.094 → 0.355 and `kill/ep` 1.7 → 18.1 from 0–41 k to 285–300 k, monotone. The deficit to 574
   of the first 76 k (hit −0.067 at 60–76 k) is closed by 225–240 k (0.342 vs 0.312).
@@ -51,6 +55,12 @@ equal index:
 - Optimisation: `skip` leaves 0 at ≈ 200 k and reaches 0.23 at 390–408 k with `kl` 0.040 (target 0.05), `clip`
   0.24–0.26, `Hc` −0.72 and still falling; all α at their floor from 165 k (canon α just off it at 390–405 k).
   Single-row `ev` dips at 28 k and 250 k, recovered on the next row.
+- 408 → 586 k (saves 16–21), 15 k windows: `hit` 0.36–0.39 and `kill/ep` 19.1–20.5 flat, `miss` 21.5–23.3 m,
+  `dry` 0.65–0.81 without trend. `ep` 60 → 116 s between 405–420 k and 555–570 k (step at 465–525 k), at
+  equal `kill/ep`; `r` per decision 12.4e-3 (435–450 k) → 7.6e-3 (540–586 k) is that dilution: `r` × `ep` goes
+  0.77 → 0.83. `s` 7.5–8.8 → 9.9–11.3 s at 525–570 k, back to 7.4 s at 570–585 k. `skip` peaks at 0.32
+  (435–465 k) and settles at 0.21–0.25; `Hc` −0.81 (435–450 k) → −0.48 (555–570 k) → −0.70; `ev` 0.37 ± 0.61 at
+  540–555 k (row dips), 0.80 after.
 - Reward terms per tank-decision, ×1e-3 (hit pay = −`r_rcv`; kill + death ≤ 0, so the last column bounds the
   virtual shell from below):
 
@@ -62,6 +72,8 @@ equal index:
   | 225–240 k | +10.33 | +4.55 | +1.20 | +11.53 |
   | 285–300 k | +10.86 | +5.05 | +1.06 | +11.92 |
   | 390–408 k | +8.50 | +3.35 | +1.27 | +9.77 |
+  | 435–450 k | +11.32 | +4.39 | +1.11 | +12.44 |
+  | 540–586 k | +6.74 | +2.54 | +0.85 | +7.59 |
 
 ## Diagnosis
 
@@ -69,6 +81,11 @@ equal index:
   their row sd at 285–300 k and at 390–408 k, under 573 on `hit`.
 - Established: landed miss under 574's at every window (22–25 m vs 26–31 m), equal to 571 / 573 from 285 k.
 - Established: the frontier opens later than in the three reference runs (297 k vs 78–261 k).
+- Established: train outcome flat from 405 k to 586 k; at 540–586 k 575 sits with 571 and 573 (`hit` 0.37–0.38,
+  `dry` 0.69–0.70) and under 574 at equal index and equal frontier bin (`hit` 0.381 ± 0.013 vs 0.457 ± 0.026,
+  `kill/ep` 19.9 ± 0.9 vs 22.6 ± 0.9, `dry` 0.70 vs 0.47). One seed each.
+- Indicative: episodes twice as long at equal kills from 465 k; the CSV does not say whether tanks hold their
+  shells longer (`dry` flat) or the last tanks take longer to meet.
 - Established: entering the KL regime from ≈ 300 k (`skip` 0.13 → 0.23), as 574 did from ≈ 150 k.
 - Indicative: the bound on the virtual shell term stops rising at ≈ 150 k (+1.19e-3, then +1.06e-3 … +1.27e-3 to
   408 k) while the landed shell bell goes on to 285–300 k (kill + death not separable).
@@ -77,4 +94,4 @@ equal index:
 
 ## Markers
 
-- Bin 2 opening; `skip` against 574's peak of 0.31; `Hc` under −1 (574 reached it at ≈ 700 k).
+- Bin 2 opening; `Hc` under −1 (574 reached it at ≈ 700 k); `dry` under 0.6 (574: 0.47 at 540–586 k).

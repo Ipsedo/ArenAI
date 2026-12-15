@@ -102,3 +102,37 @@ living tanks dry at 30 s under 0.28 and shots with the gun line 32 m or more fro
   1.09–1.15 M: 0.446), kills / tank 0.80, tanks without a hit 0.28.
 - The flank turn does not move with the spacing: toward ≈ away at the three (0.22 / 0.20 at the trained one).
 - Scope: one checkpoint, one seed, no reference checkpoint at 32 tanks side 320; the idle player is one tank of 33.
+
+## When the reserve is spent: an opening burst (`.claude/skills/game-match/scripts/opening_fire.py`)
+
+Shells per second and per armed tank with no enemy within 22.5° of the gun, by time since the start; the
+deterministic probe column is `../probes/save_41.md`'s export (train rules, 32 tanks, side 500).
+
+| time since the start | 32 tanks, side 320 | 16 tanks, side 500 | 16 tanks, side 1000 | deterministic probe |
+|---|---|---|---|---|
+| 0–10 s | 0.68 | 0.49 | 0.59 | 0.45–0.81 |
+| 10–30 s | 0.47 | 0.16 | 0.10 | 0.18 |
+| 30–120 s | 0.12 | 0.06 | 0.03 | 0.05 |
+| 120–300 s | 0.06 | 0.02 | 0.01 | 0.07 (120–180 s) |
+
+| | 32 tanks, side 320 | 16 tanks, side 500 | 16 tanks, side 1000 |
+|---|---|---|---|
+| tanks firing 8 shells or more in the first 10 s | 0.71 | 0.51 | 0.36 |
+| tanks firing 2 shells at most in the first 10 s | 0.16 | 0.35 | 0.47 |
+| first 5 shells land a hit (share of the tanks) | 0.85 | 0.47 | 0.10 |
+| ending dry, first 5 shells with / without a hit | 0.35 / 0.66 | 0.76 / 0.88 | 0.60 / 0.97 |
+| opening shots (first 10 s) with no enemy in the field | 0.06 | 0.19 | 0.45 |
+| opening shots at an enemy in the field, gun line 32 m or more off (median distance) | 0.02 (192 m) | 0.11 (277 m) | 0.38 (479 m) |
+| armed time with the gun line in the void / shells per second there | 0.59 / 0.19 | 0.81 / 0.11 | 0.88 / 0.09 |
+
+- Established: the reserve is spent by a burst tied to the start, not to the scene. With nothing in the gun's
+  field the tank fires 0.5–0.7 shell per second in the first 10 s and 0.01–0.07 after 30 s, at the three spacings
+  and under train rules alike; the tanks split into those that fire 8 shells or more in 10 s and those that fire 2
+  at most.
+- Established: the burst pays at the trained spacing and not at the game's. 0.85 of the tanks land a hit in their
+  first 5 shells at 32 tanks side 320 (a hit gives 2 shells back), 0.10 at 16 tanks side 1000, where 0.97 of the
+  others end dry; a dry tank cannot gain a shell.
+- Cause of the blind fire at the start not established.
+- Flank turn of armed against dry tanks (flank target under 150 m, toward / away): 0.22 / 0.20 against 0.18 / 0.18
+  at side 320, 0.21 / 0.21 against 0.18 / 0.18 at side 500, 0.18 / 0.18 against 0.18 / 0.18 at side 1000: « a
+  tank with shells turns toward its flank, a dry one does not » refuted.

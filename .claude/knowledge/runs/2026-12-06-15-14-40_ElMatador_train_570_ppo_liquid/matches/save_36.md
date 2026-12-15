@@ -54,3 +54,11 @@ s36 ≈ s19: same combat, more shells left in the first 30 s, finds the first ta
 
 ## Labels check
 567 s32 label (« vide sa reserve très vite ») — matches its row: most dry at 10 / 30 s of the three. No label on 570 saves.
+
+## 32 tanks, side 320 (2026-12-15 23:38–23:52, GPU free, 8 matches, seeds 0–7)
+
+Reference for 575 save_41 at its trained spacing; binary `outputs/train_570_ppo_liquid/match_bin/arenai_agent_match`
+built 2026-12-15 23:37 at `37d5f521`, export `outputs/train_570_ppo_liquid/matches/save_36_n32_side320`. Hit / shell
+0.51 ± 0.02, kills / tank 0.84 ± 0.04, tanks without a hit 0.16 ± 0.07, living tanks dry at 10 / 30 s 0.06 ± 0.05 /
+0.40 ± 0.11, two matches of 8 ended with every living tank dry. Table and reading against 575 save_41:
+`../../2026-12-14-18-45-18_ElMatador_train_575_ppo_liquid/matches/save_41.md`, last section.

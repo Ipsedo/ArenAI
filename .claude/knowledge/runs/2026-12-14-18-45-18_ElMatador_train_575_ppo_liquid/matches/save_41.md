@@ -136,3 +136,53 @@ deterministic probe column is `../probes/save_41.md`'s export (train rules, 32 t
 - Flank turn of armed against dry tanks (flank target under 150 m, toward / away): 0.22 / 0.20 against 0.18 / 0.18
   at side 320, 0.21 / 0.21 against 0.18 / 0.18 at side 500, 0.18 / 0.18 against 0.18 / 0.18 at side 1000: « a
   tank with shells turns toward its flank, a dry one does not » refuted.
+
+## Against 570 save_36 at the trained spacing: 32 tanks, side 320 (2026-12-15 23:38–23:52, GPU free, 8 matches, seeds 0–7)
+
+Asked through the launch gate (plan `2026-12-15_run-575-game-roots`). 570 save_36 (985 k, bins 0–3 open, side 320
+in its bin 0; label « il l'utilise mais que de près ») played by
+`outputs/train_570_ppo_liquid/match_bin/arenai_agent_match`, built 2026-12-15 23:37 at its commit `37d5f521`
+(linear gun command); export `outputs/train_570_ppo_liquid/matches/save_36_n32_side320`. Written before the launch:
+if the level held near is the only cause of 575's weak aim, 575 save_41 equals or exceeds 570 save_36 on hit /
+shell, kills / tank and tanks without a hit, within the sds; otherwise 570 save_36 is better beyond both sds.
+
+| 32 tanks, side 320 | 570 save_36 | 575 save_41 |
+|---|---|---|
+| matches ended with every living tank dry ↓ | 2 of 8 (65 s, 105 s) | **0 of 8** |
+| living tanks dry at 10 s ↓ | **0.06** ± 0.05 | 0.24 ± 0.13 |
+| living tanks dry at 30 s ↓ | **0.40** ± 0.11 | 0.53 ± 0.19 |
+| living tanks dry at 60 s ↓ | **0.59** ± 0.22 | 0.63 ± 0.19 |
+| hit / shell ↑ | **0.51** ± 0.02 | 0.47 ± 0.03 |
+| hits / tank ↑ | **12.66** ± 0.69 | 10.49 ± 0.69 |
+| kills / tank ↑ | **0.84** ± 0.04 | 0.80 ± 0.07 |
+| tanks without a hit ↓ | **0.16** ± 0.07 | 0.28 ± 0.07 |
+| shots with the gun line 32 m or more from any enemy ↓ | **0.10** ± 0.02 | 0.13 ± 0.03 |
+| armed time within 5° of a target ↑ | **0.35** ± 0.10 | 0.25 ± 0.05 |
+| armed time with the enemy off the field ↓ | **0.29** ± 0.08 | 0.43 ± 0.16 |
+| impacts on the idle player ↑ | **25.1** ± 5.9 | 16.0 ± 7.2 |
+| idle player killed ↑ | **8 of 8** | 6 of 8 |
+| flank target under 60 m: turret toward / away | 0.47 ± 0.03 / 0.40 ± 0.01 | 0.22 ± 0.08 / 0.20 ± 0.06 |
+| flank target under 60 m: mean command toward (°/decision) ↑ | **0.66** ± 0.31 | 0.24 ± 0.23 |
+| flank target under 60 m: gun within 10° of it in 3 s / 10 s ↑ | **0.36** (n 250) / **0.58** (n 114) | 0.19 (n 333) / 0.43 (n 186) |
+| no enemy in the field: shells per second at 0–10 s / 10–30 s ↓ | **0.30** / **0.38** | 0.68 / 0.47 |
+| tanks firing 8 shells or more in the first 10 s | 0.71 | 0.71 |
+| first 5 shells land a hit (share of the tanks) ↑ | **0.98** | 0.85 |
+
+- Rule not met on two of its three criteria: 570 save_36 is better beyond both sds on hit / shell (0.51 against
+  0.47) and tanks without a hit (0.16 against 0.28); kills / tank within the sds (0.84 against 0.80). Also beyond
+  both sds: hits / tank, dry at 10 s, impacts on the player, mean flank command. 575 save_41 is under the reference
+  at the spacing it trained on: the level held near is not the whole of its weak aim.
+- The gap is small beside 575's own fall with the spacing (hit / shell 0.47 → 0.31 → 0.08 at 32 tanks side 320,
+  16 tanks sides 500 / 1000).
+- Worse for 570 save_36: two matches end with every living tank dry (65 s, 105 s), none for 575.
+- Flank: under 60 m 570 save_36 brings the gun within 10° of a flank target in 3 s for 0.36 of the spells against
+  0.19, with a mean command toward it of 0.66 against 0.24 °/decision, while both panorama encodings read the side
+  alike under 60 m (AUC 0.76 / 0.78, `../probes/save_41.md`): the gap in the turn is not in the encoding's side
+  reading. The toward / away shares are not comparable across the two (0.05 threshold on a linear against a cubic
+  joystick).
+- Opening: the same 0.71 of the tanks fire 8 shells or more in the first 10 s; with no enemy in the field 570
+  fires 0.30 shell/s in the first 10 s against 0.68.
+- Labels check: 570 save_36 « l'utilise mais que de près » and 575 save_41 « même de près il ne se retourne pas »
+  are ranked as the developer did on the flank turn under 60 m.
+- Scope: two checkpoints, one seed each; they differ by the gun command (linear / cubic), the landed-shell bell and
+  575's three reward changes: the match ranks them and attributes nothing.

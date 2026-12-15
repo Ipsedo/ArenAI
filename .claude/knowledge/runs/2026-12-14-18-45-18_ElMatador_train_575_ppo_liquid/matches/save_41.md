@@ -1,0 +1,73 @@
+# Run 575, save_41 — game match, the save the developer played (side 1000, 16 tanks)
+
+| | |
+|---|---|
+| save | save_41, index ≈ 1.107 M, frontier bin 1 (sides 290–370 trained, 32 tanks; no bin 2); markers 575 saves 15 / 20, 574 save_20, 570 save_36 (their exports) |
+| binary | `build/arenai_agent/arenai_agent_match` built 2026-12-14 18:28 (inference diff vs the run = reward only) |
+| setup | game rules, deterministic agent, 16 tanks + idle player, sides 500 and 1000, 8 matches each, seeds 0–7, GPU free; 2026-12-15 21:05–21:21 |
+| asked | launch gate, after the developer's verdict of 2026-12-15 on this save (`game_labels.md`), given before any match of it |
+
+Written before the launch: if the train turn of ≈ 690 k (`analysis.md`) reached the game, living tanks dry at 30 s
+fall under 0.28 at side 500 (save_20: 0.42); otherwise the reading of save_20.
+
+Mean ± sd over matches.
+
+| side 1000 (the developer's setting) | 575 s41 | 575 s20 | 575 s15 | 574 s20 | 570 s36 |
+|---|---|---|---|---|---|
+| armed time within 5° of a target ↑ | 0.15 ± 0.06 | 0.06 ± 0.04 | 0.09 ± 0.04 | 0.19 ± 0.07 | **0.29** ± 0.07 |
+| living tanks dry at 10 s ↓ | 0.35 ± 0.05 | 0.20 ± 0.11 | 0.25 ± 0.08 | **0.01** ± 0.02 | 0.12 ± 0.09 |
+| living tanks dry at 30 s ↓ | 0.50 ± 0.08 | 0.36 ± 0.13 | 0.39 ± 0.12 | **0.01** ± 0.02 | 0.40 ± 0.10 |
+| armed tanks at the end / tanks ↑ | 0.18 ± 0.11 | 0.33 ± 0.10 | 0.22 ± 0.13 | **0.83** ± 0.07 | 0.23 ± 0.12 |
+| matches with the idle player hit ↑ | 1 / 8 | 1 / 8 | 1 / 8 | 0 / 8 | **4** / 8 |
+| hits / tank ↑ | 0.99 ± 1.27 | 0.30 ± 0.43 | 0.66 ± 0.77 | 0.86 ± 0.54 | **1.52** ± 0.81 |
+| kills / tank ↑ | 0.07 ± 0.09 | 0.02 ± 0.03 | 0.05 ± 0.05 | **0.08** ± 0.04 | 0.07 ± 0.07 |
+| hit / shell ↑ | 0.08 ± 0.09 | 0.04 ± 0.05 | 0.06 ± 0.07 | **0.30** ± 0.19 | 0.14 ± 0.05 |
+| tanks without a hit ↓ | 0.91 ± 0.12 | 0.98 ± 0.03 | 0.95 ± 0.05 | 0.90 ± 0.05 | **0.82** ± 0.08 |
+| shots with the gun line 32 m or more from any enemy ↓ | 0.74 ± 0.16 | 0.79 ± 0.06 | | | **0.58** ± 0.11 |
+| shots fired in the first 10 s ↓ | 0.53 | 0.45 | | | **0.34** |
+| armed gun under −5° ↓ | 0.15 ± 0.15 | 0.55 ± 0.16 | 0.23 ± 0.17 | 0.27 ± 0.10 | **0.14** ± 0.09 |
+
+| side 500 | 575 s41 | 575 s20 | 575 s15 | 574 s20 | 570 s36 |
+|---|---|---|---|---|---|
+| armed time within 5° of a target ↑ | 0.12 ± 0.04 | 0.08 ± 0.05 | 0.09 ± 0.04 | 0.21 ± 0.08 | **0.25** ± 0.12 |
+| living tanks dry at 10 s ↓ | 0.30 ± 0.10 | 0.28 ± 0.10 | 0.23 ± 0.11 | **0.03** ± 0.04 | 0.17 ± 0.12 |
+| living tanks dry at 30 s ↓ | 0.51 ± 0.21 | 0.42 ± 0.14 | 0.41 ± 0.13 | **0.04** ± 0.06 | 0.51 ± 0.11 |
+| impacts on the idle player ↑ | 12.4 ± 8.8, killed 6 / 8 | 6.6 ± 7.5, 4 / 8 | 5.0 ± 7.0, 3 / 8 | 0 | **14.1** ± 6.7, 6 / 8 |
+| hits / tank ↑ | 5.83 ± 1.57 | 3.33 ± 0.69 | 3.82 ± 1.85 | 3.79 ± 0.52 | **7.27** ± 1.52 |
+| kills / tank ↑ | **0.44** ± 0.15 | 0.27 ± 0.07 | 0.30 ± 0.13 | 0.32 ± 0.05 | 0.42 ± 0.08 |
+| hit / shell ↑ | 0.31 ± 0.04 | 0.24 ± 0.04 | 0.25 ± 0.08 | **0.55** ± 0.06 | 0.33 ± 0.03 |
+| armed gun under −5° ↓ | **0.09** ± 0.05 | 0.53 ± 0.17 | 0.24 ± 0.23 | 0.31 ± 0.11 | 0.12 ± 0.08 |
+
+- **Worse than save_20 on the reserve**: side 1000, dry at 10 s 0.35 ± 0.05 vs 0.20 ± 0.11 and at 30 s 0.50 ± 0.08
+  vs 0.36 ± 0.13, beyond both sds; side 500 0.51 ± 0.21 at 30 s, the pre-stated rule (under 0.28) not met. The train
+  turn of 690 k (`dry` 0.71 → 0.45–0.56 in the CSV) is not in the game.
+- Side 1000: nine tanks of ten never hit anything (0.91 ± 0.12), 0.07 kill and 0.08 hit per shell, the idle player
+  untouched in 7 matches of 8; 0.74 of the shells leave with the gun line 32 m or more from any enemy (hit / shell
+  0.01), 0.53 of them in the first 10 s. The nearest target is at a median 179 m (side 500: 128 m), under 150 m
+  on 0.37 of the decisions (side 500: 0.61).
+- Side 500, against save_20, beyond both sds: hits / tank 5.83 vs 3.33, kills / tank 0.44 vs 0.27, hit / shell 0.31
+  vs 0.24, low gun 0.09 vs 0.53; kills / tank at 570 save_36's level (0.42). The side-500 table alone reads as
+  progress; the developer's setting is the other one.
+
+## Flank turn (`.claude/skills/game-match/scripts/flank_turn.py`)
+
+Nearest target off the gun by 45–135°, turret joystick toward / away (|command| > 0.05), mean ± sd over matches;
+spells whose gun comes within 10° in 10 s (count).
+
+| | 575 s41 s500 | 575 s41 s1000 | 575 s20 s500 | 574 s20 s500 | 570 s36 s500 |
+|---|---|---|---|---|---|
+| under 60 m: toward / away | 0.19 ± 0.10 / 0.20 ± 0.11 | 0.28 ± 0.24 / 0.19 ± 0.15 | 0.14 / 0.15 | 0.03 / 0.03 | 0.42 ± 0.03 / 0.39 ± 0.06 |
+| under 60 m: gun within 10° in 10 s | 0.38 (68) | 0.35 (34) | 0.55 (122) | 0.06 (81) | 0.40 (45) |
+| 60–150 m: toward / away | 0.19 / 0.19 | 0.18 / 0.18 | 0.16 / 0.19 | 0.02 / 0.02 | 0.41 / 0.40 |
+| idle player nearest under 60 m: time with the gun within 5° of it / off the field | 0.08 / 0.86 | 0.00 / 0.96 | 0.34 / 0.43 | 0.00 / 0.98 | 0.33 / 0.52 |
+
+- Established: the turret command does not carry the side of a flank target, at any distance, in any of the four
+  checkpoints (toward ≈ away within the sds; sign control −9.4 / +9.4 °/decision). 575 leaves the turret under 0.05
+  on 0.63 (side 500) and 0.74 (side 1000) of the flank decisions; 574 save_20 on 0.96; 570 save_36 on 0.19.
+- No known answer under game rules: no untrained match, no oracle export; `--acquire_oracle` gives the positive
+  control when needed.
+
+Label check: 575 save_41, side 1000, « désastreux … ne se retourne pas … vide sa réserve tout de suite … me vise …
+que de près » (2026-12-15, given before this match). The side-1000 table and the flank reading agree with each
+clause; the side-500 table does not predict « désastreux ». Scope: one seed; three changes confounded (G5
+imposed); the label was given on another machine, one play.

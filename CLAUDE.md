@@ -67,6 +67,8 @@ runs in the scratchpad, never in `outputs/`, never read as a result.
   scope, what to bring back. The session keeps the conclusion, not the work.
 - A correction from the developer applies to the work at once. The harness changes at « kaizen »
   (skill `kaizen`), on the developer's word.
+- The harness's scripts are Claude's to maintain: exact against the game's code and faithful to
+  the harness, repaired or deleted in the commit that makes one false.
 - A plan or work file is written on the developer's request (skill `work-plan`).
 - Memory holds facts about this machine only.
 - A session grown long loses precision: say so, the developer decides whether to start fresh.

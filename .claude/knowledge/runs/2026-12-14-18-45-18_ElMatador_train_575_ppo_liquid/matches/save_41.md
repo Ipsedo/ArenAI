@@ -71,3 +71,34 @@ Label check: 575 save_41, side 1000, « désastreux … ne se retourne pas … v
 que de près » (2026-12-15, given before this match). The side-1000 table and the flank reading agree with each
 clause; the side-500 table does not predict « désastreux ». Scope: one seed; three changes confounded (G5
 imposed); the label was given on another machine, one play.
+
+## At the trained spacing: 32 tanks, side 320 (2026-12-15 22:12–22:30, GPU free, 8 matches, seeds 0–7)
+
+Asked through the launch gate. Rivals: the emptied reserve and the shells in the void derive from the curriculum
+(575 trained on sides 290–370 at 32 tanks only, frontier bin 1) or not. Written before the launch: if they do,
+living tanks dry at 30 s under 0.28 and shots with the gun line 32 m or more from any enemy under 0.30; otherwise
+0.51 and 0.30 or more, as at 16 tanks side 500. No reference checkpoint at these conditions: save_41 against itself.
+
+| save_41 | 32 tanks, side 320 | 16 tanks, side 500 | 16 tanks, side 1000 |
+|---|---|---|---|
+| nearest target, median (m) | 68 | 128 | 179 |
+| living tanks dry at 10 s ↓ | **0.24** ± 0.13 | 0.30 ± 0.10 | 0.35 ± 0.05 |
+| living tanks dry at 30 s ↓ | 0.53 ± 0.19 | 0.51 ± 0.21 | **0.50** ± 0.08 |
+| living tanks dry at 60 s ↓ | 0.63 ± 0.19 | 0.63 ± 0.15 | **0.60** ± 0.05 |
+| shells fired per tank by 10 s / 30 s | 15.1 / 19.8 | 8.7 / 13.6 | 4.9 / 6.6 |
+| shots with the gun line 32 m or more from any enemy ↓ | **0.13** ± 0.03 | 0.30 ± 0.07 | 0.74 ± 0.16 |
+| hit / shell ↑ | **0.47** ± 0.03 | 0.31 ± 0.04 | 0.08 ± 0.09 |
+| hits / tank ↑ | **10.49** ± 0.69 | 5.83 ± 1.57 | 0.99 ± 1.27 |
+| kills / tank ↑ | **0.80** ± 0.07 | 0.44 ± 0.15 | 0.07 ± 0.09 |
+| tanks without a hit ↓ | **0.28** ± 0.07 | 0.58 ± 0.08 | 0.91 ± 0.12 |
+| armed time within 5° of a target ↑ | **0.25** ± 0.05 | 0.12 ± 0.04 | 0.15 ± 0.06 |
+| flank target under 60 m: turret toward / away | 0.22 ± 0.08 / 0.20 ± 0.06 | 0.19 ± 0.10 / 0.20 ± 0.11 | 0.28 ± 0.24 / 0.19 ± 0.15 |
+
+- « The emptied reserve derives from the curriculum »: **refuted**. Dry at 30 s 0.53 ± 0.19 at the trained spacing
+  (rule: under 0.28), equal to 0.51 and 0.50 at the two game spacings, at 10, 30 and 60 s alike, while the shells
+  fired per tank go 15.1 / 8.7 / 4.9 by 10 s (a hit gives 2 shells back).
+- « The shells in the void derive from the curriculum »: rule met. 0.13 ± 0.03 of the shots leave 32 m or more
+  from any enemy at the trained spacing against 0.30 and 0.74, beyond both sds; hit / shell 0.47 (train CSV at
+  1.09–1.15 M: 0.446), kills / tank 0.80, tanks without a hit 0.28.
+- The flank turn does not move with the spacing: toward ≈ away at the three (0.22 / 0.20 at the trained one).
+- Scope: one checkpoint, one seed, no reference checkpoint at 32 tanks side 320; the idle player is one tank of 33.

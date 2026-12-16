@@ -37,7 +37,7 @@ name        what it is, in a few words of the game
 mechanism   the chain from what the agent experiences to the behaviour wanted
 design      stated whole: the complete formula or structure
 reaches     which of the symptoms it explains away, and through which link
-refuted by  the observation that would kill it, and the cheapest measurement that shows it
+refuted by  the symptom its limit value would leave, and the cheapest measurement that shows it
 needs       what must exist in the world for it (signal, sensor, rule)
 ```
 

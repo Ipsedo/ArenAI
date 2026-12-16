@@ -15,11 +15,6 @@
 using namespace arenai;
 using namespace arenai::core;
 
-namespace {
-    // the game's decor at side 1000 with 16 tanks: 30 shapes in the tanks' square
-    constexpr float SHAPES_PER_TANK = 1.875f;
-}// namespace
-
 namespace arenai::core {
 
     std::string wreck_drawable_name(const std::string &item_name) { return item_name + "_wreck"; }
@@ -140,13 +135,13 @@ namespace arenai::core {
                 glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economy));
         }
 
-        // add basic shapes in the tanks' square, as many per tank at every side
-        std::uniform_real_distribution item_x_pos_u_dist(-new_spawn_width / 2, new_spawn_width / 2);
-        std::uniform_real_distribution item_y_pos_u_dist(
-            -new_spawn_height / 2, new_spawn_height / 2);
+        // add basic shapes
+        constexpr float item_spawn_size = 2000.f;
+        std::uniform_real_distribution item_x_pos_u_dist(-item_spawn_size / 2, item_spawn_size / 2);
+        std::uniform_real_distribution item_y_pos_u_dist(-item_spawn_size / 2, item_spawn_size / 2);
 
         std::uniform_real_distribution<float> scale_u_dist(2.5, 10);
-        const int nb_shapes = static_cast<int>(std::lround(SHAPES_PER_TANK * nb_tanks));
+        constexpr int nb_shapes = 30;
 
         // unit meshes scaled by scale.y: spawn the item's half-height (+1 margin) above the ground
         const auto item_pos = [&](const float x, const float z, const glm::vec3 &scale) {
@@ -154,26 +149,29 @@ namespace arenai::core {
         };
 
         for (int i = 0; i < nb_shapes; i++) {
-            const float x = item_x_pos_u_dist(rng), z = item_y_pos_u_dist(rng);
-            const glm::vec3 scale(scale_u_dist(rng));
-            const auto pos = item_pos(x, z, scale);
-            const float mass = mass_u_dist(rng);
-            const auto name = std::to_string(i / 4);
+            float x = item_x_pos_u_dist(rng), z = item_y_pos_u_dist(rng);
+            glm::vec3 scale(scale_u_dist(rng));
+            item_factory->make_sphere_item(
+                "sphere_" + std::to_string(i), file_reader, item_pos(x, z, scale), scale,
+                mass_u_dist(rng));
 
-            switch (i % 4) {
-                case 0:
-                    item_factory->make_sphere_item("sphere_" + name, file_reader, pos, scale, mass);
-                    break;
-                case 1:
-                    item_factory->make_cube_item("cube_" + name, file_reader, pos, scale, mass);
-                    break;
-                case 2:
-                    item_factory->make_tetra_item("tetra_" + name, file_reader, pos, scale, mass);
-                    break;
-                default:
-                    item_factory->make_cylinder_item(
-                        "cylinder_" + name, file_reader, pos, scale, mass);
-            }
+            x = item_x_pos_u_dist(rng), z = item_y_pos_u_dist(rng);
+            scale = glm::vec3(scale_u_dist(rng));
+            item_factory->make_cube_item(
+                "cube_" + std::to_string(i), file_reader, item_pos(x, z, scale), scale,
+                mass_u_dist(rng));
+
+            x = item_x_pos_u_dist(rng), z = item_y_pos_u_dist(rng);
+            scale = glm::vec3(scale_u_dist(rng));
+            item_factory->make_tetra_item(
+                "tetra_" + std::to_string(i), file_reader, item_pos(x, z, scale), scale,
+                mass_u_dist(rng));
+
+            x = item_x_pos_u_dist(rng), z = item_y_pos_u_dist(rng);
+            scale = glm::vec3(scale_u_dist(rng));
+            item_factory->make_cylinder_item(
+                "cylinder_" + std::to_string(i), file_reader, item_pos(x, z, scale), scale,
+                mass_u_dist(rng));
         }
 
         on_reset_physics(physic_engine);

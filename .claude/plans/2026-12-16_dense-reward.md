@@ -55,6 +55,10 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
   la vraie trajectoire de l'obus qui tient compte du relief »). T1 failed on every cell,
   and so did its first form (flat heading toward the enemy hit, up to the landing)
   (`K570/probes/flank_turn_hit_pay_redistribution.md`): not coded.
+- S3, A half / half + an aim potential on the real trajectory (formulation gate, 2026-12-16: « Moitié / moitié »,
+  « Les trois, comparées » nearest / p = 1 / p = 2, « c ajusté au retour »): T1 failed; the nearest-enemy potential
+  credits the turn from c ≈ 10 and keeps the aligned shot up to c ≈ 3, A costs the aligned shot and adds nothing
+  (`K570/probes/flank_turn_trajectory_potential.md`): not coded.
 - One training for all the corrections (training gate, 2026-12-16, « un entraînement coûte trop cher on lancera avec
   toutes les résolutions en même temps »): the corrections are confounded in it; T2 judges the whole, not each.
 - The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell removed; landed-shell bell

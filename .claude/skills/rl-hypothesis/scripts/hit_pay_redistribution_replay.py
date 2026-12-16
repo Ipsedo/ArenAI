@@ -32,8 +32,8 @@ TURN = ("turn 0-60", "turn 60-100")
 LAY = ("lay* 0-60", "lay* 60-100")
 
 
-def redistributed(d, prefix, window, flat=False):
-    """Reward of A per row, and diagnostics. `flat`: the first form, W_k the `window` decisions up to the landing,
+def redistributed(d, prefix, window, flat=False, share=1.0):
+    """Reward of A per row, and diagnostics; `share` the fraction of the pay moved, the rest stays at the landing. `flat`: the first form, W_k the `window` decisions up to the landing,
     e_s the flat angle between the gun's heading and the bearing of the enemy hit (the living enemy whose bearing at f
     is nearest the gun's heading)."""
     axis = gun_axis(d)
@@ -84,8 +84,8 @@ def redistributed(d, prefix, window, flat=False):
         if close.sum() <= 0:
             kept += 1
             continue
-        r[land] -= p
-        r[rows[:-1]] += p * close / close.sum()
+        r[land] -= share * p
+        r[rows[:-1]] += share * p * close / close.sum()
         moved.append(p)
         first_e.append(e[0])
         yaw_e = np.abs((heading[rows] - heading[rows[-1]] + 180) % 360 - 180)

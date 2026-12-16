@@ -39,7 +39,7 @@ def load(prefix):
     d["win"] = pd.cut(d.second, WINDOWS, right=False)
     contact = d.second.where(d.miss < 6)
     d["since"] = d.second - contact.groupby([d.match, d.tank]).ffill()
-    d["turn"] = g.turret.diff(3).abs()
+    d["turn"] = g.turret.diff(3).abs() if "turret" in d else np.nan
     return d, g.ngroups
 
 
@@ -70,6 +70,8 @@ def main():
             f"{k}: {rate(f)} {int(f.fired.sum())} shells" for k, f in v.groupby(since, observed=True)))
         near = pd.cut(v.nearest_distance, [0, 100, 150, 250, 1e5], right=False)
         print("   by distance of the nearest enemy, m: " + "  ".join(f"{k}: {rate(f)}" for k, f in v.groupby(near, observed=True)))
+        if v.turn.isna().all():
+            continue
         moving = pd.cut(v.turn.fillna(0), [0, 0.02, 0.1, 10], right=False, labels=["still", "slow", "turning"])
         print("   by turret motion over 0.3 s: " + "  ".join(f"{k}: {rate(f)}" for k, f in v.groupby(moving, observed=True)))
 

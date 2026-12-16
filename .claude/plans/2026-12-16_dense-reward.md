@@ -68,7 +68,9 @@ of the gesture's noise on the critic-free λ-return, in standard errors (se), ar
   (`K570/probes/save_36_dense_shot_shell_cost.md`), the limit of a dense reward on the aim with
   the shot paid by its hit probability (`K574/probes/limit_dense_credit.md`, cubic command:
   weakened); of the five candidates of `idea-scout`, a potential on the aim level inside the
-  reward and a grade per landed shell (`KC`, last section).
+  reward and a grade per landed shell (`KC`, last section), then « ennemi tenu sous le canon »,
+  « secondes jusqu'au coup au but » and « qui tient qui » on T1 (`K570/probes/dense_candidates_replay.md`:
+  shot 20° off charged at their limit, turn and fine lay not credited, aligned shot no longer paid).
 - The signal is chosen among whole rewards brought by agent `idea-scout`, each passed through
   agent `archivist`; the developer picks one and states it in their words (formulation gate R1,
   2026-12-16, « Des idées d'abord »).
@@ -86,7 +88,7 @@ of the gesture's noise on the critic-free λ-return, in standard errors (se), ar
 
 | piece | gate | options |
 |---|---|---|
-| R1 — the dense reward, whole: what it measures at each decision and what becomes of the event pay (hit, kill, damage received, death) | formulation | candidate 1 « ennemi tenu sous le canon » (an income equal to the aim level on a visible enemy while armed; hit and kill kept, hits received dropped) · candidate 4 « secondes jusqu'au coup au but » (the four events kept, a potential on the time to a hit, driving included) · candidate 5 « qui tient qui » (per visible enemy, the tank's aim level on it minus its own on the tank; hit and hit received as a pair, death kept, kill dropped) · the developer's own. Formulas and what the archive reads against each: `KC`, last section |
+| R1 — the dense reward, whole: what it measures at each decision and what becomes of the event pay (hit, kill, damage received, death) | formulation | the developer's own · another round of `idea-scout`, its brief carrying what failed below · leave the event reward. The five candidates of the first round failed (`KC`, last section; `K570/probes/dense_candidates_replay.md`): at their limit none credits the fine lay, and the turn is credited only by an income on the nearest enemy, a variant nobody stated |
 | R3 — the constants of the stated signal | formulation, one question per constant | set once R1 is stated |
 | R4 — the training metrics of the new reward (`r_hit`, `r_rcv` change meaning) | behaviour | set once R1 is stated |
 | O1 — the level-opening rule | formulation | the window counted in episodes → counted in decisions · the criterion « hit/shell stops rising » → another, the developer's · the gate itself (all levels open failed on 566 under another reward) · leave |
@@ -94,11 +96,9 @@ of the gesture's noise on the critic-free λ-return, in standard errors (se), ar
 
 ## Steps left
 
-1. **→ R1**: the developer asked for a reliable measurement that separates the candidates
-   (2026-12-16, « y aurait-il un moyen de les départager avec une mesure fiable ? »). At hand: T1
-   read on candidates 1, 5 and the turret part of 4, side by side, no launch; it refutes, it does
-   not validate. Run on the developer's word, then they pick a candidate and state it in their
-   words.
+1. **→ R1**: the developer decides what follows the failure of the five candidates. T1 is run on
+   any new statement before it is drawn (`dense_candidates_replay.py` holds the aim level, the
+   cells and the rule).
 2. The stated reward to agent `archivist` if it departs from the candidate read. Then stated
    whole: the full reward after the change, what it replaces, what it removes, drawn; R3, one
    question per constant.

@@ -14,7 +14,10 @@ près »).
 Frames set by the developer, verbatim: « on cherche une solution sans biais d'aditivité, une
 correction de l'existant (pour les problèmes du jeu, et aussi les matchs et sondes) »
 (2026-12-15); « on va repartir sur une base saine : on enlève les pensements et ajouts qui ne
-règlent pas le problème intrasèquement » (2026-12-16).
+règlent pas le problème intrasèquement » (2026-12-16); « je veux pas de superviser car ça serait
+tricher et pour moi la solution est d'vaoir un reward (signal) dense qui guiderait la politique
+et le critique » (2026-12-16); « je suis sûr qu'il y a un dénominateur commun à tous les pb
+plutôt que de patcher à droite et à gauche » (2026-12-16).
 
 Facts live in the archive: `K570` = `.claude/knowledge/runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid/`,
 `K571` = `.claude/knowledge/runs/2026-12-08-21-03-00_ElMatador_train_571_ppo_liquid/`,
@@ -42,6 +45,10 @@ Facts live in the archive: `K570` = `.claude/knowledge/runs/2026-12-06-15-14-40_
   (2026-12-12), re-opening the panorama mask supervision (2026-12-01), any network change
   (2026-12-13).
 - The muzzle-judged shot is discarded on its removal test (`docs/decisions.md`, row 2026-12-16).
+- Supervision of any kind is refused; the remedy sought is a dense reward signal that guides the
+  policy and the critic, stated by the developer (`docs/decisions.md`, row 2026-12-16). The
+  candidates of a cause common to the four symptoms and the dense forms already trained:
+  `.claude/knowledge/comparisons/2026-12-16_game-symptoms-common-cause.md`.
 - Never trained: a 360° direction reached by a servo; a shell leaving after n consecutive
   pressed decisions.
 

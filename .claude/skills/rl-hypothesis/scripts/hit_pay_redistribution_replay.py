@@ -15,6 +15,7 @@ Rule (plan `2026-12-16_dense-reward` T1, stated before reading), a cell passes a
   kept   fire aligned < 100 m, lambda-return                           > +2 at save_36 and at save_9 or save_19
 Known answers first (stop if not met): the run's reward on the known export (`dense_candidates_replay.known_answer`);
 the oracle income -|y_{t+1}| / 180 passes the turn cells and the corrected lay one step at save_19.
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: A (3D) and its first form (flat) on the event reward.
 """
 
 import argparse
@@ -30,10 +31,12 @@ import pandas as pd
 
 TURN = ("turn 0-60", "turn 60-100")
 LAY = ("lay* 0-60", "lay* 60-100")
+WINDOW = 30
 
 
-def redistributed(d, prefix, window, flat=False, share=1.0):
-    """Reward of A per row, and diagnostics; `share` the fraction of the pay moved, the rest stays at the landing. `flat`: the first form, W_k the `window` decisions up to the landing,
+def redistributed(d, shots, base, window, flat=False, share=1.0):
+    """`base` with A per row, and diagnostics; `shots` the `_shots.csv` frame; `share` the fraction of the pay moved, the
+    rest stays at the landing. `flat`: the first form, W_k the `window` decisions up to the landing,
     e_s the flat angle between the gun's heading and the bearing of the enemy hit (the living enemy whose bearing at f
     is nearest the gun's heading)."""
     axis = gun_axis(d)
@@ -42,8 +45,7 @@ def redistributed(d, prefix, window, flat=False, share=1.0):
     _, end, _, _ = frame(d)
     life = np.concatenate([[0], np.cumsum(end[:-1].astype(int))])
     row = pd.Series(np.arange(len(d)), index=pd.MultiIndex.from_frame(d[KEY + ["step"]]))
-    s = pd.read_csv(prefix + "_shots.csv", sep=";")
-    s = s[s.group_hits > 0]
+    s = shots[shots.group_hits > 0]
     f_rows = row.reindex(pd.MultiIndex.from_frame(s[KEY + ["fire_step"]])).values
     l_rows = row.reindex(pd.MultiIndex.from_frame(s[KEY + ["land_step"]])).values
     ok = ~np.isnan(f_rows) & ~np.isnan(l_rows)
@@ -51,7 +53,7 @@ def redistributed(d, prefix, window, flat=False, share=1.0):
     hit = d.hit.values.astype(float)
     n_at_land = np.bincount(l_rows, minlength=len(d))
     pay = 3.0 * hit[l_rows] / n_at_land[l_rows]
-    r = d.reward.values.astype(float).copy()
+    r = np.asarray(base, float).copy()
     kept, moved, yaw_share, first_e = 0, [], [], []
     for f, land, p in zip(f_rows, l_rows, pay):
         top = land if flat else f
@@ -95,6 +97,11 @@ def redistributed(d, prefix, window, flat=False, share=1.0):
     return r, diag
 
 
+def start_rewards(d, s, ground, event, gamma):
+    """{A, A flat: the event reward with the whole hit pay moved}."""
+    return {"A": redistributed(d, s, event, WINDOW)[0], "A flat": redistributed(d, s, event, WINDOW, flat=True)[0]}
+
+
 def one(v, sign=1):
     return np.isfinite(v[0]) and sign * v[0] > 2 and sign * v[1] > 0 and sign * v[2] > 0
 
@@ -106,7 +113,7 @@ def fmt(c):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--probes", default="outputs/train_570_ppo_liquid/probes")
-    ap.add_argument("--window", type=int, default=30)
+    ap.add_argument("--window", type=int, default=WINDOW)
     ap.add_argument("--flat", action="store_true", help="first form: flat heading toward the enemy hit, up to landing")
     ap.add_argument("--gamma", type=float, default=0.998)
     ap.add_argument("--lam", type=float, default=0.95)
@@ -121,7 +128,8 @@ def main():
         path = f"{args.probes}/{prefix}"
         d = load(path)
         _, end, lives, parities = frame(d)
-        r_a, (n, kept, moved, e0, ys, lost) = redistributed(d, path, args.window, args.flat)
+        r_a, (n, kept, moved, e0, ys, lost) = redistributed(d, pd.read_csv(path + "_shots.csv", sep=";"), d.reward.values,
+                                                            args.window, args.flat)
         err = d.yaw.abs().values / 180.0
         oracle = -np.where(end, err, np.r_[err[1:], 0.0])
         cs = cells(d, end)

@@ -12,6 +12,7 @@ modelled), m = r tan(e) the miss distance, h = HALF_SIZE; pi(r) the settled-gun 
   D potential : D + gamma Phi' - Phi,  Phi = s P
   E ready     : can_fire P + D
 `inf` = the dense term alone.
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: each candidate at each w, blur 0, whole rewards.
 """
 
 import argparse
@@ -20,7 +21,7 @@ import numpy as np
 
 from dense_candidates_replay import (EXPORTS, HALF_SIZE, KNOWN, RULE, SIGHT_SAMPLES, WEIGHTS, aim_level, cells,
                                      credits, frame, known_answer, load, passes, rates, velocities)
-from muzzle_shot_removal import CHASSIS_HEIGHT, PIVOT_HEIGHT, gun_axis
+from muzzle_shot_removal import CHASSIS_HEIGHT, PIVOT_HEIGHT, gun_axis, shaped
 from replacement_reward_replay import backward_sum
 from weighted_potential_replay import EYE_ABOVE_PIVOT, SPEED, Ground, low_elevation
 
@@ -83,18 +84,33 @@ def pair_sums(d, ground, w_yaw, w_elev, blur):
     return 1 - np.exp(log_miss), clock, np.where(pi_sum > 0, lvl_num / np.maximum(pi_sum, 1e-9), 0.0)
 
 
+def candidate_terms(d, ground, gamma, end, blur):
+    """{candidate: dense term} per row, and the union hit chance P."""
+    _, w_yaw, w_elev = rates(d)
+    P, clock, level = pair_sums(d, ground, w_yaw, w_elev, blur)
+    s = d.shells.values.astype(float)
+    phi = s * P
+    phi_next = np.where(end, 0.0, np.r_[phi[1:], 0.0])
+    return {"A firepower": s * P, "B clock": s * clock, "C halving": s * level,
+            "D potential": gamma * phi_next - phi, "E ready": (d.can_fire.values > 0.5) * P}, P
+
+
+def start_rewards(d, s, ground, event, gamma, blur=0.0):
+    """{candidate w: D + w dense term}, D the hit pay h, the dense term alone at w = inf."""
+    _, end, _, _ = frame(d)
+    candidates, _ = candidate_terms(d, ground, gamma, end, blur)
+    hit = d.hit.values.astype(float)
+    return {f"{cand} w {'inf' if np.isinf(w) else f'{w:g}'}": shaped(hit, dense, w)
+            for cand, dense in candidates.items() for w in WEIGHTS}
+
+
 def replay(name, prefix, ground, gamma, decay, blur):
     d = load(prefix)
     velocities(d)
-    _, w_yaw, w_elev = rates(d)
-    P, clock, level = pair_sums(d, ground, w_yaw, w_elev, blur)
     cut, end, lives, parities = frame(d)
+    candidates, P = candidate_terms(d, ground, gamma, end, blur)
     s = d.shells.values.astype(float)
     hit = d.hit.values.astype(float)
-    phi = s * P
-    phi_next = np.where(end, 0.0, np.r_[phi[1:], 0.0])
-    candidates = {"A firepower": s * P, "B clock": s * clock, "C halving": s * level,
-                  "D potential": gamma * phi_next - phi, "E ready": (d.can_fire.values > 0.5) * P}
     cs = cells(d, end)
     print(f"##### {name}  {prefix.split('/')[-1]}  decisions {len(d)}  P mean {P[s > 0].mean():.3f}"
           f" (p95 {np.percentile(P[s > 0], 95):.3f})")
@@ -105,7 +121,7 @@ def replay(name, prefix, ground, gamma, decay, blur):
         event_ret = backward_sum(hit, decay, end)
         print(f"  {cand}: dense mean {dense[s > 0].mean():+.4f} sd {dense[s > 0].std():.4f} (armed)")
         for w in WEIGHTS:
-            out[(cand, w)] = credits(dense_ret if np.isinf(w) else event_ret + w * dense_ret, cs, lives, parities)
+            out[(cand, w)] = credits(shaped(event_ret, dense_ret, w), cs, lives, parities)
     names = [k for k in cs if not k.startswith("turn 100") and "held 100-150" not in k]
     print(f"  {'cell (limit)':<20}" + "".join(f"{c[:11]:>17}" for c in candidates))
     for cell in names:

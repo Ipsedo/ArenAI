@@ -13,6 +13,8 @@ F = gamma Phi' (1 - end) - Phi, Phi the nearest-enemy real-trajectory potential 
 Credit = slope of the gesture's noise on the advantage, se robust inside a tank life; turn and fire on the advantage,
 corrected lay on delta (one step). Rule of `hit_pay_redistribution_replay.py`. Share = var of the part c F adds to the
 advantage / var of the advantage. Known answer: the run's advantage slope on the critic-free return (value fit).
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: `reward c` on the event reward only (`advantage c`
+adds to the advantage, not to the reward).
 """
 
 import argparse
@@ -40,6 +42,22 @@ def sigma_r(r, gamma, end):
     return out.std()
 
 
+def shaping(d, ground, gamma, end):
+    """F = gamma Phi' (1 - end) - Phi per row, Phi the nearest-enemy real-trajectory potential."""
+    phi = potentials(d, ground)["nearest"]
+    return gamma * np.where(end, 0.0, np.r_[phi[1:], 0.0]) - phi
+
+
+def in_reward(r, F, c):
+    return r + c * F
+
+
+def start_rewards(d, s, ground, event, gamma):
+    _, end, _, _ = frame(d)
+    F = shaping(d, ground, gamma, end)
+    return {f"reward {c:g}": in_reward(np.asarray(event, float), F, c) for c in WEIGHTS}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--probes", default="outputs/train_570_ppo_liquid/probes")
@@ -58,8 +76,7 @@ def main():
         d = load(f"{args.probes}/{prefix}")
         velocities(d)
         cut, end, lives, parities = frame(d)
-        phi = potentials(d, ground)["nearest"]
-        F = g * np.where(end, 0.0, np.r_[phi[1:], 0.0]) - phi
+        F = shaping(d, ground, g, end)
         r = d.reward.values.astype(float)
         s = sigma_r(r, g, end)
         v = d.value.values.astype(float)
@@ -76,7 +93,7 @@ def main():
         advs = {"run": (a_run, d_run)}
         share = {}
         for c in WEIGHTS:
-            a, dl = gae(r + c * F)
+            a, dl = gae(in_reward(r, F, c))
             advs[f"reward {c:g}"] = (a, dl)
             share[f"reward {c:g}"] = np.var(a - a_run) / np.var(a)
             a2 = a_run + c * F / s

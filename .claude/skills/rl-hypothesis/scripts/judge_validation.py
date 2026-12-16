@@ -22,6 +22,7 @@ Exports, credit and rule of `dense_candidates_replay.py` (side 500 saves 9 / 19 
    Read on fire 20 deg off, fire at a decor shape, fire at an empty centre, fire aligned < 100 m. Confounds: 574 / 575
    trained under a cubic command and 561 under the refill era (its empty-reserve penalty and respawn not replayable on
    570's exports, the only ones with positions and rewards); one seed each.
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: 561 on the event reward, 574 and 575 whole.
 """
 
 import argparse
@@ -65,9 +66,8 @@ def corrected_lay(d, end):
     return out, gains
 
 
-def landed_reward(d, prefix):
-    s = pd.read_csv(prefix + "_shots.csv", sep=";")
-    s = s[s.group_miss.notna()]
+def landed_reward(d, shots):
+    s = shots[shots.group_miss.notna()].copy()
     s["pay"] = bell(s.group_miss, 2.0) - 0.1 * (1 - bell(s.group_miss, 15.0))
     per = s.rename(columns={"land_step": "step"}).groupby(KEY + ["step"]).pay.sum().reset_index()
     return d[KEY + ["step"]].merge(per, on=KEY + ["step"], how="left").pay.fillna(0).values
@@ -159,6 +159,24 @@ def virtual_shell_and_potential(d, ground):
     return v_miss, 0.3 * (1 - np.exp(log_miss))
 
 
+def rebuilt_rewards(d, shots, ground, base, gamma, end):
+    """{run 570: base, 561, 574, 575} per row, `base` the event reward 561 adds to; and 575's miss v, 561's Phi."""
+    v_miss, phi = virtual_shell_and_potential(d, ground)
+    phi_next = np.where(end, 0.0, np.r_[phi[1:], 0.0])
+    h, k, b, x = (d[c].values.astype(float) for c in ("hit", "kill", "received", "death"))
+    landed = landed_reward(d, shots)
+    alive = (d.done.values == 0).astype(float)
+    return {"run 570": base, "561": base + gamma * phi_next - phi, "574": landed + k + b + x,
+            "575": h + k + b + x + landed + 0.01 * alive * pass_reward(v_miss)}, v_miss, phi
+
+
+def start_rewards(d, s, ground, event, gamma):
+    """561, 574, 575; `run 570` (the event reward itself) left out."""
+    _, end, _, _ = frame(d)
+    out, _, _ = rebuilt_rewards(d, s, ground, np.asarray(event, float), gamma, end)
+    return {k: v for k, v in out.items() if k != "run 570"}
+
+
 def fmt(c):
     return "/".join(f"{v:+.1f}" for v in c)
 
@@ -191,15 +209,9 @@ def main():
             c = [credits(backward_sum(r, dec, end), {cell: (z, m)}, lives, parities)[cell]
                  for r, dec in ((oracle, 0.0), (oracle, decay), (run, decay))]
             print(f"  {cell:<16}" + "".join(f"{fmt(x):>18}" for x in c) + f"   n {int(m.sum())}")
-        v_miss, phi = virtual_shell_and_potential(d, ground)
-        phi_next = np.where(end, 0.0, np.r_[phi[1:], 0.0])
-        h, k, b, x = (d[c].values.astype(float) for c in ("hit", "kill", "received", "death"))
-        landed = landed_reward(d, path)
-        alive = (d.done.values == 0).astype(float)
+        rewards, v_miss, phi = rebuilt_rewards(d, pd.read_csv(path + "_shots.csv", sep=";"), ground, run, args.gamma, end)
         print(f"  575 virtual miss: in sight {np.isfinite(v_miss).mean():.2f}, median {np.median(v_miss[np.isfinite(v_miss)]):.1f} m;"
               f"  561 Phi: mean {phi.mean():.4f}, > 0.01 on {(phi > 0.01).mean():.2f}")
-        rewards = {"run 570": run, "561": run + args.gamma * phi_next - phi, "574": landed + k + b + x,
-                   "575": h + k + b + x + landed + 0.01 * alive * pass_reward(v_miss)}
         cs = {f: cells(d, end)[f] for f in FIRE}
         res = {r: credits(backward_sum(v, decay, end), cs, lives, parities) for r, v in rewards.items()}
         print(f"  {'cell':<16}" + "".join(f"{r:>18}" for r in rewards))

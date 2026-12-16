@@ -10,14 +10,17 @@ plus c (gamma Phi' (1 - end) - Phi), Phi = -(1 / pi) sum_j w_j eps_j over the ot
 c* = slope of the run's discounted return (gamma, critic-free) on Phi; read at c* and at the limit (the potential alone);
 the nearest form also at SWEEP, added to A half / half and to the run's reward alone.
 Credit, cells and rule of `hit_pay_redistribution_replay.py`.
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: every reward above but `run`, on the event reward.
 """
 
 import argparse
 
 import numpy as np
+import pandas as pd
 
-from dense_candidates_replay import EXPORTS, KNOWN, SIGHT_SAMPLES, cells, credits, frame, known_answer, load, velocities
-from hit_pay_redistribution_replay import LAY, TURN, fmt, one, redistributed
+from dense_candidates_replay import (EXPORTS, KNOWN, SIGHT_SAMPLES, cells, credits, frame, known_answer, load,
+                                     velocities)
+from hit_pay_redistribution_replay import LAY, TURN, WINDOW, fmt, one, redistributed
 from judge_validation import corrected_lay, same_step_pairs
 from muzzle_shot_removal import CHASSIS_HEIGHT, PIVOT_HEIGHT, gun_axis
 from replacement_reward_replay import backward_sum
@@ -82,6 +85,34 @@ def potentials(d, ground):
     return phi
 
 
+def rewards(d, shots, ground, base, gamma, end):
+    """{label: reward per row}, `base` the reward A and the potential modify (`run`); and per form
+    (Phi mean, Phi sd, c*, share of c* F in the A 1/2 + c* F reward variance)."""
+    r_half, _ = redistributed(d, shots, base, WINDOW, share=0.5)
+    phi = potentials(d, ground)
+    g_ret = backward_sum(base, gamma, end)
+    out, notes = {"run": base, "A 1/2": r_half}, {}
+    for f in FORMS:
+        p = phi[f]
+        shaping = gamma * np.where(end, 0.0, np.r_[p[1:], 0.0]) - p
+        c_star = np.polyfit(p, g_ret, 1)[0]
+        notes[f] = (p.mean(), p.std(), c_star, np.var(c_star * shaping) / np.var(r_half + c_star * shaping))
+        out[f"{f} c*"] = r_half + c_star * shaping
+        out[f"{f} inf"] = shaping
+        if f == "nearest":
+            for c in SWEEP:
+                out[f"A+near {c:g}"] = r_half + c * shaping
+                out[f"run+near {c:g}"] = base + c * shaping
+    return out, notes
+
+
+def start_rewards(d, s, ground, event, gamma):
+    """`rewards` on the event reward, c* fitted on its discounted return; `run` (the event reward itself) left out."""
+    _, end, _, _ = frame(d)
+    out, _ = rewards(d, s, ground, np.asarray(event, float), gamma, end)
+    return {k: v for k, v in out.items() if k != "run"}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--probes", default="outputs/train_570_ppo_liquid/probes")
@@ -102,10 +133,8 @@ def main():
         d = load(path)
         velocities(d)
         _, end, lives, parities = frame(d)
-        r_half, _ = redistributed(d, path, 30, share=0.5)
-        phi = potentials(d, ground)
-        run = d.reward.values.astype(float)
-        g_ret = backward_sum(run, args.gamma, end)
+        rews, notes = rewards(d, pd.read_csv(path + "_shots.csv", sep=";"), ground, d.reward.values.astype(float),
+                              args.gamma, end)
         cs = {k: v for k, v in cells(d, end).items() if k.startswith(("turn 0", "turn held 0", "turn 6", "turn held 6",
                                                                        "fire al <100", "fire 20 off"))}
         lay, _ = corrected_lay(d, end)
@@ -115,27 +144,17 @@ def main():
             c.update(credits(backward_sum(rew, 0.0, end), lay, lives, parities))
             return c
 
-        rewards = {"run": run, "A 1/2": r_half}
-        for f in FORMS:
-            p = phi[f]
-            shaping = args.gamma * np.where(end, 0.0, np.r_[p[1:], 0.0]) - p
-            c_star = np.polyfit(p, g_ret, 1)[0]
-            print(f"  {name} {f}: Phi mean {p.mean():+.3f} sd {p.std():.3f}, c* {c_star:+.3f},"
-                  f" share of c* F in the A 1/2 + c* F reward variance {np.var(c_star * shaping) / np.var(r_half + c_star * shaping):.3f}")
-            rewards[f"{f} c*"] = r_half + c_star * shaping
-            rewards[f"{f} inf"] = shaping
-            if f == "nearest":
-                for c in SWEEP:
-                    rewards[f"A+near {c:g}"] = r_half + c * shaping
-                    rewards[f"run+near {c:g}"] = run + c * shaping
-        out = {k: read(v) for k, v in rewards.items()}
+        for f, (mean, sd, c_star, share) in notes.items():
+            print(f"  {name} {f}: Phi mean {mean:+.3f} sd {sd:.3f}, c* {c_star:+.3f},"
+                  f" share of c* F in the A 1/2 + c* F reward variance {share:.3f}")
+        out = {k: read(v) for k, v in rews.items()}
         res[name] = out
         print(f"##### {name}")
-        print(f"  {'cell':<20}" + "".join(f"{k:>16}" for k in rewards))
+        print(f"  {'cell':<20}" + "".join(f"{k:>16}" for k in rews))
         for k in list(cs) + list(lay):
             if k.startswith("lay* 100"):
                 continue
-            print(f"  {k:<20}" + "".join(f"{fmt(out[r][k]):>16}" for r in rewards))
+            print(f"  {k:<20}" + "".join(f"{fmt(out[r][k]):>16}" for r in rews))
     if set(SAVES) - set(res):
         return
     turn = lambda c, k: one(c[k]) or one(c[k.replace("turn", "turn held")])

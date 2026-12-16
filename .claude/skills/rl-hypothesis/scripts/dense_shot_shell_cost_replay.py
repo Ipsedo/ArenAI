@@ -20,6 +20,7 @@ Rules (stated before reading):
           on each parity, and on all episodes at saves 2 and 19
   cost  : passes iff shots under 0.3 are charged beyond -2 se at saves 2 / 19 / 36, shots above 0.5 stay paid
           beyond +2 se at save_36 (all episodes and each parity), and the mean shell of saves 0 and 2 is paid >= 0
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: every dense and cost row, r = the event reward.
 """
 
 import argparse
@@ -27,7 +28,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from muzzle_shot_removal import EXPORTS, HIGH, KEY, LOW, geometry_q, load, table_q, virtual_shell
+from muzzle_shot_removal import EXPORTS, HIGH, KEY, LOW, geometry_q, load, shaped, table_q, virtual_shell
 from replacement_reward_replay import backward_sum, cluster_t
 from weighted_potential_replay import Ground
 
@@ -44,6 +45,31 @@ HOLD = 10
 def dense_note(miss, blocked, armed, width):
     """Note of the shell that would leave now: a bell of its passing distance, 0 behind the terrain or when dry."""
     return armed * (1 - blocked) * np.exp(-miss ** 2 / (2 * width ** 2))
+
+
+def cost_mix(base, bell, count, a, cost):
+    """base + A bell - c count; the bell alone at A = inf, the price alone (-count) at c = inf."""
+    if np.isinf(a):
+        return bell
+    if np.isinf(cost):
+        return -count
+    return base + a * bell - cost * count
+
+
+def start_rewards(d, s, ground, event, gamma):
+    """{dense row or cost row: reward per row of d}, on the event reward."""
+    shell, _, _ = virtual_shell(d.assign(start_row=np.arange(len(d))), ground)
+    shell = shell.sort_values("start_row")
+    armed = (d.shells > 0).values.astype(float)
+    out = {}
+    for width in DENSE_WIDTHS:
+        note = dense_note(shell.miss.values, shell.blocked.values, armed, width)
+        out.update({f"dense {width:g} m w {label(w)}": shaped(event, note, w) for w in DENSE_WEIGHTS})
+    land = landing(d[KEY + ["step"]], s, COST_WIDTHS)
+    for width in COST_WIDTHS:
+        out.update({f"cost {width:g} m A {label(a)} c {label(cost)}":
+                    cost_mix(event, land[f"g{width:g}"].values, land.landed.values, a, cost) for a, cost in COSTS})
+    return out
 
 
 def landing(d, shots, widths):
@@ -118,7 +144,7 @@ def replay(name, prefix, kind, ground, decay):
         q = dense_note(d.miss.values, d.blocked.values, armed, width)
         term = backward_sum(q, decay, end)
         for w in DENSE_WEIGHTS:
-            c = credits(term if np.isinf(w) else run + w * term, cells, AIM + FIRE, lives, parities)
+            c = credits(shaped(run, term, w), cells, AIM + FIRE, lives, parities)
             out[("dense", width, w)] = c
             print(f"  {f'{width:g} m, w {label(w)}':<22}" + "".join(f"{show(c[k]):>18}" for k in AIM + FIRE)
                   + f"{q[armed > 0].mean():>14.3f}")
@@ -129,12 +155,7 @@ def replay(name, prefix, kind, ground, decay):
         bell = backward_sum(d[f"g{width:g}"].values, decay, end)
         mean_g = np.exp(-shots.group_miss.fillna(1e6) ** 2 / (2 * width ** 2)).mean()
         for a, cost in COSTS:
-            if np.isinf(a):
-                ret, pay = bell, mean_g
-            elif np.isinf(cost):
-                ret, pay = -count, -1.0
-            else:
-                ret, pay = run + a * bell - cost * count, hit_rate * hit_pay + a * mean_g - cost
+            ret, pay = cost_mix(run, bell, count, a, cost), cost_mix(hit_rate * hit_pay, mean_g, 1.0, a, cost)
             c = credits(ret, cells, names, lives, parities)
             out[("cost", width, a, cost)] = (c, pay)
             print(f"  {f'{width:g} m, A {label(a)}, c {label(cost)}':<22}" + "".join(f"{show(c[k]):>18}" for k in names)

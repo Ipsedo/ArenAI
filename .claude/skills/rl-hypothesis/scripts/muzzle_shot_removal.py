@@ -16,6 +16,7 @@ Read for each w of WEIGHTS (inf = the muzzle term alone):
 Rule (stated before reading): w passes iff shots under q 0.3 are charged beyond -2 se at saves 2 / 19 / 36, shots
 above q 0.5 stay paid beyond +2 se at save_36, and the mean shell of saves 0 and 2 is paid 0 or more. `strict` asks
 the threshold of all episodes and of each parity, `pooled` of all episodes only.
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: event + w f (2q - 1), q by table, each w of WEIGHTS.
 """
 
 import argparse
@@ -163,6 +164,23 @@ def geometry_q(d, s, ground):
     return d, s
 
 
+def muzzle_term(fired, q):
+    """f (2q - 1): shells leaving the gun, each paid by its calibrated hit probability."""
+    return fired * (2 * q - 1)
+
+
+def shaped(base, term, w):
+    """base + w term, the term alone at w = inf; on rewards or on their (linear) returns."""
+    return term if np.isinf(w) else base + w * term
+
+
+def start_rewards(d, s, ground, event, gamma):
+    """{w: event + w f (2q - 1)}, q by table (start exports are lagged)."""
+    q = table_q(d.copy(), s.copy())[0].q.values
+    term = muzzle_term(d.fired.values.astype(float), q)
+    return {f"w {label(w)}": shaped(event, term, w) for w in WEIGHTS}
+
+
 def credit(d, gamma, lam):
     """{w: {q cell: (all, even, odd)}}, cells = Q_LEVELS + LOW + HIGH; credit of the trigger's noise in se."""
     nxt = d.groupby(KEY).step.shift(-1)
@@ -171,11 +189,11 @@ def credit(d, gamma, lam):
     noise = (d.fire - d.p_fire).values
     ok = ((d.shells > 0) & (d.step >= 10)).values & ~end
     run = backward_sum(d.reward.values.astype(float), gamma * lam, end)
-    muzzle = backward_sum((d.fired * (2 * d.q - 1)).values.astype(float), gamma * lam, end)
+    muzzle = backward_sum(muzzle_term(d.fired, d.q).values.astype(float), gamma * lam, end)
     parities = (np.ones(len(d), bool), (d.episode % 2 == 0).values, (d.episode % 2 == 1).values)
     out, counts = {}, {}
     for w in WEIGHTS:
-        ret = muzzle if np.isinf(w) else run + w * muzzle
+        ret = shaped(run, muzzle, w)
         out[w] = {}
         for lo, hi in Q_LEVELS + (LOW, HIGH):
             m = ok & (d.q.values >= lo) & (d.q.values < hi)
@@ -206,7 +224,7 @@ def main():
         print(f"  hit / shell {hit_rate:.3f}; H {hit_pay:.2f} (n {len(landing)}); mean q at the muzzle {s.q.mean():.3f};"
               f" mean 2q - 1 {muzzle:+.2f}; shells at q >= 0.5 {(s.q >= 0.5).mean():.2f}; w of a mean shell paid 0:"
               f" {hit_rate * hit_pay / -muzzle:.3f}")
-        pay[name] = {w: muzzle if np.isinf(w) else hit_rate * hit_pay + w * muzzle for w in WEIGHTS}
+        pay[name] = {w: shaped(hit_rate * hit_pay, muzzle, w) for w in WEIGHTS}
         credits[name], counts = credit(d, args.gamma, args.lam)
         print(f"  {'credit, se: all / even / odd':<30}" + "".join(f"{'w ' + label(w):>20}" for w in WEIGHTS))
         for cell in Q_LEVELS + (LOW, HIGH):

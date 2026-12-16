@@ -8,6 +8,7 @@ Rewards replayed, added to the run's reward: b I + c F on a grid of (b, c),
 and B in its archived form, I = -|y_{t+1}| / 180 on the exported yaw error to the nearest (flat), alone.
 Credit, cells and rule of `hit_pay_redistribution_replay.py`; `fire 20 off` read too (a bias would show there).
 Verdict per reward: turn (S3), corrected lay one step (S2), aligned shot kept.
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: the whole grid and flat B, on the event reward.
 """
 
 import argparse
@@ -24,6 +25,27 @@ from weighted_potential_replay import Ground
 INCOME = (0.0, 0.01, 0.03, 0.1, 0.3, 1.0, 3.0)
 POTENTIAL = (0.0, 3.0, 5.0, 7.0, 10.0)
 SHOWN = ("turn 0-60", "turn held 0-60", "turn 60-100", "turn held 60-100", "fire al <100", "fire 20 off")
+
+
+def rewards(d, ground, base, gamma, end):
+    """{(b, c): base + b I + c F, ("flat", b): base + b I_flat} per row."""
+    phi = potentials(d, ground)["nearest"]
+    nxt = np.where(end, 0.0, np.r_[phi[1:], 0.0])
+    income, shaping = nxt, gamma * nxt - phi
+    err = d.yaw.abs().values / 180.0
+    flat = -np.where(end, 0.0, np.r_[err[1:], 0.0])
+    out = {(b, c): base + b * income + c * shaping for b in INCOME for c in POTENTIAL}
+    out.update({("flat", b): base + b * flat for b in INCOME[1:]})
+    return out
+
+
+def label(k):
+    return f"flat B b {k[1]:g}" if k[0] == "flat" else f"b {k[0]:g} c {k[1]:g}"
+
+
+def start_rewards(d, s, ground, event, gamma):
+    _, end, _, _ = frame(d)
+    return {label(k): v for k, v in rewards(d, ground, np.asarray(event, float), gamma, end).items()}
 
 
 def main():
@@ -44,18 +66,10 @@ def main():
         d = load(f"{args.probes}/{prefix}")
         velocities(d)
         _, end, lives, parities = frame(d)
-        phi = potentials(d, ground)["nearest"]
-        nxt = np.where(end, 0.0, np.r_[phi[1:], 0.0])
-        income, shaping = nxt, args.gamma * nxt - phi
-        err = d.yaw.abs().values / 180.0
-        flat = -np.where(end, 0.0, np.r_[err[1:], 0.0])
-        run = d.reward.values.astype(float)
         cs = {k: v for k, v in cells(d, end).items() if k in SHOWN}
         lay, _ = corrected_lay(d, end)
-        rewards = {(b, c): run + b * income + c * shaping for b in INCOME for c in POTENTIAL}
-        rewards.update({("flat", b): run + b * flat for b in INCOME[1:]})
         out = {}
-        for k, rew in rewards.items():
+        for k, rew in rewards(d, ground, d.reward.values.astype(float), args.gamma, end).items():
             o = credits(backward_sum(rew, decay, end), cs, lives, parities)
             o.update(credits(backward_sum(rew, 0.0, end), lay, lives, parities))
             out[k] = o
@@ -74,8 +88,7 @@ def main():
         v = (all(turn(a["save_36"], t) and (turn(a["save_9"], t) or turn(a["save_19"], t)) for t in TURN),
              all(one(a[s][t]) for s in ("save_9", "save_19") for t in LAY),
              one(a["save_36"]["fire al <100"]) and (one(a["save_9"]["fire al <100"]) or one(a["save_19"]["fire al <100"])))
-        label = f"flat B b {k[1]:g}" if k[0] == "flat" else f"b {k[0]:g} c {k[1]:g}"
-        print(f"  {label:<16} " + "".join("y" if x else "." for x in v))
+        print(f"  {label(k):<16} " + "".join("y" if x else "." for x in v))
 
 
 if __name__ == "__main__":

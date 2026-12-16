@@ -31,6 +31,7 @@ Known answers first (stop if not met): the run's reward on `save_36_side500_ep16
 aligned shot under 100 m and +0.5 se for the shot 20 deg or more off (`replacement_reward_replay.py`, recorded);
 rebuilt gun elevation equals the exported one (p95 under 0.1 deg); rebuilt bearing and range of the nearest equal
 the exported yaw and distance (median gaps under 1 deg and 1 m).
+Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: each candidate at each w, `4 seconds` on the event reward.
 """
 
 import argparse
@@ -38,7 +39,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
-from muzzle_shot_removal import DECISION, KEY, PIVOT_HEIGHT, CHASSIS_HEIGHT, gun_axis
+from muzzle_shot_removal import DECISION, KEY, PIVOT_HEIGHT, CHASSIS_HEIGHT, gun_axis, shaped
 from replacement_reward_replay import backward_sum, cluster_t
 from weighted_potential_replay import EYE_ABOVE_PIVOT, G, SPEED, Ground, low_elevation
 
@@ -235,26 +236,42 @@ def known_answer(prefix, decay):
     return ok
 
 
-def replay(name, prefix, ground, gamma, decay):
-    d = load(prefix)
-    velocities(d)
+def candidate_terms(d, ground, gamma, end, run):
+    """{candidate: (dense term, event part)} per row, `run` the reward `4 seconds` adds to; and (V, w_yaw, w_elev,
+    known-answer gaps)."""
     speed, w_yaw, w_elev = rates(d)
     best, holds, held, t_min, checks = pair_terms(d, ground, speed, w_yaw, w_elev)
-    cut, end, lives, parities = frame(d)
-    print(f"##### {name}  {prefix.split('/')[-1]}  decisions {len(d)}  V {speed:.1f} m/s  turret {np.degrees(w_yaw):.0f}"
-          f" deg/s  gun {np.degrees(w_elev):.0f} deg/s")
-    ok = checks[0] < 0.1 and checks[1] < 1 and checks[2] < 1
-    print(f"  known answers: gun elevation p95 gap {checks[0]:.3f} deg, nearest bearing median gap {checks[1]:.2f} deg,"
-          f" nearest range median gap {checks[2]:.2f} m -> {'met' if ok else 'NOT MET'}")
     armed = (d.shells > 0).values.astype(float)
     phi = armed * np.where(np.isfinite(t_min), gamma ** (t_min / DECISION), 0.0)
     phi_next = np.where(end, 0.0, np.r_[phi[1:], 0.0])
     h, k, b, x = (d[c].values for c in ("hit", "kill", "received", "death"))
     candidates = {
         "1 held": (armed * best, 3 * h + k),
-        "4 seconds": (gamma * phi_next - phi, d.reward.values),
+        "4 seconds": (gamma * phi_next - phi, run),
         "5 who": (armed * holds - held, 3 * h + 3 * b + x),
     }
+    return candidates, (speed, w_yaw, w_elev, checks)
+
+
+def start_rewards(d, s, ground, event, gamma):
+    """{candidate w: event part + w dense term}, the dense term alone at w = inf."""
+    _, end, _, _ = frame(d)
+    candidates, _ = candidate_terms(d, ground, gamma, end, event)
+    return {f"{cand} w {'inf' if np.isinf(w) else f'{w:g}'}": shaped(events.astype(float), dense, w)
+            for cand, (dense, events) in candidates.items() for w in WEIGHTS}
+
+
+def replay(name, prefix, ground, gamma, decay):
+    d = load(prefix)
+    velocities(d)
+    cut, end, lives, parities = frame(d)
+    candidates, (speed, w_yaw, w_elev, checks) = candidate_terms(d, ground, gamma, end, d.reward.values)
+    print(f"##### {name}  {prefix.split('/')[-1]}  decisions {len(d)}  V {speed:.1f} m/s  turret {np.degrees(w_yaw):.0f}"
+          f" deg/s  gun {np.degrees(w_elev):.0f} deg/s")
+    ok = checks[0] < 0.1 and checks[1] < 1 and checks[2] < 1
+    print(f"  known answers: gun elevation p95 gap {checks[0]:.3f} deg, nearest bearing median gap {checks[1]:.2f} deg,"
+          f" nearest range median gap {checks[2]:.2f} m -> {'met' if ok else 'NOT MET'}")
+    armed = (d.shells > 0).values.astype(float)
     cs = cells(d, end)
     print("  cells n: " + "  ".join(f"{k} {int(m.sum())}" for k, (_, m) in cs.items() if "held" not in k))
     run = backward_sum(d.reward.values.astype(float), decay, end)
@@ -263,7 +280,7 @@ def replay(name, prefix, ground, gamma, decay):
         print(f"  {cand}: dense term mean {dense[armed > 0].mean():+.4f}, sd {dense[armed > 0].std():.4f} (armed)")
         dense_ret, event_ret = backward_sum(dense, decay, end), backward_sum(events.astype(float), decay, end)
         for w in WEIGHTS:
-            out[(cand, w)] = credits(dense_ret if np.isinf(w) else event_ret + w * dense_ret, cs, lives, parities)
+            out[(cand, w)] = credits(shaped(event_ret, dense_ret, w), cs, lives, parities)
     names = [k for k in cs if not k.startswith("turn 100") and "held 100-150" not in k]
     print(f"  {'cell':<20}" + f"{'run':>17}" + "".join(f"{c[:9] + (' inf' if np.isinf(w) else f' {w:g}'):>17}"
                                                         for c in candidates for w in WEIGHTS))

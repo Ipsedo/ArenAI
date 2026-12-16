@@ -313,7 +313,8 @@ static std::optional<glm::vec3> terrain_hit(
 
 TEST_F(EnvironmentTest, SpawnedBodiesStartAboveTerrain) {
     constexpr int nb_tanks = 4;
-    constexpr int nb_shapes_per_kind = 30;
+    // round(1.875 x 4 tanks)
+    constexpr int nb_shapes = 8;
     constexpr float frequency = 1.f / 60.f;
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
@@ -341,7 +342,7 @@ TEST_F(EnvironmentTest, SpawnedBodiesStartAboveTerrain) {
         checked++;
     }
 
-    EXPECT_EQ(checked, nb_tanks + 4 * nb_shapes_per_kind);
+    EXPECT_EQ(checked, nb_tanks + nb_shapes);
 }
 
 namespace {

@@ -47,6 +47,11 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
   (behaviour gate, 2026-12-16, « Reproduire 561/575 »). Applied: failed, not kept (`K570/probes/judge_positive_control.md`,
   last section). S1 and S4 are judged in T2 only.
 - The base is not retrained: 570 is its reference (training gate, 2026-12-16, « Garder 570 »).
+- S4 correction, decor at the game's density (formulation gate, 2026-12-16, « Formes dans le carré des tanks »,
+  « 1,875 × tanks, arrondi », « Tirage uniforme, comme aujourd'hui »): coded in `arenai_core/src/environment.cpp`,
+  shared with the game; `docs/decisions.md` row. Changes the arena of every match: 570 save_36 is re-matched in it.
+- One training for all the corrections (training gate, 2026-12-16, « un entraînement coûte trop cher on lancera avec
+  toutes les résolutions en même temps »): the corrections are confounded in it; T2 judges the whole, not each.
 - The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell removed; landed-shell bell
   removed, hit pay 3 ×; bundled preset = 570 save_36.
 - Standing refusals (`docs/decisions.md`), binding unless re-opened by the developer: a fire or miss cost, fixed or
@@ -62,22 +67,23 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
 
 | piece | gate | options |
 |---|---|---|
-| R1 — one correction per symptom, stated by the developer | formulation or training gate per correction | round-3 candidates (`KC`, last section): S1 / S2 range duels (never done, no refusal); S3 income on the nearest enemy (turn +2.0 to +6.9 se, brushes 2026-11-11), hit pay handed back to the angle-closing decisions (never tried); S4 decor at game density per tank (0.23 at training vs 1.9 in game, never trained, no refusal), potential « a shell fired now would hit » (close to 561), whole-match horizon (572 no effect at save_24), placement reward (brushes 2026-11-06) · the developer's own · leave |
+| R1 — one correction per symptom S1, S2, S3, stated by the developer (S4 decided) | formulation gate per correction | round-3 candidates (`KC`, last section): S1 / S2 range duels (never done, no refusal); S3 income on the nearest enemy (turn +2.0 to +6.9 se, brushes 2026-11-11), hit pay handed back to the angle-closing decisions (never tried) · the developer's own · leave |
 | R2 — training / game gaps as causes | training gate per gap | episode horizon (30–33 s training vs 300 s match), decor per tank, 32 vs 16 tanks, side 1000 opened at 1.37 M; each a single-variable training against 570 |
 | O1 — the level-opening rule | formulation | the window in episodes → in decisions · the criterion « hit/shell stops rising » → another · the gate itself · leave |
 | O4 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count or equal spacing · match notes lead with side 1000 · flank-turn reading as the target-finding criterion · per-level hit/shell exported by the curriculum (CSV-only) |
 
 ## Steps left
 
-1. **→ R1 / R2**: the developer picks and states each correction in their words; agent `archivist`; the evaluator J1 / J2
-   where it is valid, otherwise straight to the training gate.
+1. **→ R1 / R2**: the developer picks and states the corrections of S1, S2, S3 in their words; agent `archivist`; the
+   evaluator J1 where it is valid. Against S4's correction, from the archive: 557 / 560, trained up to side 1000
+   (≈ 0.94 shape per tank), still put 0.56 / 0.67 of their shells into the void at side 1000 (refill era, other CNN).
 2. The gates of a correction that passed: `design-gate` for a shared surface, behaviour gate for a metric or option.
 3. Code in `arenai_agent` (`train_environment`, curriculum or spawn rules), tests, skill `final-check`, a smoke run in
    the scratchpad.
 4. Homes in the commit that makes them true: `docs/decisions.md` rows, `USAGE.md` / `ARCHITECTURE.md`, harness scripts
    that read changed metrics.
-5. Tactical training per correction (training gate; the developer launches): the tree differs from `b32c5a84` by the
-   correction only; T2.
+5. One tactical training of all the corrections (training gate on its protocol; the developer launches): the tree
+   differs from `b32c5a84` by the corrections only; T2, 570 save_36 re-matched in the new arena.
 6. Game match, then the developer plays; label in `.claude/knowledge/game_labels.md`.
 7. O1, O4 through their gates.
 

@@ -147,3 +147,44 @@ matches; void includes wrecks, no match without shapes for them):
 The two runs with a supervised view are the only ones read that fire little into the void with
 an open trigger. They also differ from the base by the refill at empty reserve, the uniform spawn
 and the encoder: that the supervision is the reason is not established.
+
+## The fire at a shape, per encounter, across the saves (2026-12-16)
+
+Two leads left by the readout above: a vision trained by the reward alone, against too few shapes
+met in training. Rule stated before the launch: if encounters are what is missing, the share of
+sure fire at a shape falls from save_9 to save_56 (6 times the training) by 2 sd or more; if the
+reward alone does not teach it, it stays flat.
+
+Sampled probes with frames (train rules, 32 tanks, `--frames_every 2`; binary `build/` of
+2026-12-16 00:22, built from the tree of `b32c5a84` three minutes before its commit — the gun
+command's source and object are dated 00:20 and 00:21 — so the linear command; the launcher dates
+it `10f63102` and its inference diff with the run's `37d5f521` is then a reformat),
+launch authorised by the developer, 08:39–09:21, GPU free; exports
+`probes/save_{9,19,56}_side500_shapes24` (24 episodes), `save_36_side500_shapes12` (12),
+`save_36_side1000_shapes4` (4, `--frames_every 4`); frames deleted after reading, covers kept in
+`<prefix>_centre.csv`. Reading `centre_shape_fire.py`: share of ready decisions with `p_fire` ≥
+0.5, ± sd over a bootstrap of episodes. Known answer: save_36 side 500 reads 0.088 ± 0.021 on the
+new export against 0.060 ± 0.007 on `save_36_side500_ep16_allframes` (1.3 sd; the rule announced
+0.06–0.07 without its noise, the developer chose to continue).
+
+| side 500 | save_9 (243 k) | save_19 (513 k) | save_36 (985 k) | save_56 (1 513 k) |
+|---|---|---|---|---|
+| shape in the centre, no enemy in the field (↓) | 0.211 ± 0.037 (n 279) | 0.110 ± 0.015 (n 1 055) | 0.066 (n 2 360, both exports) | **0.058 ± 0.016** (n 2 826) |
+| mean `p_fire` there (↓) | 0.351 | 0.142 | 0.105 / 0.155 | **0.071** |
+| empty centre (↓) | 0.032 ± 0.005 | 0.007 ± 0.001 | **0.001 / 0.004** | 0.009 ± 0.002 |
+| tank on target under 100 m (↑) | **0.843 ± 0.017** | 0.754 ± 0.017 | 0.694 / 0.713 | 0.761 ± 0.021 |
+
+- save_9 → save_56: −0.153, sd of the difference 0.040 (3.8 sd), monotonic; save_36 → save_56:
+  −0.008 ± 0.017, within noise.
+- save_36 at side 1000: 0.072 ± 0.030 (n 209), the same as at side 500; tank on target 0.659 ±
+  0.135 (n 44).
+- Game matches at side 1000 do not show the fall: shells into the void per tank 7.0 / 6.2 / 6.1 /
+  7.7 at saves 9 / 19 / 36 / 56. A reserve of 10 shells is spent on the shapes at either rate over
+  a 300 s match; early dryness moves (tank-matches dry within 10 s 0.20 / 0.24 / 0.12 / 0.14).
+
+Reading: the rule is met — the policy does learn, by the reward alone, to hold its fire at a
+shape, 3.6 times less per encounter at 1.5 M than at 243 k. « The reward alone teaches nothing
+about the shapes » is refuted up to save_36; from save_36 to save_56 the fall is within noise.
+The level reached, 0.06 per encounter, still empties the reserve of side 1000, where the tank
+spends minutes with shapes and no enemy near. Scope: train rules, sampled, one seed; the count of
+encounters per save is not measured.

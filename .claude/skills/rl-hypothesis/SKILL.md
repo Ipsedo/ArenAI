@@ -78,8 +78,9 @@ never about a design), and the rules of the world (actions, sensors, episode, ec
 neither the current solution, nor the remedies tried, nor the developer's belief about the cause:
 that belief is a hypothesis of its own, tested beside the candidates. Each candidate it returns then
 goes to the archivist, then to its removal test (`method.md`) on recorded exports when a script
-under 1 min can run it. The developer sees one figure per candidate, with what the archivist found
-and the failing cells, picks, and says it in their own words: that statement is the remedy to test.
+under 1 min can run it. The developer sees one figure per candidate, with what the archivist found,
+the failing cells and the refusals it brushes, picks, and says it in their own words: that
+statement is the remedy to test.
 
 ## After the answer
 

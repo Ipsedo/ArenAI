@@ -10,6 +10,9 @@ circular mean of the bottom corners). Known answer printed first: the window of 
 is covered, the window of `nothing` is empty at the median.
 Prints, per export: the share of p_fire >= 0.5 with a tank on target, a shape in the centre and an empty centre
 (sd over a bootstrap of episodes), mean p_fire and that share by covered share, and by time since the start.
+Then, over every decision of the CSV: the share of the shells that leave with a shape in the centre and with
+nothing in the field (frame sampling scaled back, sd over a bootstrap of episodes), and how often the reserve is
+empty (tank-episodes that run dry, decisions with a tank on target spent dry).
 """
 import os
 import sys
@@ -42,18 +45,24 @@ def centre_cover(frame):
     return ((sat[30:90, 98:158] > 0.35) & (gap > 0.08)).mean()
 
 
-def covers(prefix):
-    """Ready decisions of the two classes with their covered share; cached in <prefix>_centre.csv once read."""
-    cache = prefix + "_centre.csv"
-    if os.path.exists(cache):
-        return pd.read_csv(cache, sep=";")
-    cols = ["episode", "step", "tank", "best_angle", "best_distance", "can_fire", "p_fire", "fire", "wreck_angle"]
+def decisions(prefix):
+    """Every decision of the export with its class: `nothing`, `on target` or `other`."""
+    cols = ["episode", "step", "tank", "best_angle", "best_distance", "can_fire", "shells", "p_fire", "fire", "wreck_angle"]
     d = pd.read_csv(prefix + ".csv", sep=";", usecols=cols).sort_values(["episode", "tank", "step"]).reset_index(drop=True)
     g = d.groupby(["episode", "tank"])
     recent = sum((g.best_angle.shift(k) < 5).fillna(False) for k in (1, 2, 3)) > 0
     ready = d.can_fire > 0.5
     d["cls"] = np.select([ready & (d.best_angle >= 22.5) & (d.wreck_angle >= 22.5) & ~recent,
                           ready & (d.best_angle < 2) & (d.best_distance < 100)], ["nothing", "on target"], "other")
+    return d
+
+
+def covers(prefix):
+    """Ready decisions of the two classes with their covered share; cached in <prefix>_centre.csv once read."""
+    cache = prefix + "_centre.csv"
+    if os.path.exists(cache):
+        return pd.read_csv(cache, sep=";")
+    d = decisions(prefix)
     records = np.memmap(prefix + ".frames", dtype=RECORD, mode="r")
     head = pd.DataFrame(np.asarray(records["header"][:, :3]).astype(int), columns=["episode", "step", "tank"])
     d = d.merge(head.assign(record=np.arange(len(head))), on=["episode", "step", "tank"])
@@ -73,6 +82,35 @@ def share(frame, rng):
     keys = list(rows)
     boot = [np.concatenate([rows[e] for e in rng.choice(keys, len(keys))]).mean() for _ in range(500)]
     return f"{frame.sure.mean():.3f} +- {np.std(boot):.3f} (n {len(frame)}, mean p_fire {frame.p_fire.mean():.3f})"
+
+
+def shells_and_reserve(prefix, pick, rng):
+    """Shells by what the gun faces and how often the reserve is empty, over every decision of the export."""
+    d = decisions(prefix)
+    d["shell"] = d.fire * (d.can_fire > 0.5)
+    nothing = pick[pick.cls == "nothing"]
+    sampling = (d.cls == "nothing").sum() / len(nothing)
+    per = d.groupby("episode").agg(shell=("shell", "sum"), tanks=("tank", "nunique"))
+    per["nothing"] = d[d.cls == "nothing"].groupby("episode").shell.sum()
+    per["shape"] = nothing[nothing.cover >= 0.10].groupby("episode").fire.sum() * sampling
+    per = per.fillna(0)
+    draws = [rng.choice(len(per), len(per)) for _ in range(500)]
+
+    def of_the_shells(column):
+        boot = [per[column].values[i].sum() / per.shell.values[i].sum() for i in draws]
+        return f"{per[column].sum() / per.shell.sum():.3f} +- {np.std(boot):.3f}"
+
+    dry = d.shells <= 0
+    target = (d.best_angle < 2) & (d.best_distance < 100)
+    ran_dry = d.groupby(["episode", "tank"]).shells.min() <= 0
+    ready = (d.can_fire > 0.5).sum()
+    print(f"  ready decisions: nothing in the field {(d.cls == 'nothing').sum() / ready:.3f},"
+          f" of which a shape in the centre {(nothing.cover >= 0.10).sum() * sampling / ready:.3f}")
+    print(f"  shells per tank-episode {per.shell.sum() / per.tanks.sum():.1f}: shape in the centre {of_the_shells('shape')}"
+          f" ({per['shape'].sum() / per.tanks.sum():.2f} per tank-episode), nothing in the field {of_the_shells('nothing')},"
+          f" enemy within 5 deg {d.shell[d.best_angle < 5].sum() / per.shell.sum():.3f}")
+    print(f"  reserve: tank-episodes that run dry {ran_dry.mean():.3f}, tank on target under 100 m with an empty reserve"
+          f" {(dry & target).sum() / max(target.sum(), 1):.3f} of those decisions")
 
 
 def main():
@@ -95,6 +133,7 @@ def main():
             t = n[covered].groupby(band[covered], observed=True).agg(n=("sure", "size"), sure=("sure", "mean"))
             print(f"  {label}, sure by step since the start: " + "  ".join(
                 f"{k.left}-{k.right if k.right < 1e4 else 'end'}: {r.sure:.3f} ({int(r.n)})" for k, r in t.iterrows()))
+        shells_and_reserve(prefix, pick, rng)
 
 
 if __name__ == "__main__":

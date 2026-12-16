@@ -72,8 +72,10 @@ The remedy is the developer's: their idea, or the candidate they picked and rewo
 
 The developer asks for ideas (« je sèche », « des idées », « propose des solutions »): dispatch
 agent `idea-scout`. Its brief holds the objective in the game (the developer's criteria), every
-recorded symptom in the game's words, and the rules of the world (actions, sensors, episode,
-economy); it holds neither the current solution nor what was tried. Each candidate it returns then
+recorded symptom in the game's words, the facts measured on their mechanism, established and
+refuted, each with its figure (asked of the archivist first: facts about the agent and the world,
+never about a design), and the rules of the world (actions, sensors, episode, economy); it holds
+neither the current solution nor the remedies tried. Each candidate it returns then
 goes to the archivist. The developer sees one figure per candidate, with what the archivist found,
 picks, and says it in their own words: that statement is the remedy to test.
 

@@ -36,7 +36,7 @@ One sub-agent supplies ideas. Each of its conditions closes one failure above.
 | condition | what it closes |
 |---|---|
 | on the developer's command only | the agent deciding that ideas are needed |
-| briefed with the game objective and the symptoms, without the current solution | the Einstellung effect (Luchins): a known solution hides the others; here there is nothing to add beside |
+| briefed with the game objective, the symptoms and the facts measured on their mechanism, without the current solution or the remedies tried | the Einstellung effect (Luchins): a known solution hides the others; here there is nothing to add beside |
 | returns whole rival designs | amendments; several designs are several hypotheses (φstrong-inference) |
 | the developer picks and rewords before anything is built | the idea is theirs, integrity is restored |
 

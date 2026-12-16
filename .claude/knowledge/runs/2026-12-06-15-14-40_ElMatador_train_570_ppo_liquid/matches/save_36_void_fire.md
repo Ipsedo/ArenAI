@@ -230,3 +230,85 @@ fire per encounter meets 8 times more shapes per tank in the game. Not establish
 weight is why the fall stops at 0.06 (a lead: no variable was changed), and what credit the
 decision to fire at a shape receives. Scope: probe at fixed sides 500 and 1000, not the training's
 own rollouts; the shape is the image proxy.
+
+## The credit of firing at a shape (2026-12-16)
+
+Left open above: what credit the decision to fire at a shape receives. Never read on any run
+(agent `archivist`: fire credit exists by gun line to the enemy only —
+`probes/save_36_reward_batch.md`, `probes/save_36_muzzle_weight.md`; the critic's price of a shell
+on 571 save_48 only, cubic gun command).
+
+Instrument `.claude/skills/rl-hypothesis/scripts/shape_fire_credit.py` on the exports of the two
+sections above (train rules, 32 tanks, sampled actions, one seed; no launch). Credit = slope of the
+trainer's advantage on `fire − p_fire` over ready decisions — the gap between firing and holding,
+in sd of the advantage over the export; advantage = GAE (γ 0.998, λ 0.95) of the reward ÷ σ_R on
+the exported `value`, as `LiquidPpoTrainer::compute_gae`; ± sd over a bootstrap of episodes. Cells:
+a shape in the centre (covered ≥ 0.10) and an empty centre (< 0.02), both with nothing in the
+field; a tank on target under 100 m. The empty centre is the reference at equal cost: a shell that
+pays nothing, where the policy holds its fire.
+
+Rule stated before the reading, at save_36 side 500:
+
+| reading | slope with a shape | slope with an empty centre |
+|---|---|---|
+| A — the credit says hold, as for an empty centre | < 0 beyond 2 sd, within 2 sd of the empty centre's | < 0 beyond 2 sd |
+| B — the credit charges the void and not the shape | within 2 sd of 0, or above | < 0 beyond 2 sd |
+| C — no shell into nothing is charged | any | within 2 sd of 0 |
+
+Per rollout of 9 600 decisions, the slope's t on the cell's count there: under 1, a rollout cannot
+read it; 2 or more, it can. Known answers, stop if not met: the shells counted are the `fired` of
+the rewards file; firing with a tank on target is paid (slope > 0 beyond 3 sd; earlier readings
++3.1 se critic-free, +5.7 se at hit probability > 0.5); `fire − p_fire` shuffled inside a cell
+reads within 2 sd of 0.
+
+Known answers: the shells counted equal the `fired` of the rewards file on the four exports that
+carry it; shuffled, every cell reads within 2 sd of 0; the tank on target reads +4.6 / +3.4 /
++2.9 / +0.2 sd at saves 9 / 19 / 36 / 56 — met at saves 9 and 19, short of the 3 sd announced at
+save_36, not met at save_56. The reading went on past the stop: the saves were read whole.
+
+| side 500, fire − hold, sd of the advantage | s9 (24 ep) | s19 (24) | s36 (28, two exports) | s56 (24) |
+|---|---|---|---|---|
+| shape in the centre: decisions / shells | 279 / 96 | 1 055 / 140 | 2 360 / 269 | 2 825 / 183 |
+| shape in the centre | −0.219 ± 0.149 | −0.087 ± 0.233 | +0.024 ± 0.100 | +0.071 ± 0.179 |
+| empty centre | −0.068 ± 0.063 | −0.028 ± 0.129 | −0.211 ± 0.085 | +0.215 ± 0.179 |
+| tank on target under 100 m | +0.422 ± 0.091 | +0.317 ± 0.093 | +0.230 ± 0.080 | +0.030 ± 0.122 |
+| shape − empty | −0.151 ± 0.172 | −0.059 ± 0.247 | +0.235 ± 0.116 | −0.145 ± 0.209 |
+| in 9 600 decisions: shape decisions / shells at a shape | 30 / 10.4 | 60 / 7.9 | 69 / 8.7 | 95 / 6.2 |
+| t of the slope on that count: shape / empty / tank | −0.48 / −0.35 / +1.04 | −0.09 / −0.05 / +0.54 | +0.04 / −0.43 / +0.43 | +0.07 / +0.22 / +0.03 |
+
+- Rule at save_36: reading B by the letter — shape within 2 sd of 0, empty centre −2.5 sd, gap
+  +0.235 ± 0.116 (2.0 sd), the two exports agreeing (+0.014 / +0.026, −0.208 / −0.212) — at the
+  limit of the instrument (known answer 2.9 sd). It does not hold at the three other saves, where
+  the empty centre is within 2 sd of 0 (reading C) and the gap changes sign.
+- The four saves weighted by their variance: shape −0.035 ± 0.072 (6 519 decisions, 688 shells),
+  empty centre −0.086 ± 0.046, gap +0.051 ± 0.085. The shape's credit is bounded within −0.18 /
+  +0.11 at 2 sd, against +0.23 to +0.42 for the tank on target at saves 9–36: the reading cannot
+  tell « charged as the empty centre » from « not charged ».
+- A rollout of 9 600 decisions holds 30–95 decisions with a shape in the centre and 6–10 shells
+  fired at one; no cell of fire at nothing is readable there (|t| ≤ 0.5), the tank on target
+  reaches t 1.04 at save_9 and 0.03 at save_56.
+- Over 10 decisions only (the rewards of 1 s and the critic 1 s later), save_36: shape +0.076 ±
+  0.111, empty centre −0.248 ± 0.068 (−3.6 sd), tank +0.276 ± 0.079. Critic-free return to the end
+  of the life: within 2 sd of 0 in the two cells at every save, except the shape at save_56,
+  +1.66 ± 0.55 (one cell of ten, not explained).
+- Side 1000, save_36, 4 episodes: shape −0.147 ± 0.202 (209 decisions, 21 shells), empty centre
+  +0.174 ± 0.131, tank on target not readable (166 decisions).
+
+The trigger's own layer (a linear map of the 128 inputs of the action heads; `p_fire` rebuilt from
+the features and `actor.pt` to 0.00000), `save_36_side500_ep16_allframes`, 80 380 ready decisions,
+16 episodes: change of the trigger's logit on the mean decision with a shape in the centre under
+the layer's policy gradient, in units of the whole change with a tank on target (1.000 ± 0.334).
+
+| the gradient comes from | shape decisions | empty centre | tank on target | every other ready decision | whole |
+|---|---|---|---|---|---|
+| change on a shape decision | +0.006 ± 0.032 | −0.172 ± 0.072 | +0.234 ± 0.154 | +0.673 ± 0.445 | +0.741 ± 0.413 |
+| change on an empty-centre decision | +0.004 ± 0.036 | −0.191 ± 0.086 | +0.204 ± 0.134 | +0.567 ± 0.425 | +0.583 ± 0.401 |
+
+Reading: the decision to fire at a shape receives no credit this reading can tell from zero, at
+any save, and its own decisions weigh 0.006 ± 0.032 of what moves the trigger on a shape in the
+last layer: that step comes from the other decisions, through the shared weights, and is the same
+on a shape as on an empty centre within noise. Not established: that the credit is null (a charge
+of the size read on the empty centre fits inside the bound); what holds the fire with an empty
+centre and not with a shape — the layers under the trigger's are not read. Scope: train rules,
+fixed sides, sampled probes not the training's rollouts, one seed, the shape is the image proxy;
+the last-layer step is the plain gradient, one save, one export.

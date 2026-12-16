@@ -88,3 +88,62 @@ start cue the plan looked for is not established: the fire at nothing follows a 
 view and its fall with time is selection. Not measured: why a shape triggers the fire (what in the
 image, at which stage of the network), and the same without shapes at training time — the policy
 never saw an arena without them. Removing the shapes also removes their cover and their obstacle.
+
+## Why the shapes are fired at: the image tells them from a tank, the policy's features less (2026-12-16)
+
+The developer: « pourquoi n'apprend-il pas à omettre les formes pour se concentrer sur les tanks ?
+Il y est déjà arrivé je suis quasi sûr ».
+
+Cost. A shell on a shape, on the ground or in the air pays 0 and takes one shell, the same
+(`JoltEnemyTank::get_reward`, `on_shell_contact`: reward and refund on a tank part only). At equal
+cost the policy is sure of firing (`p_fire` ≥ 0.5) on 0.001 of the decisions with an empty centre
+and 0.060 with a shape in it: the cost does not set them apart.
+
+Across the saves of 570, game rules, side 1000 (`void_fire.py`, existing matches): void share
+0.61 / 0.61 / 0.59 / 0.56 at saves 9 / 19 / 36 / 56 (250 k → 1.5 M), shell/s with no enemy within
+22.5° at 30–120 s 0.040 / 0.032 / 0.048 / 0.047. Training does not reduce it.
+
+Readout, instrument `.claude/skills/rl-hypothesis/scripts/shape_vs_tank_readout.py` (97 s, GPU) on
+`probes/save_36_side500_ep16_allframes` (train rules, side 500): 1 847 ready decisions with a
+shape in the centre and no enemy within 22.5°, against 3 474 with the gun within 2° of an enemy
+under 100 m; AUC out of fold by episode (4 folds), 30 epochs for the image readers. Known answer:
+a reader trained on shuffled labels reads 0.507.
+
+| reader of « tank » against « shape » | AUC |
+|---|---|
+| the policy's `p_fire` (0.697 against 0.060 at 0.5 or more) | 0.925 |
+| linear readout of the main-view encoding (256) | 0.950 |
+| linear readout of the input of the action heads (128) | 0.963 |
+| the main-view architecture trained on the labels, whole frame, 4 k frames | 0.938 |
+| a small network trained on the labels, central 96 × 96 px | **0.989** |
+
+- Image reader against the head-input readout: +0.026, sd over a bootstrap of episodes 0.008.
+- Shapes ranked above the 5 % least tank-like tanks: 0.068 by the image reader, 0.169 by the
+  policy's readout.
+- The policy's sure fire at a shape follows its own features: 0.006 / 0.009 / 0.024 / 0.199 by
+  quartile of its readout, 0.026 / 0.063 / 0.056 / 0.093 by quartile of the image reader.
+- Of the 110 shape decisions with `p_fire` ≥ 0.5, the image reader ranks 0.891 under that
+  threshold, the policy's readout 0.255.
+
+Reading: « the image cannot tell a shape from a tank » is refuted for most of the shapes fired
+at; the policy's vision does not extract what the image holds. Not separated: a vision trained by
+the reward alone, against few shapes met in training (the shapes are spread over a fixed
+2000 × 2000 m square: about 7.5 inside a side-500 arena, 30 inside side 1000; every tank part and
+shape draws an independent uniform colour). Scope: one checkpoint, labels from the image proxy,
+train rules; that the fire stops when the features separate them is not measured.
+
+Other runs, game rules, side 1000, 16 tanks, 8 matches, one seed per run (`void_fire.py`, existing
+matches; void includes wrecks, no match without shapes for them):
+
+| checkpoint | void share | shells / tank | hit / shell |
+|---|---|---|---|
+| 570 s36 (base) | 0.59 | 10.4 | 0.145 |
+| 557 s14 (twin of 558 without the mask) | 0.56 | 11.0 | 0.187 |
+| 560 s14 (same CNN as 558, mask unsupervised) | 0.67 | 11.6 | 0.092 |
+| 558 s14 (main-view mask supervised on enemy footprints) | **0.18** | 7.9 | 0.244 |
+| 558 s21 | **0.12** | 5.4 | 0.297 |
+| 559 s21 (same mask) | **0.15** | 10.4 | 0.269 |
+
+The two runs with a supervised view are the only ones read that fire little into the void with
+an open trigger. They also differ from the base by the refill at empty reserve, the uniform spawn
+and the encoder: that the supervision is the reason is not established.

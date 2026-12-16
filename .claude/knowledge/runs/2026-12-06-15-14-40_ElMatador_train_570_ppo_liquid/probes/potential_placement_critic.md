@@ -29,3 +29,24 @@ Turn = the better of the instant and held readings. In the advantage alone the p
 barely the held one (s36 0–60 held +0.7 at c 10, instant +2.9): a one-step term pays the decision, not a sustained
 turn. The aligned shot at save_36 stays above +2 up to c 5 in both placements; save_19 is under +2 for the run too
 (+1.1). The aligned shot falls toward 0, not below: dilution, as without the critic.
+
+## Fine lay one step at c = 7 in the reward, the coded form (2026-12-16)
+
+Asked by the developer: whether the coded corrections (potential c = 7 in the reward, decor) treat the swinging gun
+(S2). Same instrument and run, the corrected lay cell on delta; se all episodes / parity 1 / parity 2.
+
+**T1 lay not passed at c = 7: one cell of four under +2 (save_19, 0–60 m, +1.8 se). The potential raises that cell by
++3.0 se and lowers save_9 0–60 m by 1.4 se; it passes all four from c ≈ 10.**
+
+| cell | save | run | c 7 | c 10 |
+|---|---|---|---|---|
+| lay 0–60 m | 9 | **+4.0** / +2.7 / +2.9 | **+2.6** / +2.6 / +1.1 | |
+| lay 60–100 m | 9 | **+2.2** / +2.1 / +1.0 | **+4.3** / +2.4 / +3.6 | |
+| lay 0–60 m | 19 | −1.2 / +0.3 / −2.1 | +1.8 / +1.1 / +1.4 | **+2.0** / +1.1 / +1.7 |
+| lay 60–100 m | 19 | **+3.3** / +3.0 / +1.7 | **+4.3** / +2.3 / +4.4 | |
+| lay 0–60 m | 36 | −0.1 / +0.2 / −0.5 | −0.2 / +0.4 / −0.5 | |
+| lay 60–100 m | 36 | +0.9 / +1.4 / +0.0 | +1.5 / +1.4 / +0.7 | |
+
+- Reading before the critic learns $\Phi$; a critic that has learned it gives back the run's credit (Ng 1999).
+- Credit of the gesture, not behaviour: S2 is judged by T2-lay or T2 (yaw error near a target, sign flips).
+- S1 has no offline cell (far bands unreadable at side 500).

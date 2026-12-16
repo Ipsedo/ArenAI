@@ -50,6 +50,11 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
 - S4 correction, decor at the game's density (formulation gate, 2026-12-16, « Formes dans le carré des tanks »,
   « 1,875 × tanks, arrondi », « Tirage uniforme, comme aujourd'hui »): coded in `arenai_core/src/environment.cpp`,
   shared with the game; `docs/decisions.md` row. Changes the arena of every match: 570 save_36 is re-matched in it.
+- S3 correction A, stated by the developer (formulation gate, 2026-12-16): the hit pay handed back to the decisions of
+  the 3 s before the shot that closed the gun's 3D angle (turret and gun) toward the axis of the shot that hit (« selon
+  la vraie trajectoire de l'obus qui tient compte du relief »). T1 failed on every cell,
+  and so did its first form (flat heading toward the enemy hit, up to the landing)
+  (`K570/probes/flank_turn_hit_pay_redistribution.md`): not coded.
 - One training for all the corrections (training gate, 2026-12-16, « un entraînement coûte trop cher on lancera avec
   toutes les résolutions en même temps »): the corrections are confounded in it; T2 judges the whole, not each.
 - The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell removed; landed-shell bell
@@ -67,7 +72,7 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
 
 | piece | gate | options |
 |---|---|---|
-| R1 — one correction per symptom S1, S2, S3, stated by the developer (S4 decided) | formulation gate per correction | round-3 candidates (`KC`, last section): S1 / S2 range duels (never done, no refusal); S3 income on the nearest enemy (turn +2.0 to +6.9 se, brushes 2026-11-11), hit pay handed back to the angle-closing decisions (never tried) · the developer's own · leave |
+| R1 — one correction per symptom S1, S2, S3, stated by the developer (S4 decided) | formulation gate per correction | round-3 candidates (`KC`, last section): S1 / S2 range duels (never done, no refusal); S3 income on the nearest enemy (turn +2.0 to +6.9 se, aligned shot charged −2.7 se, refused 2026-11-11) · the developer's own · leave |
 | R2 — training / game gaps as causes | training gate per gap | episode horizon (30–33 s training vs 300 s match), decor per tank, 32 vs 16 tanks, side 1000 opened at 1.37 M; each a single-variable training against 570 |
 | O1 — the level-opening rule | formulation | the window in episodes → in decisions · the criterion « hit/shell stops rising » → another · the gate itself · leave |
 | O4 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count or equal spacing · match notes lead with side 1000 · flank-turn reading as the target-finding criterion · per-level hit/shell exported by the curriculum (CSV-only) |

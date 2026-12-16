@@ -12,7 +12,7 @@ modelled), m = r tan(e) the miss distance, h = HALF_SIZE; pi(r) the settled-gun 
   D potential : D + gamma Phi' - Phi,  Phi = s P
   E ready     : can_fire P + D
 `inf` = the dense term alone.
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: each candidate at each w, blur 0, whole rewards.
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: each candidate at each w, blur 0, whole rewards.
 """
 
 import argparse

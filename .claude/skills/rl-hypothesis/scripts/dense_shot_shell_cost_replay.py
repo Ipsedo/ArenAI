@@ -20,7 +20,7 @@ Rules (stated before reading):
           on each parity, and on all episodes at saves 2 and 19
   cost  : passes iff shots under 0.3 are charged beyond -2 se at saves 2 / 19 / 36, shots above 0.5 stay paid
           beyond +2 se at save_36 (all episodes and each parity), and the mean shell of saves 0 and 2 is paid >= 0
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: every dense and cost row, r = the event reward.
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: every dense and cost row, r = the event reward.
 """
 
 import argparse

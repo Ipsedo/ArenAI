@@ -31,7 +31,7 @@ Known answers first (stop if not met): the run's reward on `save_36_side500_ep16
 aligned shot under 100 m and +0.5 se for the shot 20 deg or more off (`replacement_reward_replay.py`, recorded);
 rebuilt gun elevation equals the exported one (p95 under 0.1 deg); rebuilt bearing and range of the nearest equal
 the exported yaw and distance (median gaps under 1 deg and 1 m).
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: each candidate at each w, `4 seconds` on the event reward.
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: each candidate at each w, `4 seconds` on the event reward.
 """
 
 import argparse

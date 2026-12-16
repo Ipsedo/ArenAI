@@ -8,7 +8,7 @@ Rewards replayed, added to the run's reward: b I + c F on a grid of (b, c),
 and B in its archived form, I = -|y_{t+1}| / 180 on the exported yaw error to the nearest (flat), alone.
 Credit, cells and rule of `hit_pay_redistribution_replay.py`; `fire 20 off` read too (a bias would show there).
 Verdict per reward: turn (S3), corrected lay one step (S2), aligned shot kept.
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: the whole grid and flat B, on the event reward.
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: the whole grid and flat B, on the event reward.
 """
 
 import argparse

@@ -15,7 +15,7 @@ Rule (plan `2026-12-16_dense-reward` T1, stated before reading), a cell passes a
   kept   fire aligned < 100 m, lambda-return                           > +2 at save_36 and at save_9 or save_19
 Known answers first (stop if not met): the run's reward on the known export (`dense_candidates_replay.known_answer`);
 the oracle income -|y_{t+1}| / 180 passes the turn cells and the corrected lay one step at save_19.
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: A (3D) and its first form (flat) on the event reward.
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: A (3D) and its first form (flat) on the event reward.
 """
 
 import argparse

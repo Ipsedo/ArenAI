@@ -10,7 +10,7 @@ plus c (gamma Phi' (1 - end) - Phi), Phi = -(1 / pi) sum_j w_j eps_j over the ot
 c* = slope of the run's discounted return (gamma, critic-free) on Phi; read at c* and at the limit (the potential alone);
 the nearest form also at SWEEP, added to A half / half and to the run's reward alone.
 Credit, cells and rule of `hit_pay_redistribution_replay.py`.
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: every reward above but `run`, on the event reward.
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: every reward above but `run`, on the event reward.
 """
 
 import argparse

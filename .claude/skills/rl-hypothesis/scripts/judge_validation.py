@@ -22,7 +22,7 @@ Exports, credit and rule of `dense_candidates_replay.py` (side 500 saves 9 / 19 
    Read on fire 20 deg off, fire at a decor shape, fire at an empty centre, fire aligned < 100 m. Confounds: 574 / 575
    trained under a cubic command and 561 under the refill era (its empty-reserve penalty and respawn not replayable on
    570's exports, the only ones with positions and rewards); one seed each.
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: 561 on the event reward, 574 and 575 whole.
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: 561 on the event reward, 574 and 575 whole.
 """
 
 import argparse

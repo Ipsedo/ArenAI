@@ -16,7 +16,7 @@ Read for each w of WEIGHTS (inf = the muzzle term alone):
 Rule (stated before reading): w passes iff shots under q 0.3 are charged beyond -2 se at saves 2 / 19 / 36, shots
 above q 0.5 stay paid beyond +2 se at save_36, and the mean shell of saves 0 and 2 is paid 0 or more. `strict` asks
 the threshold of all episodes and of each parity, `pooled` of all episodes only.
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: event + w f (2q - 1), q by table, each w of WEIGHTS.
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: event + w f (2q - 1), q by table, each w of WEIGHTS.
 """
 
 import argparse

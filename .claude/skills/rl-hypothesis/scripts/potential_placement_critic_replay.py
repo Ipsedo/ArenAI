@@ -13,7 +13,7 @@ F = gamma Phi' (1 - end) - Phi, Phi the nearest-enemy real-trajectory potential 
 Credit = slope of the gesture's noise on the advantage, se robust inside a tank life; turn and fire on the advantage,
 corrected lay on delta (one step). Rule of `hit_pay_redistribution_replay.py`. Share = var of the part c F adds to the
 advantage / var of the advantage. Known answer: the run's advantage slope on the critic-free return (value fit).
-Exposes `start_rewards(d, s, ground, event)` for `start_retest.py`: `reward c` on the event reward only (`advantage c`
+Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: `reward c` on the event reward only (`advantage c`
 adds to the advantage, not to the reward).
 """
 

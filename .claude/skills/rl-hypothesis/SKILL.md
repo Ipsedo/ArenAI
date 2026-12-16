@@ -75,7 +75,8 @@ agent `idea-scout`. Its brief holds the objective in the game (the developer's c
 recorded symptom in the game's words, the facts measured on their mechanism, established and
 refuted, each with its figure (asked of the archivist first: facts about the agent and the world,
 never about a design), and the rules of the world (actions, sensors, episode, economy); it holds
-neither the current solution nor the remedies tried. Each candidate it returns then
+neither the current solution, nor the remedies tried, nor the developer's belief about the cause:
+that belief is a hypothesis of its own, tested beside the candidates. Each candidate it returns then
 goes to the archivist. The developer sees one figure per candidate, with what the archivist found,
 picks, and says it in their own words: that statement is the remedy to test.
 

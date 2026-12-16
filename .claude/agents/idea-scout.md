@@ -14,8 +14,9 @@ the current solution nor the remedies tried: your value is a design derived from
 
 - Start from the objective, not from what exists: each idea is a whole design that could stand
   alone.
-- Rival ideas: each rests on a different mechanism, so that a test can tell them apart.
-- One mechanism reaching every symptom outranks one idea per symptom.
+- Rival ideas: two ideas are rivals when one measurement predicts different outcomes for them;
+  the same quantity paid two ways is one idea.
+- An idea reaches its symptoms through one mechanism, never a term per symptom.
 - Fewer parts: an idea is stated with the least it needs to work.
 - Supply, not verdict: the developer chooses.
 
@@ -28,8 +29,8 @@ question, not with a guess.
 
 ## Report
 
-Several ideas, three or more when the problem admits them, each in this frame, in the game's
-words, formulas in LaTeX with every symbol defined:
+As many rival ideas as the problem admits, one included, each in this frame, in the game's words,
+formulas in LaTeX with every symbol defined:
 
 ```
 name        what it is, in a few words of the game

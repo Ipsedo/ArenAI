@@ -21,7 +21,7 @@ using namespace arenai::agent;
 namespace {
     constexpr float HIT_REWARD_SCALE = 3.f;
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
-    constexpr float AIM_POTENTIAL_SCALE = 7.f;
+    constexpr float AIM_POTENTIAL_SCALE = 1.f;
 }// namespace
 
 namespace arenai::agent {

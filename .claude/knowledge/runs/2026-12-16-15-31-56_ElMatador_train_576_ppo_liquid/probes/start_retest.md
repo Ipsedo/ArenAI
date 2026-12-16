@@ -90,3 +90,18 @@ largest margin = the lowest all-episodes credit of the aligned shot and the turn
 - Best: the potential alone, c = 0.5 (shot +3.5 / +4.5, halves ≥ +1.9; turn +12.6) and c = 1 (shot +3.5 / +4.0,
   halves ≥ +1.6; turn +21.9), tied on the rule. The income never raises the margin at a given c.
 - Script: disposable, `start_retest.Judge` on this grid (2 min).
+
+## 576's coded potential rescaled (2026-12-16)
+
+The decor export's own shaping (reward − event, the coded potential at c = 7, decor and wreck clearance included)
+scaled by c / 7, same judge, decor export only. Script: disposable (30 s).
+
+| coded c | aligned shot | turn 0–60 m | turn 60–100 m | verdict |
+|---|---|---|---|---|
+| 0.5 | +4.29 / +3.77 / +2.53 | +13.01 | +15.56 | passes |
+| 1 | **+3.70 / +3.00 / +2.32** | **+20.49** | **+22.06** | passes |
+| 3 | +1.55 / +0.80 / +1.38 | +25.21 | +24.86 | fails |
+| 7 | +0.16 / −0.31 / +0.57 | +25.31 | +24.63 | fails |
+
+- The coded potential agrees with the replayed one at c = 1 (shot +3.70 vs +4.02 se, turn +20.5 vs +21.1); at c = 3
+  it fails where the replayed one passed (+1.55 vs +2.1): the decor and wreck clearance cost the shot more.

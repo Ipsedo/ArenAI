@@ -188,3 +188,45 @@ about the shapes » is refuted up to save_36; from save_36 to save_56 the fall i
 The level reached, 0.06 per encounter, still empties the reserve of side 1000, where the tank
 spends minutes with shapes and no enemy near. Scope: train rules, sampled, one seed; the count of
 encounters per save is not measured.
+
+## What the shapes weigh under train rules: shells, empty reserve, levels (2026-12-16)
+
+Left open above: the count of encounters. Read on the same exports, over every decision of their
+CSV (`centre_shape_fire.py`, last three lines per export; frame sampling scaled back; ± sd over a
+bootstrap of episodes; train rules, 32 tanks, sampled actions, one seed). Known answer: the shells
+counted on `save_36_side1000_shapes4` are the 1 843 of the probe's log, and the shares of sure fire
+above are reproduced.
+
+| | s9 side 500 | s19 side 500 | s36 side 500 (two exports) | s56 side 500 | s36 side 1000 (4 episodes) |
+|---|---|---|---|---|---|
+| shells per tank-episode | 18.0 | 24.2 | 25.5 / 24.3 | 24.2 | 14.4 |
+| of them, with a shape in the centre and no enemy in the field (↓) | 0.015 ± 0.003 | 0.017 ± 0.003 | 0.018 ± 0.002 / 0.017 ± 0.002 | 0.022 ± 0.003 | 0.050 ± 0.018 |
+| the same, shells per tank-episode (↓) | 0.27 | 0.41 | 0.45 / 0.42 | 0.52 | 0.72 |
+| of them, with no enemy and no wreck within 22.5° (↓) | 0.112 ± 0.006 | 0.070 ± 0.005 | 0.058 ± 0.003 / 0.057 ± 0.004 | 0.081 ± 0.005 | 0.186 ± 0.025 |
+| tank-episodes that run dry | 0.921 | 0.677 | 0.641 / 0.592 | 0.622 | 0.914 |
+| decisions with the gun within 2° of an enemy under 100 m spent with an empty reserve | 0.780 | 0.756 | 0.630 / 0.716 | 0.863 | 0.897 |
+
+- The shapes take 0.015–0.022 of the shells at side 500 at every save, 0.27–0.52 shell per
+  tank-episode, not falling from save_9 to save_56 while the share of sure fire per encounter falls
+  3.6 times: the tank meets more shapes as the episodes lengthen (ready decisions with nothing in
+  the field 0.17 → 0.28 of the ready ones, a shape in the centre 0.016 → 0.036).
+- The reserve is empty under train rules too: 0.59–0.92 of the tank-episodes run dry and 0.63–0.90
+  of the decisions with a tank on target under 100 m are spent dry. « A shell lost on a shape
+  costs nothing in training because the reserve never empties » is refuted; the shells that empty
+  it there leave toward tanks (0.61–0.82 of the shells with an enemy within 5°).
+- The fire at a shape is not tied to the episode's start at save_36: sure fire with a shape in the
+  centre 0.045 / 0.063 / 0.074 at decisions 0–10 / 10–100 / 100–300 (n 67 / 1 035 / 528, side 500,
+  all frames), empty centre 0.001 throughout. At save_56 the first 10 decisions read 0.312 with a
+  shape (n 77) and 0.106 with an empty centre (n 838).
+- Levels (`curriculum.cpp`, geometric bounds of the side: 250 / 334 / 445 / 595 / 794 / 1 060 /
+  1 414; run's `metrics.csv`): at save_36 (985 k) four levels are open, sides 250–794, mean side of
+  the last 30 k 468; the level that holds the game's side 1000 (794–1 060) opens at 1 371 k. The
+  120 shapes are spread over a fixed 2 000 × 2 000 m square whatever the side
+  (`arenai_core/src/environment.cpp`): 0.23 shape per tank inside a side-500 arena of 32 tanks,
+  1.9 inside the game's side 1000 with 16 tanks, 8 times more.
+
+Reading: in what the training sees, the shapes are one shell in fifty; the same share of sure
+fire per encounter meets 8 times more shapes per tank in the game. Not established: that this
+weight is why the fall stops at 0.06 (a lead: no variable was changed), and what credit the
+decision to fire at a shape receives. Scope: probe at fixed sides 500 and 1000, not the training's
+own rollouts; the shape is the image proxy.

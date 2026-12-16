@@ -61,6 +61,9 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
   (`K570/probes/flank_turn_trajectory_potential.md`): not coded.
 - S3, income B vs potential vs both (developer's question, 2026-12-16): neither suffices, both no better; every weight
   that credits the turn dilutes the aligned shot at save_9 (`K570/probes/flank_turn_income_vs_potential.md`).
+- S3, the potential in the reward vs in the advantage, on PPO's advantage with 570's critic (developer, 2026-12-16):
+  same trade-off — turn from c ≈ 7 / 10, aligned shot at save_9 under +2 from c ≈ 2
+  (`K570/probes/potential_placement_critic.md`).
 - One training for all the corrections (training gate, 2026-12-16, « un entraînement coûte trop cher on lancera avec
   toutes les résolutions en même temps »): the corrections are confounded in it; T2 judges the whole, not each.
 - The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell removed; landed-shell bell

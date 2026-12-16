@@ -19,13 +19,14 @@ known pair: the event reward credits the aligned shot (+3.2 / +4.6 se, nodecor /
   and `fd9f338e`). No `_centre.csv`: the fire-at-a-shape / fire-at-nothing cells are not readable on them.
 - Advantage and rule of `start_evaluator_validation.py`: GAE on r / σ_R with the untrained critic, credit = slope of
   the gesture's noise, se robust within a tank life, all episodes > +2 se and both halves > 0.
-- Validated cell: aligned shot < 2°, < 100 m. Turn and fine-lay cells at the start: no label yet.
+- Cells: aligned shot < 2°, < 100 m (validated); flank turn 0–60 and 60–100 m (oracle income passes them on both
+  exports, `K576/probes/start_positive_control.md`). Fine-lay cells: dropped, the oracle fails them.
 
 ## Ideas to re-test (reward as stated in the script)
 
 | # | idea | script |
 |---|---|---|
-| 1 | $f(2q-1)$ in place of the hit pay; armed rent $aD$ | `reward_redesign_replay.py` |
+| 1 | $f(2q-1)$ in place of the hit pay; armed rent $aD$ | rebuilt (570 `save_36_reward_ideas.md`) |
 | 2 | muzzle-judged shot added to the event reward, weight $w$ | `muzzle_shot_removal.py` |
 | 3 | dense simulated-shot note + shell cost paid at landing $(A, c)$ | `dense_shot_shell_cost_replay.py` |
 | 4 | three whole dense rewards, idea-scout round 1 | `dense_candidates_replay.py` |
@@ -47,18 +48,19 @@ known pair: the event reward credits the aligned shot (+3.2 / +4.6 se, nodecor /
 - E3, turn and fine-lay cells (behaviour gate, 2026-12-16, « Contrôle d'abord »): read only once the oracle income
   $-\lvert y_{t+1}\rvert/180$ passes them on both exports.
 
+- E4, wiring (behaviour gate, 2026-12-16, « Un juge, 10 recettes »): each idea's script exposes its reward only; one
+  script `start_retest.py` applies the start evaluator's advantage and rule and gives the verdict per idea.
+- E5, idea 1 (2026-12-16, « Reconstruire »): rebuilt as described in 570's `save_36_reward_ideas.md` — $q$ the
+  export's hit / shell table by angle and distance fitted on the other parity, $D$ = 0.17 × landed hits.
+
 ## Open
 
 None.
 
 ## Steps left
 
-1. **→ Positive control of the turn and lay cells at the start**: oracle income on both exports, < 1 min; a cell it
-   fails is dropped.
-2. A shared loader for the start exports in `start_evaluator_validation.py`; each script of the table takes
-   `--probes` / `--exports` to read them; `pytest -q .claude/skills` green.
-3. Ideas 1–10 replayed, one archive note per idea under `K576/probes/`; `INDEX.md` lines.
-4. `2026-12-16_dense-reward.md` rewritten: T1 = this evaluator; its S3 / S4 conclusions re-read.
+1. **→ `2026-12-16_dense-reward.md` rewritten**: T1 = this evaluator; its S3 / S4 conclusions re-read against
+   `K576/probes/start_retest.md`.
 
 ## Tests
 

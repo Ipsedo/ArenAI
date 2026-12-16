@@ -11,3 +11,6 @@
 
 ## Established facts
 
+- Row 24 of `metrics.csv` (2026-12-16 22:19): hit 0.034 flat like 576 (0.048) vs 570 0.208 at the same row; kill/ep
+  0.0 vs 570 5.19; `phi_share` 0.86 at c = 1 (576: 1.01 at c = 7). The start removal test's pass of c = 1 (aligned
+  shot +3.7 se coded) did not predict learning. 577 vs 576 differ by c alone; both carry the decor, 570 does not.

@@ -88,3 +88,55 @@ noise on the λ-return, in standard errors; the event reward in brackets):
 - A run that separates the supervision from the 4-block CNN.
 - Candidate B on « hits only close »; any candidate as a cause of the four at once.
 - The gradient share of the virtual shell on 575.
+
+## A dense reward in place of the event reward: what was trained, five candidates (2026-12-16)
+
+Asked by the developer (« Des idées d'abord »; the event pay « un legacy de l'ancien reward »
+that « essaie de représenter des buts du jeu »). Sources: agent `archivist` (read-only, nothing
+launched), agent `idea-scout` (blind to the reward and to the archive; designs, nothing measured).
+`R570` = `K/runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid`, `R574` =
+`K/runs/2026-12-13-21-52-42_ElMatador_train_574_ppo_liquid`.
+
+**A game training whose whole reward is dense, with no event term, was never done: every reward
+read (7 commits of 608 on the reward files) holds a hit and a death term.**
+
+| what replaced the event pay | runs | result |
+|---|---|---|
+| hit pay → landed-shell bell; kill, received, death kept | 574 | game save_20 side 500: dry at 30 s 0.04 ± 0.06, hit / shell 0.55 ± 0.06, kills / tank 0.32, 0 impacts on the idle player (cubic command; bell potential × 3 beside it) |
+| hit → predicted hit paid at the fire decision | 485 | no result recorded |
+| hit and per-shell aim centred on a running mean | 477, 481–484 | 481: fire 0.56 → 0.004 / s in 50 k |
+| canon heads credited by a potential alone, events for the other heads | 509, 510, 513–522, 544–549 | 8 of 8 reach side 1000; game 546 save_20 hits / tank 2.4 / 5.4 against 552 save_41 4.8 / 9.3 |
+
+Every other dense form of the table above sat beside the events; the miss-distance term removed
+2026-11-06 too (`e78fd82d`). Never trained as a reward: the enemy kept in the field of view, the
+time on target, a search bonus, a health differential or a survival per decision; no approach or
+distance term since run 293. The one dense form inside the GAE and the critic on the base's
+environment is 567 (potential × 0.3): save_32, off-field turn credit −0.009 / +0.002 at λ 0.95,
+absorption by the critic not read, label « vise et touche de loin », « vide sa réserve très
+vite ».
+
+Candidates. $e$ = angle of the gun axis off the ballistic firing solution on a visible enemy (lead
+included), $\theta = \arctan(R / d)$ the angle inside which the shell hits ($R$ tank half-size, $d$
+range), aim level $\ell = \ln(\pi / \max(e, \theta)) / \ln(\pi / \theta)$, maximum over the
+enemies in line of sight, 0 with none; $n$ shells left; $h$, $k$, $b$, $x$ = hits landed, kills,
+hits received, death at the decision; $H$, $K$, $B$, $X$, $c$ constants.
+
+| # | reward per decision | closest trained | read against it | never measured |
+|---|---|---|---|---|
+| 1 « ennemi tenu sous le canon » | $[n > 0]\,c\,\ell + H h + K k$ | 575 (income at every decision, no armed gate, 2 m bell, events kept): game save_11 side 500 dry at 30 s 0.65 ± 0.09 against 0.33, label « désastreux » at save_41, three changes confounded; 562: the maximum over enemies in sight saturates (mean 0.20 at every save), « balaie sans cesse » | 570 save_36, the armed simulated-shot note alone (bell): turn +1.4 / +0.3 / +1.6 se, fine lay +1.1 / +0.4 / +1.1 (`R570/probes/save_36_dense_shot_shell_cost.md`); a pay « while the tank holds a shell » charges the trigger at save_0 (−2.0 to −2.6 se) | the log profile on one combined angle with a range-dependent floor; an armed-gated income in a game training |
+| 2 « chaque degré gagné vers le tir » | $H h + K k - B b - X x + c\,[\gamma \ell' - \ell]$ | 472, 473, 486–507, 523 / 524, 561–563, 567 | 567 save_32: turn credit above, ≤ 0.013 at infinite scale; 570 save_36: GAE + F equals GAE alone at scale 1 (`R570/probes/save_36_nearest_potential.md`) | a trained log profile; a potential with the lead |
+| 3 « chaque obus noté à sa distance de passage » | $c \sum_s \ell^\ast_s$ over the shells ending their flight, $\ell^\ast$ judged at the firing decision in hindsight | 574 (row above) | mean shot paid above 0 ⟹ dump (478, 483), under 0 ⟹ extinction (465, 471, 487); 570 save_36: the bell alone charges no bad shot and no pair credits the turn or the lay; 571 save_48: no shell-attached variant credits the turret | — |
+| 4 « secondes jusqu'au coup au but » | events $+ \gamma\Phi' - \Phi$, $\Phi = c\,[n > 0]\,\gamma^{T / 0.1\,s}$, $T$ the shortest drive + turn + shell flight to a hit | none | turret part: time-to-lay potential replayed on 571 save_48, turn +1.5 / +1.9 / +0.1 se, fine lay ≤ 1.3 se (`R574/probes/limit_dense_credit.md`, cubic). Approach oracle, 550 save_28, game side 1000: hits / tank 5.22 ± 1.66 → 7.73 ± 1.19, kills / tank 0.23 → 0.50 (`K/comparisons/2026-11-25_game-funnel-no-approach.md`) | any potential with the drive since run 293; the sampled drive command is not in the probe export |
+| 5 « qui tient qui » | $c \sum_j ([n > 0]\,\ell_j - [n_j > 0]\,\ell'_j) + H (h - b) - X x$, $\ell'_j$ the level of enemy $j$ on the tank | none | hit + received as the whole reward, 571 save_4 / 573: turn and lay under 2.5 se | the $-\ell'_j$ term; whether an enemy's lay on the tank is readable from the inputs |
+
+- The log profile was coded (`68293724`) and replayed on 561 save_33, never trained: constant
+  credit per halving; its drowning of the yaw credit came from an elevation term with its own
+  0.5° floor (elevation jitter 0.87° per step). A flat top inside the hit radius was trained and
+  removed 2026-11-14 (« no aim gradient under ~1.7° at 100 m », 509–513). 570 save_36 fires at a
+  true combined error of 2.2–2.9° (median, `R570/probes/save_36_far_cause.md` §14).
+- Against the scout's « no reward reaches the swing if it is sampled noise »: on 570 save_36 the
+  mean action swings as much (sign flips 0.56 against 0.59) and the mean command corrects 1.8 ×
+  the yaw error per decision (§16).
+- Against « the flank turn is out of the panorama's reach »: the turn is absent under 60 m, where
+  the tank spans 22 px (yaw command toward / away from a flank enemy 0.42 ± 0.03 / 0.39 ± 0.06,
+  570 save_36 in game, `K/runs/2026-12-14-18-45-18_ElMatador_train_575_ppo_liquid/matches/save_41.md`).

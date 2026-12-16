@@ -59,6 +59,8 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
   « Les trois, comparées » nearest / p = 1 / p = 2, « c ajusté au retour »): T1 failed; the nearest-enemy potential
   credits the turn from c ≈ 10 and keeps the aligned shot up to c ≈ 3, A costs the aligned shot and adds nothing
   (`K570/probes/flank_turn_trajectory_potential.md`): not coded.
+- S3, income B vs potential vs both (developer's question, 2026-12-16): neither suffices, both no better; every weight
+  that credits the turn dilutes the aligned shot at save_9 (`K570/probes/flank_turn_income_vs_potential.md`).
 - One training for all the corrections (training gate, 2026-12-16, « un entraînement coûte trop cher on lancera avec
   toutes les résolutions en même temps »): the corrections are confounded in it; T2 judges the whole, not each.
 - The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell removed; landed-shell bell

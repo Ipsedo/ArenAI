@@ -51,15 +51,14 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
   « 1,875 × tanks, arrondi », « Tirage uniforme, comme aujourd'hui »): coded in `arenai_core/src/environment.cpp`,
   shared with the game; `docs/decisions.md` row. Changes the arena of every match: 570 save_36 is re-matched in it.
 - S3 correction, an aim potential on the real trajectory (formulation gate, 2026-12-16: « Relief et décor », « Le plus
-  proche vivant », « Dans la récompense », « Toujours », « c = 7 »; behaviour gate: « Constante privée », « Φ moyen et
-  part »): $r'_t = r_t + c\,(\gamma\Phi_{t+1}(1 - \text{end}_t) - \Phi_t)$, $c$ = 7 private constant,
-  $\Phi_t = -\varepsilon_t / \pi$, $\varepsilon_t$ the 3D angle between the gun axis and the launch direction of the
-  ballistic arc to the nearest living enemy's chassis continued at its velocity over the flight, low arc if it clears
-  the relief and the decor shapes, else high arc, else $\pi$; counted with or without shells; in the reward (actor and
-  critic). Two CSV-only metrics: mean $\Phi$ per decision and the share of $cF$ in the reward variance. Joins the one
-  training (« Dans l'entraînement unique »). Evidence, 570 replays: with the critic the turn is credited from c ≈ 7
-  and the aligned shot at save_9 falls to +0.8 se (dilution, not a charge); the decor clearance was never replayed (no
-  shape positions in the exports); 568's advantage-only potential at 0.86–0.90 of the advantage variance came with an
+  proche vivant », « Dans la récompense », « Toujours », « c = 7 », « Épave = décor », « Φ = 0 » with no living enemy;
+  behaviour gate: « Constante privée », « Φ moyen et part »; design gate: « Liste d'ignorés », « γ de l'agent »,
+  « Nouvelle classe »): coded in `train_environment.cpp` (`aim_error.cpp`, `BaseTanksEnvironment::clears_scenery`,
+  `AbstractPhysicEngine::ray_cast(from, to, ignored)`, `AbstractTorchAgentFactory::discount_factor()`, CSV `phi`,
+  `phi_share`), `docs/decisions.md` row. Bench: +7 ms per decision of the environment step at 32 tanks (21.7 vs
+  14.7 ms). Joins the one training (« Dans l'entraînement unique »). Evidence, 570 replays: with the critic the turn
+  is credited from c ≈ 7 and the aligned shot at save_9 falls to +0.8 se (dilution, not a charge); the decor clearance
+  was never replayed (no shape positions in the exports); 568's advantage-only potential at 0.86–0.90 of the advantage variance came with an
   emptied reserve (`K570/probes/potential_placement_critic.md`, `flank_turn_income_vs_potential.md`).
 - S3, refuted by T1 on 570 and not coded: hit pay handed back to the angle-closing decisions (A, three forms); income
   B, alone or with the potential; distance-weighted means of the enemies (`K570/probes/flank_turn_*.md`).
@@ -87,22 +86,18 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
 
 ## Steps left
 
-1. **→ S3 potential**: skill `design-gate` on the surfaces it needs — the ground height (private in
-   `BaseTanksEnvironment`), a ray cast against the decor shapes in the physics, the enemies' velocities; then code in
-   `train_environment.cpp`, the two metrics (`get_csv_only_metrics`), tests, `final-check`, a smoke run in the
-   scratchpad timing the potential's cost per decision; `docs/decisions.md` row in the same commit.
-2. R1 / R2: the developer picks and states the corrections of S1, S2 in their words; agent `archivist`; the
+1. **→** R1 / R2: the developer picks and states the corrections of S1, S2 in their words; agent `archivist`; the
    evaluator J1 where it is valid. Against S4's correction, from the archive: 557 / 560, trained up to side 1000
    (≈ 0.94 shape per tank), still put 0.56 / 0.67 of their shells into the void at side 1000 (refill era, other CNN).
-3. The gates of a correction that passed: `design-gate` for a shared surface, behaviour gate for a metric or option.
-4. Code in `arenai_agent` (`train_environment`, curriculum or spawn rules), tests, skill `final-check`, a smoke run in
+2. The gates of a correction that passed: `design-gate` for a shared surface, behaviour gate for a metric or option.
+3. Code in `arenai_agent` (`train_environment`, curriculum or spawn rules), tests, skill `final-check`, a smoke run in
    the scratchpad.
-5. Homes in the commit that makes them true: `docs/decisions.md` rows, `USAGE.md` / `ARCHITECTURE.md`, harness scripts
+4. Homes in the commit that makes them true: `docs/decisions.md` rows, `USAGE.md` / `ARCHITECTURE.md`, harness scripts
    that read changed metrics.
-6. One tactical training of all the corrections (training gate on its protocol; the developer launches): the tree
+5. One tactical training of all the corrections (training gate on its protocol; the developer launches): the tree
    differs from `b32c5a84` by the corrections only; T2, 570 save_36 re-matched in the new arena.
-7. Game match, then the developer plays; label in `.claude/knowledge/game_labels.md`.
-8. O1, O4 through their gates.
+6. Game match, then the developer plays; label in `.claude/knowledge/game_labels.md`.
+7. O1, O4 through their gates.
 
 ## Tests
 

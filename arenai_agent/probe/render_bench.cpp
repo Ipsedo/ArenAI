@@ -82,7 +82,9 @@ int main(const int argc, char **argv) {
     agent::TrainTankEnvironment env(
         std::move(graphics_backend), nb_tanks,
         std::filesystem::path(parser.get<std::string>("--resources_folder")), wanted_frequency,
-        1 << 30, parser.get<int>("--vision_num_threads"), parser.get<int>("--action_repeat"));
+        1 << 30, parser.get<int>("--vision_num_threads"), parser.get<int>("--action_repeat"),
+        // the bench reads no reward
+        1.f);
     env.seed(static_cast<unsigned int>(parser.get<int>("--seed")));
 
     const auto reset_states = env.reset(spawn_side, spawn_side, model::GAME_SHELL_ECONOMY);

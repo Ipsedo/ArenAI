@@ -87,6 +87,9 @@ namespace arenai::core {
 
         const ArenaTerrain &arena_terrain() const;
 
+        // true when [from, to] crosses neither the relief, a decor shape nor a wreck
+        bool clears_scenery(glm::vec3 from, glm::vec3 to) const;
+
         // applies the actions and steps the physics (no rendering)
         void advance_frame(float time_delta, const std::vector<Action> &actions);
 

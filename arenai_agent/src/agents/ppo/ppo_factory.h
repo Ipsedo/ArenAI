@@ -22,6 +22,8 @@ namespace arenai::agent {
 
         nlohmann::json get_config() const override;
 
+        float discount_factor() const override;
+
     private:
         nlohmann::json config;
         // triad built once, sharing actor + rollout_buffer

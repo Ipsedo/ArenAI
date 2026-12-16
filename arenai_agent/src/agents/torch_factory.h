@@ -23,6 +23,9 @@ namespace arenai::agent {
         virtual std::shared_ptr<AbstractTrainer> get_trainer() = 0;
 
         virtual nlohmann::json get_config() const = 0;
+
+        // the agent's gamma: the discount its returns and the reward's aim potential share
+        virtual float discount_factor() const = 0;
     };
 
 }// namespace arenai::agent

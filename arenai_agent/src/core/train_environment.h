@@ -10,6 +10,7 @@
 #include <arenai_core/environment.h>
 
 #include "../metrics/metric.h"
+#include "../metrics/variance_share_metric.h"
 #include "./episode_shooting.h"
 
 namespace arenai::agent {
@@ -54,7 +55,8 @@ namespace arenai::agent {
         TrainTankEnvironment(
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend, int nb_tanks,
             const std::filesystem::path &android_assets_path, float wanted_frequency,
-            int max_episode_steps, int vision_num_threads, int action_repeat);
+            int max_episode_steps, int vision_num_threads, int action_repeat,
+            float discount_factor);
 
         std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
         step(float time_delta, const std::vector<core::Action> &actions) override;
@@ -90,6 +92,10 @@ namespace arenai::agent {
         float wanted_frequency;
         int action_repeat;
         int nb_tanks;
+        float discount_factor;
+
+        // aim potential of each tank at the last decision, empty until the episode's first step
+        std::vector<float> potentials;
 
         // physics frames since the reset (max_episode_steps is in frames too)
         int nb_steps;
@@ -121,6 +127,10 @@ namespace arenai::agent {
         std::shared_ptr<AbstractMetric> hit_metric;
         std::shared_ptr<AbstractMetric> kill_metric;
 
+        // aim potential at each decision, and its shaping's share of the reward variance
+        std::shared_ptr<AbstractMetric> potential_metric;
+        std::shared_ptr<VarianceShareMetric> potential_share_metric;
+
         int nb_kills_episode;
         int nb_fires_episode;
         int nb_hits_episode;
@@ -133,6 +143,9 @@ namespace arenai::agent {
         bool are_all_dry();
 
         void add_dry_share();
+
+        // -aim error / pi per tank, toward the nearest living enemy led over the shell's flight
+        std::vector<float> aim_potentials();
     };
 
 }// namespace arenai::agent

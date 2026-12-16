@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <set>
 
 #include <glm/gtc/matrix_transform.hpp>
@@ -185,9 +187,18 @@ namespace arenai::core {
         for (const float offset: {0.f, retry_offset})
             if (const auto hit = physic_engine->ray_cast(
                     glm::vec3(x + offset, 300.f, z + offset),
-                    glm::vec3(x + offset, -300.f, z + offset)))
+                    glm::vec3(x + offset, -300.f, z + offset), {}))
                 return hit->y;
         return terrain_max_y;
+    }
+
+    bool BaseTanksEnvironment::clears_scenery(const glm::vec3 from, const glm::vec3 to) const {
+        std::vector<std::shared_ptr<model::Item>> living_tanks_items;
+        for (const auto &tank: tanks)
+            if (!tank->is_dead())
+                std::ranges::copy(tank->get_items(), std::back_inserter(living_tanks_items));
+
+        return !physic_engine->ray_cast(from, to, living_tanks_items).has_value();
     }
 
     std::vector<State> BaseTanksEnvironment::reset(

@@ -6,12 +6,14 @@
 #include <numeric>
 
 #include <arenai_agent/file_reader.h>
+#include <arenai_model/constants.h>
 #include <arenai_utils/cache.h>
 #include <arenai_utils/singleton.h>
 #include <arenai_view/backend.h>
 #include <arenai_view/camera.h>
 
 #include "../metrics/mean_metric.h"
+#include "./aim_error.h"
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -19,6 +21,7 @@ using namespace arenai::agent;
 namespace {
     constexpr float HIT_REWARD_SCALE = 3.f;
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
+    constexpr float AIM_POTENTIAL_SCALE = 7.f;
 }// namespace
 
 namespace arenai::agent {
@@ -26,14 +29,15 @@ namespace arenai::agent {
     TrainTankEnvironment::TrainTankEnvironment(
         const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend, const int nb_tanks,
         const std::filesystem::path &android_assets_path, const float wanted_frequency,
-        const int max_episode_steps, const int vision_num_threads, const int action_repeat)
+        const int max_episode_steps, const int vision_num_threads, const int action_repeat,
+        const float discount_factor)
         : BaseTanksEnvironment(
               std::make_shared<DesktopAssetFileReader>(android_assets_path), graphics_backend,
               nb_tanks, wanted_frequency, vision_num_threads, false),
           wanted_frequency(wanted_frequency), action_repeat(action_repeat), nb_tanks(nb_tanks),
-          nb_steps(0), done(nb_tanks, false), already_done(nb_tanks, false),
-          max_episode_steps(max_episode_steps), nb_hits_per_tanks(nb_tanks, 0),
-          nb_kills_per_tanks(nb_tanks, 0),
+          discount_factor(discount_factor), nb_steps(0), done(nb_tanks, false),
+          already_done(nb_tanks, false), max_episode_steps(max_episode_steps),
+          nb_hits_per_tanks(nb_tanks, 0), nb_kills_per_tanks(nb_tanks, 0),
           reward_metric(
               std::make_shared<MeanMetric>("r", 4 * nb_tanks * max_episode_steps, 1, true)),
           reward_hit_metric(
@@ -46,8 +50,12 @@ namespace arenai::agent {
           dry_metric(std::make_shared<MeanMetric>("dry", 256, 2)),
           fire_metric(std::make_shared<MeanMetric>("fire", 256, 2)),
           hit_metric(std::make_shared<MeanMetric>("hit", 16, 2, true)),
-          kill_metric(std::make_shared<MeanMetric>("kill", 16, 1)), nb_kills_episode(0),
-          nb_fires_episode(0), nb_hits_episode(0) {}
+          kill_metric(std::make_shared<MeanMetric>("kill", 16, 1)),
+          potential_metric(
+              std::make_shared<MeanMetric>("phi", 4 * nb_tanks * max_episode_steps, 3)),
+          potential_share_metric(
+              std::make_shared<VarianceShareMetric>("phi_share", 4 * nb_tanks * max_episode_steps)),
+          nb_kills_episode(0), nb_fires_episode(0), nb_hits_episode(0) {}
 
     std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
     TrainTankEnvironment::step(const float time_delta, const std::vector<core::Action> &actions) {
@@ -61,6 +69,8 @@ namespace arenai::agent {
         std::vector nb_hits_per_tank(nb_tanks, 0);
 
         add_dry_share();
+
+        if (potentials.empty()) potentials = aim_potentials();
 
         int nb_frames = 0;
 
@@ -125,6 +135,19 @@ namespace arenai::agent {
             rewards[i] += (HIT_REWARD_SCALE - 1.f) * reward_details[i].hit
                           + (RECEIVED_REWARD_SCALE - 1.f) * reward_details[i].received;
         }
+
+        // c (gamma Phi' (1 - end) - Phi)
+        const auto next_potentials = aim_potentials();
+        for (int i = 0; i < nb_tanks; i++) {
+            if (already_done[i]) continue;
+            const float next = done[i] || truncated[i] ? 0.f : next_potentials[i];
+            const float shaping = AIM_POTENTIAL_SCALE * (discount_factor * next - potentials[i]);
+            rewards[i] += shaping;
+
+            potential_metric->add(potentials[i]);
+            potential_share_metric->add(shaping, rewards[i]);
+        }
+        potentials = next_potentials;
 
         render_frame(true);
         auto states = read_states();
@@ -203,6 +226,8 @@ namespace arenai::agent {
 
         nb_fires_episode = 0;
         nb_hits_episode = 0;
+
+        potentials.clear();
     }
 
     std::vector<model::RewardDetail> TrainTankEnvironment::last_step_reward_details() const {
@@ -330,6 +355,52 @@ namespace arenai::agent {
             });
     }
 
+    std::vector<float> TrainTankEnvironment::aim_potentials() {
+        const auto clears = [this](const glm::vec3 from, const glm::vec3 to) {
+            return clears_scenery(from, to);
+        };
+
+        return apply_on_enemies<std::vector<float>>(
+            [&clears](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
+                constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
+
+                std::vector<float> result(tanks.size(), 0.f);
+
+                for (int i = 0; i < tanks.size(); i++) {
+                    if (tanks[i]->is_dead()) continue;
+
+                    const auto canon_matrix = tanks[i]->get_canon()->get_model_matrix();
+                    const auto pivot = glm::vec3(canon_matrix * origin);
+
+                    std::shared_ptr<model::Item> nearest;
+                    float nearest_distance = 0.f;
+                    for (int j = 0; j < tanks.size(); j++) {
+                        if (j == i || tanks[j]->is_dead()) continue;
+                        const auto chassis = tanks[j]->get_chassis();
+                        const float distance =
+                            glm::distance(glm::vec3(chassis->get_model_matrix() * origin), pivot);
+                        if (!nearest || distance < nearest_distance) {
+                            nearest = chassis;
+                            nearest_distance = distance;
+                        }
+                    }
+
+                    // no living enemy: nothing to aim at
+                    if (!nearest) continue;
+
+                    const auto target =
+                        glm::vec3(nearest->get_model_matrix() * origin)
+                        + nearest->get_linear_velocity() * nearest_distance / model::SHELL_SPEED;
+                    const auto axis =
+                        glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
+
+                    result[i] = -aim_error(pivot, axis, target, clears) / std::numbers::pi_v<float>;
+                }
+
+                return result;
+            });
+    }
+
     std::vector<std::optional<WreckSighting>> TrainTankEnvironment::wreck_sightings() {
         return apply_on_enemies<std::vector<std::optional<WreckSighting>>>(
             [](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
@@ -427,7 +498,7 @@ namespace arenai::agent {
 
     std::vector<std::shared_ptr<AbstractMetric>>
     TrainTankEnvironment::get_csv_only_metrics() const {
-        return {episode_step_mean_nb_metric};
+        return {episode_step_mean_nb_metric, potential_metric, potential_share_metric};
     }
 
 }// namespace arenai::agent

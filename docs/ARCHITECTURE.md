@@ -279,7 +279,7 @@ classDiagram
     class AbstractPhysicEngine {
         <<interface>>
         +step(delta)
-        +ray_cast(from, to) vec3
+        +ray_cast(from, to, ignored) vec3
         +get_items() Item[]
         +remove_bodies_and_constraints()
         +get_item_factory() ItemFactory
@@ -407,6 +407,7 @@ classDiagram
         #render_frame(with_visions)
         #tick_frame()
         #read_states() State[]
+        #clears_scenery(from, to) bool
         #on_draw(model_matrices)*
         #on_reset_physics(engine)*
         #on_reset_drawables(engine)*
@@ -632,7 +633,7 @@ sequenceDiagram
 |---|---|
 | `include/arenai_agent/` | what the game needs: `AbstractAgent`, `AgentFactory`, `DesktopAssetFileReader` |
 | `src/main.cpp`, `src/train.cpp` | command line and training loop (`train_main`) |
-| `src/core/` | `TrainTankEnvironment`, the spawn curriculum |
+| `src/core/` | `TrainTankEnvironment`, its aim error (`aim_error`), the spawn curriculum |
 | `src/agents/` | one folder per agent (`ppo`, `ppo_liquid`, `ppg`, `sac`) and what they share (PPO objective, entropy temperatures, return scaling) |
 | `src/networks/`, `src/distributions/` | actor, critics, encoders; action distributions |
 | `src/metrics/`, `src/networks_utils/` | metrics and their CSV writer; initialisation, checkpoint save and load |
@@ -651,6 +652,7 @@ classDiagram
         +get_collector() AbstractStepCollector
         +get_trainer() AbstractTrainer
         +get_config() json
+        +discount_factor() float
     }
     class AbstractTorchAgent {
         <<interface>>
@@ -688,8 +690,16 @@ classDiagram
   ($\sigma_R$ the return scaler's sd, `value_targets`) and the critic learns the full return.
 
 In training (`TrainTankEnvironment::step`), the reward of a decision for a tank is
-$r_t = 3\,H_t + K_t - E_t - M_t$: $H_t$ the damage pay of its hits (the health fraction removed
-from the part touched), $K_t$ kill, $E_t$ damage received, $M_t$ death, all four the model's.
+$r_t = 3\,H_t + K_t - E_t - M_t + 7\,(\gamma\Phi_{t+1}(1 - \text{end}_t) - \Phi_t)$: $H_t$ the
+damage pay of its hits (the health fraction removed from the part touched), $K_t$ kill, $E_t$
+damage received, $M_t$ death, all four the model's; $\gamma$ the agent's discount
+(`discount_factor()`), $\text{end}_t$ death or truncation. The aim potential
+$\Phi_t = -\varepsilon_t / \pi$, $\varepsilon_t$ the angle between the gun axis and the launch
+direction from the canon pivot to the nearest living enemy's chassis continued at its velocity
+over the flight: low arc if it clears the relief, the decor shapes and the wrecks
+(`BaseTanksEnvironment::clears_scenery`), else high arc, else $\pi$; $\Phi = 0$ with no living
+enemy. CSV-only: `phi` (mean $\Phi_t$), `phi_share` (variance of the potential term over the
+variance of the reward).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used

@@ -254,9 +254,17 @@ namespace arenai::model {
         remove_dead_items();
     }
 
-    std::optional<glm::vec3>
-    JoltPhysicEngine::ray_cast(const glm::vec3 from, const glm::vec3 to) const {
-        if (const auto fraction = ray_test(from, to, {})) return from + *fraction * (to - from);
+    std::optional<glm::vec3> JoltPhysicEngine::ray_cast(
+        const glm::vec3 from, const glm::vec3 to,
+        const std::vector<std::shared_ptr<Item>> &ignored) const {
+        std::vector<JPH::BodyID> excluded;
+        excluded.reserve(ignored.size());
+        for (const auto &item: ignored)
+            if (const auto jolt_item = std::dynamic_pointer_cast<JoltItem>(item))
+                excluded.push_back(jolt_item->get_body()->GetID());
+
+        if (const auto fraction = ray_test(from, to, excluded))
+            return from + *fraction * (to - from);
         return std::nullopt;
     }
 

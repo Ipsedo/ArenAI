@@ -32,7 +32,7 @@ namespace {
     std::unique_ptr<TrainTankEnvironment> make_environment() {
         auto env = std::make_unique<TrainTankEnvironment>(
             view::make_vulkan_backend(), NB_TANKS, ARENAI_ASSETS_DIR, FREQUENCY, MAX_EPISODE_STEPS,
-            1, ACTION_REPEAT);
+            1, ACTION_REPEAT, 0.998f);
         env->seed(7);
         return env;
     }
@@ -100,4 +100,23 @@ TEST(TrainEnvironmentTest, EpisodeEndsTruncatedWhenEveryLivingTankIsDry) {
         EXPECT_FLOAT_EQ(state.remaining_shells_ratio, 0.f) << i;
         EXPECT_EQ(truncated, !done) << i;
     }
+}
+
+TEST(TrainEnvironmentTest, WithoutEventsTheRewardIsTheAimPotentialShaping) {
+    const auto env = make_environment();
+    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
+
+    const std::vector actions{action(false), action(false)};
+    for (int t = 0; t < 20; t++) env->step(FREQUENCY, actions);
+    env->stop_drawing();
+
+    float potential = 1.f, share = 0.f;
+    for (const auto &metric: env->get_csv_only_metrics()) {
+        if (metric->get_name() == "phi") potential = metric->compute_metric();
+        if (metric->get_name() == "phi_share") share = metric->compute_metric();
+    }
+
+    EXPECT_LE(potential, 0.f);
+    EXPECT_GE(potential, -1.f);
+    EXPECT_NEAR(share, 1.f, 1e-3f);
 }

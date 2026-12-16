@@ -43,4 +43,6 @@ namespace arenai::agent {
 
     nlohmann::json PpoTorchAgentFactory::get_config() const { return config; }
 
+    float PpoTorchAgentFactory::discount_factor() const { return config.at("gamma").get<float>(); }
+
 }// namespace arenai::agent

@@ -305,8 +305,8 @@ static std::optional<glm::vec3> terrain_hit(
     const std::unique_ptr<model::AbstractPhysicEngine> &engine, const float x, const float z) {
     for (const float offset: {0.f, 0.05f})
         if (const auto hit = engine->ray_cast(
-                glm::vec3(x + offset, 300.f, z + offset),
-                glm::vec3(x + offset, -300.f, z + offset)))
+                glm::vec3(x + offset, 300.f, z + offset), glm::vec3(x + offset, -300.f, z + offset),
+                {}))
             return hit;
     return std::nullopt;
 }
@@ -343,6 +343,23 @@ TEST_F(EnvironmentTest, SpawnedBodiesStartAboveTerrain) {
     }
 
     EXPECT_EQ(checked, nb_tanks + nb_shapes);
+}
+
+TEST_F(EnvironmentTest, ScenerySegmentPassesLivingTanksAndStopsOnTheRelief) {
+    constexpr int nb_tanks = 4;
+    constexpr float frequency = 1.f / 60.f;
+
+    TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
+    env.stop_drawing();
+
+    // straight down onto tank 0's chassis centre
+    const auto chassis = env.chassis_position(0);
+    EXPECT_TRUE(env.clears_scenery(chassis + glm::vec3(0.f, 50.f, 0.f), chassis));
+
+    // straight down through the relief under it
+    EXPECT_FALSE(env.clears_scenery(
+        chassis + glm::vec3(0.f, 50.f, 0.f), chassis - glm::vec3(0.f, 50.f, 0.f)));
 }
 
 namespace {

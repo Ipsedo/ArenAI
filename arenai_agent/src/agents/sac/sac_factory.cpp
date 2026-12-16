@@ -46,4 +46,6 @@ namespace arenai::agent {
 
     nlohmann::json SacTorchAgentFactory::get_config() const { return config; }
 
+    float SacTorchAgentFactory::discount_factor() const { return config.at("gamma").get<float>(); }
+
 }// namespace arenai::agent

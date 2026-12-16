@@ -344,7 +344,8 @@ int main(const int argc, char **argv) {
 
     const auto env = std::make_unique<TrainTankEnvironment>(
         std::move(graphics_backend), nb_tanks, resources_folder, wanted_frequency,
-        max_episode_steps, parser.get<int>("--vision_num_threads"), action_repeat);
+        max_episode_steps, parser.get<int>("--vision_num_threads"), action_repeat,
+        agent_config.at("gamma").get<float>());
 
     std::ofstream csv(output);
     const auto &action_names = TorchAction::continuous_action_names();

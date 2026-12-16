@@ -13,6 +13,7 @@ using namespace arenai;
 class TestTanksEnvironment final : public core::BaseTanksEnvironment {
 public:
     using BaseTanksEnvironment::BaseTanksEnvironment;
+    using BaseTanksEnvironment::clears_scenery;
 
     glm::vec3 chassis_position(const int index) {
         return apply_on_enemies<glm::vec3>([index](const auto &tanks) {

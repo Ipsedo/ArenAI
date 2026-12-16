@@ -240,7 +240,8 @@ int main(const int argc, char **argv) {
     const auto env = std::make_unique<TrainTankEnvironment>(
         std::move(graphics_backend), nb_tanks, resources_folder, wanted_frequency,
         config.at("train").at("max_episode_steps").get<int>(),
-        parser.get<int>("--vision_num_threads"), env_config.at("action_repeat").get<int>());
+        parser.get<int>("--vision_num_threads"), env_config.at("action_repeat").get<int>(),
+        params.gamma);
 
     constexpr float degree = std::numbers::pi_v<float> / 180.f;
     const int64_t chunk = params.chunk_size;

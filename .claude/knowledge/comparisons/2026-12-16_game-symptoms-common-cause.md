@@ -140,3 +140,27 @@ hits received, death at the decision; $H$, $K$, $B$, $X$, $c$ constants.
 - Against « the flank turn is out of the panorama's reach »: the turn is absent under 60 m, where
   the tank spans 22 px (yaw command toward / away from a flank enemy 0.42 ± 0.03 / 0.39 ± 0.06,
   570 save_36 in game, `K/runs/2026-12-14-18-45-18_ElMatador_train_575_ppo_liquid/matches/save_41.md`).
+
+## One idea per problem: idea-scout round 3, read against the archive (2026-12-16)
+
+After round 2 failed (`R570/probes/dense_round2_replay.md`), the developer: « il y a plusieurs problèmes et donc
+plusieurs corrections / solutions à envisager ». Three scouts, one per problem, every lever open under the standing
+refusals; agent `archivist` read each. Nothing measured or trained here.
+
+| problem | idea | archive |
+|---|---|---|
+| gun laying | range duels: 1v1 training episodes at distance bands with a clear line, reward unchanged | never done; no refusal |
+| gun laying | one-step counterfactual credit of the canon axes (mean-command lay error) | close to 509/510 (gun within 5° 32 % vs 21 %, removed 11-22); separate credit refused 11-24 / 12-06 |
+| gun laying | per-shot credit of the canon axes (hit − rate at range) | close to 477 / 481 / 541: trigger mute or extinct; same refusals |
+| flank turn | income on alignment with the nearest enemy | replayed: turn +2.0 to +6.9 se, aligned shot charged at s19 (−2.7 se); non-potential aim reward refused 11-11 |
+| flank turn | hit pay redistributed to the decisions that closed the angle (3 s) | never tried; brushes 11-11 by effect |
+| flank turn | GAE λ 0.98–0.995 | refuted by replay: at γ = λ = 1 turn +0.9 / −0.9 / +1.1 se (571 M6) |
+| flank turn | AR(1) yaw noise (≈ 1 s) | tried 533–538: white noise as good, removed 11-19 |
+| reserve | decor at game density per tank | never trained; shapes are 120 uniform on a fixed 2000 m square: 0.23 per tank at training side 500 / 32 tanks vs 1.9 in the game at side 1000 / 16; without shapes in game void 0.58 → 0.23, dry at 30 s 0.40 → 0.15; no refusal |
+| reserve | potential « a shell fired now would hit a tank » | close to 561 (hit / shell 0.27 vs 0.17, dry at 30 s 0.28 vs 0.57); aim potential not restored on the base (12-16) |
+| reserve | whole-match horizon (γ → 1, no truncation) | 572 γ 0.9995: no reserve effect at save_24; held reserve worth +0.60 at γ 1 vs +0.24 |
+| reserve | placement reward, hit pay removed | win reward removed 11-06 without measurement; never trained without a hit term |
+
+Rates read for the scouts (`arenai_model/include/arenai_model/constants.h`): turret 180°/s (18° per decision), gun
+72°/s, ± 36°. Training episode: 32 tanks, ends all dead, all dry with no shell in flight, or 180 s (570 CSV 30–33 s);
+match: 16 tanks + idle player, 300 s. Probe exports carry no shape positions.

@@ -56,3 +56,30 @@ Game (dry at 30 s): 574 s20 0.04 best, 570 middle, 575 s11 0.65 worst, 561 s21 0
 off-axis shot, 570 does not. Misses: the 561 potential changes no fire cell; 575-like reads as 574 (its virtual shell's
 well and weight not reproduced, cubic command and aim shaping confounded) ⟹ label check passed on 1 of 3, 2 unresolved.
 No reward read credits or charges the shot at a decor shape beyond 2 se.
+
+## Label check with 561's and 575's rewards rebuilt from their commits (2026-12-16, `judge_validation.py`, ≈ 1 min)
+
+**The fire cells fail the label check: 2 orderings of 3 wrong. 561's potential leaves every fire cell where the event
+reward puts it (it never moves with the trigger), and 575's reward charges the shot 20° off where the game says its
+reserve was the worst. By the rule of J2 the fire cells are not kept: no offline evaluator of the reserve exists.**
+
+Rebuilt from the launch commits, on 570's exports (the only ones with positions and rewards; 557's lack positions,
+561's lack rewards): 561 (`bff34760`) = run's reward $+ \gamma\Phi'(1-\text{end}) - \Phi$, $\Phi = 0.3(1-\prod_j(1-p_j))$,
+$p_j$ the chance that the ballistic shell from the muzzle passes within 4 m × 2.4 m of enemy $j$ under a 10° normal
+dispersion, path clear of the terrain; 575 (`abdbde2a`) = $h + k + b + x + \sum R(m) + 0.01\,R(v)$ while alive, $v$ the
+gun line's miss (range × angle to the launch direction, no lead) on the best-laid enemy in sight. The earlier
+« 575-like » (574 + 0.1 a P) had dropped the hit pay and replaced the virtual shell.
+
+| cell, λ-return, all episodes, s9 / s19 / s36 / s56 | run 570 | 561 | 574 | 575 |
+|---|---|---|---|---|
+| fire 20° or more off | +1.3 / +1.7 / −0.6 / +2.1 | +1.3 / +1.7 / −0.6 / +2.1 | −3.9 / −6.4 / −5.0 / −2.8 | −2.8 / −4.5 / −4.1 / −1.8 |
+| fire at an empty centre | −0.5 / −0.6 / −1.2 / +0.4 | same | −2.8 / −3.0 / −1.6 / −0.7 | −2.7 / −2.7 / −1.7 / −0.4 |
+| fire at a decor shape | +0.8 / +1.7 / −0.5 / +1.9 | same | +0.1 / +1.2 / −0.9 / +0.9 | +0.2 / +1.3 / −1.0 / +1.0 |
+| fire aligned < 100 m | +2.8 / +0.7 / +3.8 / +0.3 | +2.8 / +0.7 / +3.9 / +0.3 | +0.8 / −2.6 / +1.2 / −1.1 | +1.7 / −1.3 / +2.4 / −0.7 |
+
+Game reserve (dry at 30 s): 574 s20 0.04 < 570 (0.40–0.51 side 1000) < 575 s11 0.65; 561 s21 0.28 < 557 0.57.
+Cells: 574 ✓ most charged; 575 charged, 570 not ⟹ 575 ranked above 570 ✗; 561 = 570 to the decimal ⟹ 561 / 557 not
+separable ✗. 561's gain over 557 in game did not pass through the credit of the trigger. Confounds: 574 / 575 trained
+under a cubic command (574 also with an aim potential not replayed here), 561 under the refill era (empty-reserve
+penalty and respawn not replayable); 575's virtual shell sees an enemy in sight on 0.97–1.00 of the decisions (terrain
+only, decor not modelled). `ev=abdbde2a,bff34760 on=reward,probe`

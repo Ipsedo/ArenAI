@@ -6,29 +6,40 @@ Exports, credit and rule of `dense_candidates_replay.py` (side 500 saves 9 / 19 
    is the slope of y_{t+1} - y_t on the action; y_mean = y_{t+1} - b (a - tanh mu) is where the mean command leaves
    the error; the gesture is the canon_x noise oriented toward 0 from y_mean (sign -b y_mean). Positive control: the
    oracle income -|y_{t+1}| / 180 and the run's reward, one step and on the lambda-return.
-2. Label check, rewards whose game verdict on the reserve is known (dry at 30 s in game match):
-   run 570    : 3 h + k + b + x (event reward)                                       reference
-   561-like   : event + gamma Phi' - Phi, Phi = P (union over visible enemies of the 2.4 m bell of the shell that
-                would leave now)                                                     561 better than 557 (0.28 vs 0.57)
-   574        : sum over landed shells of bell(m, 2) - 0.1 (1 - bell(m, 15)) + k + b + x, m the shell's passing
-                distance (`group_miss`)                                              0.04 at save_20, best
-   575-like   : 574 + 0.1 a P, a = 1 while armed (the virtual shell, its well omitted) 0.65 at save_11, worst
+2. Label check, rewards whose game verdict on the reserve is known (dry at 30 s in game match), rebuilt from the code of
+   their launch commit; per pair (tank i, living enemy j of the same step) the target is j's chassis origin, the pivot
+   i's gun pivot, the line of sight the terrain test of `dense_candidates_replay` (decor shapes not modelled):
+   run 570 : 3 h + k + b + x (event reward)                                           reference
+   561     : 570 + gamma Phi' (1 - end) - Phi, Phi = 0.3 (1 - prod_j (1 - p_j)), p_j the chance that the ballistic shell
+             leaving the muzzle (pivot + 10 m along the gun) passes within 4 m sideways and 2.4 m vertically of j at its
+             closest approach, normal of sd 10 deg x distance, path clear of the terrain (`bff34760`)
+                                                                                      561 better than 557 (0.28 vs 0.57)
+   574     : sum over landed shells of R(m) + k + b + x, R(m) = bell(m, 2) - 0.1 (1 - bell(m, 15)), m the shell's
+             passing distance (`group_miss`)                                          0.04 at save_20, best
+   575     : h + k + b + x + sum over landed shells of R(m) + 0.01 R(v) while alive, v = min over enemies in sight of
+             range x angle between the gun and the launch direction to j, no lead, infinite when none (`abdbde2a`)
+                                                                                      0.65 at save_11, worst
    Read on fire 20 deg off, fire at a decor shape, fire at an empty centre, fire aligned < 100 m. Confounds: 574 / 575
-   trained under a cubic command, 561 under the refill era; one seed each.
+   trained under a cubic command and 561 under the refill era (its empty-reserve penalty and respawn not replayable on
+   570's exports, the only ones with positions and rewards); one seed each.
 """
 
 import argparse
+import math
 
 import numpy as np
 import pandas as pd
 
-from dense_candidates_replay import EXPORTS, cells, credits, frame, load, rates, velocities
-from dense_round2_replay import pair_sums
-from muzzle_shot_removal import KEY
+from dense_candidates_replay import EXPORTS, SIGHT_SAMPLES, cells, credits, frame, load, velocities
+from muzzle_shot_removal import CHASSIS_HEIGHT, KEY, PIVOT_HEIGHT, gun_axis
 from replacement_reward_replay import backward_sum
-from weighted_potential_replay import Ground
+from weighted_potential_replay import EYE_ABOVE_PIVOT, G, SPEED, Ground, low_elevation
 
 LAY_BANDS = ((0, 60), (60, 100), (100, 150))
+MUZZLE_OFFSET = 10.0
+# rad, 561's aim dispersion
+DISPERSION = np.radians(10.0)
+TANK_HALF_WIDTH, TANK_HALF_HEIGHT = 4.0, 2.4
 FIRE = ("fire 20 off", "fire shape", "fire empty", "fire al <100")
 
 
@@ -60,6 +71,92 @@ def landed_reward(d, prefix):
     s["pay"] = bell(s.group_miss, 2.0) - 0.1 * (1 - bell(s.group_miss, 15.0))
     per = s.rename(columns={"land_step": "step"}).groupby(KEY + ["step"]).pay.sum().reset_index()
     return d[KEY + ["step"]].merge(per, on=KEY + ["step"], how="left").pay.fillna(0).values
+
+
+def pass_reward(m):
+    return bell(m, 2.0) - 0.1 * (1 - bell(m, 15.0))
+
+
+def same_step_pairs(d):
+    key = d.episode.values * 100000 + d.step.values
+    order = np.argsort(key, kind="stable")
+    k = key[order]
+    starts = np.r_[0, np.flatnonzero(np.diff(k)) + 1]
+    ends = np.r_[starts[1:], len(k)]
+    for chunk in np.array_split(np.arange(len(starts)), max(1, len(starts) // 2000)):
+        a_idx, b_idx = [], []
+        for s, e in zip(starts[chunk], ends[chunk]):
+            rows = order[s:e]
+            aa, bb = np.meshgrid(rows, rows, indexing="ij")
+            m = aa != bb
+            a_idx.append(aa[m])
+            b_idx.append(bb[m])
+        yield np.concatenate(a_idx), np.concatenate(b_idx)
+
+
+_erfc = np.frompyfunc(math.erfc, 1, 1)
+
+
+def ndtr(v):
+    return 0.5 * _erfc(-v / math.sqrt(2)).astype(float)
+
+
+def interval(miss, half, scale):
+    return ndtr((half - miss) / scale) - ndtr((-half - miss) / scale)
+
+
+def virtual_shell_and_potential(d, ground):
+    """Per row: 575's virtual-shell miss v (m, inf when no enemy in sight) and 561's potential Phi."""
+    n = len(d)
+    axis = gun_axis(d)
+    x, z = d.position_x.values, d.position_z.values
+    gy = ground(x, z)
+    pivot = np.stack([x, gy + PIVOT_HEIGHT, z], 1)
+    target = np.stack([x, gy + CHASSIS_HEIGHT, z], 1)
+    v_miss, log_miss = np.full(n, np.inf), np.zeros(n)
+    grav = np.array([0.0, -G, 0.0])
+    for a, b in same_step_pairs(d):
+        off = target[b] - pivot[a]
+        horiz = np.hypot(off[:, 0], off[:, 2])
+        eye = gy[a] + PIVOT_HEIGHT + EYE_ABOVE_PIVOT
+        top = gy[b] + PIVOT_HEIGHT + EYE_ABOVE_PIVOT
+        dx0, dz0 = x[b] - x[a], z[b] - z[a]
+        seen = np.hypot(dx0, dz0) > 6.0
+        for f in SIGHT_SAMPLES:
+            seen &= eye + f * (top - eye) >= ground(x[a] + f * dx0, z[a] + f * dz0) - 0.5
+        # 575: range x angle to the launch direction, no lead
+        el = low_elevation(horiz, off[:, 1])
+        az = np.arctan2(off[:, 0], off[:, 2])
+        sol = np.stack([np.sin(az) * np.cos(el), np.sin(el), np.cos(az) * np.cos(el)], 1)
+        ang = np.arctan2(np.linalg.norm(np.cross(axis[a], sol), axis=1), (axis[a] * sol).sum(1))
+        miss = np.where(np.isnan(el), np.inf, np.linalg.norm(off, axis=1) * ang)
+        np.minimum.at(v_miss, a[seen], miss[seen])
+        # 561: ballistic shell from the muzzle, closest approach by Newton
+        muzzle = pivot[a] + MUZZLE_OFFSET * axis[a]
+        vel = SPEED * axis[a]
+        rel = target[b] - muzzle
+        t = np.maximum(0.0, (rel * vel).sum(1) / SPEED ** 2)
+        for _ in range(6):
+            o = muzzle + vel * t[:, None] + 0.5 * grav * (t ** 2)[:, None] - target[b]
+            sp = vel + grav * t[:, None]
+            t = np.maximum(0.0, t - (o * sp).sum(1) / ((sp * sp).sum(1) + (o * grav).sum(1)))
+        o = muzzle + vel * t[:, None] + 0.5 * grav * (t ** 2)[:, None] - target[b]
+        fwd = vel + grav * t[:, None]
+        fwd /= np.linalg.norm(fwd, axis=1)[:, None]
+        lat = np.cross(np.array([0.0, 1.0, 0.0]), fwd)
+        ln = np.linalg.norm(lat, axis=1)
+        lat = np.where(ln[:, None] > 1e-6, lat / np.maximum(ln, 1e-12)[:, None], np.array([1.0, 0.0, 0.0]))
+        vert = np.cross(fwd, lat)
+        scale = DISPERSION * np.linalg.norm(rel, axis=1)
+        p = interval((o * lat).sum(1), TANK_HALF_WIDTH, scale) * interval((o * vert).sum(1), TANK_HALF_HEIGHT, scale)
+        p = np.where(t > 0, p, 0.0)
+        clear = np.ones(len(a), bool)
+        for f in SIGHT_SAMPLES:
+            q = muzzle + vel * (f * t)[:, None] + 0.5 * grav * ((f * t) ** 2)[:, None]
+            clear &= q[:, 1] >= ground(q[:, 0], q[:, 2])
+        p = np.where((p > 1e-6) & clear, p, 0.0)
+        np.add.at(log_miss, a, np.log1p(-np.minimum(p, 1 - 1e-9)))
+    return v_miss, 0.3 * (1 - np.exp(log_miss))
 
 
 def fmt(c):
@@ -94,15 +191,15 @@ def main():
             c = [credits(backward_sum(r, dec, end), {cell: (z, m)}, lives, parities)[cell]
                  for r, dec in ((oracle, 0.0), (oracle, decay), (run, decay))]
             print(f"  {cell:<16}" + "".join(f"{fmt(x):>18}" for x in c) + f"   n {int(m.sum())}")
-        _, w_yaw, w_elev = rates(d)
-        P, _, _ = pair_sums(d, ground, w_yaw, w_elev, 0.0)
-        armed = (d.shells > 0).values.astype(float)
-        phi_next = np.where(end, 0.0, np.r_[P[1:], 0.0])
+        v_miss, phi = virtual_shell_and_potential(d, ground)
+        phi_next = np.where(end, 0.0, np.r_[phi[1:], 0.0])
         h, k, b, x = (d[c].values.astype(float) for c in ("hit", "kill", "received", "death"))
         landed = landed_reward(d, path)
-        base574 = landed + k + b + x
-        rewards = {"run 570": run, "561-like": run + args.gamma * phi_next - P, "574": base574,
-                   "575-like": base574 + 0.1 * armed * P}
+        alive = (d.done.values == 0).astype(float)
+        print(f"  575 virtual miss: in sight {np.isfinite(v_miss).mean():.2f}, median {np.median(v_miss[np.isfinite(v_miss)]):.1f} m;"
+              f"  561 Phi: mean {phi.mean():.4f}, > 0.01 on {(phi > 0.01).mean():.2f}")
+        rewards = {"run 570": run, "561": run + args.gamma * phi_next - phi, "574": landed + k + b + x,
+                   "575": h + k + b + x + landed + 0.01 * alive * pass_reward(v_miss)}
         cs = {f: cells(d, end)[f] for f in FIRE}
         res = {r: credits(backward_sum(v, decay, end), cs, lives, parities) for r, v in rewards.items()}
         print(f"  {'cell':<16}" + "".join(f"{r:>18}" for r in rewards))

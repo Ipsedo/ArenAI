@@ -3,9 +3,8 @@
 ## Goal
 
 Each of the four game symptoms of the base has a correction stated by the developer, passed through an evaluator
-whose cells were validated on known answers, trained, and judged in a game match against 570 save_36 and by the
-developer playing — or a recorded decision to leave it. The evaluator's own open pieces are decided or recorded as
-left.
+whose cells were validated on known answers where such cells exist, trained, and judged in a game match against 570
+save_36 and by the developer playing — or a recorded decision to leave it.
 
 The base is the code of run 570 less its aim potential (`b32c5a84`): linear gun command. Reference checkpoint 570
 save_36 (985 k, bins 0–3 open; the game's bundled preset; label of 2026-12-07 « il l'utilise mais que de près »).
@@ -32,7 +31,7 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
 | S1 hits only close (side 1000: 0.82 of tanks without a hit, hit / shell 0.06 at 150–250 m) | fine lay and aligned shot beyond 100 m | none valid: far cells unreadable at side 500 | — |
 | S2 gun swings near a target (yaw error 1.8–2.1°, flips 0.6, gain 1.8) | fine lay under 5° | corrected cell, one step only: an oracle passes it at saves 9 / 19, nothing passes it on the λ-return, saves 36 / 56 under the power (σ 0.04, ≈ 0.15° per decision) | the event reward credits the lay at saves 9 / 19 (+3.2 to +3.5 se, λ-return) — « the reward does not credit the fine lay » not established |
 | S3 no turn toward a flank enemy | turn 30–150° off | valid: an oracle passes it (+1.9 to +36 se) | event reward: +1.2 / +0.1 / +1.1 se at 0–60 / 60–100 / 100–150 m on save_36 |
-| S4 reserve emptied (side 1000: 0.59 of shells into the void, dry at 30 s 0.40–0.51) | hold the fire off target, at a shape, at nothing | label check 1 of 3: 574 charges the shot 20° off (−2.8 to −6.4 se) as its game reserve predicts; 561's potential and 575 not separated | event reward does not charge the shot 20° off (−0.6 to +2.1 se); no reward read charges the shot at a decor shape |
+| S4 reserve emptied (side 1000: 0.59 of shells into the void, dry at 30 s 0.40–0.51) | hold the fire off target, at a shape, at nothing | none valid: the fire cells fail the label check 2 of 3 with 561 / 575 rebuilt from their commits (561's potential moves no fire cell; 575 charges the shot 20° off, −1.8 to −4.5 se, its game reserve the worst) | — |
 
 ## Decided
 
@@ -44,9 +43,9 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
 - The evaluator is validated before any idea is judged by it (« Valider le juge », 2026-12-16).
 - J1, the lay evaluator: the corrected cell read one step at saves 9 and 19 to discard early, then a short training
   read on the yaw error and the gun's sign flips at equal index against 570 (behaviour gate, 2026-12-16, « Les deux »).
-- J2, the fire evaluator: 561's and 575's rewards rebuilt exactly from their commits and the fire cells re-read; the
-  fire cells are kept iff they rank 574, 570, 575 and 561 / 557 as the game did (behaviour gate, 2026-12-16,
-  « Reproduire 561/575 »).
+- J2, the fire evaluator: the fire cells are kept iff they rank 574, 570, 575 and 561 / 557 as the game did
+  (behaviour gate, 2026-12-16, « Reproduire 561/575 »). Applied: failed, not kept (`K570/probes/judge_positive_control.md`,
+  last section). S1 and S4 are judged in T2 only.
 - The base is not retrained: 570 is its reference (training gate, 2026-12-16, « Garder 570 »).
 - The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell removed; landed-shell bell
   removed, hit pay 3 ×; bundled preset = 570 save_36.
@@ -70,19 +69,17 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
 
 ## Steps left
 
-1. **→ J2**: 575's virtual shell (`abdbde2a`: well and weight) and 561's potential (its commit; on 557 / 561 exports
-   if they exist, else on 570's) rebuilt in `judge_validation.py`, fire cells re-read; verdict to the developer.
-2. R1 / R2: the developer picks and states each correction in their words; agent `archivist`; the evaluator J1 / J2
+1. **→ R1 / R2**: the developer picks and states each correction in their words; agent `archivist`; the evaluator J1 / J2
    where it is valid, otherwise straight to the training gate.
-3. The gates of a correction that passed: `design-gate` for a shared surface, behaviour gate for a metric or option.
-4. Code in `arenai_agent` (`train_environment`, curriculum or spawn rules), tests, skill `final-check`, a smoke run in
+2. The gates of a correction that passed: `design-gate` for a shared surface, behaviour gate for a metric or option.
+3. Code in `arenai_agent` (`train_environment`, curriculum or spawn rules), tests, skill `final-check`, a smoke run in
    the scratchpad.
-5. Homes in the commit that makes them true: `docs/decisions.md` rows, `USAGE.md` / `ARCHITECTURE.md`, harness scripts
+4. Homes in the commit that makes them true: `docs/decisions.md` rows, `USAGE.md` / `ARCHITECTURE.md`, harness scripts
    that read changed metrics.
-6. Tactical training per correction (training gate; the developer launches): the tree differs from `b32c5a84` by the
+5. Tactical training per correction (training gate; the developer launches): the tree differs from `b32c5a84` by the
    correction only; T2.
-7. Game match, then the developer plays; label in `.claude/knowledge/game_labels.md`.
-8. O1, O4 through their gates.
+6. Game match, then the developer plays; label in `.claude/knowledge/game_labels.md`.
+7. O1, O4 through their gates.
 
 ## Tests
 
@@ -98,10 +95,10 @@ Written before any code. Launches go through the launch gate.
   |---|---|---|
   | S3 | turn 30–150° off, 0–60 / 60–100 m, instant or held over 10, λ-return | above +2 se in each band |
   | S2 | corrected lay under 5°, 0–60 / 60–100 m, one step, saves 9 and 19 | above +2 se where the oracle is; then T2-lay |
-  | S4 | fire 20° or more off; fire at a shape; fire at an empty centre (λ-return) | under −2 se, if J2 keeps the fire cells |
   | trigger kept | fire within 2° under 100 m, λ-return | above +2 se |
 
-  S1 has no offline cell (far bands unreadable at side 500): judged in T2 only.
+  S1 (far bands unreadable at side 500) and S4 (fire cells failed the label check) have no offline cell: judged in T2
+  only.
 - **T2-lay — short training of a lay correction**: against 570 at equal index (first saves), probe side 500, true
   geometry: median yaw error near a target under 570's (1.8–2.1°) and sign flips under 0.6, beyond seed spread.
 - **T2 — tactical training** (decision rule through the training gate): against 570 save_36 at equal index, game

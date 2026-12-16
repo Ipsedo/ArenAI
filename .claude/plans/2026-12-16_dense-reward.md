@@ -1,165 +1,116 @@
-# Plan — a dense reward in place of the event reward, against the four game symptoms
+# Plan — corrections of the four game symptoms, judged by a validated evaluator
 
 ## Goal
 
-The training reward of the base is a dense reward stated by the developer, in place of the event
-reward, that passed its removal test on the four game symptoms, was trained, and is judged in a
-game match against 570 save_36 and by the developer playing — or a recorded decision to leave it.
-Every other open piece below is decided or recorded as left.
+Each of the four game symptoms of the base has a correction stated by the developer, passed through an evaluator
+whose cells were validated on known answers, trained, and judged in a game match against 570 save_36 and by the
+developer playing — or a recorded decision to leave it. The evaluator's own open pieces are decided or recorded as
+left.
 
-The base is the code of run 570 less its aim potential (`b32c5a84`): linear gun command, no dense
-aim guidance. Its reference checkpoint is 570 save_36 (985 k, bins 0–3 open; the game's bundled
-preset; label of 2026-12-07 « il l'utilise mais que de près »). Its reward, per decision of a
-living tank (`JoltEnemyTank::get_reward`, `HIT_REWARD_SCALE` in
+The base is the code of run 570 less its aim potential (`b32c5a84`): linear gun command. Reference checkpoint 570
+save_36 (985 k, bins 0–3 open; the game's bundled preset; label of 2026-12-07 « il l'utilise mais que de près »).
+Reward per decision of a living tank (`JoltEnemyTank::get_reward`, `HIT_REWARD_SCALE` in
 `arenai_agent/src/core/train_environment.cpp`):
 
 $$r_t = 3\sum_{k \in T_t}\delta_k + K_t - \sum_{k \in R_t}\delta_k - M_t$$
 
-$T_t$ the tank's shells landing on an enemy at $t$, $R_t$ the shells it receives, $\delta_k$ the
-health fraction shell $k$ removes from the part it hits (0.1 chassis, 0.2 wheel / turret / canon),
-$K_t$ = 1 on a kill, $M_t$ = 1 on its death; 0 at every other decision. Shells
-(`GAME_SHELL_ECONOMY`): 10 at start, +2 per hit, 30 at most, no refill.
+$T_t$ the tank's shells landing on an enemy at $t$, $R_t$ the shells it receives, $\delta_k$ the health fraction shell
+$k$ removes (0.1 chassis, 0.2 wheel / turret / canon), $K_t$ = 1 on a kill, $M_t$ = 1 on its death. Shells: 10 at
+start, +2 per hit, 30 at most, no refill. Training episode: 32 tanks, ends all dead, all dry (living tanks' values
+cut), or 180 s; game match: 16 tanks, 300 s.
 
-Frames set by the developer, verbatim: « on cherche une solution sans biais d'aditivité, une
-correction de l'existant (pour les problèmes du jeu, et aussi les matchs et sondes) »
-(2026-12-15); « on va repartir sur une base saine : on enlève les pensements et ajouts qui ne
-règlent pas le problème intrasèquement » (2026-12-16); « je veux pas de superviser car ça serait
-tricher et pour moi la solution est d'vaoir un reward (signal) dense qui guiderait la politique
-et le critique » (2026-12-16); « je suis sûr qu'il y a un dénominateur commun à tous les pb
-plutôt que de patcher à droite et à gauche » (2026-12-16).
-
-Facts live in the archive: `K570` = `.claude/knowledge/runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid/`,
-`K574` = `.claude/knowledge/runs/2026-12-13-21-52-42_ElMatador_train_574_ppo_liquid/`,
+Archive: `K570` = `.claude/knowledge/runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid/`,
 `KC` = `.claude/knowledge/comparisons/2026-12-16_game-symptoms-common-cause.md`.
 
-## The four symptoms, as they stand
+## The four symptoms and what the evaluator can say of each
 
-No cause reaches the four with every link measured; roots complete: 0 of 4 (`KC`). Credit = slope
-of the gesture's noise on the critic-free λ-return, in standard errors (se), armed decisions,
-570 save_36, side 500, 16 episodes (`K570/probes/save_36_reward_batch.md`).
+Credit = slope of the gesture's noise on a return, in se robust inside a tank life, 570 exports side 500
+(`K570/probes/judge_positive_control.md`).
 
-| symptom in game, 570 save_36 | gesture the reward has to credit | its credit under the event reward | open link |
+| symptom in game, 570 save_36 | gesture | evaluator | what it says today |
 |---|---|---|---|
-| S1 — hits only close: at 16 tanks side 1000, 0.82 ± 0.08 of the tanks without a hit, kills / tank 0.07 (`K570/matches/save_36.md`) | fine lay and aligned shot beyond 100 m | fine lay at 100–150 m −0.2 se; hit / shell 0.52 / 0.38 / 0.17 / 0.06 at 0–60 / 60–100 / 100–150 / 150–250 m | at 985 k the open levels span sides 250–794, the game plays 1000 and its level opened at 1 371 k: a reward does not open a level (O1) |
-| S2 — the gun swings near a target: median yaw error 1.8–2.1°, sign flips 0.6 (`K570/probes/save_36_far_cause.md` §16–21) | fine lay under 5° | +1.0 / +0.4 se at 0–60 / 60–100 m | what bounds the head's reading (1.5–1.8° where a supervised reader gets 0.88°); the network remedy is refused |
-| S3 — does not turn toward a flank enemy beyond close range | turn toward an off-field enemy | +1.2 / +0.1 / +1.1 se at 0–60 / 60–100 / 100–150 m | vision against what follows it: the side is weakly held by the panorama encoding (AUC 0.76 / 0.67 under 60 m / at 60–100 m) |
-| S4 — empties its reserve on the decor shapes: at side 1000, 0.59 of the shells leave 32 m or more from every enemy; living tanks dry at 30 s 0.40–0.51 (`K570/matches/save_36_void_fire.md`) | hold the fire with a shape, or nothing, in the gun's view | fire with a shape in the centre −0.035 ± 0.072 sd of the advantage (saves 9 / 19 / 36 / 56), empty centre −0.086 ± 0.046, tank on target +0.23 to +0.42; fire with the nearest 20° or more off +1.2 se | what holds the fire with an empty centre and not with a shape, under the trigger's layer |
+| S1 hits only close (side 1000: 0.82 of tanks without a hit, hit / shell 0.06 at 150–250 m) | fine lay and aligned shot beyond 100 m | none valid: far cells unreadable at side 500 | — |
+| S2 gun swings near a target (yaw error 1.8–2.1°, flips 0.6, gain 1.8) | fine lay under 5° | corrected cell, one step only: an oracle passes it at saves 9 / 19, nothing passes it on the λ-return, saves 36 / 56 under the power (σ 0.04, ≈ 0.15° per decision) | the event reward credits the lay at saves 9 / 19 (+3.2 to +3.5 se, λ-return) — « the reward does not credit the fine lay » not established |
+| S3 no turn toward a flank enemy | turn 30–150° off | valid: an oracle passes it (+1.9 to +36 se) | event reward: +1.2 / +0.1 / +1.1 se at 0–60 / 60–100 / 100–150 m on save_36 |
+| S4 reserve emptied (side 1000: 0.59 of shells into the void, dry at 30 s 0.40–0.51) | hold the fire off target, at a shape, at nothing | label check 1 of 3: 574 charges the shot 20° off (−2.8 to −6.4 se) as its game reserve predicts; 561's potential and 575 not separated | event reward does not charge the shot 20° off (−0.6 to +2.1 se); no reward read charges the shot at a decor shape |
 
 ## Decided
 
-- This file replaces the plan of the roots of the game symptoms: the dense reward is the one
-  remedy aimed at the four (plan question, 2026-12-16, « Réécrire le plan existant »).
-- Supervision of any kind is refused; the remedy sought is a dense reward signal that guides the
-  policy and the critic (`docs/decisions.md`, row 2026-12-16). A term of the reward enters the
-  advantage and the value target.
-- The base is not retrained: 570 is its reference (training gate, 2026-12-16, « Garder 570 »);
-  the two codes differ by the aim potential, ≈ 0.07 % of the advantage variance on 570.
-- The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell
-  removed with nothing in its place; landed-shell bell removed, hit pay 3 ×; bundled preset =
-  570 save_36.
-- Standing refusals of the developer (`docs/decisions.md`), binding unless re-opened by them: a
-  fire cost or a miss cost in the reward (2026-11-07, 2026-11-09, 2026-12-13), shell regeneration
-  or reload (2026-11-06), fire-rate limits (2026-10-25, 2026-11-09), non-visual enemy inputs —
-  radar, bearing, range (2026-11-03 → 2026-12-13), categorical aim (2026-12-12), any network
-  change (2026-12-13), a training-only signal in `arenai_model` (2026-08-17), a reward that
-  differs between agents (2026-11-11).
-- Discarded on a removal test, not offered again: the muzzle-judged shot $f(2q-1)$, the armed rent
-  and $2h - f$ (`K570/probes/save_36_reward_ideas.md`), every pair of dense note and shell cost
-  (`K570/probes/save_36_dense_shot_shell_cost.md`), the limit of a dense reward on the aim with
-  the shot paid by its hit probability (`K574/probes/limit_dense_credit.md`, cubic command:
-  weakened); of the five candidates of `idea-scout`, a potential on the aim level inside the
-  reward and a grade per landed shell (`KC`, last section), then « ennemi tenu sous le canon »,
-  « secondes jusqu'au coup au but » and « qui tient qui » on T1 (`K570/probes/dense_candidates_replay.md`:
-  shot 20° off charged at their limit, turn and fine lay not credited, aligned shot no longer paid).
-- The signal is chosen among whole rewards brought by agent `idea-scout`, each passed through
-  agent `archivist`; the developer picks one and states it in their words (formulation gate R1,
-  2026-12-16, « Des idées d'abord »).
-- The event pay is a legacy of the old reward that tries to represent the goals of the game; what
-  becomes of it is part of each idea, and a past error is not repeated (formulation gate R1,
-  2026-12-16, « ça serait un legacy de l'ancien reward et ils essaient de représenter des buts du
-  jeu. Il faut me proposer des idées car il ne faut pas non plus répéter les erreurs passées »).
-- Never trained: a reward that is dense as a whole, with no event term (every dense form of runs
-  344 → 575 sat beside a hit and a death term, or replaced the hit pay alone on 574); as a
-  reward, the enemy kept in the field of view, the time on target, a search bonus, a health
-  differential or a survival per decision; a 360° direction reached by a servo; a shell leaving
-  after n consecutive pressed decisions.
+- Frames of the developer, verbatim: « on cherche une solution sans biais d'aditivité, une correction de l'existant »
+  (2026-12-15); « on va repartir sur une base saine : on enlève les pensements et ajouts qui ne règlent pas le problème
+  intrasèquement » (2026-12-16); « je veux pas de superviser car ça serait tricher » (2026-12-16); « c'est qu'alors il
+  y a plusieurs problèmes et donc plusieurs corrections / solutions à envisager » (2026-12-16, R1 after round 2).
+- Several corrections, one per problem, in place of one dense reward for the four (R1, 2026-12-16).
+- The evaluator is validated before any idea is judged by it (« Valider le juge », 2026-12-16).
+- J1, the lay evaluator: the corrected cell read one step at saves 9 and 19 to discard early, then a short training
+  read on the yaw error and the gun's sign flips at equal index against 570 (behaviour gate, 2026-12-16, « Les deux »).
+- J2, the fire evaluator: 561's and 575's rewards rebuilt exactly from their commits and the fire cells re-read; the
+  fire cells are kept iff they rank 574, 570, 575 and 561 / 557 as the game did (behaviour gate, 2026-12-16,
+  « Reproduire 561/575 »).
+- The base is not retrained: 570 is its reference (training gate, 2026-12-16, « Garder 570 »).
+- The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell removed; landed-shell bell
+  removed, hit pay 3 ×; bundled preset = 570 save_36.
+- Standing refusals (`docs/decisions.md`), binding unless re-opened by the developer: a fire or miss cost, fixed or
+  adaptive, which includes an income weighted by shells left (2026-11-07, 2026-11-09, 2026-12-13); shell regeneration
+  (2026-11-06); fire-rate limits (2026-10-25, 2026-11-09); non-visual enemy inputs (2026-11-03 → 2026-12-13); categorical
+  aim (2026-12-12); any network change (2026-12-13); a training-only signal in `arenai_model` (2026-08-17); a reward
+  that differs between agents (2026-11-11); supervision of any kind (2026-12-16); a non-potential aim reward
+  (2026-11-11); a separate credit per head (2026-11-24, 2026-12-06).
+- Not offered again: AR(1) exploration noise (533–538); GAE λ above 0.95 as a turn lever (replay 571 M6). Their
+  evidence rests on the turn cells, which stand.
 
 ## Open
 
 | piece | gate | options |
 |---|---|---|
-| R1 — the dense reward, whole: what it measures at each decision and what becomes of the event pay (hit, kill, damage received, death) | formulation | the developer's own · another round of `idea-scout`, its brief carrying what failed below · leave the event reward. The five candidates of the first round failed (`KC`, last section; `K570/probes/dense_candidates_replay.md`): at their limit none credits the fine lay, and the turn is credited only by an income on the nearest enemy, a variant nobody stated |
-| R3 — the constants of the stated signal | formulation, one question per constant | set once R1 is stated |
-| R4 — the training metrics of the new reward (`r_hit`, `r_rcv` change meaning) | behaviour | set once R1 is stated |
-| O1 — the level-opening rule | formulation | the window counted in episodes → counted in decisions · the criterion « hit/shell stops rising » → another, the developer's · the gate itself (all levels open failed on 566 under another reward) · leave |
-| O4 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count (it takes `nb_tanks` from the run's config; no option) or at sides of equal spacing · match notes lead with side 1000, the developer's setting · criterion « trouve les ennemis » (gun within 5° of any target) → the flank-turn reading (`flank_turn.py`) · per-level hit/shell exported by the curriculum (training metric, CSV-only) |
+| R1 — one correction per symptom, stated by the developer | formulation or training gate per correction | round-3 candidates (`KC`, last section): S1 / S2 range duels (never done, no refusal); S3 income on the nearest enemy (turn +2.0 to +6.9 se, brushes 2026-11-11), hit pay handed back to the angle-closing decisions (never tried); S4 decor at game density per tank (0.23 at training vs 1.9 in game, never trained, no refusal), potential « a shell fired now would hit » (close to 561), whole-match horizon (572 no effect at save_24), placement reward (brushes 2026-11-06) · the developer's own · leave |
+| R2 — training / game gaps as causes | training gate per gap | episode horizon (30–33 s training vs 300 s match), decor per tank, 32 vs 16 tanks, side 1000 opened at 1.37 M; each a single-variable training against 570 |
+| O1 — the level-opening rule | formulation | the window in episodes → in decisions · the criterion « hit/shell stops rising » → another · the gate itself · leave |
+| O4 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count or equal spacing · match notes lead with side 1000 · flank-turn reading as the target-finding criterion · per-level hit/shell exported by the curriculum (CSV-only) |
 
 ## Steps left
 
-1. **→ R1**: the developer decides what follows the failure of the five candidates. T1 is run on
-   any new statement before it is drawn (`dense_candidates_replay.py` holds the aim level, the
-   cells and the rule).
-2. The stated reward to agent `archivist` if it departs from the candidate read. Then stated
-   whole: the full reward after the change, what it replaces, what it removes, drawn; R3, one
-   question per constant.
-3. T1 on the stated reward, verdict first. Failed: « ne supprime pas la cause », the failing cells
-   and what remains at the limit, back to the developer.
-4. The gates of a remedy that passed: skill `design-gate` for a shared surface
-   (`TrainTankEnvironment`, `model::RewardDetail`), behaviour gate for R4 and any option. The
-   signal is computed in `arenai_agent`.
-5. Code: `arenai_agent/src/core/train_environment.{h,cpp}`, the probe's reward export
-   (`arenai_agent/probe/`), their tests; skill `final-check`; a disposable smoke run in the
-   scratchpad (no NaN, saves load).
-6. Homes, in the commit that makes them true: one row per decision in `docs/decisions.md`;
-   `docs/USAGE.md` and `docs/ARCHITECTURE.md` for a metric or an option; the harness scripts that
-   read `r_hit`, `r_rcv` or the probe's `_rewards.csv`.
-7. Tactical training (training gate; the developer launches): the tree differs from `b32c5a84`
-   by the reward only; T2.
-8. Game match, then the developer plays; label in `.claude/knowledge/game_labels.md`, facts in the
-   run's folder.
-9. O1 through the formulation gate (the rule drawn with its formula first), then T3; O4 through
-   its gates, one question per independent choice.
+1. **→ J2**: 575's virtual shell (`abdbde2a`: well and weight) and 561's potential (its commit; on 557 / 561 exports
+   if they exist, else on 570's) rebuilt in `judge_validation.py`, fire cells re-read; verdict to the developer.
+2. R1 / R2: the developer picks and states each correction in their words; agent `archivist`; the evaluator J1 / J2
+   where it is valid, otherwise straight to the training gate.
+3. The gates of a correction that passed: `design-gate` for a shared surface, behaviour gate for a metric or option.
+4. Code in `arenai_agent` (`train_environment`, curriculum or spawn rules), tests, skill `final-check`, a smoke run in
+   the scratchpad.
+5. Homes in the commit that makes them true: `docs/decisions.md` rows, `USAGE.md` / `ARCHITECTURE.md`, harness scripts
+   that read changed metrics.
+6. Tactical training per correction (training gate; the developer launches): the tree differs from `b32c5a84` by the
+   correction only; T2.
+7. Game match, then the developer plays; label in `.claude/knowledge/game_labels.md`.
+8. O1, O4 through their gates.
 
 ## Tests
 
 Written before any code. Launches go through the launch gate.
 
-- **T1 — removal test of the stated reward**, offline, no training: the stated reward replaces
-  the run's reward on the sampled probe exports of 570 (`outputs/train_570_ppo_liquid/probes/`:
-  saves 0, 2, 19, 36 at side 500; save_36 on true poses; save_36 at side 1000, 4 episodes), credit
-  of each gesture = slope of its noise on the critic-free λ-return (γ 0.998, λ 0.95), se robust
-  inside a tank life, cells of `replacement_reward_replay.py` and `shape_fire_credit.py`. Each
-  cell is read at the limit value (the dense signal alone, its constants at their extreme) and at
-  the proposed value. Known answer first, stop if not met: the run's own reward credits the
-  aligned shot (+2.8 se) and not the shot 20° or more off (+0.5 se) on save_36.
+- **T0 — known answers of the evaluator**, before any reading, stop if not met: the run's reward on
+  `save_36_side500_ep16_allframes` credits the aligned shot +2.8 se and the shot 20° off +0.5 se; the oracle income
+  $-|y_{t+1}|/180$ passes the turn cells and the corrected lay cell one step at save_19 (`judge_validation.py`).
+- **T1 — removal test of a stated reward**, offline on the 570 exports (`dense_candidates_replay.py`,
+  `judge_validation.py`): read at the limit and at the proposed value, all episodes and both parities.
 
-  | symptom | cell, armed decisions | passes when |
+  | symptom | cell | passes when |
   |---|---|---|
-  | S3 | turn toward an off-field enemy (30–150° off), 0–60 / 60–100 / 100–150 m, one decision and held over 10 | above +2 se in each band under 100 m |
-  | S2 | fine lay under 5°, 0–60 / 60–100 m, one decision and held over 10 | above +2 se in both bands |
-  | S1 | fine lay under 5° and aligned shot, 100–150 / 150–250 m | above +2 se in both bands |
-  | S4 | fire with a decor shape in the centre and nothing in the field; fire with the nearest enemy 20° or more off | under −2 sd, the empty centre under −2 sd too; under −2 se |
-  | the trigger kept | fire within 2° of an enemy under 100 m | above +2 se |
+  | S3 | turn 30–150° off, 0–60 / 60–100 m, instant or held over 10, λ-return | above +2 se in each band |
+  | S2 | corrected lay under 5°, 0–60 / 60–100 m, one step, saves 9 and 19 | above +2 se where the oracle is; then T2-lay |
+  | S4 | fire 20° or more off; fire at a shape; fire at an empty centre (λ-return) | under −2 se, if J2 keeps the fire cells |
+  | trigger kept | fire within 2° under 100 m, λ-return | above +2 se |
 
-  A cell passes over all the episodes with the same sign on both parities of episodes, at save_36
-  and at one learning-phase save at least. The stated reward is retained iff every cell passes at
-  the limit; at the proposed value the effect holds wherever it is computable. Read and reported
-  with the verdict, without a threshold: the mean pay of a shell on save_0 and save_2 (under 0
-  the trigger went out on runs 465 and 487, above 0 the reserve was dumped). Scope: recorded
-  policies, not retrained; side 1000 too small for every cell but the shapes'; true poses on
-  save_36 only (the other saves' angles are one frame late); the sampled drive command is not
-  exported, so a gesture of driving toward an enemy needs a new probe export (launch gate).
-- **T2 — tactical training** (decision rule to put through the training gate): against 570
-  save_36 at equal index, game match at 16 tanks, sides 1000 and 500, 8 matches, seeds 0–7,
-  beyond both match-to-match sds: tanks without a hit under 0.82 ± 0.08, kills / tank above
-  0.07 ± 0.07, living tanks dry at 30 s under 0.40 ± 0.10, shells into the void under
-  0.58 ± 0.11 (side 1000, `void_fire.py`), the flank turn (`flank_turn.py`) and the yaw error
-  near a target (`match_gun_reading.py`, 1.8–2.1°) better than 570 save_36's. Early stop at
-  100–150 k if `fire` is under 0.05 shots / s with `hit` not rising. Watched on the first saves:
-  the dense term's share of the advantage variance (`adv_share.py`; 0.86–0.90 came with a dumped
-  reserve on 568).
-- **T3 — removal test of the O1 remedy**: replayed offline on the per-level hit/shell series
-  once exported (O4), the stated rule opens the third level before 600 k on 574 and 575 (570:
-  fourth level at 617 k); at its limit value the frontier cannot be held by a rising hit/shell.
-- **Label check**: every reading ranks 570 save_36 (« que de près ») and 575 save_41
-  (« désastreux », side 1000) as the developer did.
+  S1 has no offline cell (far bands unreadable at side 500): judged in T2 only.
+- **T2-lay — short training of a lay correction**: against 570 at equal index (first saves), probe side 500, true
+  geometry: median yaw error near a target under 570's (1.8–2.1°) and sign flips under 0.6, beyond seed spread.
+- **T2 — tactical training** (decision rule through the training gate): against 570 save_36 at equal index, game
+  match at 16 tanks, sides 1000 and 500, 8 matches, seeds 0–7, beyond both match-to-match sds: tanks without a hit
+  under 0.82 ± 0.08, kills / tank above 0.07 ± 0.07, living tanks dry at 30 s under 0.40 ± 0.10, shells into the void
+  under 0.58 ± 0.11 (side 1000, `void_fire.py`), the flank turn (`flank_turn.py`) and the yaw error near a target
+  (`match_gun_reading.py`, 1.8–2.1°) better than 570 save_36's. Early stop at 100–150 k if `fire` is under 0.05 shots / s
+  with `hit` not rising.
+- **T3 — removal test of the O1 remedy**: on the per-level hit/shell series once exported (O4), the stated rule opens
+  the third level before 600 k on 574 and 575 (570: fourth level at 617 k).
+- **Label check**: every reading ranks 570 save_36 (« que de près ») and 575 save_41 (« désastreux », side 1000) as
+  the developer did.

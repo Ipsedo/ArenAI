@@ -62,6 +62,11 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
   emptied reserve (`K570/probes/potential_placement_critic.md`, `flank_turn_income_vs_potential.md`).
 - S3, refuted by T1 on 570 and not coded: hit pay handed back to the angle-closing decisions (A, three forms); income
   B, alone or with the potential; distance-weighted means of the enemies (`K570/probes/flank_turn_*.md`).
+- Run 576 launched with S3 and S4 only, S1 and S2 left to its verdict: the developer's intuition that these
+  corrections also treat S1 and S2 (2026-12-16); offline, the coded potential misses the corrected lay cell by one cell
+  (save_19 0–60 m +1.8 se; `K570/probes/potential_placement_critic.md`, last section). Training gate (2026-12-16):
+  decision rule T2 as written (« Règle T2 du plan »), run to its end without early stop (« Jusqu'au bout »), judged at
+  the saves the developer picks; smoke run: config equal to 570's but `aim_shaping_scale` (removed with the base).
 - One training for all the corrections (training gate, 2026-12-16, « un entraînement coûte trop cher on lancera avec
   toutes les résolutions en même temps »): the corrections are confounded in it; T2 judges the whole, not each.
 - The base (`docs/decisions.md`, rows 2026-12-16): cubic aim response removed; virtual shell removed; landed-shell bell
@@ -86,18 +91,13 @@ Credit = slope of the gesture's noise on a return, in se robust inside a tank li
 
 ## Steps left
 
-1. **→** R1 / R2: the developer picks and states the corrections of S1, S2 in their words; agent `archivist`; the
-   evaluator J1 where it is valid. Against S4's correction, from the archive: 557 / 560, trained up to side 1000
-   (≈ 0.94 shape per tank), still put 0.56 / 0.67 of their shells into the void at side 1000 (refill era, other CNN).
-2. The gates of a correction that passed: `design-gate` for a shared surface, behaviour gate for a metric or option.
-3. Code in `arenai_agent` (`train_environment`, curriculum or spawn rules), tests, skill `final-check`, a smoke run in
-   the scratchpad.
-4. Homes in the commit that makes them true: `docs/decisions.md` rows, `USAGE.md` / `ARCHITECTURE.md`, harness scripts
-   that read changed metrics.
-5. One tactical training of all the corrections (training gate on its protocol; the developer launches): the tree
-   differs from `b32c5a84` by the corrections only; T2, 570 save_36 re-matched in the new arena.
-6. Game match, then the developer plays; label in `.claude/knowledge/game_labels.md`.
-7. O1, O4 through their gates.
+1. **→ Run 576** (the developer launches): archive folder by `run_identity.py` while it runs; `phi_share` and `fire`
+   read on the CSV from the start (568: 0.86–0.90 of the advantage with an emptied reserve).
+2. T2 at the saves the developer picks: 570 save_36 re-matched in the new arena, then 576 against it; game match, then
+   the developer plays; label in `.claude/knowledge/game_labels.md`.
+3. A symptom T2 leaves open: R1 / R2 for it — the developer states its correction; agent `archivist`; the evaluator J1
+   where valid; gates; code, tests, `final-check`, smoke run; homes in the same commit; a training.
+4. O1, O4 through their gates.
 
 ## Tests
 

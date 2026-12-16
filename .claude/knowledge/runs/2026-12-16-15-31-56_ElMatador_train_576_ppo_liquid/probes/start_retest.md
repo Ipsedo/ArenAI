@@ -69,3 +69,24 @@ c* in idea 7 (slope of the event return on Φ, refitted per export) gives a weig
 - Limits: one export per arena, one untrained network; 576's coded potential tracks the replayed one at corr 0.67
   (`start_evaluator_validation.md`); constants fitted on 570 kept where they are part of an idea (idea 4 effective
   range 60 m, idea 5 hit-chance table). No training label yet for c ≤ 3 or for the aim income.
+
+## Potential and real-trajectory income combined, finer grid (2026-12-16)
+
+Asked by the developer (« mesure les différentes configurations des deux, dis-moi lequel est le meilleur »), the flat
+income dropped (it ignores the real trajectory and the turret / gun axes). Reward event + b Φ(t+1) + c F, same judge;
+b ∈ {0, 0.003, 0.01, 0.02, 0.03}, c ∈ {0, 0.5, …, 3}. Ranking written before: among the candidates that pass, the
+largest margin = the lowest all-episodes credit of the aligned shot and the turn cells, worst arena.
+
+| margin (se), worst arena | c 0 | c 0.5 | c 1 | c 1.5 | c 2 | c 2.5 | c 3 |
+|---|---|---|---|---|---|---|---|
+| b 0 | −0.8 ✗ | **+3.5** | **+3.5** | +3.2 | +2.9 | +2.5 | +2.1 |
+| b 0.003 | +0.8 ✗ | +3.4 | +3.4 | +3.2 | +2.9 | +2.4 | +2.1 |
+| b 0.01 | +2.7 | +3.0 | +3.1 | +2.9 | +2.7 | +2.3 | +1.9 ✗ |
+| b 0.02 | +2.1 | +2.4 | +2.5 | +2.4 | +2.3 | +2.0 ✗ | +1.7 ✗ |
+| b 0.03 | +1.6 ✗ | +1.8 ✗ | +1.9 ✗ | +2.0 ✗ | +1.8 ✗ | +1.6 ✗ | +1.4 ✗ |
+
+- The margin is the aligned shot everywhere it passes; the turn is ≥ +12.6 se from c = 0.5 (c 0.5: +12.6, c 1:
+  +21.9, c 3: +29.5).
+- Best: the potential alone, c = 0.5 (shot +3.5 / +4.5, halves ≥ +1.9; turn +12.6) and c = 1 (shot +3.5 / +4.0,
+  halves ≥ +1.6; turn +21.9), tied on the rule. The income never raises the margin at a given c.
+- Script: disposable, `start_retest.Judge` on this grid (2 min).

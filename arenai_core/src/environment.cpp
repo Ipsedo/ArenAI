@@ -128,11 +128,12 @@ namespace arenai::core {
 
         // add tanks
         const auto positions = spaced_positions(nb_tanks, new_spawn_width, new_spawn_height, rng);
+        const float terrain_floor_y = arena_terrain_.position.y - arena_terrain_.scale.y / 2.f;
         for (int i = 0; i < nb_tanks; i++) {
             const float x = positions[i].x, z = positions[i].y;
             tanks.push_back(tank_factory->make_enemy_tank(
                 file_reader, "enemy_" + std::to_string(i),
-                glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economy));
+                glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economy, terrain_floor_y));
         }
 
         // add basic shapes

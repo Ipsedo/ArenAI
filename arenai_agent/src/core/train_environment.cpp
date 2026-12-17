@@ -448,8 +448,8 @@ namespace arenai::agent {
 
     bool TrainTankEnvironment::are_all_dry() {
         return apply_on_enemies<bool>([](const auto &tanks) {
-            return std::ranges::none_of(tanks, [](const auto &tank) {
-                return tank->has_shells_in_flight()
+            return std::ranges::none_of(tanks, [&tanks](const auto &tank) {
+                return tank->can_still_hit(tanks)
                        || (!tank->is_dead() && !tank->is_out_of_shells());
             });
         });

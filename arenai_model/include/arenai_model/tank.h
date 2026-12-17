@@ -21,6 +21,13 @@ namespace arenai::model {
         float damages;
     };
 
+    // a shell in flight: world position (m), velocity (m/s), seconds of life left
+    struct ShellFlight {
+        glm::vec3 position;
+        glm::vec3 velocity;
+        float remaining_seconds;
+    };
+
     class Tank {
     public:
         virtual ~Tank() = default;
@@ -84,6 +91,11 @@ namespace arenai::model {
 
         virtual bool is_out_of_shells() const = 0;
         virtual bool has_shells_in_flight() const = 0;
+
+        // a shell of this tank can still reach a living tank of tanks
+        virtual bool can_still_hit(const std::vector<std::shared_ptr<EnemyTank>> &tanks) const = 0;
+        // living, and reachable by the shell while driving at top speed
+        virtual bool may_be_hit_by(const ShellFlight &shell) const = 0;
     };
 
     struct PlayerHits {

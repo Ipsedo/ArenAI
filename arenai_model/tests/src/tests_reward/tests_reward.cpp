@@ -15,10 +15,10 @@ using namespace arenai::controller;
 
 TEST_F(RewardTest, RewardZeroWhenAliveNoShot) {
     add_ground();
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {20.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {20.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     engine->step(1.f / 60.f);
 
@@ -34,10 +34,10 @@ TEST_F(RewardTest, RewardZeroWhenAliveNoShot) {
 
 TEST_F(RewardTest, RewardNegativeWhenDead) {
     add_ground();
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {20.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {20.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     engine->step(1.f / 60.f);
 
@@ -64,10 +64,10 @@ TEST_F(RewardTest, RewardNegativeWhenDead) {
 
 TEST_F(RewardTest, DeathPenaltyIsMinusOne) {
     add_ground();
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {20.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {20.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     engine->step(1.f / 60.f);
 
@@ -93,10 +93,10 @@ TEST_F(RewardTest, DeathPenaltyIsMinusOne) {
 TEST_F(RewardTest, RewardPositiveOnHit) {
     add_ground();
     // spawn tanks high enough so all parts start above ground and settle cleanly
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     // settle on ground (300 frames = 5s at 60fps)
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
@@ -133,10 +133,10 @@ TEST_F(RewardTest, RewardPositiveOnHit) {
 TEST_F(RewardTest, RewardUnderOneAfterHit) {
     add_ground();
     // spawn tanks high enough so all parts start above ground and settle cleanly
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     // settle on ground (300 frames = 5s at 60fps)
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
@@ -192,10 +192,10 @@ TEST_F(RewardTest, RewardUnderOneAfterHit) {
 
 TEST_F(RewardTest, MissedShellPaysNothing) {
     add_ground();
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {15.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {15.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
 
@@ -239,10 +239,10 @@ TEST_F(RewardTest, MissedShellPaysNothing) {
 
 TEST_F(RewardTest, HitPaysTheHealthFractionRemoved) {
     add_ground();
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
 
@@ -295,10 +295,10 @@ TEST_F(RewardTest, NoRewardWhenShootingAWreck) {
 
     add_ground();
     // spawn tanks high enough so all parts start above ground and settle cleanly
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     // settle on ground (300 frames = 5s at 60fps)
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
@@ -342,10 +342,10 @@ TEST_F(RewardTest, NoRewardWhenShootingAWreck) {
 TEST_F(RewardTest, NoKillRewardWhenHittingAnotherPartOfAWreck) {
     add_ground();
     // spawn tanks high enough so all parts start above ground and settle cleanly
-    auto tank_a =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
-    auto tank_b =
-        tank_factory->make_enemy_tank(file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     // settle on ground (300 frames = 5s at 60fps)
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
@@ -384,8 +384,8 @@ TEST_F(RewardTest, NoKillRewardWhenHittingAnotherPartOfAWreck) {
 
 TEST_F(RewardTest, ZeroRewardWithEmptyTankList) {
     add_ground();
-    auto tank =
-        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
+    auto tank = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
 
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
 

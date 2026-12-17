@@ -296,7 +296,7 @@ classDiagram
     }
     class TankFactory {
         <<interface>>
-        +make_enemy_tank(file_reader, prefix_name, chassis_pos, shell_economy) EnemyTank
+        +make_enemy_tank(file_reader, prefix_name, chassis_pos, shell_economy, terrain_floor_y) EnemyTank
         +make_player_tank(file_reader, prefix_name, chassis_pos) PlayerTank
     }
     class Item {
@@ -749,8 +749,11 @@ sequenceDiagram
   each other (self-play); a step is a batch of N observations.
 - **Episode.** The game's shell rule: a tank that has emptied its reserve stays alive and
   targetable, unable to fire. An episode ends when every tank is dead, when no living tank is
-  armed and no shell is in flight (the living tanks are returned truncated), or after
-  `max_episode_steps` frames.
+  armed and no shell in flight can still reach a living tank (the living tanks are returned
+  truncated), or after `max_episode_steps` frames. A shell can still reach a tank when its
+  drag-free ballistic path, until its life ends or it falls below the terrain floor, enters the
+  disc the tank covers driving at top speed: radius of its farthest part plus top speed × time,
+  top speed = wheel motor target × wheel radius (`EnemyTank::can_still_hit`, `may_be_hit_by`).
 - **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
   final side into geometric bins (constant side ratio), opened from near to far: the next bin opens once the hit/shell of the
   farthest open bin stops rising (least-squares slope ≤ 0 over its last episodes). Among open bins

@@ -23,7 +23,8 @@ namespace arenai::model {
         JoltPhysicEngine &engine,
         const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
         const std::string &tank_prefix_name, const glm::vec3 chassis_pos,
-        const float wanted_frame_frequency, const ShellEconomy &shell_economy)
+        const float wanted_frame_frequency, const ShellEconomy &shell_economy,
+        const float terrain_floor_y)
         : JoltTank(
               engine, file_reader, tank_prefix_name, chassis_pos, wanted_frame_frequency,
               ENEMY_TURRET_RADIAL_VELOCITY, ENEMY_CANON_RADIAL_VELOCITY,
@@ -44,7 +45,7 @@ namespace arenai::model {
           curr_cooldown_frame(fire_cooldown_frames),
           shells_recharged_per_hit(shell_economy.shells_per_hit), is_dead_already_triggered(false),
           has_hit(false), has_kill(false), has_fired(false), killed_nb(0), hit_nb(0),
-          nb_fired_to_pay(0),
+          nb_fired_to_pay(0), terrain_floor_y(terrain_floor_y),
           hit_direction_frames(static_cast<int>(HIT_DIRECTION_SECONDS / wanted_frame_frequency)),
           frames_since_hit(hit_direction_frames), last_shooter_pos(0.f) {}
 
@@ -305,6 +306,30 @@ namespace arenai::model {
             const auto shell = tracked.shell.lock();
             return shell && !shell->need_destroy();
         });
+    }
+
+    bool JoltEnemyTank::can_still_hit(const std::vector<std::shared_ptr<EnemyTank>> &tanks) const {
+        return std::ranges::any_of(tracked_shells, [&tanks](const TrackedShell &tracked) {
+            const auto shell = tracked.shell.lock();
+            if (!shell || shell->need_destroy()) return false;
+
+            const auto flight = shell->flight();
+            return std::ranges::any_of(
+                tanks, [&flight](const auto &tank) { return tank->may_be_hit_by(flight); });
+        });
+    }
+
+    bool JoltEnemyTank::may_be_hit_by(const ShellFlight &shell) const {
+        if (is_dead()) return false;
+
+        const float height = shell.position.y - terrain_floor_y;
+        if (height <= 0.f) return false;
+
+        // seconds before the shell falls below the terrain floor
+        const float vy = shell.velocity.y;
+        const float fall_seconds = (vy + std::sqrt(vy * vy + 2.f * GRAVITY * height)) / GRAVITY;
+
+        return is_within_reach(shell, std::min(shell.remaining_seconds, fall_seconds));
     }
 
     glm::vec3 JoltEnemyTank::get_hit_direction() const {

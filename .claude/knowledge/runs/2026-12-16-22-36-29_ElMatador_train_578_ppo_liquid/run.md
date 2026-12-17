@@ -21,3 +21,9 @@
   0.070 vs 0.128 (−3.1 se), shots < 5° 0.31 vs 0.43 (−2.6 se), armed within 5° at 0–60 m 0.40 vs 0.80; same opening
   dump (every tank empties, median 2.8 s); side 1000 hit / shell 0.001. Confounded (76 code files 570 → 578), not
   attributable to the aim potential.
+- 2026-12-17, probe save_2 side 500, 4 episodes, binary `build/` at e047684e + uncommitted ballistic episode end
+  (`probes/save_2_side500_dry_cut.*`, GPU shared with 579): living rows after the last armed tank 6.4 % (656 / 10257)
+  vs 61.8 % (18570 / 30049) at the old end rule; tail per episode 0 / 10 / 10 / 1 decisions vs 124–199; plan threshold
+  ≤ 5 % not met (the two 51–54-decision episodes keep 10 decisions, 18 %). Hits after the last armed tank: 0 in all 14
+  episodes of the three exports (old 4, zoom-policy 6, new 4), so no hit was cut; hits per episode 52 / 5 / 6 / 52 vs
+  27 / 34 / 35 / 8, within the episode spread. `ev=e047684e on=episode,physics,probe`

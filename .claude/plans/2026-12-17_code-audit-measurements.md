@@ -18,7 +18,12 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
   trainer (FlatRows chunks the hidden states and the episode starts) and the probes `panorama_gradients`,
   `trigger_gradients`, `drive_cut_replay`, `chunk_reset_check`.
 - 2026-12-17, formulation gate (episode), principle only: the episode ends when no tank is armed and no shell in
-  flight can still reach a tank (replaces the 2026-12-01 rule's wait for every shell in flight); the criterion is open.
+  flight can still reach a tank (replaces the 2026-12-01 rule's wait for every shell in flight).
+- 2026-12-17, formulation gate (episode), criterion: ballistic prediction. A shell (position $p$, velocity $v$, no
+  damping, gravity $g$) can still reach a tank when $\exists i, \tau \in [0, \tau_{end}]$:
+  $\lVert p_{xz}(\tau) - c_{i,xz} \rVert \le r + s\tau$, $p(\tau) = p + v\tau - \frac12 g\tau^2 \hat y$, $c_i$ a living
+  tank, $r$ its radius; tanks move: the disc grows with $s$ their top speed; $\tau_{end}$ = the shell's remaining life
+  or its fall below the lowest terrain height, whichever comes first (no terrain ray cast).
 
 ## Verdicts (detail in the note)
 
@@ -40,9 +45,12 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
 
 ## Open (each with its gate)
 
+- Dry tail, the value of $s$: tank displacement per decision on 578 s2 (10 decisions/s) p99 0.54 m, max 0.94 m
+  ⟹ about 9.4 m/s observed; behaviour gate (the value). And this plan's goal forbids product changes: the fix
+  goes in this plan (goal redrawn) or in a plan of its own.
+
 | lead | measured | gate | options |
 |---|---|---|---|
-| dry tail: the criterion « no shell can still reach a tank » | lost shells fly up to 20 s touching nothing; hits land within 15–35 decisions (p99 of the probe exports of 570–579), rarely up to 189 | formulation (episode) | where the lost shells go (export their position at expiry), then a geometric criterion · a flight-time bound · a ballistic prediction |
 | credit through flight time | critic does not separate hit and miss shots below 8 decisions of flight (570 s36) | formulation (credit) | landing pay credited to the fire step · shells in flight in the critic's input · unchanged |
 | random palette per item | never varied | formulation (input production) | one colour per class (terrain, tanks, decor) · random per class · unchanged |
 | clearance-blocked potential | 2.6 % vs 0.6 % of aligned shots | formulation (reward) | exclude shells from the ray · unchanged |

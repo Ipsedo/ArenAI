@@ -10,4 +10,3 @@
 | raw data | `outputs/train_579_ppo_liquid` on ElMatador |
 
 ## Established facts
-

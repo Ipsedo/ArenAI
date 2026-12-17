@@ -391,6 +391,29 @@ Replays the actor update of the run from a save on rollouts played by that save,
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 
+### Chunk reset check — `ppo_liquid` only
+
+Plays a save like the training collector (liquid state re-drawn at each episode start) and re-runs every chunk of
+`chunk_size` decisions like the trainer (from the state at the chunk's first row). Writes one CSV row per decision and
+tank: log-ratio of the sampled continuous action, act-time and chunk fire probability, sequential and chunk value, and
+whether an episode started inside the chunk before the row.
+
+```bash
+./build/arenai_agent/arenai_agent_chunk_reset_check \
+    --run_folder outputs/train_001_ppo_liquid \
+    --save save_10 \
+    --resources_folder resources \
+    --output outputs/train_001_ppo_liquid/probes/save_10_side500_chunk_reset.csv \
+    --cuda
+```
+
+| option | default | meaning |
+|---|---|---|
+| `--nb_steps` | `1500` | decisions to play, across episodes |
+| `--spawn_side` | `500` | spawn square side, metres |
+| `--vision_num_threads` | CPU threads | vision rendering threads |
+| `--cuda` | off | agent on GPU |
+
 ### Render bench
 
 ```bash

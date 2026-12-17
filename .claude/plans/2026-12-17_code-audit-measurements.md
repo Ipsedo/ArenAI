@@ -1,62 +1,47 @@
-# Plan — measure the leads of the code audit before any fix
+# Plan — the leads of the code audit: measured, then put to the developer
 
 ## Goal
 
-Every open lead of `.claude/knowledge/comparisons/2026-12-17_code-audit-leads.md` has a verdict (established / within
-noise / refuted) written in that note, and the remedies of the established ones are put to the developer through their
-gates. No product change is made by this plan.
+Every lead of `.claude/knowledge/comparisons/2026-12-17_code-audit-leads.md` has a verdict written in that note (done),
+and the remedy of each lead the developer keeps has gone through its gate. No product change is made by this plan.
 
 ## Decided
 
 - 2026-12-17, answer « Mesurer d'abord » to « Par quoi on commence ? »: every lead is measured before any fix,
   bugs included.
+- 2026-12-17, launch gate: the batch of measurements authorised.
+- 2026-12-17, behaviour gate (loss): the chunk re-run of actor and critic restarts the liquid state at every episode
+  start inside the chunk, as acting does; chunks unchanged (row in `docs/decisions.md`).
+- 2026-12-17, design gate: `LiquidActor::act_sequence(vision, panorama, sensors, opening_x, episode_starts)` and
+  `LiquidCritic::value_sequence(vision, panorama, sensors, opening_x, episode_starts)`, `opening_x` [B, T,
+  neuron_number] the state each step opened with when acted, `episode_starts` [B, T]; `x_t` removed. Callers: the
+  trainer (FlatRows chunks the hidden states and the episode starts) and the probes `panorama_gradients`,
+  `trigger_gradients`, `drive_cut_replay`, `chunk_reset_check`.
 
-## Already settled (in the note)
+## Verdicts (detail in the note)
 
-Deterministic trigger threshold as the game-dump cause (refuted on trained saves), shell-on-shell hits (33 / 62 380),
-under-terrain shells (0.6 % of shots), the pitch part of the « 2° off » (≈ ballistic superelevation), the critic's
-value step after a shot (hit and miss not separated on 570 s36 below 8 decisions of flight).
+- Established: the liquid state is not reset at an episode start inside a training chunk (578 s2: first decision after
+  a mid-chunk start median |log-ratio| 0.44, 78 % beyond the clip; 7 % of live rows, 45 % of armed rows).
+- Refuted or negligible: deterministic trigger threshold as the game-dump cause, lead on a moving target as the yaw
+  offset, shell-on-shell hits, under-terrain shells.
+- Small, below its rule: clearance-blocked potential at fire (2.6 % of aligned shots against 0.6 %).
+- Within noise: zoom wandering (578 s2, zoom on − policy 1.8 points).
 
 ## Steps left
 
-Measurement code goes in `arenai_agent/probe/` (free); builds and runs over 1 min pass the launch gate, one question
-for the batch. References: 570 save_36 (game reference) and 578 save_2 (current code, early), side 500.
+1. ▶ Chunk reset fix, as decided: `liquid_actor`, `liquid_critic`, `liquid_ppo_trainer` (FlatRows, ChunkIndex),
+   the four probes; `docs/neural_architecture.md` if it describes the chunk re-run. Verified by `chunk_reset_check`
+   on 578 save_2: every row, episode start or not, |log-ratio| at float noise (p99 < 1e-2); then `final-check`.
+2. Training gate for a run with the fix (the developer launches it).
+3. Put the other Open pieces to the developer, one question per piece, the measured figure in each. The plan is
+   deleted when every Open piece has an answer.
 
-1. ▶ **Yaw offset: lead on a moving target, or image gain of the chase camera.** Probe shots CSV gains, at fire:
-   the aimed enemy's velocity across the gun axis, the camera's current distance to the canon pivot. Script: signed yaw
-   at fire against the lead angle $v_\perp d / 250$ and against the camera factor $d/(d+20)$, by distance band.
-   Area: `probe.cpp`, `.claude/skills/probe-checkpoint/scripts/`.
-2. **Liquid state across an episode start inside a training chunk.** Tool `chunk_reset_check`: one rollout collected
-   by `LiquidPpoCollector` from a checkpoint, then the trainer's chunked actor and critic forward before any optimiser
-   step; per row $|\log\pi_{new} - \log\pi_{old}|$ and $|V_{new} - V_{old}|$, split « after a mid-chunk episode start,
-   rank in the episode » / « other rows », fire rows apart. Area: `arenai_agent/probe/`, `CMakeLists.txt`.
-3. **Clearance ray blocked by shells.** Unit test first: two tanks on flat ground, gun on the low arc, fire; aim
-   potential before and after the shot, blocker named. Then probe columns at each fire: Φ at t and t+1..t+4, and whether
-   the clearance blocker is a shell; on 578 save_2 (its reward carries the potential, c = 1). Area: `arenai_core/tests`,
-   `probe.cpp`.
-4. **Zoom wandering.** Probe CSV gains the FOV per decision. 578 save_2 sampled with `--zoom policy`, `on`, `off`;
-   570 save_36 the same. Read |yaw| at fire, hit per shell, swing per decision.
-5. Write each verdict in the note and its INDEX line; then the remedy gates (Open).
+## Open (each with its gate)
 
-## Tests (decision rules, written before the code)
-
-| step | known answer first (stop if not met) | established if | refuted if |
+| lead | measured | gate | options |
 |---|---|---|---|
-| 1 | a target at rest: lead angle 0 | signed yaw vs lead slope in [0.5, 1.5], ≥ 3 se, at 50–150 m | slope within ±2 se of 0 |
-| 2 | rows with no episode start in their chunk: $\lvert\log$ ratio$\rvert$ < 1e-4 | median $\lvert\log$ ratio$\rvert$ > 0.2 (the clip) on the first 5 decisions after a mid-chunk start | median < 0.05 on those rows |
-| 3 | unit test: Φ falls to the high-arc value after the shot, returns when the shell is excluded | ≥ 5 % of aligned shots (< 2°, < 100 m) with Φ(t+1) − Φ(t) ≤ −0.3 by a shell blocker | < 1 % |
-| 4 | `--zoom on` FOV constant at the zoomed value | 578 s2: hit per shell `on` − `policy` > 2 points (noise ±1) and \|yaw\| lower | difference within noise |
-
-Noise floors: hit/shell ±1 point; a probe ratio unreliable under ~300 decisions in its cell.
-
-## Open (after the measurements, each with its gate)
-
-| lead | gate | options |
-|---|---|---|
-| chunk reset (if step 2 established) | behaviour (loss) | reset the state at episode starts in the chunk forward · chunks cut at episode starts |
-| shell-blocked clearance (if step 3 established) | formulation (reward) | exclude shells from the ray · exclude the shooter's own shells only |
-| dry tail, 83 % dry decisions | formulation (episode) | shell lifetime bound to the arena · cut when no tank is armed and no shell can still land on a tank · unchanged |
-| credit through flight time | formulation (credit) | landing pay credited to the fire step · shells in flight in the critic's input · unchanged |
-| random palette per item | formulation (input production) | one colour per class (terrain, tanks, decor) · random per class · unchanged |
-| zoom (if step 4 established) | action domain | zoom as a held state · zoom observed in the proprioception · zoom removed |
-| light space, zero-depth contacts, shell-on-shell, under-terrain spawn | behaviour | fix as one batch · leave |
+| dry tail | 83 % of live decisions dry, armed 6.5 % (578 s2) | formulation (episode) | shell lifetime bound to the arena · cut when no tank is armed and no shell can still land on a tank · unchanged |
+| credit through flight time | critic does not separate hit and miss shots below 8 decisions of flight (570 s36) | formulation (credit) | landing pay credited to the fire step · shells in flight in the critic's input · unchanged |
+| random palette per item | never varied | formulation (input production) | one colour per class (terrain, tanks, decor) · random per class · unchanged |
+| clearance-blocked potential | 2.6 % vs 0.6 % of aligned shots | formulation (reward) | exclude shells from the ray · unchanged |
+| light space, zero-depth contacts, shell-on-shell, under-terrain spawn | negligible or unmeasured | behaviour | fix as one batch · leave |

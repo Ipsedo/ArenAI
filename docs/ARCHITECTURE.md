@@ -75,6 +75,7 @@ Executables:
 | `arenai_agent_trigger_gradients` | `arenai_agent/probe/trigger_gradients.cpp` | per-term actor gradient effect on the fire logit and on the canon σ and μ |
 | `arenai_agent_panorama_gradients` | `arenai_agent/probe/panorama_gradients.cpp` | per-head policy gradient into chosen actor parameter groups (panorama encoder by default), projected on turning the gun toward the nearest enemy |
 | `arenai_agent_drive_cut_replay` | `arenai_agent/probe/drive_cut_replay.cpp` | actor update replay with and without the drive gradient in the trunk |
+| `arenai_agent_chunk_reset_check` | `arenai_agent/probe/chunk_reset_check.cpp` | act-time policy and value against the trainer's chunk re-run, per row, around episode starts |
 | `arenai_agent_render_bench` | `arenai_agent/probe/render_bench.cpp` | times the training environment's step and startup, dumps the reset frames |
 
 Other folders: `resources/` (meshes, height maps, cube maps, fonts, menu documents, shipped

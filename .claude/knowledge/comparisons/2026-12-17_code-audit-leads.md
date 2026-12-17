@@ -27,6 +27,39 @@ are ruled out or reduced to negligible by existing exports.**
   deterministic: same pattern, |yaw| 1.32 / 1.27 / 0.97°. Whether the yaw part is lead on a moving target is not
   readable: target velocity is not exported. `ev=3f813b7e on=probe,physics`
 
+## Measured on 2026-12-17 (plan `2026-12-17_code-audit-measurements.md`)
+
+- **The yaw offset at fire is not lead on a moving target: refuted.** Target velocity rebuilt from the tanks'
+  positions in the per-decision CSV; ideal yaw at fire $-\omega d / 250$ with $\omega$ the target's bearing rate
+  around the shooter. Known answer: targets at rest (< 0.5 m/s) need ≤ 0.11°. 570 s36 `nolag_ep16_allframes`:
+  targets move at 2.3–2.5 m/s median, need 0.31–0.34° median, against |yaw| 1.56 / 1.68° at 50–100 / 100–150 m; slope
+  of yaw on the lead 0.13 ± 0.08 and 0.14 ± 0.18 (n 3 425 / 481). Same on the lagged export (0.02 ± 0.06, −0.50 ±
+  0.22) and 575 s41 deterministic (−0.49 ± 0.12, −0.26 ± 0.21: the gun trails the target, it does not lead).
+  Script `yaw_lead.py` (scratchpad). `ev=3f813b7e on=probe,physics`
+- **Clearance-blocked potential at fire: present, small.** Shaping isolated as reward − (3 hit + kill + received +
+  death) in a fresh probe of 570 s36 at the 22:33 binary (`ccadade7` tree, current potential, decor in the tanks'
+  square), side 500, 8 episodes: share of decisions with shaping ≤ −0.3, fired against not fired at equal alignment
+  (< 100 m): < 0.3° 0.056 / 0.014 (n 54 / 293), 0.3–1° 0.024 / 0.007, 1–3° 0.026 / 0.006 (n 1 840 / 13 468), 3–10°
+  0.016 / 0.003; mean shaping of a fired decision −0.009 below a held one at 1–3°. Below the 5 % rule of the plan;
+  the blocker (own shell, another shell, decor) is not identified. `outputs/train_570_ppo_liquid/probes/save_36_side500_audit_ep8*`.
+  `ev=ccadade7 on=reward,probe`
+- **Zoom wandering: within noise on 578 s2.** Probe 6 episodes side 500, p_zoom 0.55: hit per shell 0.090 ± 0.006
+  policy, 0.108 ± 0.006 zoom on, 0.043 ± 0.004 zoom off; aimed shots (< 10°, < 150 m) median angle 4.24 / 4.03 /
+  5.49°; turret step near an enemy 3.05 / 2.94 / 2.95° per decision. On − policy 1.8 points (≈ 2 se), under the plan's
+  2 points; zoom off halves the hits. `outputs/train_578_ppo_liquid/probes/save_2_side500_audit_zoom*`.
+  `ev=ccadade7 on=probe,action`
+- **Liquid state not reset at an episode start inside a training chunk: established on 578 s2.** Tool
+  `arenai_agent_chunk_reset_check` (plays like the collector, re-runs each 30-decision chunk like the trainer), 1 500
+  decisions, side 500. Known answer, rows of chunks with no episode start: |log-ratio| p99 1.8e-3 (max 7e-3), |Δp_fire|
+  max 1e-4, |ΔV| max 3.5e-4 — act and chunk paths agree to float noise (the plan's 1e-4 bound on the log-ratio is
+  missed, 100× below the effect). Rows after a mid-chunk start, by decisions since the start: 0 / 1–2 / 3–4 / 5–9 /
+  10–19 / 20–29 ⟹ median |log-ratio| 0.44 / 0.23 / 0.15 / 0.10 / 0.05 / 0.03, beyond the clip (log 1.2) 0.78 / 0.59 /
+  0.42 / 0.25 / 0.04 / 0.01, median |ΔV| 0.21 / 0.12 / 0.08 / 0.06 / 0.05 / 0.04. These rows are 7 % of live rows and
+  45 % of armed rows (the reserve is fired in the opening). Fire probability barely moved on this early save (median
+  |Δp_fire| 0.005, p ≈ 0.55 everywhere). 570 s36: episodes of 448 and 1 052 decisions, one mid-chunk start, 32 rows:
+  median |log-ratio| 0.49–0.52, |Δp_fire| median 0.057, > 0.1 on 23 % of its 53 armed rows.
+  `outputs/train_{578,570}_ppo_liquid/probes/save_{2,36}_side500_chunk_reset.csv`. `ev=a36ae321 on=loss,network,probe`
+
 ## Bugs verified in the code, unmeasured
 
 - **Liquid state not reset at an episode start inside a training chunk.** Collection resets the state at each

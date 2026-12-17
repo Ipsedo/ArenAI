@@ -115,3 +115,8 @@ add_executable(arenai_agent_drive_cut_replay "${CMAKE_CURRENT_SOURCE_DIR}/probe/
 target_link_libraries(arenai_agent_drive_cut_replay PRIVATE arenai_agent ${ARENAI_AGENT_LINK_LIBS})
 target_include_directories(arenai_agent_drive_cut_replay PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")
 arenai_copy_runtime_dlls(arenai_agent_drive_cut_replay TORCH)
+
+add_executable(arenai_agent_chunk_reset_check "${CMAKE_CURRENT_SOURCE_DIR}/probe/chunk_reset_check.cpp")
+target_link_libraries(arenai_agent_chunk_reset_check PRIVATE arenai_agent ${ARENAI_AGENT_LINK_LIBS})
+target_include_directories(arenai_agent_chunk_reset_check PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")
+arenai_copy_runtime_dlls(arenai_agent_chunk_reset_check TORCH)

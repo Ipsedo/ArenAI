@@ -63,6 +63,16 @@ are ruled out or reduced to negligible by existing exports.**
   rows after a mid-chunk start median |log-ratio| 0.0002, p99 0.0015, none beyond the clip, |Δp_fire| max 8e-5 —
   the level of the rows without a start. `…/save_2_side500_chunk_reset_fixed.csv`.
 
+- **The dry tail is the wait for lost shells: established on 578 s2.** Probe side 500, 4 episodes, 32 tanks, rows of
+  living tanks (30049): dry (reserve 0) 86.4 %, of which 24.6 points while another living tank is still armed and 61.8
+  points after the last armed tank (death or last shell), with only shells in flight left. Last armed tank at decision
+  46–113, episode end at 230–303; the last hitting shell lands before the last armed tank, 4 episodes out of 4 (decision
+  42–80), so a cut when no tank is armed and no shell can still reach a tank would remove all 61.8 points: armed share
+  of the remaining rows 13.6 % → 35.6 %, 2.6× fewer rows per episode. What holds the episode open: shells that touch
+  nothing for up to their whole 20 s life (the last landing of each episode is a miss after 186–199 decisions; 55 of
+  1434 shots fly 150–199). `outputs/train_578_ppo_liquid/probes/save_2_side500{,_shots}.csv`, inline script.
+  `ev=990e1fa5 on=episode,physics,probe`
+
 ## Bugs verified in the code, unmeasured
 
 - **Liquid state not reset at an episode start inside a training chunk.** Collection resets the state at each

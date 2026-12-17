@@ -40,7 +40,7 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
 
 | lead | measured | gate | options |
 |---|---|---|---|
-| dry tail | 83 % of live decisions dry, armed 6.5 % (578 s2) | formulation (episode) | shell lifetime bound to the arena · cut when no tank is armed and no shell can still land on a tank · unchanged |
+| dry tail | 86 % of live decisions dry: 25 points while another tank is armed, 62 points after the last armed tank, waiting for shells that touch nothing (up to 20 s); the last hit always lands before (578 s2) | formulation (episode) | shell lifetime bound to the arena · cut when no tank is armed and no shell can still land on a tank · unchanged |
 | credit through flight time | critic does not separate hit and miss shots below 8 decisions of flight (570 s36) | formulation (credit) | landing pay credited to the fire step · shells in flight in the critic's input · unchanged |
 | random palette per item | never varied | formulation (input production) | one colour per class (terrain, tanks, decor) · random per class · unchanged |
 | clearance-blocked potential | 2.6 % vs 0.6 % of aligned shots | formulation (reward) | exclude shells from the ray · unchanged |

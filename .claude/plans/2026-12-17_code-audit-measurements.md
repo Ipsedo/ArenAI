@@ -17,13 +17,7 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
   neuron_number] the state each step opened with when acted, `episode_starts` [B, T]; `x_t` removed. Callers: the
   trainer (FlatRows chunks the hidden states and the episode starts) and the probes `panorama_gradients`,
   `trigger_gradients`, `drive_cut_replay`, `chunk_reset_check`.
-- 2026-12-17, formulation gate (episode), principle only: the episode ends when no tank is armed and no shell in
-  flight can still reach a tank (replaces the 2026-12-01 rule's wait for every shell in flight).
-- 2026-12-17, formulation gate (episode), criterion: ballistic prediction. A shell (position $p$, velocity $v$, no
-  damping, gravity $g$) can still reach a tank when $\exists i, \tau \in [0, \tau_{end}]$:
-  $\lVert p_{xz}(\tau) - c_{i,xz} \rVert \le r + s\tau$, $p(\tau) = p + v\tau - \frac12 g\tau^2 \hat y$, $c_i$ a living
-  tank, $r$ its radius; tanks move: the disc grows with $s$ their top speed; $\tau_{end}$ = the shell's remaining life
-  or its fall below the lowest terrain height, whichever comes first (no terrain ray cast).
+- 2026-12-17: the dry tail cut goes to its own plan, `2026-12-17_dry-tail-cut.md`.
 
 ## Verdicts (detail in the note)
 
@@ -44,10 +38,6 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
    gate. The plan is deleted when every Open piece has an answer.
 
 ## Open (each with its gate)
-
-- Dry tail, the value of $s$: tank displacement per decision on 578 s2 (10 decisions/s) p99 0.54 m, max 0.94 m
-  ⟹ about 9.4 m/s observed; behaviour gate (the value). And this plan's goal forbids product changes: the fix
-  goes in this plan (goal redrawn) or in a plan of its own.
 
 | lead | measured | gate | options |
 |---|---|---|---|

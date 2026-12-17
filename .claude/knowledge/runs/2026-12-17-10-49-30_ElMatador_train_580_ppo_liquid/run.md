@@ -32,3 +32,11 @@
   criterion but the turret (median |command| 0.39 / 0.31 vs 0.18 / 0.18, one-way share 0.72 at
   side 1000); still worse than 570 s36 beyond sd: alive dry at 10 s 0.56 / 0.63 vs 0.12 / 0.17,
   hit/shell 0.05 / 0.21 vs 0.14 / 0.33. The CSV gain 135 → 189 k does not carry to the game.
+- 2026-12-17, game match save_11 (≈ 297 k, `matches/save_11.md`): gun held at ≈ −20° when armed
+  (median −19.0 / −20.2°, 74 % / 64 % of armed time below −5°; s7 −3.8 / −1.7°); armed within 5°
+  of a target 0.08 / 0.17 (570 s36 0.29 / 0.25); alive dry at 10 s 0.53 / 0.58 (s36 0.12 / 0.17).
+  Over s5, s7, s11 the run stays far below 570 s36 in game while the CSV rises.
+- 2026-12-17, probe save_7 vs save_11 (`probes/save_7_save_11.md`): low gun reproduced under train
+  rules at side 1000 (armed relative elevation median −13.0°, 66 % below −5°; s7 −0.1°, 32 %).
+  Refuted: μ at its bound (μsat 0) and σ collapse (σ canon_y 0.289 vs 0.265 at side 1000). The
+  armed μ canon_y median shifts 0.006 → 0.116. Reserve still emptied in ≈ 4 s (88–96 %).

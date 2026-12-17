@@ -40,3 +40,17 @@
   rules at side 1000 (armed relative elevation median −13.0°, 66 % below −5°; s7 −0.1°, 32 %).
   Refuted: μ at its bound (μsat 0) and σ collapse (σ canon_y 0.289 vs 0.265 at side 1000). The
   armed μ canon_y median shifts 0.006 → 0.116. Reserve still emptied in ≈ 4 s (88–96 %).
+- 2026-12-17, free readings on probes s7 / s11 (train rules, stochastic): canon_y is a rate command,
+  positive lowers the gun (Δ relative elevation per decision −1.65° / −1.32° for act > 0.3, +1.68° /
+  +1.55° for act < −0.3; corr −0.54 / −0.46 at side 1000). Armed μ canon_y does not follow the
+  target's elevation gap (`pitch`): |corr| ≤ 0.08 at both saves and both sides; at s11 side 1000 it
+  is +0.115 / +0.120 for |pitch| > 5° on both signs, with the gun at −22 to −24°. The aim potential
+  pays raising a low gun: on event-free steps, reward | gun up − reward | gun down = +0.008 to
+  +0.016 for a gun below −10° (both saves, both sides): the potential does not pay the drift.
+- 2026-12-18, deterministic probe s7 / s11 (`probes/save_7_save_11_det.md`): at s11 the armed gun
+  runs to −30.5° (side 1000) and −9.6° (side 550) without sampling noise, vs −13.0° / −2.4°
+  stochastic; s7 stays at −1.7° / −0.4° (no bias). Offline advantage vs canon_y action: |corr| ≤
+  0.023, within noise: the push on μ canon_y is not found in the probe's rollouts.
+- 2026-12-18, 579 matches (579's `matches/save_5_save_7.md`): without the episode cut, 579 dumps at
+  s5 (dry at 10 s 0.78 / 0.79) and holds the gun low at s7 (−24.6 / −12.7°): the cut is necessary
+  for neither symptom.

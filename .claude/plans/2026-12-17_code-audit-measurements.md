@@ -17,6 +17,8 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
   neuron_number] the state each step opened with when acted, `episode_starts` [B, T]; `x_t` removed. Callers: the
   trainer (FlatRows chunks the hidden states and the episode starts) and the probes `panorama_gradients`,
   `trigger_gradients`, `drive_cut_replay`, `chunk_reset_check`.
+- 2026-12-17, formulation gate (episode), principle only: the episode ends when no tank is armed and no shell in
+  flight can still reach a tank (replaces the 2026-12-01 rule's wait for every shell in flight); the criterion is open.
 
 ## Verdicts (detail in the note)
 
@@ -40,7 +42,7 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
 
 | lead | measured | gate | options |
 |---|---|---|---|
-| dry tail | 86 % of live decisions dry: 25 points while another tank is armed, 62 points after the last armed tank, waiting for shells that touch nothing (up to 20 s); the last hit always lands before (578 s2) | formulation (episode) | shell lifetime bound to the arena · cut when no tank is armed and no shell can still land on a tank · unchanged |
+| dry tail: the criterion « no shell can still reach a tank » | lost shells fly up to 20 s touching nothing; hits land within 15–35 decisions (p99 of the probe exports of 570–579), rarely up to 189 | formulation (episode) | where the lost shells go (export their position at expiry), then a geometric criterion · a flight-time bound · a ballistic prediction |
 | credit through flight time | critic does not separate hit and miss shots below 8 decisions of flight (570 s36) | formulation (credit) | landing pay credited to the fire step · shells in flight in the critic's input · unchanged |
 | random palette per item | never varied | formulation (input production) | one colour per class (terrain, tanks, decor) · random per class · unchanged |
 | clearance-blocked potential | 2.6 % vs 0.6 % of aligned shots | formulation (reward) | exclude shells from the ray · unchanged |

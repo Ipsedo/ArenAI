@@ -28,3 +28,7 @@
   every criterion, beyond sd. Alive dry at 10 s 0.72 / 0.65 (sides 1000 / 500) vs 0.12 / 0.17
   for s36; hit/shell 0.02 / 0.19 vs 0.14 / 0.33; 7/8 side-500 matches end all dry. The CSV gain
   over 570 on hit and kill/ep does not carry to the game at this save.
+- 2026-12-17, game match save_7 (≈ 189 k, `matches/save_7.md`): within sd of save_5 on every
+  criterion but the turret (median |command| 0.39 / 0.31 vs 0.18 / 0.18, one-way share 0.72 at
+  side 1000); still worse than 570 s36 beyond sd: alive dry at 10 s 0.56 / 0.63 vs 0.12 / 0.17,
+  hit/shell 0.05 / 0.21 vs 0.14 / 0.33. The CSV gain 135 → 189 k does not carry to the game.

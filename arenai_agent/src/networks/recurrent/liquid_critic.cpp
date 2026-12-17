@@ -61,7 +61,7 @@ namespace arenai::agent {
 
     LiquidCriticOutput LiquidCritic::value_sequence(
         const torch::Tensor &vision, const torch::Tensor &panorama, const torch::Tensor &sensors,
-        const torch::Tensor &x_t) {
+        const torch::Tensor &opening_x, const torch::Tensor &episode_starts) {
         const auto batch_size = vision.size(0);
         const auto nb_steps = vision.size(1);
 
@@ -70,12 +70,15 @@ namespace arenai::agent {
             encode(vision.flatten(0, 1), panorama.flatten(0, 1), sensors.flatten(0, 1))
                 .reshape({batch_size, nb_steps, -1});
 
-        auto x = x_t;
+        auto x = opening_x.select(1, 0);
 
         std::vector<torch::Tensor> outputs;
         outputs.reserve(nb_steps);
 
         for (auto t = 0; t < nb_steps; t++) {
+            // an episode starting inside the sequence restarts from the state it was acted with
+            x = torch::where(episode_starts.select(1, t).unsqueeze(-1), opening_x.select(1, t), x);
+
             auto [output, next_x] = liquid->forward_step(
                 x, encoded.index({at::indexing::Slice(), t, at::indexing::Slice()}));
 

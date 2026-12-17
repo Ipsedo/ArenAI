@@ -261,14 +261,14 @@ int main(const int argc, char **argv) {
             return gather(tensor, block, chunk, device).flatten(0, 1);
         };
         const auto forward = [&](const Copy &copy, const auto &block) {
-            std::vector<torch::Tensor> hiddens;
-            for (const auto &[start, tank]: block)
-                hiddens.push_back(rollout.actor_hiddens[start][tank]);
             return copy.actor->act_sequence(
                 gather(rollout.states.get_vision(), block, chunk, device),
                 gather(rollout.states.get_panorama(), block, chunk, device),
                 gather(rollout.states.get_state(), block, chunk, device),
-                torch::stack(hiddens, 0).to(device));
+                gather(rollout.actor_hiddens, block, chunk, device),
+                gather(
+                    rollout.episode_starts.unsqueeze(1).expand({-1, rollout.rewards.size(1)}),
+                    block, chunk, device));
         };
 
         // indicators on unseen data, then old log-probs of each copy (PPO re-anchors on its policy)

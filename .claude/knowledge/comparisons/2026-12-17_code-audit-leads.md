@@ -59,6 +59,9 @@ are ruled out or reduced to negligible by existing exports.**
   |Δp_fire| 0.005, p ≈ 0.55 everywhere). 570 s36: episodes of 448 and 1 052 decisions, one mid-chunk start, 32 rows:
   median |log-ratio| 0.49–0.52, |Δp_fire| median 0.057, > 0.1 on 23 % of its 53 armed rows.
   `outputs/train_{578,570}_ppo_liquid/probes/save_{2,36}_side500_chunk_reset.csv`. `ev=a36ae321 on=loss,network,probe`
+  Fix (sequence forwards restart from the acted state at episode starts, decision 2026-12-17), same tool on 578 s2:
+  rows after a mid-chunk start median |log-ratio| 0.0002, p99 0.0015, none beyond the clip, |Δp_fire| max 8e-5 —
+  the level of the rows without a start. `…/save_2_side500_chunk_reset_fixed.csv`.
 
 ## Bugs verified in the code, unmeasured
 

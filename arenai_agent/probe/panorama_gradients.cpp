@@ -306,8 +306,8 @@ int main(const int argc, char **argv) {
                 };
                 const auto out = actor->act_sequence(
                     cut(rollout.states.get_vision()), cut(rollout.states.get_panorama()),
-                    cut(rollout.states.get_state()),
-                    rollout.actor_hiddens[start].index_select(0, tanks).to(device));
+                    cut(rollout.states.get_state()), cut(rollout.actor_hiddens),
+                    cut(rollout.episode_starts.unsqueeze(1).expand({-1, rollout.rewards.size(1)})));
 
                 const auto rows = [&](const torch::Tensor &tensor) { return tensor.flatten(0, 1); };
                 const auto valid = rows(cut(rollout.valids)).to(torch::kFloat);

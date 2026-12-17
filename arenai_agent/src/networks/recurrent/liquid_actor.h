@@ -40,9 +40,11 @@ namespace arenai::agent {
         act(const torch::Tensor &vision, const torch::Tensor &panorama,
             const torch::Tensor &sensors, const torch::Tensor &x_t);
 
+        // opening_x [B, T, neuron_number]: state each step opened with when acted; episode_starts [B, T]
         LiquidActorOutput act_sequence(
             const torch::Tensor &vision, const torch::Tensor &panorama,
-            const torch::Tensor &sensors, const torch::Tensor &x_t);
+            const torch::Tensor &sensors, const torch::Tensor &opening_x,
+            const torch::Tensor &episode_starts);
 
         torch::Tensor initial_state(int batch_size) const;
 

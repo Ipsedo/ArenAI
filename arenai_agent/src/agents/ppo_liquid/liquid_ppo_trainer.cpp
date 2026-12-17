@@ -92,8 +92,7 @@ namespace arenai::agent {
     }
 
     LiquidPpoTrainer::FlatRows LiquidPpoTrainer::FlatRows::select_chunks(
-        const torch::Tensor &rows, const torch::Tensor &start_rows,
-        const int64_t chunk_size) const {
+        const torch::Tensor &rows, const int64_t chunk_size) const {
         const auto chunked = [&](const torch::Tensor &tensor) {
             auto sizes = tensor.sizes().vec();
             sizes[0] = rows.size(0) / chunk_size;
@@ -112,8 +111,9 @@ namespace arenai::agent {
             .advantages = chunked(advantages),
             .returns = chunked(returns),
             .valids = chunked(valids),
-            .actor_hiddens = actor_hiddens.index_select(0, start_rows),
-            .critic_hiddens = critic_hiddens.index_select(0, start_rows)};
+            .actor_hiddens = chunked(actor_hiddens),
+            .critic_hiddens = chunked(critic_hiddens),
+            .episode_starts = chunked(episode_starts)};
     }
 
     LiquidPpoTrainer::ChunkIndex::ChunkIndex(
@@ -128,15 +128,13 @@ namespace arenai::agent {
         return std::max<int64_t>(1, batch_size / chunk_size);
     }
 
-    std::tuple<torch::Tensor, torch::Tensor>
-    LiquidPpoTrainer::ChunkIndex::rows(const torch::Tensor &units) const {
+    torch::Tensor LiquidPpoTrainer::ChunkIndex::rows(const torch::Tensor &units) const {
         const auto tank = units.remainder(nb_tanks);
         const auto start_step = units.div(nb_tanks, "floor") * chunk_size;
-        return {
-            ((start_step.unsqueeze(1) + step_offsets.unsqueeze(0)) * nb_tanks + tank.unsqueeze(1))
-                .flatten()
-                .to(device),
-            (start_step * nb_tanks + tank).to(device)};
+        return ((start_step.unsqueeze(1) + step_offsets.unsqueeze(0)) * nb_tanks
+                + tank.unsqueeze(1))
+            .flatten()
+            .to(device);
     }
 
     float LiquidPpoTrainer::ChunkIndex::live_rows(const torch::Tensor &units) const {
@@ -201,7 +199,9 @@ namespace arenai::agent {
             .returns = flat(gae.returns),
             .valids = flat(rollout.valids),
             .actor_hiddens = flat(rollout.actor_hiddens),
-            .critic_hiddens = flat(critic_pass.critic_hiddens)};
+            .critic_hiddens = flat(critic_pass.critic_hiddens),
+            .episode_starts =
+                flat(rollout.episode_starts.unsqueeze(1).expand({-1, rollout.rewards.size(1)}))};
     }
 
     LiquidSigmaGradients LiquidPpoTrainer::sigma_gradients() {
@@ -229,8 +229,8 @@ namespace arenai::agent {
         set_train(true);
         const auto units_per_block = chunks.units_per_batch(actor_gpu_batch_size);
         for (const auto &units: chunks.valid_units.split(units_per_block)) {
-            const auto [unit_rows, start_rows] = chunks.rows(units);
-            const auto block = rows.select_chunks(unit_rows, start_rows, chunk_size);
+            const auto unit_rows = chunks.rows(units);
+            const auto block = rows.select_chunks(unit_rows, chunk_size);
             const auto terms = actor_terms(block);
 
             // per row: d(row term)/d(sigma) * sigma = d(row term)/d(log sigma)
@@ -276,10 +276,11 @@ namespace arenai::agent {
         std::vector<torch::Tensor> mus, sigmas, probas, masks;
         for (const auto &units:
              chunks.valid_units.split(chunks.units_per_batch(actor_gpu_batch_size))) {
-            const auto [unit_rows, start_rows] = chunks.rows(units);
-            const auto block = rows.select_chunks(unit_rows, start_rows, chunk_size);
+            const auto unit_rows = chunks.rows(units);
+            const auto block = rows.select_chunks(unit_rows, chunk_size);
             const auto out = actor->act_sequence(
-                block.vision, block.panorama, block.proprioception, block.actor_hiddens);
+                block.vision, block.panorama, block.proprioception, block.actor_hiddens,
+                block.episode_starts);
 
             const auto valid_idx =
                 torch::nonzero(block.valids.flatten(0, 1).squeeze(-1)).squeeze(-1);
@@ -432,10 +433,9 @@ namespace arenai::agent {
 
         std::vector<torch::Tensor> row_kls;
         for (const auto &units: blocks) {
-            const auto [unit_rows, start_rows] = chunks.rows(units);
+            const auto unit_rows = chunks.rows(units);
             row_kls.push_back(backward_actor(
-                rows.select_chunks(unit_rows, start_rows, chunk_size),
-                chunks.live_rows(units) / batch_rows));
+                rows.select_chunks(unit_rows, chunk_size), chunks.live_rows(units) / batch_rows));
         }
 
         return trimmed_kl(row_kls);
@@ -452,9 +452,9 @@ namespace arenai::agent {
 
                 std::vector<torch::Tensor> batch_returns, batch_values;
                 for (const auto &units: blocks) {
-                    const auto [unit_rows, start_rows] = chunks.rows(units);
+                    const auto unit_rows = chunks.rows(units);
                     const auto block = backward_critic(
-                        rows.select_chunks(unit_rows, start_rows, chunk_size),
+                        rows.select_chunks(unit_rows, chunk_size),
                         chunks.live_rows(units) / batch_rows);
                     batch_returns.push_back(block.returns);
                     batch_values.push_back(block.values);
@@ -468,7 +468,8 @@ namespace arenai::agent {
 
     LiquidPpoTrainer::ActorTerms LiquidPpoTrainer::actor_terms(const FlatRows &block) const {
         const auto out = actor->act_sequence(
-            block.vision, block.panorama, block.proprioception, block.actor_hiddens);
+            block.vision, block.panorama, block.proprioception, block.actor_hiddens,
+            block.episode_starts);
 
         // recurrence done: fold time into rows and keep the live transitions only
         const auto valid_idx = torch::nonzero(block.valids.flatten(0, 1).squeeze(-1)).squeeze(-1);
@@ -542,7 +543,8 @@ namespace arenai::agent {
     LiquidPpoTrainer::CriticBlock
     LiquidPpoTrainer::backward_critic(const FlatRows &block, const float batch_fraction) const {
         const auto [value, next_x] = critic->value_sequence(
-            block.vision, block.panorama, block.proprioception, block.critic_hiddens);
+            block.vision, block.panorama, block.proprioception, block.critic_hiddens,
+            block.episode_starts);
 
         // recurrence done: fold time into rows and keep the live transitions only
         const auto valid_idx = torch::nonzero(block.valids.flatten(0, 1).squeeze(-1)).squeeze(-1);

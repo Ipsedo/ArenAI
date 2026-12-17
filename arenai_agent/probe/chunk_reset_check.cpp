@@ -23,11 +23,7 @@
 #include "./networks/recurrent/liquid_critic.h"
 #include "./networks_utils/torch_loader.h"
 
-// Measures what the training forward of the liquid PPO trainer computes on the rows that follow an
-// episode start inside a chunk: the trainer re-runs each chunk from the state stored at its first
-// row and never resets it, while acting resets the state at every episode start.
-// Per row: log-ratio of the sampled continuous action and fire probability and value, act-time
-// against chunk re-run. Rows of chunks without an episode start must match (known answer).
+// per row: act-time policy and value against the trainer's chunk re-run, which must match
 
 using namespace arenai;
 using namespace arenai::agent;
@@ -52,6 +48,8 @@ namespace {
         int episode;
         int episode_step;
         TorchState state;
+        torch::Tensor actor_opening_x;
+        torch::Tensor critic_opening_x;
         torch::Tensor pre_tanh;
         torch::Tensor act_log_prob;
         torch::Tensor act_p_fire;
@@ -128,7 +126,7 @@ int main(const int argc, char **argv) {
     torch::NoGradGuard no_grad;
 
     std::vector<StepRow> chunk;
-    torch::Tensor actor_x, critic_x, chunk_actor_x, chunk_critic_x;
+    torch::Tensor actor_x, critic_x;
 
     const auto flush_chunk = [&] {
         if (chunk.empty()) return;
@@ -140,8 +138,19 @@ int main(const int argc, char **argv) {
         const auto vision = stack([](const StepRow &r) { return r.state.get_vision(); });
         const auto panorama = stack([](const StepRow &r) { return r.state.get_panorama(); });
         const auto sensors = stack([](const StepRow &r) { return r.state.get_state(); });
-        const auto out = actor->act_sequence(vision, panorama, sensors, chunk_actor_x);
-        const auto values = critic->value_sequence(vision, panorama, sensors, chunk_critic_x).value;
+        const auto episode_starts = stack([&](const StepRow &r) {
+            return torch::full(
+                {nb_tanks}, r.episode_step == 0, torch::TensorOptions(device).dtype(torch::kBool));
+        });
+        const auto out = actor->act_sequence(
+            vision, panorama, sensors, stack([](const StepRow &r) { return r.actor_opening_x; }),
+            episode_starts);
+        const auto values =
+            critic
+                ->value_sequence(
+                    vision, panorama, sensors,
+                    stack([](const StepRow &r) { return r.critic_opening_x; }), episode_starts)
+                .value;
 
         int start_offset = -1;
         for (int t = 0; t < static_cast<int>(chunk.size()); t++)
@@ -180,11 +189,7 @@ int main(const int argc, char **argv) {
         bool is_done = false;
 
         while (!is_done && global_step < nb_steps) {
-            if (global_step % chunk_size == 0) {
-                flush_chunk();
-                chunk_actor_x = actor_x;
-                chunk_critic_x = critic_x;
-            }
+            if (global_step % chunk_size == 0) flush_chunk();
 
             const auto geometry = env->aim_geometry();
             std::vector<bool> alive;
@@ -202,6 +207,8 @@ int main(const int argc, char **argv) {
                  .episode = episode,
                  .episode_step = episode_step,
                  .state = state,
+                 .actor_opening_x = actor_x,
+                 .critic_opening_x = critic_x,
                  .pre_tanh = pre_tanh,
                  .act_log_prob = gaussian_tanh_log_pdf(pre_tanh, out.mu, out.sigma).sum(-1),
                  .act_p_fire = out.discrete.select(-1, 0),

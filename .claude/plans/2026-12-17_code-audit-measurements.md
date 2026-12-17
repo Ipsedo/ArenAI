@@ -29,11 +29,11 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
 
 ## Steps left
 
-1. ▶ Chunk reset fix, as decided: `liquid_actor`, `liquid_critic`, `liquid_ppo_trainer` (FlatRows, ChunkIndex),
-   the four probes; `docs/neural_architecture.md` if it describes the chunk re-run. Verified by `chunk_reset_check`
-   on 578 save_2: every row, episode start or not, |log-ratio| at float noise (p99 < 1e-2); then `final-check`.
-2. Training gate for a run with the fix (the developer launches it).
-3. Put the other Open pieces to the developer, one question per piece, the measured figure in each. The plan is
+1. ▶ Run 579 = 578 + the chunk reset fix, launched by the developer (training gate validated 2026-12-17).
+   Decision rule on CSV rows 43–58 k: hit per shell ≥ 0.23 (578: 0.21, noise ±1 point) and dry share below 0.74
+   (578: 0.79). Both true ⟹ probe, then game match against 578 and 570 save_36; otherwise the fix stays as a
+   consistency fix. Stop at 72 k (≈ 3 h). Archive folder from `run_identity.py` while it runs.
+2. Put the other Open pieces to the developer, one question per piece, the measured figure in each. The plan is
    deleted when every Open piece has an answer.
 
 ## Open (each with its gate)

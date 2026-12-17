@@ -157,12 +157,12 @@ namespace arenai::agent {
             torch::Tensor advantages;
             torch::Tensor returns;
             torch::Tensor valids;
+            // liquid states opening each row, and whether the row opens an episode
             torch::Tensor actor_hiddens;
             torch::Tensor critic_hiddens;
+            torch::Tensor episode_starts;
 
-            FlatRows select_chunks(
-                const torch::Tensor &rows, const torch::Tensor &start_rows,
-                int64_t chunk_size) const;
+            FlatRows select_chunks(const torch::Tensor &rows, int64_t chunk_size) const;
         };
 
         struct ChunkIndex {
@@ -181,7 +181,7 @@ namespace arenai::agent {
 
             int64_t units_per_batch(int64_t batch_size) const;
 
-            std::tuple<torch::Tensor, torch::Tensor> rows(const torch::Tensor &units) const;
+            torch::Tensor rows(const torch::Tensor &units) const;
 
             // live rows of the units, the weight of a block in its optimizer batch
             float live_rows(const torch::Tensor &units) const;

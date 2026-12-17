@@ -49,7 +49,7 @@ with 32 tanks.
 ```
 
 `ppo_liquid` — PPO with a recurrent liquid cell of 128 neurons as memory, trained by truncated
-backpropagation through time on chunks of 30 steps:
+backpropagation through time on chunks of 30 steps, the liquid state restarting at each episode start as when acting:
 
 ```bash
 ./build/arenai_agent/arenai_agent_train \
@@ -394,9 +394,9 @@ Replays the actor update of the run from a save on rollouts played by that save,
 ### Chunk reset check — `ppo_liquid` only
 
 Plays a save like the training collector (liquid state re-drawn at each episode start) and re-runs every chunk of
-`chunk_size` decisions like the trainer (from the state at the chunk's first row). Writes one CSV row per decision and
-tank: log-ratio of the sampled continuous action, act-time and chunk fire probability, sequential and chunk value, and
-whether an episode started inside the chunk before the row.
+`chunk_size` decisions like the trainer (from the states the steps opened with, restarting at episode starts). Writes
+one CSV row per decision and tank: log-ratio of the sampled continuous action, act-time and chunk fire probability,
+sequential and chunk value, and whether an episode started inside the chunk before the row; every gap is float noise.
 
 ```bash
 ./build/arenai_agent/arenai_agent_chunk_reset_check \

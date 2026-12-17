@@ -151,6 +151,8 @@ int main(const int argc, char **argv) {
         torch::Tensor value;
         // second checkpoint fed the same observations, never acting; empty without --shadow_save
         torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
+        // actor σ head on the shadow's features, shadow σ head on the actor's; empty without shadow
+        torch::Tensor cross_sigma, shadow_cross_sigma;
     };
     std::function<ProbeActorOutput(
         const torch::Tensor &, const torch::Tensor &, const torch::Tensor &)>
@@ -309,7 +311,7 @@ int main(const int argc, char **argv) {
             auto out = actor->act(vision, panorama, sensors, x_t);
             hidden_state->set(out.next_x);
 
-            torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
+            torch::Tensor shadow_mu, shadow_sigma, shadow_discrete, cross_sigma, shadow_cross_sigma;
             if (shadow) {
                 const auto shadow_out =
                     shadow->act(vision, panorama, sensors, shadow_hidden->get(vision.size(0)));
@@ -317,6 +319,11 @@ int main(const int argc, char **argv) {
                 shadow_mu = shadow_out.mu;
                 shadow_sigma = shadow_out.sigma;
                 shadow_discrete = shadow_out.discrete;
+                const auto sigma_head = [](LiquidActor &a) {
+                    return a.named_children()["sigma"]->as<torch::nn::Sequential>();
+                };
+                cross_sigma = sigma_head(*actor)->forward(shadow_out.features);
+                shadow_cross_sigma = sigma_head(*shadow)->forward(out.features);
             }
 
             if (!critic_x->defined())
@@ -335,7 +342,9 @@ int main(const int argc, char **argv) {
                 .value = value,
                 .shadow_mu = shadow_mu,
                 .shadow_sigma = shadow_sigma,
-                .shadow_discrete = shadow_discrete};
+                .shadow_discrete = shadow_discrete,
+                .cross_sigma = cross_sigma,
+                .shadow_cross_sigma = shadow_cross_sigma};
         };
     }
 
@@ -362,6 +371,8 @@ int main(const int argc, char **argv) {
     csv << ";position_x;position_z;chassis_heading;shadow_p_fire;shadow_p_zoom";
     for (const auto &name: action_names) csv << ";shadow_mu_" << name;
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
+    for (const auto &name: action_names) csv << ";cross_sigma_" << name;
+    for (const auto &name: action_names) csv << ";shadow_cross_sigma_" << name;
     csv << '\n';
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
@@ -425,7 +436,8 @@ int main(const int argc, char **argv) {
             if (step == reset_hidden_at) reset_hidden();
 
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features, panorama_features, value, shadow_mu, shadow_sigma, shadow_discrete;
+                vision_features, panorama_features, value, shadow_mu, shadow_sigma, shadow_discrete,
+                cross_sigma, shadow_cross_sigma;
             {
                 torch::NoGradGuard guard;
 
@@ -445,6 +457,8 @@ int main(const int argc, char **argv) {
                     shadow_mu = out.shadow_mu.cpu();
                     shadow_sigma = out.shadow_sigma.cpu();
                     shadow_discrete = out.shadow_discrete.cpu();
+                    cross_sigma = out.cross_sigma.cpu();
+                    shadow_cross_sigma = out.shadow_cross_sigma.cpu();
                 }
                 if (out.features.defined()) {
                     features = out.features.cpu().contiguous();
@@ -663,7 +677,8 @@ int main(const int argc, char **argv) {
                 for (int a = 0; a < model::ENEMY_NB_DISCRETE_ACTION; a++)
                     csv << ';'
                         << (shadow_discrete.defined() ? shadow_discrete[i][a].item<float>() : 0.f);
-                for (const auto &shadow_values: {shadow_mu, shadow_sigma})
+                for (const auto &shadow_values:
+                     {shadow_mu, shadow_sigma, cross_sigma, shadow_cross_sigma})
                     for (int a = 0; a < model::ENEMY_NB_CONTINUOUS_ACTION; a++)
                         csv << ';'
                             << (shadow_values.defined() ? shadow_values[i][a].item<float>() : 0.f);

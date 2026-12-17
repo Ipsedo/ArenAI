@@ -276,7 +276,7 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--panorama_features <file>` | none | dump the actor's panorama encoding per decision (binary, ppo_liquid) |
 | `--frames <file>` | none | dump vision frames (binary) |
 | `--panoramas <file>` | none | dump raw panoramas (binary, every `--frames_every` steps); header: nearest enemy, gun yaw and heading, then alive and position of every tank |
-| `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns (ppo_liquid) |
+| `--shadow_save <save_K>` | none | second checkpoint of the same run fed the same observations without acting; its fire/zoom probabilities, μ and σ go to the `shadow_*` CSV columns; `cross_sigma_*` is the probed checkpoint's σ head on the shadow's liquid output, `shadow_cross_sigma_*` the shadow's σ head on the probed one's (ppo_liquid). Each starts from its own random liquid state: the two agree to float noise only some 30 decisions into an episode |
 | `--frames_every` | `5` | frame dump period, steps |
 | `--reset_hidden_at <step>` | `-1` (never) | re-draw every tank's recurrent state (actor, shadow, critic) at that step of each episode, as at an episode start (ppo_liquid) |
 | `--jump_every <k>` | `0` (off) | one tank in four (index multiple of 4) starts, with probability 1/k per decision, a held turret turn at full rate toward or away (50 / 50) from its nearest enemy when that enemy is 30–150° off the gun; the policy drives everything else; jumps logged to `<output>_jumps.csv` |

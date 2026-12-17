@@ -24,3 +24,7 @@
   11.9 / 10.6 / 11.0 / 11.9. No collapse at the opening unlike 579; level below 570 at equal
   frontier state (bin 1). Miss 20.5 → 24.8 m while mean spawn side goes 288 → 365 and p_bin_1
   reaches 0.82. Hc ≈ −0.2, steady since 60 k (570: −0.35). kl 0.019, skip 0.005. Bin 2 not open.
+- 2026-12-17, game match save_5 (≈ 135 k, `matches/save_5.md`): worse than 570 s36 and s9 on
+  every criterion, beyond sd. Alive dry at 10 s 0.72 / 0.65 (sides 1000 / 500) vs 0.12 / 0.17
+  for s36; hit/shell 0.02 / 0.19 vs 0.14 / 0.33; 7/8 side-500 matches end all dry. The CSV gain
+  over 570 on hit and kill/ep does not carry to the game at this save.

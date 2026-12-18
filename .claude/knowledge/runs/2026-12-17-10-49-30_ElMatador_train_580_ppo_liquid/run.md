@@ -58,3 +58,4 @@
   (det armed elevation side 1000 −1.7 → −9.0°), growing to −30.5° at s11; co-moves with the canon α
   reaching its 1e-4 floor (580 and 579); the KL regime is not shared by 579.
 - 2026-12-18, [measured, underpowered]: one real actor update at s5 / s7 / s8 moves canon_y μ by 0 ± 0.02–0.04 σ (se), against ≈ 0.0012 σ needed to explain the bias drift — a systematic push of the update is neither seen nor excluded; per-update sd ≈ 0.07 σ makes an unrestored random walk sufficient (lead). `probes/update_push_canon_y.md`.
+- 2026-12-18, [measured] (`probes/elevation_mu_restoring.md`): armed μ canon_y is restored save to save (slope of Δμ on μ −0.97 before the canon α floor, −0.80 after) — the unrestored-drift lead is refuted, and the α floor / −1 entropy target do not explain the elevation bias. μ > 0 at 24 of 27 saves (≈ +0.03). σ canon_y collapses 0.19 → 0.06 from s21 to s26.

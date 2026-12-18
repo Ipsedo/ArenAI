@@ -41,3 +41,15 @@
   KL regime (580 skip 0.08, 579 skip 0.003), Hc (580 −0.59, 579 +0.12), the bin 1 opening (580
   95 k, 579 110 k). A lead, not a cause: the link from the α floor to a one-signed armed bias is
   not measured; onset dated to one save (27 k).
+
+## 2026-12-18 — save_12, deterministic (GPU alone, binary `a4a15eba`, no inference diff)
+
+| run, save | side 550 | side 1000 |
+|---|---|---|
+| 580 s12 | −2.9° 0.42, 0.003 / 0.028 | −5.8° 0.53, 0.014 / 0.030 |
+
+The armed elevation comes back from −30.5° (s11) to −5.8° (s12, side 1000) as the stochastic armed
+μ canon_y falls 0.082 → 0.016 (`elevation_mu_restoring.md`). Prediction « a permanent ≈ +0.03 bias
+accumulates on the rate command into the s11 depth » refuted: the depth follows the μ peak of the
+save. The s11 gun-down is a passing fluctuation, not a growing onset. Same probe: reserve emptied in
+0.67 / 0.80 of tank-episodes, first empty at 8.0 / 9.7 s (sides 550 / 1000): the dump stands.

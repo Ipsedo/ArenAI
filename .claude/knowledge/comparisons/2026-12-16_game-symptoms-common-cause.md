@@ -164,3 +164,56 @@ refusals; agent `archivist` read each. Nothing measured or trained here.
 Rates read for the scouts (`arenai_model/include/arenai_model/constants.h`): turret 180°/s (18° per decision), gun
 72°/s, ± 36°. Training episode: 32 tanks, ends all dead, all dry with no shell in flight, or 180 s (570 CSV 30–33 s);
 match: 16 tanks + idle player, 300 s. Probe exports carry no shape positions.
+
+## Round 4: five idea-scout designs for the four symptoms, read against the archive (2026-12-18)
+
+The developer: « j'aimerai qu'on essaie plusieurs corrections mais je sèche ». One scout, blind to the reward, network
+and curriculum, briefed with the game criteria, the four symptoms, the measured facts (580's off-target trigger at
+s7 excluded: a training-stage artefact, `R580/probes/trigger_level_cause.md`) and the world's rules; agent `archivist`
+read each idea. The developer kept A for a plan.
+
+| idea | design | archive and measurements |
+|---|---|---|
+| **A, train in the game's world** | spawn at the game's tank count and spacing from the start (16–17 tanks, sides 500 / 1000), no spacing curriculum, decor at game density (≈ 1.9 shapes per tank near the fight) | open; pieces tried alone (below); no refusal |
+| B, trigger as a supervised hit predictor | head trained by cross-entropy on each shell's outcome, fire iff predicted hit ≥ 0.5 | supervision refused 2026-12-16, network change refused 2026-12-13; close to the shot-value head of 539–542 (AUC 0.78–0.83, hit underestimated 2.5–4×, removed 11-22) |
+| C, gun commanded in angle | world-frame yaw / elevation setpoint, signed-square scaling | absolute angle command refused 2026-09-24 (411 / 413 / 421 / 505–506); world-frame hold already in `gun_laying.h` (1e171bbf) |
+| D, fine target position to the heads | spatial soft-argmax keypoints from a mid-network map, concatenated to the heads' input | network change refused 2026-12-13 with this evidence; close to 553 / 558 / 560 (soft-argmax at the CNN end, removed 11-25 / 11-30) |
+| E, sampled trigger in game | fire ~ Bernoulli(p) in game instead of p > 0.5 | refuted by existing readings: on trained saves deterministic fire ≤ sampled (570 s36 off axis 0.017 vs 0.046, code audit 12-17); sampled empties more (571 s48 emptied by 30 s at side 1000 0.75 vs 0.50) |
+
+Most opposed (scout): A (the shape fire is untrained because the situation is rare) against B (untrained however
+frequent, the per-shot return credit is noise); separated by the per-shot credit of firing at a shape in rollouts of
+the reference policy at game decor density: beyond −2 se supports A, ≈ 0 ± 0.07 supports B.
+
+### Idea A, as stated by the scout
+
+- Mechanism: the game is mostly made of three situations — nearest enemy far, the only near enemy on the flank with
+  nothing ahead, a decor shape in the gun's view. Training at 32 tanks on sides 250–794 m with 8× fewer shapes rarely
+  shows them, so their share of the gradient is small; the agent can read them (shape vs tank AUC 0.963 at the heads'
+  input, flank side AUC 0.76 under 60 m) but does not act on them. Frequent, their credit adds up.
+- Design: per episode $N$ = the game's tank count (16 + 1), $L \sim \mathcal{U}\{500, 1000\}$ the spawn square side
+  (m), $\rho_{\text{decor}} = \rho_{\text{game}} \approx 1.9$ shapes per tank near the fight; no curriculum on spacing.
+- Reaches S4 (shape fire charged more often), S1 (far-nearest states the bulk of training), S3 (flank-only states
+  frequent), through one link: how often each situation is met.
+- At its limit it leaves the aimed far misses (vision output blurs the target to 2.2° / 5.3° at 100–200 / 200–400 m).
+- Needs: a spawn rule at the game's count and sides, a decor density in training, more rendering per enemy met.
+
+### Measured for A
+
+- [measured] Flank-only situation (nearest enemy 45–135° off the gun, none within 22.5°), probe decisions from step
+  10: under 60 m 0.006 / 0.025 / 0.009, under 100 m 0.046 / 0.060 / 0.063 (570 s36 side 500, 571 s24 side 300, 580 s11
+  side 550; 351 / 2013 / 154 decisions under 60 m). The scout's rarity test (≥ 10 % refutes) does not refute A on S3.
+- Not measured: the per-shot credit of firing at a shape at game decor density — the probe has no decor-density
+  option any more (`shape_fire_credit.py` reads 570 exports at training density only: −0.035 ± 0.072).
+
+### Pieces of A already trained alone
+
+| piece | run | result |
+|---|---|---|
+| decor at game density per tank, curriculum kept (crowded at side 250) | 576 / 577 | training flat (row 24 hit 0.034); 578, decor back on the 2000 m square, learns (0.134); removed 2026-12-16 |
+| no spacing curriculum: sides 250–1414 uniform from the start | 566 | hit 0.011–0.018 over 54 k, ≈ 80 k behind 565; the opening-frontier rule replaced it (validated 2026-12-03) |
+| all sides from the start, void fire read | 557 / 560 | 0.56 / 0.67 of shells into the void at side 1000: unseen range alone does not remove S4 |
+| 16 tanks in training | 452 and before | 32 tanks since 453 (2026-10-29); code void today |
+
+Never trained: the three pieces together (the game's count, spacing and decor density, no spacing curriculum).
+Standing decisions it touches: the spawn curriculum (validated 2026-09-06, frontier rule 2026-12-03), 32 tanks
+(2026-10-29), decor in the tanks' square (removed 2026-12-16) — a formulation gate per piece.

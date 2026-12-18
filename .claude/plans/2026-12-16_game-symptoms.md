@@ -83,7 +83,7 @@ on 570 / 571.
 
 | piece | gate | options |
 |---|---|---|
-| S4 — cause of the dump | none until a chain is measured | M1 below, then `rl-hypothesis` on what it shows |
+| S4 — cause of the dump | none until a chain is measured | M1 done: the credit is not the cause at the opening; `rl-hypothesis` on why the trigger goes flat (580 s7) when its off-target credit is null to negative |
 | R1 — one correction per symptom S1, S2, S4, stated by the developer | formulation gate per correction | round-3 candidates (`KC`, last section): range duels (never done, no refusal) · the developer's own · leave |
 | R2 — training / game gaps as causes | training gate per gap | decor per tank, 32 vs 16 tanks, side 1000 opened late; each a single-variable training |
 | O1 — the level-opening rule | formulation | the window in episodes → in decisions · the criterion « hit/shell stops rising » → another · the gate itself · leave |
@@ -91,16 +91,13 @@ on 570 / 571.
 
 ## Steps left
 
-1. **→ M1, the opening shots** (`K580`, `K570`; script on existing exports, else a probe through the launch gate):
-   shells fired in the first 10 s of a match or episode, per shot the angle and range to the best target and the
-   trainer's advantage of the fire decision, 580 (s7, s12) against 570 save_36, sides 500 and 1000. Says whether the
-   opening salvo is fired off target or out of range, and whether the critic pays it. Verified by the counts per cell
-   and their se; written in `K580/probes/`.
-2. On what M1 shows: the developer states the S4 correction (R1); agent `archivist`; its removal test where an
+1. **→** On what M1 shows (`K580/probes/opening_shots.md`: at s7 the opening salvo goes off target and out of range on
+   a trigger flat against the angle; the critic does not pay the off-target shot, fire − hold +0.6 to −3.0 se, as on 570):
+   the developer states the S4 correction (R1); agent `archivist`; its removal test where an
    evaluator holds; gates; code, tests, `final-check`, smoke run; homes in the same commit; a training.
-3. T2 on that training at the saves the developer picks; game match, then the developer plays; label in
+2. T2 on that training at the saves the developer picks; game match, then the developer plays; label in
    `.claude/knowledge/game_labels.md`.
-4. S1, S2: R1 / R2 for each. O1, O4 through their gates.
+3. S1, S2: R1 / R2 for each. O1, O4 through their gates.
 
 ## Tests
 

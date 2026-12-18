@@ -52,6 +52,10 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
 ## Decided
 
 - The developer keeps idea A for its own plan (2026-12-18, `0b7f910d`).
+- Formulation gates, 2026-12-18: F1 16 tanks in training; F2 spawn side $\sim \mathcal{U}[500, 1000]$ per episode;
+  F3 no spawn curriculum, removed from the code (`LearningProgressCurriculum`, its CLI options and CSV metrics), not
+  only switched off; F4 episode cap 180 s kept.
+- B1, training gate 2026-12-18: base = today's code (580's, episode cut kept).
 - Binding from the parent plan: no network change, no supervision, no fire cost, 570 is the base's reference; the
   standing refusals of `docs/decisions.md`.
 
@@ -59,20 +63,18 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
 
 | piece | gate | options |
 |---|---|---|
-| F1 — tanks in training | formulation | 16 (the match's agents) · 17 (16 + the player's slot, all learners) |
-| F2 — spawn side law | formulation | $\mathcal{U}[500, 1000]$, CLI only · $\{500, 1000\}$ at ½ each, a spawn rule in `arenai_agent` · the match's 1000 only |
-| F3 — the spawn curriculum | formulation | none, one bin (A as stated) · kept on [500, 1000] |
-| F4 — episode length | formulation | 180 s kept (A as stated) · the game's 300 s |
-| C1 — confound | confound, no button | A changes count, sides and curriculum at once (decor follows); its result does not say which piece acted. Isolating alternative: one piece per training — each already tried alone, none on today's base. Proceeds only if the developer types that they impose the three together |
-| B1 — base commit | training | today's code (580's: episode cut, worse than 570 on every criterion at s5 / s7 / s11, cut vs seed undecided) · 579's (without the cut) |
-| T — the training | training | hypothesis, single variable, reference, decision rule, stopping point, cost: below, to validate |
+| C1 — confound | confound, no button | A changes count (32 → 16), sides (250–1414 → 500–1000) and curriculum (removed) at once, decor density following; its result does not say which piece acted. Isolating alternative: one piece per training, each tried alone only on older code (16 tanks ≤ 452, 566). Put to the developer 2026-12-18; proceeds only once they type that they impose the three together |
+| D1 — what replaces the curriculum in the code | behaviour; design gate if shared | the side sampler (U[min, max] in `train.cpp`) · CLI `--initial_spawn_*` / `--final_spawn_*` kept as bounds or renamed `--min_spawn_side` / `--max_spawn_side` · CSV `p_bin_*` removed, `side` kept |
+| D2 — defaults | behaviour | `--nb_tanks` 32 → 16, sides 250 / 1414 → 500 / 1000 as defaults, or passed on the command line only (provisional until a game match validates the run) |
+| T — the training | training | hypothesis: A's frequency of far nearest enemies (5–10× beyond 150 m) makes S1 and S4 trained; reference 570 save_36 (game) and 580 (training curves at equal index); decision rule T-A; stopping point; cost at 16 tanks (half the env samples per step) |
 
 ## Steps left
 
-1. **→** F1–F4, C1, B1 through their gates, after the premise result below; agent `archivist` on each option
-   before it is put.
-2. If F2 or F3 needs code: design gate if shared, code in `arenai_agent`, tests, `final-check`, smoke run in the
-   scratchpad; `docs/USAGE.md` (defaults) and a `docs/decisions.md` row per validated piece in the same commit.
+1. **→** C1 (the developer's typed imposition), then D1, D2 through their gates.
+2. Code in `arenai_agent`: remove `LearningProgressCurriculum` (`core/curriculum.h/.cpp`, its tests, `train.cpp`,
+   `main.cpp`, `train.h`), the side drawn U[500, 1000]; tests, `final-check`, smoke run in the scratchpad;
+   `docs/USAGE.md`, `docs/ARCHITECTURE.md`, a `docs/decisions.md` row (curriculum removed; 16 tanks; sides) in the same
+   commit.
 3. Training gate T; the developer launches the training (binary and command handed over).
 4. T-A on the saves the developer picks; game match, then the developer plays; label in
    `.claude/knowledge/game_labels.md`; parent plan's R2 updated.

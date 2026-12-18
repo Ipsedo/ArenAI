@@ -64,21 +64,22 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
   `side` kept.
 - D2, behaviour gate 2026-12-18: defaults `--nb_tanks` 16, `--min_spawn_side` 500, `--max_spawn_side` 1000,
   provisional until a game match validates the run.
+- T, training gate 2026-12-18: run 581, code `965f9d26`, agent options as 580; hypothesis: the game's far nearest
+  enemy made frequent trains S1 and S4; reference 570 save_36 in game match (rule T-A), 580's curves as indicators only
+  (sides differ); stopping point save_72 (1.94 M index, 31 M tank-steps = 570 save_36's), intermediate saves judged if
+  the developer picks them; no early stop; cost ≈ 28–32 h at 60–70 k index/h (bench of 2026-10-29, old network: to
+  confirm on the first hour). The developer launches it.
 - Binding from the parent plan: no network change, no supervision, no fire cost, 570 is the base's reference; the
   standing refusals of `docs/decisions.md`.
-
-## Open
-
-| piece | gate | options |
-|---|---|---|
-| T — the training | training | hypothesis: A's frequency of far nearest enemies (5–10× beyond 150 m) makes S1 and S4 trained; reference 570 save_36 (game) and 580 (training curves at equal index); decision rule T-A; stopping point; cost at 16 tanks (half the env samples per step) |
 
 ## Steps left
 
 The code of A (D1, D2) is in the tree: `arenai_agent_train` defaults to 16 tanks, side $\sim \mathcal{U}[500, 1000]$,
 no curriculum; row 2026-12-18 of `docs/decisions.md`.
 
-1. **→** Training gate T; the developer launches the training (binary and command handed over).
+1. **→** Run 581, launched by the developer: `./build/arenai_agent/arenai_agent_train --output_folder outputs/train_581_ppo_liquid
+   --resources_folder resources --cuda ppo_liquid`; archive folder by `run_identity.py` while it runs; speed read on the
+   first hour.
 2. T-A on the saves the developer picks; game match, then the developer plays; label in
    `.claude/knowledge/game_labels.md`; parent plan's R2 updated.
 
@@ -86,9 +87,9 @@ no curriculum; row 2026-12-18 of `docs/decisions.md`.
 
 Written before any code.
 
-- **Training sanity**: hit/shell rising by 100–150 k; early stop if `fire` < 0.05 shots / s with `hit` not rising
-  (parent plan's T2 rule). 566 lost ≈ 80 k to the absent curriculum: a slow start is expected, a flat one is not.
-- **T-A, the verdict** (parent plan's T2): against 570 save_36, `game-match`, 16 tanks, sides 1000 and 500, 8 matches,
+- **Training sanity**: read only, no early stop (gate T). 566 lost ≈ 80 k to the absent curriculum: a slow start is
+  expected. At 16 tanks an index unit carries half of a 32-tank one's samples: compare in index × tanks.
+- **T-A, the verdict** (parent plan's T2): save_72 against 570 save_36, `game-match`, 16 tanks, sides 1000 and 500, 8 matches,
   seeds 0–7, beyond both match-to-match sds: tanks without a hit under 0.82 ± 0.08, kills / tank above 0.07 ± 0.07,
   living tanks dry at 30 s under 0.40 ± 0.10, shells into the void under 0.58 ± 0.11 (side 1000, `void_fire.py`),
   flank turn (`flank_turn.py`) and yaw error near a target (`match_gun_reading.py`, 1.8–2.1°) better than 570 s36's.

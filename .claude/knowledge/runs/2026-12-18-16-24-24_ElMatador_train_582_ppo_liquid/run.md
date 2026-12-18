@@ -24,3 +24,5 @@
   0.40; side 1000 3 vs 4. CSV to 84 k: hit flat 0.006, first kill at 63–72 k, dry 0.52 → 0.67, Hc −0.60.
 - 2026-12-18 21:54, save_4 probe (`probes/hit_signal.md`): side 550 40 hits (save_3 34, save_0 9), side 1000 3 (save_0
   4); canon σ 0.08, Hc −0.94. Rule written before: continue, review at save_5.
+- 2026-12-18 23:17, stopped by the developer at 136 k (last save_5, 23:14, not probed). CSV to 136 k: hit 0.006,
+  kill ≤ 0.008, Hc −1.04 (target −1), episodes 5.8–6.2 s with every tank dry by ≈ 2.6 s.

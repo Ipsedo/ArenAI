@@ -1,0 +1,26 @@
+# Hit signal at the start: run 582's world (32 tanks) against 581's (16 tanks)
+
+Question: is 582's higher CSV hit (≈ 3× 581's) target density alone, or learning? Prediction if density: save_0
+(random policy) hits about as often as the CSV level and save_1 no more than save_0; if learning: save_1 above save_0.
+
+Probes, binary `build/arenai_agent/arenai_agent_probe` at `882d21b7` (no inference diff with 582's `952d78a9`),
+stochastic, 4 episodes, 582's `config.json` (32 tanks, run shell economy), 2026-12-18 17:52, GPU shared with run 582.
+Counts from `<export>_rewards.csv` (`hits`) and `_shots.csv`. 581 rows from `../../2026-12-18-13-25-37_ElMatador_train_581_ppo_liquid/probes/hit_signal.md`.
+
+| export | tank-episodes | landed | hits | hits / tank-episode | tank-episodes with ≥ 1 hit | hit / landed |
+|---|---|---|---|---|---|---|
+| 582 save_0, side 550 | 128 | 926 | 9 | 0.070 | 0.062 | 0.0097 |
+| 582 save_0, side 1000 | 128 | 1008 | 4 | 0.031 | 0.031 | 0.0040 |
+| 582 save_1 (27 k), side 550 | 128 | 960 | 16 | 0.125 | 0.109 | 0.0167 |
+| 582 save_1 (27 k), side 1000 | 128 | 955 | 3 | 0.023 | 0.016 | 0.0031 |
+| 581 save_0, side 550 | 64 | 479 | 2 | 0.031 | 0.031 | 0.004 |
+| 581 save_1 (27 k), side 550 | 64 | 151 | 0 | 0 | 0 | 0 |
+
+Other columns, save_0 → save_1: reserve emptied in every tank-episode, first empty at 2.8 s; median life 5.5 s;
+σ canon 0.30 → 0.21; armed p_fire 0.50 → 0.51; turret within 5° 0.14 → 0.15 (550), 0.15 → 0.19 (1000).
+
+Verdict: density confirmed. The random policy of 582's world hits 0.0040–0.0097 per landed shell, the CSV level
+(0.0054); its hits per tank-episode are 2.3× 581's at side 550, still 8–17× below 580's random floor (0.539).
+save_1 against save_0: 16 vs 9 hits at side 550, 3 vs 4 at side 1000 — within Poisson noise (counts under 20).
+Unlike 581, save_1 keeps its landed shells (955–960 vs 151–168) and its hits: the signal is not lost by 27 k,
+and not yet grown.

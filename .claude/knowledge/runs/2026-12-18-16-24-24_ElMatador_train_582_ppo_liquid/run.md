@@ -14,3 +14,6 @@
 - 2026-12-18 17:40, at 26 k index (`../../comparisons/2026-12-18_581_vs_582.md`): no kill; hit 0.0059 → 0.0054 flat over
   0–27 k (581: 0.0020 → 0.0006; 580: 0.070 → 0.197); r_hit −22 %; miss 75–78 m flat (581: 117–123 m); 20.4 k index/h,
   654 k tank-steps/h. Gap over 581 (0.5 point) under the noise floor and consistent with target density alone.
+- 2026-12-18 17:52, hit signal (`probes/hit_signal.md`): random policy 0.031–0.070 hits per tank-episode, hit / landed
+  0.004–0.010 = the CSV level, so the gap over 581 is density; save_1 16 / 3 hits against save_0 9 / 4 (sides
+  550 / 1000), within Poisson noise; landed shells kept (955–960, 581 save_1: 151–168).

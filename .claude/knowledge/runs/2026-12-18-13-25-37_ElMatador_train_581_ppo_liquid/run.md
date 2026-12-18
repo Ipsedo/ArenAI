@@ -14,3 +14,6 @@
   hit/shot 0.0018 at 0–10 k, 0.0006 at 30–40 k (580 at equal tank-steps, 20 k: 0.155–0.207); aim potential `phi`
   −0.477 → −0.421 and miss 123 → 113 m over the same span. Throughput 39.5 k index/h (16 tanks): save_72 ≈ 49 h,
   not the gate's 28–32 h. Detail: `analysis.md`.
+- 2026-12-18, probe save_1 (27 k) vs save_0, sides 550 / 1000, binary `c22cd3d0` (no inference diff): no hit;
+  reserve emptied by ≈ 3 s, episodes of 6–7 s; μ canon_y −0.26 (save_0 ≈ 0); shells landing per tank 7.0 → 2.6;
+  turret < 5° 0.114 / 0.087 → 0.005 / 0.007. Detail: `probes/save_1.md`.

@@ -72,6 +72,12 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
 - Binding from the parent plan: no network change, no supervision, no fire cost, 570 is the base's reference; the
   standing refusals of `docs/decisions.md`.
 
+## Open
+
+| piece | gate | options |
+|---|---|---|
+| fallback if 581 does not take off — « si ça ne décolle pas en hit et kill on passera à trente-deux tanks comme avant (le max du jeu) » (2026-12-18) | training | the reading that says « does not take off » (index, hit, kill); what « as before » keeps: 32 tanks on sides 500–1000 without curriculum, or the whole former world |
+
 ## Steps left
 
 The code of A (D1, D2) is in the tree: `arenai_agent_train` defaults to 16 tanks, side $\sim \mathcal{U}[500, 1000]$,

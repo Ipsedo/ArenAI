@@ -20,3 +20,5 @@
 - 2026-12-18 19:13, save_2 probe (`probes/hit_signal.md`): hits at the random floor (11 / 1 at sides 550 / 1000
   against save_0's 9 / 4), canon σ 0.30 → 0.16, reserve emptied by 2.7 s; CSV to 56 k: hit 0.0053–0.0070, kill 0,
   Hc 0.10 → −0.33. No learning to hit by 54 k.
+- 2026-12-18 20:39, save_3 probe (`probes/hit_signal.md`): side 550 34 hits vs save_0's 9 (z ≈ 3.8), shots within 5°
+  0.40; side 1000 3 vs 4. CSV to 84 k: hit flat 0.006, first kill at 63–72 k, dry 0.52 → 0.67, Hc −0.60.

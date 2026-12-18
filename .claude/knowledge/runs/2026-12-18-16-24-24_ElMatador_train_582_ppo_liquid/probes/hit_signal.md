@@ -37,3 +37,17 @@ and not yet grown.
 
 Verdict: no learning to hit by 54 k. Hits stay at the random floor on both sides (11 vs 9 at 550, 1 vs 4 at 1000,
 within Poisson noise) while the canon σ shrinks by half: the policy narrows without aiming.
+
+## save_3 (81 k), 2026-12-18 20:39, same binary and protocol
+
+| export | tank-episodes | landed | hits | hit / landed | shots < 5° |
+|---|---|---|---|---|---|
+| 582 save_3, side 550 | 128 | 878 | 34 | 0.0387 | 0.401 |
+| 582 save_3, side 1000 | 128 | 877 | 3 | 0.0034 | 0.352 |
+
+Side 550: 34 hits against save_0's 9 on equal exposure (z ≈ 3.8), first growth beyond noise; shots within 5° 0.26–0.28
+→ 0.40. Side 1000: 3 against 4, unchanged. Canon σ 0.13 / 0.11; reserve emptied by 2.5–2.6 s; disarmed 0.51 / 0.58.
+CSV to 84 k: hit 0.0059–0.0068 flat, first kill at 63–72 k (0.0062), dry 0.52 → 0.67, Hc −0.60.
+
+Verdict: the aim starts to work at side 550 between 54 k and 81 k; nothing at side 1000; the CSV, averaged over sides
+500–1000, does not show it yet.

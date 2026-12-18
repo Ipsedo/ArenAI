@@ -17,3 +17,6 @@
 - 2026-12-18, probe save_1 (27 k) vs save_0, sides 550 / 1000, binary `c22cd3d0` (no inference diff): no hit;
   reserve emptied by ≈ 3 s, episodes of 6–7 s; μ canon_y −0.26 (save_0 ≈ 0); shells landing per tank 7.0 → 2.6;
   turret < 5° 0.114 / 0.087 → 0.005 / 0.007. Detail: `probes/save_1.md`.
+- 2026-12-18 16:00, hit signal at the start (`probes/hit_signal.md`): random policy 0.016–0.031 hits per tank-episode
+  in 581's world against 0.539 in 580's (side 290, 32 tanks); 581 save_1 and save_3: 0–0.016, landed shells per side
+  446–479 → 121–122; 580 save_1: 4.70.

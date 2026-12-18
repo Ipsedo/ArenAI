@@ -29,11 +29,9 @@ int main(const int argc, char **argv) {
     // env
     parser.add_group("environment");
     parser.add_argument("--wanted_frequency").scan<'g', float>().default_value(1.f / 30.f);
-    parser.add_argument("--nb_tanks").scan<'i', int>().default_value(32);
-    parser.add_argument("--initial_spawn_width").scan<'g', float>().default_value(250.f);
-    parser.add_argument("--initial_spawn_height").scan<'g', float>().default_value(250.f);
-    parser.add_argument("--final_spawn_width").scan<'g', float>().default_value(1414.f);
-    parser.add_argument("--final_spawn_height").scan<'g', float>().default_value(1414.f);
+    parser.add_argument("--nb_tanks").scan<'i', int>().default_value(16);
+    parser.add_argument("--min_spawn_side").scan<'g', float>().default_value(500.f);
+    parser.add_argument("--max_spawn_side").scan<'g', float>().default_value(1000.f);
     parser.add_argument("--shells")
         .scan<'i', int>()
         .default_value(model::GAME_SHELL_ECONOMY.initial_shells);
@@ -43,10 +41,6 @@ int main(const int argc, char **argv) {
     parser.add_argument("--max_shells")
         .scan<'i', int>()
         .default_value(model::GAME_SHELL_ECONOMY.max_shells);
-    parser.add_argument("--curriculum_bins").scan<'i', int>().default_value(6);
-    parser.add_argument("--curriculum_slope_window").scan<'i', int>().default_value(32);
-    parser.add_argument("--curriculum_plateau_window").scan<'i', int>().default_value(128);
-    parser.add_argument("--curriculum_uniform_proba").scan<'g', float>().default_value(0.2f);
     parser.add_argument("--action_repeat").scan<'i', int>().default_value(3);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
@@ -71,18 +65,12 @@ int main(const int argc, char **argv) {
     train_main(
         {.wanted_frequency = parser.get<float>("--wanted_frequency"),
          .nb_tanks = parser.get<int>("--nb_tanks"),
-         .initial_spawn_width = parser.get<float>("--initial_spawn_width"),
-         .initial_spawn_height = parser.get<float>("--initial_spawn_height"),
-         .final_spawn_width = parser.get<float>("--final_spawn_width"),
-         .final_spawn_height = parser.get<float>("--final_spawn_height"),
+         .min_spawn_side = parser.get<float>("--min_spawn_side"),
+         .max_spawn_side = parser.get<float>("--max_spawn_side"),
          .shell_economy =
              {.initial_shells = parser.get<int>("--shells"),
               .shells_per_hit = parser.get<int>("--shells_per_hit"),
               .max_shells = parser.get<int>("--max_shells")},
-         .curriculum_bins = parser.get<int>("--curriculum_bins"),
-         .curriculum_slope_window = parser.get<int>("--curriculum_slope_window"),
-         .curriculum_plateau_window = parser.get<int>("--curriculum_plateau_window"),
-         .curriculum_uniform_proba = parser.get<float>("--curriculum_uniform_proba"),
          .num_threads = parser.get<int>("--vision_num_threads"),
          .action_repeat = parser.get<int>("--action_repeat")},
         {.output_folder = std::filesystem::path(parser.get<std::string>("--output_folder")),

@@ -436,10 +436,6 @@ namespace arenai::agent {
             });
     }
 
-    EpisodeShooting TrainTankEnvironment::episode_shooting() const {
-        return {.nb_hits = nb_hits_episode, .nb_shells = nb_fires_episode};
-    }
-
     bool TrainTankEnvironment::are_all_done() {
         return std::accumulate(
             done.begin(), done.end(), true,

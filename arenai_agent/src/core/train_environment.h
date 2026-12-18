@@ -11,7 +11,6 @@
 
 #include "../metrics/metric.h"
 #include "../metrics/variance_share_metric.h"
-#include "./episode_shooting.h"
 
 namespace arenai::agent {
 
@@ -73,9 +72,6 @@ namespace arenai::agent {
         std::vector<std::optional<WreckSighting>> wreck_sightings();
 
         std::vector<model::RewardDetail> last_step_reward_details() const;
-
-        // totals across every tank since the last reset, for the spawn curriculum
-        EpisodeShooting episode_shooting() const;
 
         static void reset_singleton();
 

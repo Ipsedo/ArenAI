@@ -29,10 +29,6 @@ them. Made frequent, their credit adds up. Leaves the aimed far misses (vision b
 Fact for the plan: the decor needs no code. The fixed 2000 m square already gives the game's density per tank once the
 count and the side are the game's; the 8× gap comes from 32 tanks on small sides.
 
-Fact for the plan: the continuous variant needs no code: `--nb_tanks 16 --initial_spawn_width 500
---initial_spawn_height 500 --final_spawn_width 1000 --final_spawn_height 1000 --curriculum_bins 1` gives one bin, open
-from the start (`frontier_plateaued` is false with one bin), side $\sim \mathcal{U}[500, 1000]$.
-
 ## Pieces already trained alone (`KC`, round 4)
 
 566 (no spacing curriculum, sides 250–1414): ≈ 80 k behind 565. 576 / 577 (decor per tank, curriculum kept, crowded
@@ -79,12 +75,11 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
 
 ## Steps left
 
-1. **→** Code in `arenai_agent`: remove `LearningProgressCurriculum` (`core/curriculum.h/.cpp`, its tests, `train.cpp`,
-   `main.cpp`, `train.h`) as D1 says, defaults as D2; tests, `final-check`, smoke run in the scratchpad;
-   `docs/USAGE.md`, `docs/ARCHITECTURE.md`, a `docs/decisions.md` row (curriculum removed; 16 tanks; sides) in the same
-   commit.
-2. Training gate T; the developer launches the training (binary and command handed over).
-3. T-A on the saves the developer picks; game match, then the developer plays; label in
+The code of A (D1, D2) is in the tree: `arenai_agent_train` defaults to 16 tanks, side $\sim \mathcal{U}[500, 1000]$,
+no curriculum; row 2026-12-18 of `docs/decisions.md`.
+
+1. **→** Training gate T; the developer launches the training (binary and command handed over).
+2. T-A on the saves the developer picks; game match, then the developer plays; label in
    `.claude/knowledge/game_labels.md`; parent plan's R2 updated.
 
 ## Tests

@@ -634,7 +634,7 @@ sequenceDiagram
 |---|---|
 | `include/arenai_agent/` | what the game needs: `AbstractAgent`, `AgentFactory`, `DesktopAssetFileReader` |
 | `src/main.cpp`, `src/train.cpp` | command line and training loop (`train_main`) |
-| `src/core/` | `TrainTankEnvironment`, its aim error (`aim_error`), the spawn curriculum |
+| `src/core/` | `TrainTankEnvironment`, its aim error (`aim_error`) |
 | `src/agents/` | one folder per agent (`ppo`, `ppo_liquid`, `ppg`, `sac`) and what they share (PPO objective, entropy temperatures, return scaling) |
 | `src/networks/`, `src/distributions/` | actor, critics, encoders; action distributions |
 | `src/metrics/`, `src/networks_utils/` | metrics and their CSV writer; initialisation, checkpoint save and load |
@@ -712,7 +712,6 @@ by the game and the probes): the game runs exactly the code that was trained.
 sequenceDiagram
     autonumber
     participant Main as train_main
-    participant Curriculum as LearningProgressCurriculum
     participant Env as TrainTankEnvironment
     participant Agent as AbstractTorchAgent
     participant Collector as AbstractStepCollector
@@ -722,8 +721,7 @@ sequenceDiagram
     Main->>Out: config.json (options and hyper-parameters)
 
     loop every episode
-        Main->>Curriculum: sample_side()
-        Curriculum-->>Main: spawn side for this episode
+        Note over Main: spawn side ~ U[min_spawn_side, max_spawn_side]
         Main->>Env: reset(side, side, shell_economy)
         Env-->>Main: first states
 
@@ -741,7 +739,6 @@ sequenceDiagram
 
         Main->>Collector: on_episode_end(final state)
         Main->>Env: stop_drawing()
-        Main->>Curriculum: on_episode_end(episode_shooting())
     end
 ```
 
@@ -754,11 +751,8 @@ sequenceDiagram
   drag-free ballistic path, until its life ends or it falls below the terrain floor, enters the
   disc the tank covers driving at top speed: radius of its farthest part plus top speed × time,
   top speed = wheel motor target × wheel radius (`EnemyTank::can_still_hit`, `may_be_hit_by`).
-- **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
-  final side into geometric bins (constant side ratio), opened from near to far: the next bin opens once the hit/shell of the
-  farthest open bin stops rising (least-squares slope ≤ 0 over its last episodes). Among open bins
-  it plays most where hit/shell is changing fastest (absolute slope, plus a uniform share); the
-  spawn side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
+- **Spawn.** Each episode draws the spawn square side uniformly in [`min_spawn_side`,
+  `max_spawn_side`]; the side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.
   A checkpoint folder is what the game loads.
 

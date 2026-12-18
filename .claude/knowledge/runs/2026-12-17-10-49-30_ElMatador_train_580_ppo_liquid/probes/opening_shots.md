@@ -5,7 +5,7 @@
 | question | is the opening salvo fired off target or out of range, and does the critic pay it? |
 | exports | existing probes, 4 episodes each: 580 s7 stochastic sides 550 / 1000; 580 s12 deterministic sides 550 / 1000 (no stochastic export); 570 s36 stochastic side 500 and side 1000 with 4 shapes (`shapes4`, no plain side-1000 export with rewards) |
 | window | steps 0–100 (first 10 s), armed decisions (`can_fire`, reserve > 0) |
-| credit | GAE γ 0.998, λ 0.95 from the probe's critic values and rewards (sequential, not the trainer's chunk re-run); fire − hold of the fire action per angle × range cell, se clustered by tank life: `rl-hypothesis/scripts/fire_bias_gradient.py <prefix> --steps 0 100` |
+| credit | GAE γ 0.998, λ 0.95 from the probe's critic values and rewards (sequential, as the trainer's `evaluate_critic`); fire − hold of the fire action per angle × range cell, se clustered by tank life: `rl-hypothesis/scripts/fire_bias_gradient.py <prefix> --steps 0 100` |
 | shells | per landed shell (`_shots.csv`), fire step ≤ 100: angle and range to the best target, hit |
 
 ## Where the opening shells go
@@ -51,6 +51,7 @@ Fire − hold advantage in value units (se clustered by tank life), first 10 s:
 
 Over all armed opening decisions, fire − hold: 570 s36 side 500 +6.5 se; 580 s7 +2.9 se (550), −2.0 se (1000).
 
+- The comparison with 570 s36 (972 k) against 580 s7 (189 k) is not at equal index: see `trigger_level_cause.md`.
 - **Refuted: the critic does not pay the off-target opening shot.** In every export, firing ≥ 5° off beyond 100 m
   is credited within noise of holding or below it (+0.6 to −3.0 se), as on 570. The off-target opening shot is mildly charged, never paid.
 - The net push of the opening on the fire logit is within ±0.02 of the total |push| at s7: the opening's own
@@ -60,7 +61,6 @@ Over all armed opening decisions, fire − hold: 570 s36 side 500 +6.5 se; 580 s
 
 ## Limits
 
-- The probe's critic runs sequentially; the trainer re-runs the liquid state per chunk: its values differ.
 - 4 episodes per export; 580 s7 side 1000 episodes last 7.5 s (median), the episode cut ends them all dry: the
   opening is the whole episode.
 - Side 550 (580) against 500 (570); 570 at side 1000 only with 4 shapes in the square; 580 s12 only deterministic.

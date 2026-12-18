@@ -56,6 +56,18 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
   F3 no spawn curriculum, removed from the code (`LearningProgressCurriculum`, its CLI options and CSV metrics), not
   only switched off; F4 episode cap 180 s kept.
 - B1, training gate 2026-12-18: base = today's code (580's, episode cut kept).
+- C1, confound gate 2026-12-18: count, sides and curriculum removal trained together, imposed by the developer
+  (« Je l'impose »); the result does not say which piece acted.
+- D1, design gate 2026-12-18, « Deux bornes de côté »: in `EnvironmentOptions` (`arenai_agent/src/train.h`)
+  `initial_spawn_width`, `initial_spawn_height`, `final_spawn_width`, `final_spawn_height` and the four
+  `curriculum_*` fields are replaced by `float min_spawn_side; float max_spawn_side;` (comment: spawn square side
+  drawn uniformly in [min, max] each episode); CLI `--min_spawn_side` / `--max_spawn_side` replace
+  `--initial_spawn_*`, `--final_spawn_*`, `--curriculum_*`; `train_main` draws the side with a local
+  `std::mt19937 spawn_rng(1337)` and `std::uniform_real_distribution`; removed: `core/curriculum.h/.cpp`,
+  `core/episode_shooting.h`, `TrainTankEnvironment::episode_shooting()`, `tests_curriculum/`, CSV `p_bin_*`; CSV
+  `side` kept.
+- D2, behaviour gate 2026-12-18: defaults `--nb_tanks` 16, `--min_spawn_side` 500, `--max_spawn_side` 1000,
+  provisional until a game match validates the run.
 - Binding from the parent plan: no network change, no supervision, no fire cost, 570 is the base's reference; the
   standing refusals of `docs/decisions.md`.
 
@@ -63,20 +75,16 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
 
 | piece | gate | options |
 |---|---|---|
-| C1 — confound | confound, no button | A changes count (32 → 16), sides (250–1414 → 500–1000) and curriculum (removed) at once, decor density following; its result does not say which piece acted. Isolating alternative: one piece per training, each tried alone only on older code (16 tanks ≤ 452, 566). Put to the developer 2026-12-18; proceeds only once they type that they impose the three together |
-| D1 — what replaces the curriculum in the code | behaviour; design gate if shared | the side sampler (U[min, max] in `train.cpp`) · CLI `--initial_spawn_*` / `--final_spawn_*` kept as bounds or renamed `--min_spawn_side` / `--max_spawn_side` · CSV `p_bin_*` removed, `side` kept |
-| D2 — defaults | behaviour | `--nb_tanks` 32 → 16, sides 250 / 1414 → 500 / 1000 as defaults, or passed on the command line only (provisional until a game match validates the run) |
 | T — the training | training | hypothesis: A's frequency of far nearest enemies (5–10× beyond 150 m) makes S1 and S4 trained; reference 570 save_36 (game) and 580 (training curves at equal index); decision rule T-A; stopping point; cost at 16 tanks (half the env samples per step) |
 
 ## Steps left
 
-1. **→** C1 (the developer's typed imposition), then D1, D2 through their gates.
-2. Code in `arenai_agent`: remove `LearningProgressCurriculum` (`core/curriculum.h/.cpp`, its tests, `train.cpp`,
-   `main.cpp`, `train.h`), the side drawn U[500, 1000]; tests, `final-check`, smoke run in the scratchpad;
+1. **→** Code in `arenai_agent`: remove `LearningProgressCurriculum` (`core/curriculum.h/.cpp`, its tests, `train.cpp`,
+   `main.cpp`, `train.h`) as D1 says, defaults as D2; tests, `final-check`, smoke run in the scratchpad;
    `docs/USAGE.md`, `docs/ARCHITECTURE.md`, a `docs/decisions.md` row (curriculum removed; 16 tanks; sides) in the same
    commit.
-3. Training gate T; the developer launches the training (binary and command handed over).
-4. T-A on the saves the developer picks; game match, then the developer plays; label in
+2. Training gate T; the developer launches the training (binary and command handed over).
+3. T-A on the saves the developer picks; game match, then the developer plays; label in
    `.claude/knowledge/game_labels.md`; parent plan's R2 updated.
 
 ## Tests

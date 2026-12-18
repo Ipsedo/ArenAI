@@ -24,3 +24,16 @@ Verdict: density confirmed. The random policy of 582's world hits 0.0040–0.009
 save_1 against save_0: 16 vs 9 hits at side 550, 3 vs 4 at side 1000 — within Poisson noise (counts under 20).
 Unlike 581, save_1 keeps its landed shells (955–960 vs 151–168) and its hits: the signal is not lost by 27 k,
 and not yet grown.
+
+## save_2 (54 k), 2026-12-18 19:13, same binary and protocol
+
+| export | tank-episodes | landed | hits | hits / tank-episode | hit / landed |
+|---|---|---|---|---|---|
+| 582 save_2, side 550 | 128 | 825 | 11 | 0.086 | 0.0133 |
+| 582 save_2, side 1000 | 128 | 879 | 1 | 0.008 | 0.0011 |
+
+σ canon 0.30 → 0.21 → 0.16 (save_0 → save_2); armed p_fire 0.50 → 0.56; reserve emptied in every tank-episode by
+2.7 s; turret within 5° 0.12 / 0.19. CSV at 54–56 k: hit 0.0070, kill 0, miss 78 m, Hc −0.33 (0.10 at 0–9 k).
+
+Verdict: no learning to hit by 54 k. Hits stay at the random floor on both sides (11 vs 9 at 550, 1 vs 4 at 1000,
+within Poisson noise) while the canon σ shrinks by half: the policy narrows without aiming.

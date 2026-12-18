@@ -17,3 +17,6 @@
 - 2026-12-18 17:52, hit signal (`probes/hit_signal.md`): random policy 0.031–0.070 hits per tank-episode, hit / landed
   0.004–0.010 = the CSV level, so the gap over 581 is density; save_1 16 / 3 hits against save_0 9 / 4 (sides
   550 / 1000), within Poisson noise; landed shells kept (955–960, 581 save_1: 151–168).
+- 2026-12-18 19:13, save_2 probe (`probes/hit_signal.md`): hits at the random floor (11 / 1 at sides 550 / 1000
+  against save_0's 9 / 4), canon σ 0.30 → 0.16, reserve emptied by 2.7 s; CSV to 56 k: hit 0.0053–0.0070, kill 0,
+  Hc 0.10 → −0.33. No learning to hit by 54 k.

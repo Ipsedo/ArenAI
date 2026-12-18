@@ -83,7 +83,7 @@ on 570 / 571.
 
 | piece | gate | options |
 |---|---|---|
-| S4 — cause of the dump | none until a chain is measured | M1 done: the credit is not the cause at the opening; `rl-hypothesis` on why the trigger goes flat (580 s7) when its off-target credit is null to negative |
+| S4 — cause of the dump | none until a chain is measured | `K580/probes/trigger_level_cause.md`: at equal index 580 dumps from a higher trigger level in every gun state (vs 579 s7, the episode cut only: +6.0 se emptied by 10 s, one seed each); three credit chains refuted; cut vs seed undecided |
 | R1 — one correction per symptom S1, S2, S4, stated by the developer | formulation gate per correction | round-3 candidates (`KC`, last section): range duels (never done, no refusal) · the developer's own · leave |
 | R2 — training / game gaps as causes | training gate per gap | decor per tank, 32 vs 16 tanks, side 1000 opened late; each a single-variable training |
 | O1 — the level-opening rule | formulation | the window in episodes → in decisions · the criterion « hit/shell stops rising » → another · the gate itself · leave |
@@ -91,8 +91,8 @@ on 570 / 571.
 
 ## Steps left
 
-1. **→** On what M1 shows (`K580/probes/opening_shots.md`: at s7 the opening salvo goes off target and out of range on
-   a trigger flat against the angle; the critic does not pay the off-target shot, fire − hold +0.6 to −3.0 se, as on 570):
+1. **→** On what M1 and its follow-up show (`K580/probes/opening_shots.md`, `trigger_level_cause.md`: 580's dump is a
+   higher trigger level than 579 / 570 at equal index, no measured credit pays the shot, cut vs seed undecided):
    the developer states the S4 correction (R1); agent `archivist`; its removal test where an
    evaluator holds; gates; code, tests, `final-check`, smoke run; homes in the same commit; a training.
 2. T2 on that training at the saves the developer picks; game match, then the developer plays; label in

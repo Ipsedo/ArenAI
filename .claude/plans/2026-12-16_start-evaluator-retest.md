@@ -3,7 +3,7 @@
 ## Goal
 
 Every reward idea judged since 2026-12-15 by the removal test on 570's saves 9–56 has a verdict read on an untrained
-policy, recorded in the archive, and `2026-12-16_dense-reward.md` judges with this evaluator.
+policy, recorded in the archive, and `2026-12-16_game-symptoms.md` judges with this evaluator.
 
 ## Why
 
@@ -59,7 +59,7 @@ None.
 
 ## Steps left
 
-1. **→ `2026-12-16_dense-reward.md` rewritten**: T1 = this evaluator; its S3 / S4 conclusions re-read against
+1. **→ `2026-12-16_game-symptoms.md` rewritten**: T1 = this evaluator; its S3 / S4 conclusions re-read against
    `K576/probes/start_retest.md`.
 
 ## Tests

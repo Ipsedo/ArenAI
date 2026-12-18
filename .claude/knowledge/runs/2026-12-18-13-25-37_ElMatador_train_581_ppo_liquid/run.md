@@ -20,3 +20,6 @@
 - 2026-12-18 16:00, hit signal at the start (`probes/hit_signal.md`): random policy 0.016–0.031 hits per tank-episode
   in 581's world against 0.539 in 580's (side 290, 32 tanks); 581 save_1 and save_3: 0–0.016, landed shells per side
   446–479 → 121–122; 580 save_1: 4.70.
+- 2026-12-18 16:16, probe save_4 (108 k), sides 550 / 1000, rule set before reading (conclusive if hits per
+  tank-episode above save_0's 0.031 / 0.016): 0 / 0 hits, landed shells 80 / 85 of 640, armed p_fire 0.45. Not
+  conclusive: run stopped by the developer at 112 k (SIGINT), last save save_4.

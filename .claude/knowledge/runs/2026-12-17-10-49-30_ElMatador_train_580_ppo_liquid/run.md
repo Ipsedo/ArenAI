@@ -57,3 +57,4 @@
 - 2026-12-18, elevation bias timeline (`probes/elevation_bias_timeline.md`): onset between s7 and s8
   (det armed elevation side 1000 −1.7 → −9.0°), growing to −30.5° at s11; co-moves with the canon α
   reaching its 1e-4 floor (580 and 579); the KL regime is not shared by 579.
+- 2026-12-18, [measured, underpowered]: one real actor update at s5 / s7 / s8 moves canon_y μ by 0 ± 0.02–0.04 σ (se), against ≈ 0.0012 σ needed to explain the bias drift — a systematic push of the update is neither seen nor excluded; per-update sd ≈ 0.07 σ makes an unrestored random walk sufficient (lead). `probes/update_push_canon_y.md`.

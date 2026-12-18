@@ -22,3 +22,5 @@
   Hc 0.10 → −0.33. No learning to hit by 54 k.
 - 2026-12-18 20:39, save_3 probe (`probes/hit_signal.md`): side 550 34 hits vs save_0's 9 (z ≈ 3.8), shots within 5°
   0.40; side 1000 3 vs 4. CSV to 84 k: hit flat 0.006, first kill at 63–72 k, dry 0.52 → 0.67, Hc −0.60.
+- 2026-12-18 21:54, save_4 probe (`probes/hit_signal.md`): side 550 40 hits (save_3 34, save_0 9), side 1000 3 (save_0
+  4); canon σ 0.08, Hc −0.94. Rule written before: continue, review at save_5.

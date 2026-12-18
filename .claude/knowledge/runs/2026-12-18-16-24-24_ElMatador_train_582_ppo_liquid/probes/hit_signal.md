@@ -51,3 +51,19 @@ CSV to 84 k: hit 0.0059–0.0068 flat, first kill at 63–72 k (0.0062), dry 0.5
 
 Verdict: the aim starts to work at side 550 between 54 k and 81 k; nothing at side 1000; the CSV, averaged over sides
 500–1000, does not show it yet.
+
+## save_4 (108 k), 2026-12-18 21:54, same binary and protocol
+
+Decision rule written before the probe (developer's chat, 20:45): side 550 hits ≥ 25 ⟹ the save_3 gain holds; then
+side 1000 hits > 4 ⟹ far aim starts, else continue and review at save_5.
+
+| export | tank-episodes | landed | hits | hit / landed | shots < 5° |
+|---|---|---|---|---|---|
+| 582 save_4, side 550 | 128 | 759 | 40 | 0.0527 | 0.426 |
+| 582 save_4, side 1000 | 128 | 809 | 3 | 0.0037 | 0.358 |
+
+Canon σ 0.08; disarmed 0.51 / 0.62; reserve emptied by 2.5–2.6 s. CSV to 108 k: hit 0.0066–0.0069, kill 0.0125 at
+90–99 k, miss 70 m, Hc −0.94.
+
+Verdict by the rule: near gain holds (40 ≥ 25), far unchanged (3 ≤ 4): continue, review at save_5. Risk: canon σ
+0.30 → 0.08 and Hc −0.94 by 108 k.

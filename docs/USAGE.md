@@ -109,7 +109,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--nb_episodes` | `30000` | episodes to play |
 | `--max_episode_steps` | `5400` | step cap per episode |
 | `--save_every` | `27000` | steps between two `save_K/` |
-| `--nb_tanks` | `16` | tanks in the arena |
+| `--nb_tanks` | `32` | tanks in the arena |
 | `--wanted_frequency` | `0.0333` | physics step, seconds |
 | `--action_repeat` | `3` | frames per agent decision |
 | `--vision_num_threads` | CPU threads | vision rendering threads |

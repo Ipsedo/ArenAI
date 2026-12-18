@@ -62,8 +62,12 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
   `std::mt19937 spawn_rng(1337)` and `std::uniform_real_distribution`; removed: `core/curriculum.h/.cpp`,
   `core/episode_shooting.h`, `TrainTankEnvironment::episode_shooting()`, `tests_curriculum/`, CSV `p_bin_*`; CSV
   `side` kept.
-- D2, behaviour gate 2026-12-18: defaults `--nb_tanks` 16, `--min_spawn_side` 500, `--max_spawn_side` 1000,
-  provisional until a game match validates the run.
+- D2, behaviour gate 2026-12-18: defaults `--min_spawn_side` 500, `--max_spawn_side` 1000, provisional until a
+  game match validates a run.
+- D3, 2026-12-18: run 581 (16 tanks) stopped at 112 k by the developer, rule « si rien de concluant on arrête le run »
+  read on save_4 (no hit at sides 550 and 1000, against 0.031 / 0.016 hits per tank-episode at save_0); default
+  `--nb_tanks` 32, the game's maximum, on the same sides, no curriculum (« tu mets par défaut trente deux tanks pour
+  le nouveau train »). Archive: 581's `probes/hit_signal.md`.
 - T, training gate 2026-12-18: run 581, code `965f9d26`, agent options as 580; hypothesis: the game's far nearest
   enemy made frequent trains S1 and S4; reference 570 save_36 in game match (rule T-A), 580's curves as indicators only
   (sides differ); stopping point save_72 (1.94 M index, 31 M tank-steps = 570 save_36's), intermediate saves judged if
@@ -76,16 +80,16 @@ gun's view) not read. What A can still reach: S1, and S4 through the decor densi
 
 | piece | gate | options |
 |---|---|---|
-| fallback if 581 does not take off — « si ça ne décolle pas en hit et kill on passera à trente-deux tanks comme avant (le max du jeu) » (2026-12-18) | training | the reading that says « does not take off » (index, hit, kill); what « as before » keeps: 32 tanks on sides 500–1000 without curriculum, or the whole former world |
+| the 32-tank run's gate | training | stopping point and early reading: T's (save_72, no early stop), or a rule read on the hit signal at save_1–4 as for 581 |
 
 ## Steps left
 
-The code of A (D1, D2) is in the tree: `arenai_agent_train` defaults to 16 tanks, side $\sim \mathcal{U}[500, 1000]$,
-no curriculum; row 2026-12-18 of `docs/decisions.md`.
+The code is in the tree: `arenai_agent_train` defaults to 32 tanks, side $\sim \mathcal{U}[500, 1000]$, no
+curriculum; row 2026-12-18 of `docs/decisions.md`.
 
-1. **→** Run 581, launched by the developer: `./build/arenai_agent/arenai_agent_train --output_folder outputs/train_581_ppo_liquid
-   --resources_folder resources --cuda ppo_liquid`; archive folder by `run_identity.py` while it runs; speed read on the
-   first hour.
+1. **→** The 32-tank run, launched by the developer: `./build/arenai_agent/arenai_agent_train --output_folder
+   outputs/train_582_ppo_liquid --resources_folder resources --cuda ppo_liquid`; archive folder by `run_identity.py`
+   while it runs; hit signal per tank-episode at save_0–1 against 581's and 580's (`hit_signal.md`).
 2. T-A on the saves the developer picks; game match, then the developer plays; label in
    `.claude/knowledge/game_labels.md`; parent plan's R2 updated.
 

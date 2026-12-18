@@ -29,7 +29,7 @@ int main(const int argc, char **argv) {
     // env
     parser.add_group("environment");
     parser.add_argument("--wanted_frequency").scan<'g', float>().default_value(1.f / 30.f);
-    parser.add_argument("--nb_tanks").scan<'i', int>().default_value(16);
+    parser.add_argument("--nb_tanks").scan<'i', int>().default_value(32);
     parser.add_argument("--min_spawn_side").scan<'g', float>().default_value(500.f);
     parser.add_argument("--max_spawn_side").scan<'g', float>().default_value(1000.f);
     parser.add_argument("--shells")

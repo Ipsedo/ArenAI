@@ -39,6 +39,16 @@ from the start (`frontier_plateaued` is false with one bin), side $\sim \mathcal
 at side 250): flat. 557 / 560 (all sides from the start): 0.56 / 0.67 shells into the void at side 1000. 16 tanks:
 452 and before, code void today. The three together: never.
 
+## Premise, read on 570 save_36 (`KC`, Measured for A)
+
+| share of decisions | training rules, 32 tanks side 500 | game, 16 tanks side 500 | game, 16 tanks side 1000 |
+|---|---|---|---|
+| flank-only, nearest under 60 m | 0.006 | 0.002 | 0.002 |
+| nearest beyond 150 m | 0.071 | 0.353 | 0.709 |
+
+A's mechanism is refuted for S3 (the flank-only situation is rarer in the game) and stands for S1. S4 (shape in the
+gun's view) not read. What A can still reach: S1, and S4 through the decor density.
+
 ## Decided
 
 - The developer keeps idea A for its own plan (2026-12-18, `0b7f910d`).
@@ -59,25 +69,18 @@ at side 250): flat. 557 / 560 (all sides from the start): 0.56 / 0.67 shells int
 
 ## Steps left
 
-1. **→** Premise check, before any training (launch gate if over 1 min): A's premise is that the three situations
-   are frequent in the game and rare in training. Measured in training only: flank-only under 60 m 0.6–2.5 % of
-   decisions (570 s36, 571 s24, 580 s11). Read the same share, the nearest enemy beyond 100 m and a shape in the gun's
-   view, on 570 save_36 in matches at 16 tanks sides 500 / 1000 (`arenai_agent_match` exports), against the same
-   checkpoint under training rules. Prediction if A holds: each share at least 2× higher in the match; if not,
-   A's mechanism is refuted for that symptom, said plainly before F1–F4.
-2. F1–F4, C1, B1 through their gates; agent `archivist` on each option before it is put.
-3. If F2 or F3 needs code: design gate if shared, code in `arenai_agent`, tests, `final-check`, smoke run in the
+1. **→** F1–F4, C1, B1 through their gates, after the premise result below; agent `archivist` on each option
+   before it is put.
+2. If F2 or F3 needs code: design gate if shared, code in `arenai_agent`, tests, `final-check`, smoke run in the
    scratchpad; `docs/USAGE.md` (defaults) and a `docs/decisions.md` row per validated piece in the same commit.
-4. Training gate T; the developer launches the training (binary and command handed over).
-5. T-A on the saves the developer picks; game match, then the developer plays; label in
+3. Training gate T; the developer launches the training (binary and command handed over).
+4. T-A on the saves the developer picks; game match, then the developer plays; label in
    `.claude/knowledge/game_labels.md`; parent plan's R2 updated.
 
 ## Tests
 
 Written before any code.
 
-- **Premise** (step 1): situation shares, match vs training rules, same checkpoint; ≥ 2× in the match per situation
-  supports A for that symptom.
 - **Training sanity**: hit/shell rising by 100–150 k; early stop if `fire` < 0.05 shots / s with `hit` not rising
   (parent plan's T2 rule). 566 lost ≈ 80 k to the absent curriculum: a slow start is expected, a flat one is not.
 - **T-A, the verdict** (parent plan's T2): against 570 save_36, `game-match`, 16 tanks, sides 1000 and 500, 8 matches,

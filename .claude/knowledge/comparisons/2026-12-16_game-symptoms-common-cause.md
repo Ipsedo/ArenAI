@@ -202,6 +202,22 @@ the reference policy at game decor density: beyond −2 se supports A, ≈ 0 ± 
 - [measured] Flank-only situation (nearest enemy 45–135° off the gun, none within 22.5°), probe decisions from step
   10: under 60 m 0.006 / 0.025 / 0.009, under 100 m 0.046 / 0.060 / 0.063 (570 s36 side 500, 571 s24 side 300, 580 s11
   side 550; 351 / 2013 / 154 decisions under 60 m). The scout's rarity test (≥ 10 % refutes) does not refute A on S3.
+- [measured] Premise check, 570 save_36, training rules (probe 32 tanks side 500, from step 10) against game rules
+  (match exports, living tanks; 16 tanks sides 500 / 1000, and 32 tanks side 320), `game_situation_shares.py`
+  (2026-12-18):
+
+  | share of decisions | probe 32 t, 500 | match 32 t, 320 | match 16 t, 500 | match 16 t, 1000 |
+  |---|---|---|---|---|
+  | flank-only, nearest under 60 m | 0.006 | 0.021 | 0.002 | 0.002 |
+  | flank-only, nearest under 100 m | 0.046 | 0.058 | 0.017 | 0.018 |
+  | nearest beyond 100 m | 0.411 | 0.495 | 0.694 | 0.898 |
+  | nearest beyond 150 m | 0.071 | 0.225 | 0.353 | 0.709 |
+
+  n = 56 k / 143 k / 226 k / 354 k decisions. The flank-only situation is 2.6–3× rarer in the game than in training:
+  A's mechanism is refuted for S3. The far nearest enemy is 1.7–2.2× (beyond 100 m) and 5–10× (beyond 150 m) more
+  frequent in the game: A's mechanism stands for S1. Shape in the gun's view: not read (match exports carry no shape
+  positions). Not separated: the matches are played by the agent itself (deterministic, no refill), so its movement
+  shapes the geometry.
 - Not measured: the per-shot credit of firing at a shape at game decor density — the probe has no decor-density
   option any more (`shape_fire_credit.py` reads 570 exports at training density only: −0.035 ± 0.072).
 

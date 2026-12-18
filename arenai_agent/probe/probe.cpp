@@ -86,6 +86,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--brake_below").scan<'g', float>().default_value(0.f);
     parser.add_argument("--vernier").scan<'g', float>().default_value(0.f);
     parser.add_argument("--idle_every").scan<'i', int>().default_value(0);
+    parser.add_argument("--fire_within").scan<'g', float>().default_value(0.f);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
         .default_value(static_cast<int>(std::thread::hardware_concurrency()));
@@ -115,6 +116,7 @@ int main(const int argc, char **argv) {
         parser.get<float>("--brake_below") * std::numbers::pi_v<float> / 180.f;
     const float vernier = parser.get<float>("--vernier") * std::numbers::pi_v<float> / 180.f;
     const int idle_every = parser.get<int>("--idle_every");
+    const float fire_within = parser.get<float>("--fire_within");
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
     const bool oracle = parser.get<bool>("--oracle");
@@ -373,7 +375,7 @@ int main(const int argc, char **argv) {
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
     for (const auto &name: action_names) csv << ";cross_sigma_" << name;
     for (const auto &name: action_names) csv << ";shadow_cross_sigma_" << name;
-    csv << '\n';
+    csv << ";nearest_x;nearest_z\n";
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -595,6 +597,12 @@ int main(const int argc, char **argv) {
                 }
             }
 
+            // fire blocked while the nearest living enemy is beyond fire_within metres
+            if (fire_within > 0.f)
+                for (int i = 0; i < nb_tanks; i++)
+                    if (geometry[i].distance < 0.f || geometry[i].distance > fire_within)
+                        discrete_action[i][0] = 0.f;
+
             // idle tanks (index multiple of idle_every): no drive, no aim, no fire, like the game's player
             if (idle_every > 0) {
                 for (int i = 0; i < nb_tanks; i += idle_every) {
@@ -682,7 +690,7 @@ int main(const int argc, char **argv) {
                     for (int a = 0; a < model::ENEMY_NB_CONTINUOUS_ACTION; a++)
                         csv << ';'
                             << (shadow_values.defined() ? shadow_values[i][a].item<float>() : 0.f);
-                csv << '\n';
+                csv << ';' << geometry[i].nearest_x << ';' << geometry[i].nearest_z << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {

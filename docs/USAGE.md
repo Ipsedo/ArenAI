@@ -292,6 +292,7 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--brake_below` | `0` (off) | canon commands set to 0 once the yaw and pitch errors to the nearest enemy are both under N degrees |
 | `--vernier` | `0` (off) | the oracle lays the canon once both errors are under N degrees, the policy elsewhere |
 | `--idle_every` | `0` (off) | every N-th tank (index multiple of N) neither drives, aims nor fires |
+| `--fire_within` | `0` (off) | fire blocked while the nearest living enemy is beyond N metres |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 

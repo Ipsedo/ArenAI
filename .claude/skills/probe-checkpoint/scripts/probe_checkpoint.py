@@ -109,6 +109,8 @@ def run_probe(run, save, binary, side, args, out_csv):
         cmd.append("--deterministic")
     if args.zoom != "policy":
         cmd += ["--zoom", args.zoom]
+    if args.fire_within:
+        cmd += ["--fire_within", f"{args.fire_within:g}"]
     log = out_csv.with_suffix(".log")
     print(f"$ {' '.join(cmd)}", flush=True)
     with open(log, "w") as f:
@@ -169,6 +171,8 @@ def main():
     parser.add_argument("--deterministic", action="store_true")
     parser.add_argument("--zoom", choices=["policy", "on", "off"], default="policy",
                         help="force zoom (on/off) or leave it to the policy")
+    parser.add_argument("--fire_within", type=float, default=0,
+                        help="block fire while the nearest enemy is beyond N metres")
     parser.add_argument("--no-cuda", dest="cuda", action="store_false")
     parser.add_argument("--check-only", action="store_true", help="compatibility only")
     parser.add_argument("--analyze-only", action="store_true", help="re-analyze existing CSVs")
@@ -214,7 +218,8 @@ def main():
     out_dir.mkdir(exist_ok=True)
     step_seconds = (config_value(run, "action_repeat") or 3) * \
         (config_value(run, "wanted_frequency") or 1 / 30)
-    suffix = ("_det" if args.deterministic else "") + ("" if args.zoom == "policy" else f"_zoom{args.zoom}")
+    suffix = ("_det" if args.deterministic else "") + ("" if args.zoom == "policy" else f"_zoom{args.zoom}") \
+        + (f"_fw{args.fire_within:g}" if args.fire_within else "")
     results = {}
     for side in [float(s) for s in args.sides.split(",")]:
         out_csv = out_dir / f"{save}_side{side:g}{suffix}.csv"
@@ -224,6 +229,7 @@ def main():
         meta = {
             "run": run.name, "save": save, "save_index": k, "index": index, "D_at_save": d_at,
             "side": side, "episodes": args.episodes, "deterministic": args.deterministic, "zoom": args.zoom,
+            "fire_within": args.fire_within,
             "probed_at": datetime.now().isoformat(timespec="minutes"), **compat,
         }
         results[side] = metrics

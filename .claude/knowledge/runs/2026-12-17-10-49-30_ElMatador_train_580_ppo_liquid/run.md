@@ -54,3 +54,6 @@
 - 2026-12-18, 579 matches (579's `matches/save_5_save_7.md`): without the episode cut, 579 dumps at
   s5 (dry at 10 s 0.78 / 0.79) and holds the gun low at s7 (−24.6 / −12.7°): the cut is necessary
   for neither symptom.
+- 2026-12-18, elevation bias timeline (`probes/elevation_bias_timeline.md`): onset between s7 and s8
+  (det armed elevation side 1000 −1.7 → −9.0°), growing to −30.5° at s11; co-moves with the canon α
+  reaching its 1e-4 floor (580 and 579); the KL regime is not shared by 579.

@@ -46,3 +46,7 @@ Premise probe, 580 save_0 (untrained) copied with `nb_tanks` 96, side 500, 4 epi
 
 96 tanks on the game's side give the untrained policy 580's start signal (8× 582's). One seed, 4
 episodes each.
+
+Dropped by the developer the same day, before any training: the render cost of the first level
+(96 tanks, 108 ms per environment step against 19 ms at 32) judged too long. Range duels taken up
+in another session.

@@ -755,8 +755,9 @@ sequenceDiagram
   disc the tank covers driving at top speed: radius of its farthest part plus top speed × time,
   top speed = wheel motor target × wheel radius (`EnemyTank::can_still_hit`, `may_be_hit_by`).
 - **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
-  final side into geometric bins (constant side ratio), opened from near to far: the next bin opens once the hit/shell of the
-  farthest open bin stops rising (least-squares slope ≤ 0 over its last episodes). Among open bins
+  final side into geometric bins (constant side ratio), opened from near to far. A fixed share of
+  episodes is played in the bin past the farthest open one; that bin opens once its hit/shell rises
+  (least-squares slope over its last episodes at least twice its standard error). Among open bins
   it plays most where hit/shell is changing fastest (absolute slope, plus a uniform share); the
   spawn side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.

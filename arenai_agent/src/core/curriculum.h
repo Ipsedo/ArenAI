@@ -16,7 +16,7 @@ namespace arenai::agent {
     class LearningProgressCurriculum {
     public:
         LearningProgressCurriculum(
-            float min_side, float max_side, int nb_bins, int slope_window, int plateau_window,
+            float min_side, float max_side, int nb_bins, int slope_window, int opening_window,
             float uniform_proba, std::uint64_t seed);
 
         float sample_side();
@@ -26,20 +26,20 @@ namespace arenai::agent {
         std::vector<std::shared_ptr<AbstractMetric>> get_csv_only_metrics() const;
 
     private:
-        bool frontier_plateaued() const;
+        bool peeked_bin_rising() const;
         std::vector<float> bin_probabilities() const;
 
         // nb_bins + 1 side edges
         std::vector<float> edges;
         int slope_window;
-        int plateau_window;
+        int opening_window;
         float uniform_proba;
 
-        // per bin: (episode index, hit/shell) of its last max(slope_window, plateau_window)
+        // per bin: (episode index, hit/shell) of its last max(slope_window, opening_window)
         std::vector<std::deque<std::pair<long, float>>> bins;
         std::vector<float> probabilities;
 
-        // index of the farthest open bin
+        // index of the farthest open bin; the next one, when it exists, is peeked
         int frontier;
         long nb_episodes;
         int last_bin;

@@ -12,8 +12,18 @@
 namespace arenai::agent {
 
     namespace {
-        // least-squares slope of hit/shell against episode index over the last nb_last episodes
-        float slope(const std::deque<std::pair<long, float>> &bin, const int nb_last) {
+        // share of the episodes played in the bin past the farthest open one
+        constexpr float PEEK_PROBA = 0.2f;
+        // slope over its standard error that opens the peeked bin
+        constexpr double OPENING_T = 2.;
+
+        struct Fit {
+            double slope;
+            double standard_error;
+        };
+
+        // least-squares fit of hit/shell against episode index over the last nb_last episodes
+        Fit fit(const std::deque<std::pair<long, float>> &bin, const int nb_last) {
             const auto first = bin.end() - std::min<std::ptrdiff_t>(nb_last, std::ssize(bin));
             const auto n = static_cast<double>(std::distance(first, bin.end()));
 
@@ -33,8 +43,19 @@ namespace arenai::agent {
                 covariance += centered_t * (static_cast<double>(it->second) - mean_x);
                 variance += centered_t * centered_t;
             }
+            if (variance <= 0.) return {.slope = 0., .standard_error = 0.};
 
-            return variance > 0. ? static_cast<float>(covariance / variance) : 0.f;
+            const double slope = covariance / variance;
+            double squared_residuals = 0.;
+            for (auto it = first; it != bin.end(); ++it) {
+                const double residual = static_cast<double>(it->second) - mean_x
+                                        - slope * (static_cast<double>(it->first) - mean_t);
+                squared_residuals += residual * residual;
+            }
+            const double standard_error =
+                n > 2. ? std::sqrt(squared_residuals / (n - 2.) / variance) : 0.;
+
+            return {.slope = slope, .standard_error = standard_error};
         }
 
         std::vector<float>
@@ -51,11 +72,11 @@ namespace arenai::agent {
 
     LearningProgressCurriculum::LearningProgressCurriculum(
         const float min_side, const float max_side, const int nb_bins, const int slope_window,
-        const int plateau_window, const float uniform_proba, const std::uint64_t seed)
+        const int opening_window, const float uniform_proba, const std::uint64_t seed)
         : edges(geometric_edges(min_side, max_side, nb_bins)), slope_window(slope_window),
-          plateau_window(plateau_window), uniform_proba(uniform_proba), bins(nb_bins),
+          opening_window(opening_window), uniform_proba(uniform_proba), bins(nb_bins),
           probabilities(nb_bins, 0.f), frontier(0), nb_episodes(0), last_bin(0), rng(seed) {
-        probabilities[0] = 1.f;
+        probabilities = bin_probabilities();
         for (int b = 0; b < nb_bins; b++)
             probability_metrics.push_back(
                 std::make_shared<LastMetric>("p_bin_" + std::to_string(b), 3));
@@ -78,30 +99,37 @@ namespace arenai::agent {
             bin.emplace_back(
                 episode_index,
                 static_cast<float>(shooting.nb_hits) / static_cast<float>(shooting.nb_shells));
-            if (static_cast<int>(bin.size()) > std::max(slope_window, plateau_window))
+            if (static_cast<int>(bin.size()) > std::max(slope_window, opening_window))
                 bin.pop_front();
 
-            if (frontier_plateaued()) frontier++;
+            if (peeked_bin_rising()) frontier++;
             probabilities = bin_probabilities();
         }
 
         for (std::size_t b = 0; b < bins.size(); b++) probability_metrics[b]->add(probabilities[b]);
     }
 
-    bool LearningProgressCurriculum::frontier_plateaued() const {
-        const auto &bin = bins[frontier];
-        return frontier < static_cast<int>(bins.size()) - 1
-               && static_cast<int>(bin.size()) >= plateau_window
-               && slope(bin, plateau_window) <= 0.f;
+    bool LearningProgressCurriculum::peeked_bin_rising() const {
+        if (frontier >= static_cast<int>(bins.size()) - 1) return false;
+
+        const auto &peeked = bins[frontier + 1];
+        if (static_cast<int>(peeked.size()) < opening_window) return false;
+
+        const auto [slope, standard_error] = fit(peeked, opening_window);
+        return slope > 0. && slope >= OPENING_T * standard_error;
     }
 
     std::vector<float> LearningProgressCurriculum::bin_probabilities() const {
         const auto open_bins = bins | std::views::take(frontier + 1);
         const auto nb_open = static_cast<float>(frontier + 1);
+        const bool has_peeked = frontier < static_cast<int>(bins.size()) - 1;
+        const float open_proba = has_peeked ? 1.f - PEEK_PROBA : 1.f;
 
         std::vector result(bins.size(), 0.f);
+        if (has_peeked) result[frontier + 1] = PEEK_PROBA;
+
         const auto uniform = [&] {
-            std::fill_n(result.begin(), frontier + 1, 1.f / nb_open);
+            std::fill_n(result.begin(), frontier + 1, open_proba / nb_open);
             return result;
         };
 
@@ -112,13 +140,14 @@ namespace arenai::agent {
 
         std::vector<float> progress;
         std::ranges::transform(open_bins, std::back_inserter(progress), [this](const auto &bin) {
-            return std::abs(slope(bin, slope_window));
+            return static_cast<float>(std::abs(fit(bin, slope_window).slope));
         });
         const float sum_progress = std::accumulate(progress.begin(), progress.end(), 0.f);
         if (sum_progress <= 0.f) return uniform();
 
         std::ranges::transform(progress, result.begin(), [&](const float alp) {
-            return (1.f - uniform_proba) * alp / sum_progress + uniform_proba / nb_open;
+            return open_proba
+                   * ((1.f - uniform_proba) * alp / sum_progress + uniform_proba / nb_open);
         });
         return result;
     }

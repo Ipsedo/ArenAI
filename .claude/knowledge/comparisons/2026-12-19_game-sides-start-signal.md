@@ -1,0 +1,27 @@
+# Start signal at the game's sides, and six ideas to reach them (2026-12-19)
+
+Code `f983b816` (run 580's, spawn curriculum restored). Probe shot exports (`*_shots.csv`, not `det`,
+not `fw100`) of runs 580, 581, 582; CSV of 580. Hit/shell = `group_hits / group_size` per band of
+`fire_best_distance` (distance of the best-laid enemy at the shot).
+
+## Where the start signal lives
+
+| save, side | shells < 60 m (share) | hit/shell < 60 m | 60–100 | 100–150 | 150–300 |
+|---|---|---|---|---|---|
+| 580 s0, 290 | 273 (0.24) | 0.165 | 0.043 | 0.056 | 0.021 |
+| 582 s0, 550 | 18 (0.02) | 0.111 | 0.007 | 0.011 | 0.009 |
+| 582 s0, 1000 | 0 | — | — | 0.016 | 0.007 |
+
+An untrained policy's hits come from shells under 60 m. At the game's sides the spaced spawn
+($d_{min} = 0.6\,\text{side}/\sqrt{N}$, 32 tanks: 58 m at 550, 106 m at 1000) leaves almost none.
+
+## The ideas (idea-scout, round 5) against existing data
+
+| idea | refuting measurement | result |
+|---|---|---|
+| 1 close pairs scattered over the game square | start signal not under 60 m | stands: table above |
+| 2 discount horizon shorter than an approach | $H = \Delta t/(1-\gamma)$ vs 300 m / 19.5 m/s | refuted: $H$ = 50 s ≥ 15 s |
+| 3 nearest enemy out of frame | 582 hit/shell with the gun within 2° at 150–300 m ≥ 0.05 | refuted as the barrier: 0.069 (291 shells), 0.013 at 300–600 m; within 2° at 60–100 m 0.51 |
+| 4 aim potential | — | already in the code ($c$ = 1, trained in 577–583) |
+| 5 density curriculum, side fixed | hit/shell at equal distance equal across sides | stands: 580 s11 / s12 at 150–300 m, side 550 0.122 / 0.153 vs side 1000 0.014 / 0.078 |
+| 6 frontier on a schedule | lag of the opening after the bin's plateau < 20 % of its time | bin 0: plateau ≈ 60 k, opened 95 k (37 %); bin 1: hit still rising 0.29 → 0.39 to ≈ 400 k, opened bin 2 at 474 k; the teacher keeps 0.2–0.7 of episodes in bin 0: mean side ≤ 425 m at 700 k |

@@ -27,3 +27,10 @@
 - 2026-12-19, [measured] (`probes/save_5.md`): the dump is settled at s5 (135k, side 290) by the
   rule set after s4: 10th shell fired p50 2.3 s (< 3 s, deaths censored), armed off-axis p_fire
   0.69 (> 0.5); aligned p_fire plateaus at 0.90 (s4 0.90).
+- 2026-12-19, [measured] (`probes/save_5.md`, why section): at s5 shells ≥ 20° off axis hit 0.009
+  (random 0.007) and are 19 % of shells at 290, 16 % at 425; at 425 the pace is unchanged (10th
+  shell 2.45 s) with less refill (8.3), first empty 3.3 s. The curriculum opens bins on hit/shell
+  slope, blind to the reserve.
+- 2026-12-19, [measured] (`probes/save_5.md`, price section): under train rules at s5 the critic
+  prices a kept shell at −0.002 (side 290) and 0.017 (side 425), and a dry tank loses at most 0.21
+  and 0.03 hit per tank-episode: the training world does not charge for the dump.

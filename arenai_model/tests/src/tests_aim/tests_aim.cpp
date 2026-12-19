@@ -67,8 +67,8 @@ namespace {
 }// namespace
 
 TEST_F(AimTest, FullDeflectionMovesTheTurretByOneStep) {
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
     auto *turret = find_part<TurretItem>(*tank);
     ASSERT_NE(turret, nullptr);
 
@@ -78,8 +78,8 @@ TEST_F(AimTest, FullDeflectionMovesTheTurretByOneStep) {
 }
 
 TEST_F(AimTest, FullDeflectionMovesTheCanonBySlowerStep) {
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
     auto *canon = find_part<CanonItem>(*tank);
     ASSERT_NE(canon, nullptr);
 
@@ -90,8 +90,8 @@ TEST_F(AimTest, FullDeflectionMovesTheCanonBySlowerStep) {
 }
 
 TEST_F(AimTest, HeldTurretInputKeepsRotating) {
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
     auto *turret = find_part<TurretItem>(*tank);
 
     for (int i = 0; i < 10; i++) steer(*turret, aim(0.5f, 0.f));
@@ -100,8 +100,8 @@ TEST_F(AimTest, HeldTurretInputKeepsRotating) {
 }
 
 TEST_F(AimTest, CenteredInputLeavesTheTurretStill) {
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
     auto *turret = find_part<TurretItem>(*tank);
 
     for (int i = 0; i < 10; i++) steer(*turret, aim(1.f, 0.f));
@@ -113,8 +113,8 @@ TEST_F(AimTest, CenteredInputLeavesTheTurretStill) {
 }
 
 TEST_F(AimTest, TurretWrapsAroundTheBack) {
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
     auto *turret = find_part<TurretItem>(*tank);
 
     // one full turn minus a step: the next call must land just past the back, not stall
@@ -129,8 +129,8 @@ TEST_F(AimTest, TurretWrapsAroundTheBack) {
 }
 
 TEST_F(AimTest, CanonStopsAtItsTravelLimit) {
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
     auto *canon = find_part<CanonItem>(*tank);
 
     for (int i = 0; i < 200; i++) steer(*canon, aim(0.f, 1.f));
@@ -183,8 +183,8 @@ TEST_F(AimTest, AnchoredSetPointMatchesTheReachedAngles) {
 
 TEST_F(AimTest, CanonKeepsItsWorldHeadingWhileTheChassisTurns) {
     add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank", {0.f, 2.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 2.f, 0.f}, GAME_SHELL_ECONOMY);
     drive(*tank, *engine, aim(0.f, 0.f), 120);
 
     const float chassis_before = heading(tank->get_chassis());
@@ -220,8 +220,8 @@ TEST_F(AimTest, CanonKeepsItsWorldHeadingBetweenInputEvents) {
 
 TEST_F(AimTest, TurretFollowsItsSetPointWhileTheChassisTurns) {
     add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank", {0.f, 2.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank", {0.f, 2.f, 0.f}, GAME_SHELL_ECONOMY);
     auto *turret = find_part<TurretItem>(*tank);
     drive(*tank, *engine, aim(0.f, 0.f), 120);
 

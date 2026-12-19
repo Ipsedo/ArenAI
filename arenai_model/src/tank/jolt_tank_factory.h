@@ -14,7 +14,7 @@ namespace arenai::model {
         std::unique_ptr<EnemyTank> make_enemy_tank(
             const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
             const std::string &tank_prefix_name, glm::vec3 chassis_pos,
-            const ShellEconomy &shell_economy, float terrain_floor_y) override;
+            const ShellEconomy &shell_economy) override;
 
         std::unique_ptr<PlayerTank> make_player_tank(
             const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,

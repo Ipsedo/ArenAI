@@ -19,9 +19,6 @@ protected:
 
     void add_ground();
 
-    // m: below the bottom of add_ground's cube
-    static constexpr float GROUND_FLOOR_Y = -1.f;
-
     std::unique_ptr<arenai::model::AbstractPhysicEngine> engine;
     std::shared_ptr<arenai::utils::AbstractResourceFileReader> file_reader;
     std::shared_ptr<arenai::model::TankFactory> tank_factory;

@@ -28,7 +28,7 @@ namespace {
     struct TankFrame {
         bool alive;
         bool out_of_shells;
-        bool shells_in_flight;
+        bool disarmed;
         float shells_ratio;
         int fired;
         int hits;
@@ -124,7 +124,7 @@ namespace {
                     TankFrame frame{
                         .alive = !tank->is_dead(),
                         .out_of_shells = tank->is_out_of_shells(),
-                        .shells_in_flight = tank->has_shells_in_flight(),
+                        .disarmed = tank->is_disarmed(),
                         .shells_ratio = tank->get_remaining_shells_ratio(),
                         .fired = tank->get_last_reward_detail().nb_fired_shells,
                         .hits = gained / 10 + gained % 10,
@@ -424,8 +424,7 @@ int main(const int argc, char **argv) {
 
                 if (!tank_frames[i].alive) continue;
                 enemies_alive++;
-                if (!tank_frames[i].out_of_shells || tank_frames[i].shells_in_flight)
-                    enemies_armed++;
+                if (!tank_frames[i].disarmed) enemies_armed++;
             }
 
             if (observe) {

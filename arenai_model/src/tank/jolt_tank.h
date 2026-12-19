@@ -44,8 +44,6 @@ namespace arenai::model {
         void kill_life_items() const;
         std::vector<LifeItem *> get_life_items() const;
         std::vector<JPH::BodyID> get_body_ids() const;
-        // the shell enters, within seconds, the disc this tank can cover at top speed
-        bool is_within_reach(const ShellFlight &shell, float seconds) const;
         JoltPhysicEngine &engine;
 
     private:
@@ -59,11 +57,6 @@ namespace arenai::model {
         std::shared_ptr<Item> canon;
         std::shared_ptr<GunLaying> gun_laying;
         std::shared_ptr<utils::AbstractResourceFileReader> file_reader;
-
-        // m/s: wheel motor target times wheel radius
-        float top_speed;
-        // m: farthest horizontal point of any part from the chassis centre
-        float reach_radius;
 
         void lay_gun_on_canon() const;
     };

@@ -3,7 +3,6 @@
 
 #include <functional>
 
-#include <arenai_model/tank.h>
 #include <arenai_utils/file_reader.h>
 
 #define GLM_ENABLE_EXPERIMENTAL
@@ -34,14 +33,10 @@ namespace arenai::model {
         glm::vec3 get_fire_position() const;
         glm::vec3 get_current_position();
 
-        ShellFlight flight();
-
     private:
         std::function<void(const ShellItem *, glm::vec3, glm::vec3, float, Item *)>
             contact_callback;
         int nb_frames_alive;
-        // seconds per tick
-        float frame_seconds;
 
         glm::vec3 start_pos;
     };

@@ -14,8 +14,8 @@ using namespace arenai::controller;
 
 TEST_F(EnemyTankTest, DeadWhenSingleWheelDestroyed) {
     add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
 
     engine->step(1.f / 60.f);
 
@@ -42,8 +42,8 @@ TEST_F(EnemyTankTest, DeadWhenSingleWheelDestroyed) {
 
 TEST_F(EnemyTankTest, OnDeathMultipleCallsDoNotCrash) {
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
 
     engine->step(1.f / 60.f);
 
@@ -67,8 +67,8 @@ TEST_F(EnemyTankTest, OnDeathMultipleCallsDoNotCrash) {
 
 TEST_F(EnemyTankTest, OnDeathBeforeDeathDoesNothing) {
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
 
     engine->step(1.f / 60.f);
 
@@ -80,10 +80,10 @@ TEST_F(EnemyTankTest, OnDeathBeforeDeathDoesNothing) {
 
 TEST_F(EnemyTankTest, RewardWhenAllEnemiesDeadAndShellFired) {
     add_ground();
-    auto tank_a = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
-    auto tank_b = tank_factory->make_enemy_tank(
-        file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_a =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
+    auto tank_b =
+        tank_factory->make_enemy_tank(file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
 
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
 
@@ -116,8 +116,8 @@ TEST_F(EnemyTankTest, RewardWhenAllEnemiesDeadAndShellFired) {
 
 TEST_F(EnemyTankTest, RewardNoNaNWhenAloneInTankList) {
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
 
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
 
@@ -140,8 +140,8 @@ TEST_F(EnemyTankTest, RewardNoNaNWhenAloneInTankList) {
 TEST_F(EnemyTankTest, ShellHitsGroundNoRewardNoCrash) {
     add_ground();
     // point the tank away from any enemy so the shell hits the ground
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
 
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
 
@@ -173,8 +173,8 @@ TEST_F(EnemyTankTest, ShellHitsGroundNoRewardNoCrash) {
 
 TEST_F(EnemyTankTest, SuicideDetectionWhenFlipped) {
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
 
     engine->step(1.f / 60.f);
 
@@ -185,16 +185,16 @@ TEST_F(EnemyTankTest, SuicideDetectionWhenFlipped) {
     ASSERT_FALSE(shared_tank->is_dead()) << "tank should be alive initially";
 }
 
-TEST_F(EnemyTankTest, LeavingArenaIsSuicide) {
+TEST_F(EnemyTankTest, RetiringIsSuicide) {
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 0.f, 0.f}, GAME_SHELL_ECONOMY);
 
     engine->step(1.f / 60.f);
 
     const std::shared_ptr<EnemyTank> shared_tank(tank.release());
 
-    shared_tank->leave_arena();
+    shared_tank->retire();
 
     ASSERT_TRUE(shared_tank->is_suicide());
     ASSERT_TRUE(shared_tank->is_dead());
@@ -205,10 +205,10 @@ TEST_F(EnemyTankTest, LeavingArenaIsSuicide) {
 
 TEST_F(EnemyTankTest, HasHitOtherTankResetsAfterCall) {
     add_ground();
-    auto tank_a = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
-    auto tank_b = tank_factory->make_enemy_tank(
-        file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_a =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
+    auto tank_b =
+        tank_factory->make_enemy_tank(file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
 
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
 
@@ -236,8 +236,8 @@ TEST_F(EnemyTankTest, ShellReserveDoesNotRegenerateOverTime) {
     constexpr int max_shells = GAME_SHELL_ECONOMY.max_shells;
 
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
 
     const float initial_reserve =
         static_cast<float>(initial_shells) / static_cast<float>(max_shells);
@@ -274,8 +274,7 @@ TEST_F(EnemyTankTest, ShellEconomyParametersAreApplied) {
     constexpr float scale = static_cast<float>(economy.max_shells);
 
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, economy, GROUND_FLOOR_Y);
+    auto tank = tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, economy);
 
     ASSERT_FLOAT_EQ(tank->get_remaining_shells_ratio(), 3.f / scale)
         << "the reserve starts at the economy's initial shells over its maximum";
@@ -324,8 +323,8 @@ namespace {
 
 TEST_F(EnemyTankTest, EmptyReserveDoesNotKill) {
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY);
 
     for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
 
@@ -345,108 +344,86 @@ TEST_F(EnemyTankTest, EmptyReserveDoesNotKill) {
 
     ASSERT_FLOAT_EQ(shared_tank->get_remaining_shells_ratio(), 0.f)
         << "the tank should have emptied its reserve";
+    ASSERT_TRUE(shared_tank->is_disarmed());
     ASSERT_FALSE(shared_tank->is_dead()) << "a disarmed tank stays alive";
     ASSERT_FALSE(shared_tank->is_suicide());
     ASSERT_FLOAT_EQ(shared_tank->get_last_reward_detail().death, 0.f)
         << "an empty reserve carries no penalty";
 }
 
-TEST_F(EnemyTankTest, OutOfShellsAndShellsInFlightFollowTheLastShell) {
-    constexpr ShellEconomy economy{.initial_shells = 1, .shells_per_hit = 0, .max_shells = 1};
+namespace {
+
+    constexpr user_input NO_INPUT{
+        .left_joystick = {.x = 0.f, .y = 0.f},
+        .right_joystick = {.x = 0.f, .y = 0.f},
+        .fire_button = {false}};
+
+}// namespace
+
+TEST_F(EnemyTankTest, DisarmedOnceTheLastShellLandsWithoutHit) {
+    constexpr ShellEconomy economy{.initial_shells = 1, .shells_per_hit = 2, .max_shells = 30};
 
     add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, economy, GROUND_FLOOR_Y);
+    auto tank = tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, economy);
     const std::shared_ptr<EnemyTank> shared_tank(tank.release());
     const std::vector tanks{shared_tank};
 
-    ASSERT_FALSE(shared_tank->is_out_of_shells());
-    ASSERT_FALSE(shared_tank->has_shells_in_flight());
+    ASSERT_FALSE(shared_tank->is_disarmed());
 
-    constexpr user_input fire_input{
-        .left_joystick = {.x = 0.f, .y = 0.f},
-        .right_joystick = {.x = 0.f, .y = 0.f},
-        .fire_button = {true}};
-    for (const auto &ctrl: shared_tank->get_controllers()) ctrl->apply_input(fire_input);
+    for (const auto &ctrl: shared_tank->get_controllers()) ctrl->apply_input(HOLD_FIRE);
     engine->step(1.f / 60.f);
     shared_tank->tick(tanks);
 
     ASSERT_TRUE(shared_tank->is_out_of_shells());
-    ASSERT_TRUE(shared_tank->has_shells_in_flight());
+    ASSERT_FALSE(shared_tank->is_disarmed()) << "its last shell is still in flight";
 
-    constexpr user_input no_input{
-        .left_joystick = {.x = 0.f, .y = 0.f},
-        .right_joystick = {.x = 0.f, .y = 0.f},
-        .fire_button = {false}};
     for (int i = 0; i < 5 * 60; i++) {
-        for (const auto &ctrl: shared_tank->get_controllers()) ctrl->apply_input(no_input);
+        for (const auto &ctrl: shared_tank->get_controllers()) ctrl->apply_input(NO_INPUT);
         engine->step(1.f / 60.f);
         shared_tank->tick(tanks);
         shared_tank->get_reward();
     }
 
-    ASSERT_TRUE(shared_tank->is_out_of_shells());
-    ASSERT_FALSE(shared_tank->has_shells_in_flight());
+    ASSERT_TRUE(shared_tank->is_disarmed()) << "the shell landed on the ground";
 }
 
-TEST_F(EnemyTankTest, ShellFallingOnTankMayHitIt) {
-    add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+TEST_F(EnemyTankTest, LastShellHittingRearms) {
+    constexpr ShellEconomy economy{.initial_shells = 1, .shells_per_hit = 2, .max_shells = 30};
 
-    ASSERT_TRUE(tank->may_be_hit_by(
-        {.position = {0.f, 50.f, 0.f}, .velocity = glm::vec3(0.f), .remaining_seconds = 20.f}));
+    add_ground();
+    auto tank_a = tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, economy);
+    auto tank_b =
+        tank_factory->make_enemy_tank(file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY);
+
+    // settle on ground (300 frames = 5s at 60fps)
+    for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
+
+    const std::shared_ptr<EnemyTank> shared_a(tank_a.release());
+    const std::shared_ptr<EnemyTank> shared_b(tank_b.release());
+    const std::vector tanks{shared_a, shared_b};
+
+    // canon points +Z by default, at tank_b
+    for (int i = 0; i < 60; i++) {
+        for (const auto &ctrl: shared_a->get_controllers())
+            ctrl->apply_input(i == 0 ? HOLD_FIRE : NO_INPUT);
+        engine->step(1.f / 60.f);
+        shared_a->tick(tanks);
+        shared_a->get_reward();
+        ASSERT_FALSE(shared_a->is_disarmed()) << "frame " << i;
+    }
+
+    ASSERT_TRUE(shared_a->consume_has_hit()) << "shell should have hit the enemy tank";
+    ASSERT_FLOAT_EQ(shared_a->get_remaining_shells_ratio(), 2.f / 30.f) << "a hit refunds two";
 }
 
-TEST_F(EnemyTankTest, ShellFlyingOutOfReachCannotHit) {
+TEST_F(EnemyTankTest, DeadTankIsNotDisarmed) {
+    constexpr ShellEconomy economy{.initial_shells = 0, .shells_per_hit = 2, .max_shells = 30};
+
     add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    const auto tank =
+        tank_factory->make_enemy_tank(file_reader, "tank_a", {0.f, 5.f, 0.f}, economy);
 
-    ASSERT_FALSE(tank->may_be_hit_by(
-        {.position = {200.f, 10.f, 0.f},
-         .velocity = {SHELL_SPEED, 0.f, 0.f},
-         .remaining_seconds = 20.f}));
-}
-
-TEST_F(EnemyTankTest, ShellBelowTerrainFloorCannotHit) {
-    add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
-
-    ASSERT_FALSE(tank->may_be_hit_by(
-        {.position = {0.f, GROUND_FLOOR_Y - 1.f, 0.f},
-         .velocity = glm::vec3(0.f),
-         .remaining_seconds = 20.f}));
-}
-
-TEST_F(EnemyTankTest, ShellOutlivedBeforeReachCannotHit) {
-    add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
-
-    ASSERT_FALSE(tank->may_be_hit_by(
-        {.position = {100.f, 500.f, 0.f}, .velocity = glm::vec3(0.f), .remaining_seconds = 1.f}));
-}
-
-TEST_F(EnemyTankTest, ReachGrowsAtTheWheelsTopSpeed) {
-    add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
-
-    // a still shell 501 m above the floor falls for ~10.1 s; 5 pi rad/s x 1.24 m ~ 19.5 m/s
-    const auto falling_at = [](const float x) {
-        return ShellFlight{
-            .position = {x, 500.f, 0.f}, .velocity = glm::vec3(0.f), .remaining_seconds = 20.f};
-    };
-    ASSERT_TRUE(tank->may_be_hit_by(falling_at(150.f))) << "needs a top speed above 14 m/s";
-    ASSERT_FALSE(tank->may_be_hit_by(falling_at(250.f))) << "needs a top speed below 24 m/s";
-}
-
-TEST_F(EnemyTankTest, DeadTankCannotBeHit) {
-    add_ground();
-    const auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    ASSERT_TRUE(tank->is_disarmed());
 
     for (const auto &item: tank->get_items())
         if (auto *life = dynamic_cast<LifeItem *>(item.get())) {
@@ -455,44 +432,5 @@ TEST_F(EnemyTankTest, DeadTankCannotBeHit) {
         }
 
     ASSERT_TRUE(tank->is_dead());
-    ASSERT_FALSE(tank->may_be_hit_by(
-        {.position = {0.f, 50.f, 0.f}, .velocity = glm::vec3(0.f), .remaining_seconds = 20.f}));
-}
-
-TEST_F(EnemyTankTest, CanStillHitFollowsTheShellInFlight) {
-    constexpr ShellEconomy economy{.initial_shells = 1, .shells_per_hit = 0, .max_shells = 1};
-
-    add_ground();
-    auto tank = tank_factory->make_enemy_tank(
-        file_reader, "tank_a", {0.f, 5.f, 0.f}, economy, GROUND_FLOOR_Y);
-    auto target = tank_factory->make_enemy_tank(
-        file_reader, "tank_b", {0.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
-    const std::shared_ptr<EnemyTank> shared_tank(tank.release());
-    const std::vector<std::shared_ptr<EnemyTank>> tanks{
-        shared_tank, std::shared_ptr<EnemyTank>(target.release())};
-
-    ASSERT_FALSE(shared_tank->can_still_hit(tanks));
-
-    constexpr user_input fire_input{
-        .left_joystick = {.x = 0.f, .y = 0.f},
-        .right_joystick = {.x = 0.f, .y = 0.f},
-        .fire_button = {true}};
-    for (const auto &ctrl: shared_tank->get_controllers()) ctrl->apply_input(fire_input);
-    engine->step(1.f / 60.f);
-    shared_tank->tick(tanks);
-
-    ASSERT_TRUE(shared_tank->can_still_hit(tanks)) << "the shell flies at the target ahead";
-
-    constexpr user_input no_input{
-        .left_joystick = {.x = 0.f, .y = 0.f},
-        .right_joystick = {.x = 0.f, .y = 0.f},
-        .fire_button = {false}};
-    for (int i = 0; i < 5 * 60; i++) {
-        for (const auto &ctrl: shared_tank->get_controllers()) ctrl->apply_input(no_input);
-        engine->step(1.f / 60.f);
-        shared_tank->tick(tanks);
-        shared_tank->get_reward();
-    }
-
-    ASSERT_FALSE(shared_tank->can_still_hit(tanks));
+    ASSERT_FALSE(tank->is_disarmed());
 }

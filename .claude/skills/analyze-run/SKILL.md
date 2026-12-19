@@ -81,6 +81,7 @@ unknown or suspicious column, its definition at the effective commit. **Game she
 | `s` | lifetime (s) of dead tanks (CSV only from the game shell rule onward) |
 | `ep` | episode duration (s), one sample per reset, 16-episode window (game shell rule onward) |
 | `dry` | share of living tanks deciding with an empty reserve, 256-decision window (game shell rule onward) |
+| `starved` | share of the episode's deaths that are empty-reserve deaths, 16-episode window (death at empty reserve onward; replaces `dry`) |
 | `fire` | shots/s per living tank, 256-decision window; **blind to the dump** at episode start |
 | `hit` | hits/shots per episode, 16-episode window (≠ the probe's hit/shell) |
 | `kill` | kills per episode, 16-episode window |

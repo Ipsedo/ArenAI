@@ -95,8 +95,7 @@ TEST(AgentInputEndToEnd, AgentReceivesValidStates) {
     const auto env = make_environment();
     InterceptorAgent agent;
 
-    run_act_step_loop(
-        *env, agent, env->reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY));
+    run_act_step_loop(*env, agent, env->reset(100.f, 100.f, model::GAME_SHELL_ECONOMY));
 
     ASSERT_EQ(static_cast<int>(agent.received_states.size()), NB_STEPS + 1);
 
@@ -132,8 +131,7 @@ TEST(AgentInputEndToEnd, AgentInputMatchesGoldenImages) {
     const auto env = make_environment();
     InterceptorAgent agent;
 
-    run_act_step_loop(
-        *env, agent, env->reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY));
+    run_act_step_loop(*env, agent, env->reset(100.f, 100.f, model::GAME_SHELL_ECONOMY));
 
     const auto root = repository_root();
 

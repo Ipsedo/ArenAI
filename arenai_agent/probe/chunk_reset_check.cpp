@@ -182,9 +182,7 @@ int main(const int argc, char **argv) {
     int64_t global_step = 0;
     int episode = 0;
     while (global_step < nb_steps) {
-        auto state =
-            TorchState(env->reset(core::SpacedSquareLayout(spawn_side, spawn_side), shell_economy))
-                .to(device);
+        auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy)).to(device);
         actor_x = actor->initial_state(nb_tanks).to(device);
         critic_x = critic->initial_state(nb_tanks).to(device);
         int episode_step = 0;

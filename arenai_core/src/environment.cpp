@@ -10,6 +10,8 @@
 #include <arenai_model/item_factory.h>
 #include <arenai_model/tank_factory.h>
 
+#include "./spawn_placement.h"
+
 using namespace arenai;
 using namespace arenai::core;
 
@@ -110,7 +112,8 @@ namespace arenai::core {
     }
 
     void BaseTanksEnvironment::reset_physics(
-        const AbstractSpawnLayout &layout, const model::ShellEconomy &shell_economy) {
+        const float new_spawn_width, const float new_spawn_height,
+        const model::ShellEconomy &shell_economy) {
         physic_engine->remove_bodies_and_constraints();
         tanks.clear();
 
@@ -122,6 +125,16 @@ namespace arenai::core {
             arena_terrain_.scale);
 
         std::uniform_real_distribution<float> mass_u_dist(3, 100);
+
+        // add tanks
+        const auto positions = spaced_positions(nb_tanks, new_spawn_width, new_spawn_height, rng);
+        const float terrain_floor_y = arena_terrain_.position.y - arena_terrain_.scale.y / 2.f;
+        for (int i = 0; i < nb_tanks; i++) {
+            const float x = positions[i].x, z = positions[i].y;
+            tanks.push_back(tank_factory->make_enemy_tank(
+                file_reader, "enemy_" + std::to_string(i),
+                glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economy, terrain_floor_y));
+        }
 
         // add basic shapes
         constexpr float item_spawn_size = 2000.f;
@@ -162,31 +175,9 @@ namespace arenai::core {
                 mass_u_dist(rng));
         }
 
-        // add tanks, once the decor stands so the layout can test its lines of fire
-        const auto positions = layout.positions(nb_tanks, SceneryLineOfFire(*this), rng);
-        const float terrain_floor_y = arena_terrain_.position.y - arena_terrain_.scale.y / 2.f;
-        for (int i = 0; i < nb_tanks; i++) {
-            const float x = positions[i].x, z = positions[i].y;
-            tanks.push_back(tank_factory->make_enemy_tank(
-                file_reader, "enemy_" + std::to_string(i),
-                glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economy, terrain_floor_y));
-        }
-
         on_reset_physics(physic_engine);
 
         for (int i = 0; i < nb_reset_frames; i++) physic_engine->step(wanted_frequency);
-    }
-
-    BaseTanksEnvironment::SceneryLineOfFire::SceneryLineOfFire(
-        const BaseTanksEnvironment &environment)
-        : environment(environment) {}
-
-    bool BaseTanksEnvironment::SceneryLineOfFire::is_clear(
-        const glm::vec2 from, const glm::vec2 to) const {
-        constexpr float height = 3.f;
-        return environment.clears_scenery(
-            glm::vec3(from.x, environment.ground_height(from.x, from.y) + height, from.y),
-            glm::vec3(to.x, environment.ground_height(to.x, to.y) + height, to.y));
     }
 
     float BaseTanksEnvironment::ground_height(const float x, const float z) const {
@@ -210,10 +201,11 @@ namespace arenai::core {
     }
 
     std::vector<State> BaseTanksEnvironment::reset(
-        const AbstractSpawnLayout &layout, const model::ShellEconomy &shell_economy) {
+        const float new_spawn_width, const float new_spawn_height,
+        const model::ShellEconomy &shell_economy) {
         if (drawing_started_) stop_drawing();
 
-        reset_physics(layout, shell_economy);
+        reset_physics(new_spawn_width, new_spawn_height, shell_economy);
         reset_drawables();
         drawing_started_ = true;
 

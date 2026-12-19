@@ -21,8 +21,7 @@ namespace arenai::desktop {
         env_ = std::make_shared<DesktopGameEnvironment>(
             options_.resources_folder, backend_, settings_, enemy_.wanted_frequency);
         states_ = env_->reset(
-            core::SpacedSquareLayout(
-                static_cast<float>(settings_.spawn_side), static_cast<float>(settings_.spawn_side)),
+            static_cast<float>(settings_.spawn_side), static_cast<float>(settings_.spawn_side),
             model::GAME_SHELL_ECONOMY);
 
         agent::DesktopAssetFileReader asset_reader(options_.resources_folder);

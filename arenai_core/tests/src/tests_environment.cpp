@@ -21,8 +21,7 @@ TEST_F(EnvironmentTest, ResetReturnsCorrectNumberOfStates) {
     constexpr float frequency = 1.f / 60.f;
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    const auto states =
-        env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    const auto states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     ASSERT_EQ(static_cast<int>(states.size()), nb_tanks);
 
@@ -34,8 +33,7 @@ TEST_F(EnvironmentTest, ResetInitialVisionIsNotBlack) {
     constexpr float frequency = 1.f / 60.f;
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    for (const auto states =
-             env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    for (const auto states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
          const auto &[vision, panorama, proprioception, shells_ratio, cooldown_ratio, can_fire]:
          states) {
         ASSERT_EQ(
@@ -55,8 +53,7 @@ TEST_F(EnvironmentTest, ResetInitialPanoramaIsNotBlack) {
     constexpr float frequency = 1.f / 60.f;
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    for (const auto &state:
-         env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY)) {
+    for (const auto &state: env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY)) {
         ASSERT_EQ(
             static_cast<int>(state.panorama.pixels.size()),
             3 * core::PANORAMA_HEIGHT * core::PANORAMA_WIDTH);
@@ -90,8 +87,7 @@ TEST_F(EnvironmentTest, ResetGoldenImage) {
 
     env.seed(42);
 
-    const auto states =
-        env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    const auto states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     for (int tank_idx = 0; tank_idx < nb_tanks; tank_idx++) {
         const auto &[vision, panorama, proprioception, shells_ratio, cooldown_ratio, can_fire] =
@@ -147,8 +143,7 @@ TEST_F(EnvironmentTest, ResetProprioceptionNonEmpty) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    for (const auto states =
-             env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    for (const auto states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
          const auto &[vision, panorama, proprioception, shells_ratio, cooldown_ratio, can_fire]:
          states) {
         ASSERT_FALSE(proprioception.empty());
@@ -163,7 +158,7 @@ TEST_F(EnvironmentTest, ResetCallsOnResetPhysics) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     ASSERT_EQ(env.reset_physics_call_count, 1);
 
@@ -175,7 +170,7 @@ TEST_F(EnvironmentTest, StepReturnsCorrectNumberOfTuples) {
     constexpr float frequency = 1.f / 60.f;
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> actions(
         nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
@@ -195,7 +190,7 @@ TEST_F(EnvironmentTest, StepRewardAndDoneAreValid) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> actions(
         nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
@@ -217,7 +212,7 @@ TEST_F(EnvironmentTest, StepCallsOnDraw) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> actions(
         nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
@@ -241,7 +236,7 @@ TEST_F(EnvironmentTest, MultipleStepsDoNotCrash) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> actions(
         nb_tanks, {.left_joystick = {.x = 0.5f, .y = -0.5f},
@@ -262,7 +257,7 @@ TEST_F(EnvironmentTest, ResetCallsOnResetDrawables) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     ASSERT_EQ(env.reset_drawables_call_count, 1);
 
@@ -276,8 +271,7 @@ TEST_F(EnvironmentTest, FullLifecycle) {
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     // First episode
-    const auto initial_states =
-        env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    const auto initial_states = env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
     ASSERT_EQ(static_cast<int>(initial_states.size()), nb_tanks);
 
     const std::vector<controller::user_input> actions(
@@ -287,8 +281,7 @@ TEST_F(EnvironmentTest, FullLifecycle) {
     for (int i = 0; i < 10; i++) env.step(frequency, actions);
 
     // Second episode (reset handles stop_drawing internally)
-    const auto new_states =
-        env.reset(core::SpacedSquareLayout(50.f, 50.f), model::GAME_SHELL_ECONOMY);
+    const auto new_states = env.reset(50.f, 50.f, model::GAME_SHELL_ECONOMY);
     ASSERT_EQ(static_cast<int>(new_states.size()), nb_tanks);
 
     for (int i = 0; i < 10; i++) env.step(frequency, actions);
@@ -302,7 +295,7 @@ TEST_F(EnvironmentTest, StopDrawingDoubleCallDoesNotCrash) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
-    env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
 
     env.stop_drawing();
     ASSERT_NO_THROW(env.stop_drawing());
@@ -326,7 +319,7 @@ TEST_F(EnvironmentTest, SpawnedBodiesStartAboveTerrain) {
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
 
     // wide spawn zone so tanks land on varied terrain heights
-    env.reset(core::SpacedSquareLayout(2000.f, 2000.f), model::GAME_SHELL_ECONOMY);
+    env.reset(2000.f, 2000.f, model::GAME_SHELL_ECONOMY);
     env.stop_drawing();
 
     // terrain-only world (the fixture's engine) to measure the ground height at each (x, z)
@@ -356,7 +349,7 @@ TEST_F(EnvironmentTest, ScenerySegmentPassesLivingTanksAndStopsOnTheRelief) {
     constexpr float frequency = 1.f / 60.f;
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
-    env.reset(core::SpacedSquareLayout(100.f, 100.f), model::GAME_SHELL_ECONOMY);
+    env.reset(100.f, 100.f, model::GAME_SHELL_ECONOMY);
     env.stop_drawing();
 
     // straight down onto tank 0's chassis centre
@@ -381,9 +374,7 @@ TEST_F(EnvironmentTest, TankLeavingArenaDiesAsSuicide) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
     env.seed(OUT_OF_ARENA_SEED);
-    env.reset(
-        core::SpacedSquareLayout(OUT_OF_ARENA_SPAWN_SIDE, OUT_OF_ARENA_SPAWN_SIDE),
-        model::GAME_SHELL_ECONOMY);
+    env.reset(OUT_OF_ARENA_SPAWN_SIDE, OUT_OF_ARENA_SPAWN_SIDE, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> no_input(
         nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},
@@ -413,9 +404,7 @@ TEST_F(EnvironmentTest, DeadTankPartsAreDrawnAsWreck) {
 
     TestTanksEnvironment env(file_reader, graphics_backend, nb_tanks, frequency, 1, false);
     env.seed(OUT_OF_ARENA_SEED);
-    env.reset(
-        core::SpacedSquareLayout(OUT_OF_ARENA_SPAWN_SIDE, OUT_OF_ARENA_SPAWN_SIDE),
-        model::GAME_SHELL_ECONOMY);
+    env.reset(OUT_OF_ARENA_SPAWN_SIDE, OUT_OF_ARENA_SPAWN_SIDE, model::GAME_SHELL_ECONOMY);
 
     const std::vector<controller::user_input> no_input(
         nb_tanks, {.left_joystick = {.x = 0.f, .y = 0.f},

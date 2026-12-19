@@ -373,8 +373,7 @@ int main(const int argc, char **argv) {
             parser.get<bool>("--cuda"));
         agent->load(run_folder / parser.get<std::string>("--save"));
 
-        auto states =
-            env.reset(core::SpacedSquareLayout(spawn_side, spawn_side), model::GAME_SHELL_ECONOMY);
+        auto states = env.reset(spawn_side, spawn_side, model::GAME_SHELL_ECONOMY);
         std::vector<core::Action> held_actions;
 
         // events summed over the frames of one decision

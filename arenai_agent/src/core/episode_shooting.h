@@ -3,7 +3,7 @@
 
 namespace arenai::agent {
 
-    // hits and shells fired over one episode
+    // totals across every tank of one episode
     struct EpisodeShooting {
         int nb_hits;
         int nb_shells;

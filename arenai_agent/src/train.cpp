@@ -4,10 +4,7 @@
 #include <cstdint>
 #include <fstream>
 #include <future>
-#include <numeric>
-#include <stdexcept>
 #include <string>
-#include <vector>
 
 #include <indicators/cursor_control.hpp>
 #include <indicators/progress_bar.hpp>
@@ -17,7 +14,6 @@
 
 #include "./agents/torch_types.h"
 #include "./core/curriculum.h"
-#include "./core/range_pair_layout.h"
 #include "./core/train_environment.h"
 #include "./metrics/last_metric.h"
 #include "./metrics/metric_saver.h"
@@ -29,9 +25,6 @@ using namespace arenai::agent;
 namespace arenai::agent {
 
     namespace {
-        // distance bands between the two tanks of a pair, m
-        const std::vector BAND_EDGES{30.f, 60.f, 100.f, 150.f, 300.f, 600.f};
-
         void save_run_config(
             const EnvironmentOptions &environment_options, const TrainOptions &train_options,
             const nlohmann::json &agent_config) {
@@ -47,10 +40,14 @@ namespace arenai::agent {
                 {"environment",
                  {{"wanted_frequency", environment_options.wanted_frequency},
                   {"nb_tanks", environment_options.nb_tanks},
+                  {"initial_spawn_width", environment_options.initial_spawn_width},
+                  {"initial_spawn_height", environment_options.initial_spawn_height},
+                  {"final_spawn_width", environment_options.final_spawn_width},
+                  {"final_spawn_height", environment_options.final_spawn_height},
                   {"shells", environment_options.shell_economy.initial_shells},
                   {"shells_per_hit", environment_options.shell_economy.shells_per_hit},
                   {"max_shells", environment_options.shell_economy.max_shells},
-                  {"band_edges", BAND_EDGES},
+                  {"curriculum_bins", environment_options.curriculum_bins},
                   {"curriculum_slope_window", environment_options.curriculum_slope_window},
                   {"curriculum_plateau_window", environment_options.curriculum_plateau_window},
                   {"curriculum_uniform_proba", environment_options.curriculum_uniform_proba},
@@ -84,14 +81,14 @@ namespace arenai::agent {
                   << std::endl;
         std::cout << "Action size (discrete) : " << model::ENEMY_NB_DISCRETE_ACTION << std::endl;
 
-        if (environment_options.nb_tanks % 2 != 0
-            || environment_options.nb_tanks > 2 * RANGE_PAIR_CELLS)
-            throw std::invalid_argument(
-                "--nb_tanks must be even and at most " + std::to_string(2 * RANGE_PAIR_CELLS));
+        const float initial_spawn_side = std::sqrt(
+            environment_options.initial_spawn_width * environment_options.initial_spawn_height);
+        const float final_spawn_side = std::sqrt(
+            environment_options.final_spawn_width * environment_options.final_spawn_height);
 
         constexpr std::uint64_t curriculum_seed = 1337;
         const auto curriculum = std::make_shared<LearningProgressCurriculum>(
-            BAND_EDGES, environment_options.nb_tanks / 2,
+            initial_spawn_side, final_spawn_side, environment_options.curriculum_bins,
             environment_options.curriculum_slope_window,
             environment_options.curriculum_plateau_window,
             environment_options.curriculum_uniform_proba, curriculum_seed);
@@ -117,18 +114,18 @@ namespace arenai::agent {
         const auto trainer_metrics = trainer->get_metrics();
         const auto env_metrics = env->get_metrics();
 
-        // curriculum observability: the mean pair distance of this episode, m
-        const auto pair_distance_metric = std::make_shared<LastMetric>("dist", 0);
+        // curriculum observability: the side played this episode
+        const auto spawn_side_metric = std::make_shared<LastMetric>("side", 0);
 
         std::vector<std::shared_ptr<AbstractMetric>> metrics;
         metrics.insert(metrics.end(), env_metrics.begin(), env_metrics.end());
+        metrics.push_back(spawn_side_metric);
         metrics.insert(metrics.end(), trainer_metrics.begin(), trainer_metrics.end());
 
         const auto env_csv_only_metrics = env->get_csv_only_metrics();
         const auto trainer_csv_only_metrics = trainer->get_csv_only_metrics();
         const auto curriculum_csv_only_metrics = curriculum->get_csv_only_metrics();
         auto csv_metrics = metrics;
-        csv_metrics.push_back(pair_distance_metric);
         csv_metrics.insert(
             csv_metrics.end(), env_csv_only_metrics.begin(), env_csv_only_metrics.end());
         csv_metrics.insert(
@@ -163,17 +160,15 @@ namespace arenai::agent {
         int print_counter = 0;
 
         for (int episode_index = 0; episode_index < train_options.nb_episodes; episode_index++) {
-            const auto pair_distances = curriculum->sample_pair_distances();
+            const float spawn_side = curriculum->sample_side();
 
-            pair_distance_metric->add(
-                std::accumulate(pair_distances.begin(), pair_distances.end(), 0.f)
-                / static_cast<float>(pair_distances.size()));
+            spawn_side_metric->add(spawn_side);
 
             // set variable for episode
             bool is_done = false;
 
-            auto state = TorchState(
-                env->reset(RangePairLayout(pair_distances), environment_options.shell_economy));
+            auto state =
+                TorchState(env->reset(spawn_side, spawn_side, environment_options.shell_economy));
 
             while (!is_done) {
 
@@ -206,8 +201,8 @@ namespace arenai::agent {
                 // progress bar metrics display
                 if (print_counter == print_tqdm_bar_every - 1) {
                     std::stringstream stream;
-                    stream << "- " << episode_index << " : "
-                           << AbstractMetric::metrics_to_string(metrics);
+                    stream << "- " << episode_index << " (" << static_cast<int>(spawn_side)
+                           << "m) : " << AbstractMetric::metrics_to_string(metrics);
 
                     p_bar.set_option(indicators::option::PostfixText{stream.str()});
                     p_bar.print_progress();
@@ -219,7 +214,7 @@ namespace arenai::agent {
 
             env->stop_drawing();
 
-            curriculum->on_episode_end(pair_shootings(env->tank_shootings()));
+            curriculum->on_episode_end(env->episode_shooting());
 
             p_bar.tick();
         }

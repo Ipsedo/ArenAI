@@ -37,7 +37,7 @@ Stdlib only. Prints: dating (mtime of `config.json`; folders get reused), runnin
 throughput in steps/h and tank-steps/h, commit at launch and commits during the run, config diff
 and code diff **excluding comments/whitespace** against the previous run, D milestones and means
 per D level (progress curriculum, `D` column) or bin openings and means per **frontier state**
-(learning-progress curriculum, `p_bin_*` or `p_band_*` columns; frontier state = highest open bin), 10 index
+(learning-progress curriculum, `p_bin_*` columns; frontier state = highest open bin), 10 index
 slices, extremes, automatic signals.
 
 ## The run's code
@@ -84,11 +84,9 @@ unknown or suspicious column, its definition at the effective commit. **Game she
 | `fire` | shots/s per living tank, 256-decision window; **blind to the dump** at episode start |
 | `hit` | hits/shots per episode, 16-episode window (≠ the probe's hit/shell) |
 | `kill` | kills per episode, 16-episode window |
-| `side` | spawn side played this episode (side curriculum, before the range duels) |
-| `dist` | mean distance between the two tanks of the pairs this episode, m (range duels, CSV only) |
+| `side` | spawn side played this episode |
 | `D` | upper bound of the progress curriculum (runs before the learning-progress curriculum only) |
 | `p_bin_b` | learning-progress curriculum: probability of side bin $b$ (CSV only; bin edges $s_0 (s_1/s_0)^{b/K}$ from `feat(agent): use geometric spawn curriculum bins` onward, $s_0 + b(s_1-s_0)/K$ before); 0 = bin not open yet, the highest $b$ with $p > 0$ is the frontier (frontier rule from `--curriculum_plateau_window` onward); windows table |
-| `p_band_b` | range-duel curriculum: probability of distance band $b$ (30–60, 60–100, 100–150, 150–300, 300–600 m), CSV only; 0 = band not open yet, the highest $b$ with $p > 0$ is the frontier |
 | `π`, `v` | actor / critic losses |
 | `ev` | explained variance **in-sample** (all minibatches of all epochs): more critic epochs inflate it |
 | `Hc` | mean continuous entropy over dims (hides one saturated dim) |

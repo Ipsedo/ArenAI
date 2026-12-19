@@ -84,11 +84,11 @@ def main():
                     [[d] + [st[c] for c in show] for d, st in s["per_d_level"].items()]))
 
     if s["per_frontier"]:
-        print("\n## Bin openings (index of the first row with p_bin / p_band > 0)")
+        print("\n## Bin openings (index of the first row with p_bin > 0)")
         print("  " + (", ".join(f"bin {b} @ {k(i)}" for b, i in s["bin_openings"]) or "none"))
 
-        print("\n## Means per frontier state (frontier = highest open bin, all levels mixed)")
-        show = ["n", "from", "to"] + [c for c in ["side", "dist"] if c in run.columns] + cols
+        print("\n## Means per frontier state (frontier = highest open bin, all sides mixed)")
+        show = ["n", "from", "to"] + [c for c in ["side"] if c in run.columns] + cols
         print(table(["frontier"] + show,
                     [[b] + [st[c] for c in show] for b, st in s["per_frontier"].items()]))
 

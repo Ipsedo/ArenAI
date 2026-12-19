@@ -6,7 +6,6 @@
 #include <numeric>
 #include <ranges>
 #include <string>
-#include <utility>
 
 #include "../metrics/last_metric.h"
 
@@ -37,59 +36,51 @@ namespace arenai::agent {
 
             return variance > 0. ? static_cast<float>(covariance / variance) : 0.f;
         }
+
+        std::vector<float>
+        geometric_edges(const float min_side, const float max_side, const int nb_bins) {
+            std::vector<float> edges;
+            for (int b = 0; b <= nb_bins; b++)
+                edges.push_back(
+                    min_side
+                    * std::pow(
+                        max_side / min_side, static_cast<float>(b) / static_cast<float>(nb_bins)));
+            return edges;
+        }
     }// namespace
 
     LearningProgressCurriculum::LearningProgressCurriculum(
-        std::vector<float> band_edges, const int nb_pairs, const int slope_window,
+        const float min_side, const float max_side, const int nb_bins, const int slope_window,
         const int plateau_window, const float uniform_proba, const std::uint64_t seed)
-        : edges(std::move(band_edges)), slope_window(slope_window), plateau_window(plateau_window),
-          uniform_proba(uniform_proba), bins(edges.size() - 1), probabilities(bins.size(), 0.f),
-          frontier(0), nb_episodes(0), last_bins(nb_pairs, 0), rng(seed) {
+        : edges(geometric_edges(min_side, max_side, nb_bins)), slope_window(slope_window),
+          plateau_window(plateau_window), uniform_proba(uniform_proba), bins(nb_bins),
+          probabilities(nb_bins, 0.f), frontier(0), nb_episodes(0), last_bin(0), rng(seed) {
         probabilities[0] = 1.f;
-        for (std::size_t b = 0; b < bins.size(); b++)
+        for (int b = 0; b < nb_bins; b++)
             probability_metrics.push_back(
-                std::make_shared<LastMetric>("p_band_" + std::to_string(b), 3));
+                std::make_shared<LastMetric>("p_bin_" + std::to_string(b), 3));
     }
 
-    std::vector<float> LearningProgressCurriculum::sample_pair_distances() {
+    float LearningProgressCurriculum::sample_side() {
         std::discrete_distribution<int> bin_distribution(
             probabilities.begin(), probabilities.end());
+        last_bin = bin_distribution(rng);
 
-        std::vector<float> distances;
-        distances.reserve(last_bins.size());
-        for (int &bin: last_bins) {
-            bin = bin_distribution(rng);
-            std::uniform_real_distribution distance_distribution(edges[bin], edges[bin + 1]);
-            distances.push_back(distance_distribution(rng));
-        }
-        return distances;
+        std::uniform_real_distribution side_distribution(edges[last_bin], edges[last_bin + 1]);
+        return side_distribution(rng);
     }
 
-    void
-    LearningProgressCurriculum::on_episode_end(const std::vector<EpisodeShooting> &pair_shootings) {
+    void LearningProgressCurriculum::on_episode_end(const EpisodeShooting &shooting) {
         const long episode_index = nb_episodes++;
 
-        // the pairs of one band pooled: one hit/shell per band played this episode
-        std::vector<EpisodeShooting> band_shootings(bins.size(), {.nb_hits = 0, .nb_shells = 0});
-        for (std::size_t p = 0; p < pair_shootings.size(); p++) {
-            band_shootings[last_bins[p]].nb_hits += pair_shootings[p].nb_hits;
-            band_shootings[last_bins[p]].nb_shells += pair_shootings[p].nb_shells;
-        }
-
-        bool has_shot = false;
-        for (std::size_t b = 0; b < bins.size(); b++) {
-            if (band_shootings[b].nb_shells == 0) continue;
-            has_shot = true;
-
-            auto &bin = bins[b];
+        if (shooting.nb_shells > 0) {
+            auto &bin = bins[last_bin];
             bin.emplace_back(
-                episode_index, static_cast<float>(band_shootings[b].nb_hits)
-                                   / static_cast<float>(band_shootings[b].nb_shells));
+                episode_index,
+                static_cast<float>(shooting.nb_hits) / static_cast<float>(shooting.nb_shells));
             if (static_cast<int>(bin.size()) > std::max(slope_window, plateau_window))
                 bin.pop_front();
-        }
 
-        if (has_shot) {
             if (frontier_plateaued()) frontier++;
             probabilities = bin_probabilities();
         }

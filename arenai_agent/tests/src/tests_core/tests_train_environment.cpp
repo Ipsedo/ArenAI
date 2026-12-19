@@ -48,7 +48,7 @@ namespace {
 
 TEST(TrainEnvironmentTest, DryTankStaysAliveInPlaceWhileAnotherIsArmed) {
     const auto env = make_environment();
-    env->reset(core::SpacedSquareLayout(SPAWN_SIDE, SPAWN_SIDE), ONE_SHELL);
+    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
 
     const std::vector actions{action(true), action(false)};
 
@@ -81,7 +81,7 @@ TEST(TrainEnvironmentTest, DryTankStaysAliveInPlaceWhileAnotherIsArmed) {
 
 TEST(TrainEnvironmentTest, EpisodeEndsTruncatedWhenEveryLivingTankIsDry) {
     const auto env = make_environment();
-    env->reset(core::SpacedSquareLayout(SPAWN_SIDE, SPAWN_SIDE), ONE_SHELL);
+    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
 
     const std::vector fire(NB_TANKS, action(true));
 
@@ -104,7 +104,7 @@ TEST(TrainEnvironmentTest, EpisodeEndsTruncatedWhenEveryLivingTankIsDry) {
 
 TEST(TrainEnvironmentTest, WithoutEventsTheRewardIsTheAimPotentialShaping) {
     const auto env = make_environment();
-    env->reset(core::SpacedSquareLayout(SPAWN_SIDE, SPAWN_SIDE), ONE_SHELL);
+    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
 
     const std::vector actions{action(false), action(false)};
     for (int t = 0; t < 20; t++) env->step(FREQUENCY, actions);

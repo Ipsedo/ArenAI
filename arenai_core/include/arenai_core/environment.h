@@ -15,7 +15,6 @@
 #include <arenai_view/renderer.h>
 
 #include "./arena_terrain.h"
-#include "./spawn_layout.h"
 #include "./thread_pool.h"
 #include "./types.h"
 
@@ -33,8 +32,9 @@ namespace arenai::core {
         virtual std::vector<std::tuple<State, Reward, IsDone, IsTruncated>>
         step(float time_delta, const std::vector<Action> &actions);
 
-        std::vector<State>
-        reset(const AbstractSpawnLayout &layout, const model::ShellEconomy &shell_economy);
+        std::vector<State> reset(
+            float new_spawn_width, float new_spawn_height,
+            const model::ShellEconomy &shell_economy);
 
         void seed(unsigned int seed);
         void stop_drawing() const;
@@ -63,22 +63,12 @@ namespace arenai::core {
         std::shared_ptr<view::AbstractGraphicBackend> graphics_backend;
         std::shared_ptr<view::AbstractRenderContext> gl_context;
 
-        void
-        reset_physics(const AbstractSpawnLayout &layout, const model::ShellEconomy &shell_economy);
+        void reset_physics(
+            float new_spawn_width, float new_spawn_height,
+            const model::ShellEconomy &shell_economy);
         void reset_drawables();
 
         float ground_height(float x, float z) const;
-
-        // lines of fire over this environment's relief and decor
-        class SceneryLineOfFire final : public AbstractLineOfFire {
-        public:
-            explicit SceneryLineOfFire(const BaseTanksEnvironment &environment);
-
-            bool is_clear(glm::vec2 from, glm::vec2 to) const override;
-
-        private:
-            const BaseTanksEnvironment &environment;
-        };
 
     protected:
         std::random_device dev;

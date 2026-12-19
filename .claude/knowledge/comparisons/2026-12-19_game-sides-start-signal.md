@@ -50,3 +50,22 @@ episodes each.
 Dropped by the developer the same day, before any training: the render cost of the first level
 (96 tanks, 108 ms per environment step against 19 ms at 32) judged too long. Range duels taken up
 in another session.
+
+## Range duels: start signal at 30–60 m (2026-12-19)
+
+Code `4acf9355` (range duels: 16 pairs on a 1 km grid, bands opened by 580's rule, band 30–60 m
+alone open at start). Fresh `ppo_liquid` training in the scratchpad, 30 episodes, default
+options; CSV `hit` (hit/shell, window 16 episodes), same instrument as 580 / 582 at equal index.
+
+| index | duel 30–60 m | 580 (side ≈ 290) | 582 (side 550–1000) |
+|---|---|---|---|
+| 899 | 0.0048 | 0.039 | 0.0099 |
+| 1798 | 0.0069 | 0.038 | 0.0059 |
+| 2697 | 0.0063 | 0.042 | 0.0057 |
+| 3596 | 0.0047 | 0.057 | 0.0037 |
+
+The duel's random-policy hit/shell sits at 582's floor, 6–12× under 580's: refuted, the premise
+that a near opponent alone carries 580's start signal. 580's start hits come from the density of
+near targets, not from the distance to one. Duel episodes: 13 s (580: 6–7 s), dry 0.76, miss
+distance 42–43 m. Throughput 3596 index in 650 s with start-up, ≈ 20 k index/h. One seed, 30
+episodes, a few network updates inside.

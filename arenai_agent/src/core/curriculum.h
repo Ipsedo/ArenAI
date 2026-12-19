@@ -15,13 +15,16 @@ namespace arenai::agent {
 
     class LearningProgressCurriculum {
     public:
+        // band b spans [band_edges[b], band_edges[b + 1]], m
         LearningProgressCurriculum(
-            float min_side, float max_side, int nb_bins, int slope_window, int plateau_window,
+            std::vector<float> band_edges, int nb_pairs, int slope_window, int plateau_window,
             float uniform_proba, std::uint64_t seed);
 
-        float sample_side();
+        // one distance per pair, m
+        std::vector<float> sample_pair_distances();
 
-        void on_episode_end(const EpisodeShooting &shooting);
+        // one per pair, in the order of the last sample_pair_distances
+        void on_episode_end(const std::vector<EpisodeShooting> &pair_shootings);
 
         std::vector<std::shared_ptr<AbstractMetric>> get_csv_only_metrics() const;
 
@@ -29,20 +32,21 @@ namespace arenai::agent {
         bool frontier_plateaued() const;
         std::vector<float> bin_probabilities() const;
 
-        // nb_bins + 1 side edges
+        // nb_bands + 1 distance edges
         std::vector<float> edges;
         int slope_window;
         int plateau_window;
         float uniform_proba;
 
-        // per bin: (episode index, hit/shell) of its last max(slope_window, plateau_window)
+        // per band: (episode index, pooled hit/shell) of its last max(slope, plateau) windows
         std::vector<std::deque<std::pair<long, float>>> bins;
         std::vector<float> probabilities;
 
-        // index of the farthest open bin
+        // index of the farthest open band
         int frontier;
         long nb_episodes;
-        int last_bin;
+        // band of each pair at the last sample
+        std::vector<int> last_bins;
 
         std::mt19937 rng;
 

@@ -34,9 +34,9 @@ Your own agent: in the menu's AI page, pick the agent type (`ppo`, `ppo_liquid`,
 ## Train
 
 Every training runs 32 tanks driven by the same agent in one arena, each seeing only its own
-camera; the spawn area grows from 250 m to 1414 m as they learn to hit each other. Tanks spawn at
-least $0.6\sqrt{wh/N}$ apart ($w \times h$ spawn area, $N$ tanks): 27 m at 250 m, 150 m at 1414 m
-with 32 tanks.
+camera, as 16 duelling pairs, one per 1 km cell of a 4 × 4 grid, with a clear line between the
+two tanks of a pair at spawn. A pair's distance is drawn in the bands 30–60, 60–100, 100–150,
+150–300, 300–600 m, opened from near to far as the tanks learn to hit each other.
 
 `ppo` — Proximal Policy Optimization, feed-forward actor and critic (CNN + MLP), default options:
 
@@ -109,19 +109,16 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--nb_episodes` | `30000` | episodes to play |
 | `--max_episode_steps` | `5400` | step cap per episode |
 | `--save_every` | `27000` | steps between two `save_K/` |
-| `--nb_tanks` | `32` | tanks in the arena |
+| `--nb_tanks` | `32` | tanks in the arena, even and at most 32: tanks $2p$ and $2p+1$ duel |
 | `--wanted_frequency` | `0.0333` | physics step, seconds |
 | `--action_repeat` | `3` | frames per agent decision |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--shells` | `10` | initial shells per tank |
 | `--shells_per_hit` | `2` | shells gained per hit |
 | `--max_shells` | `30` | shell reserve cap |
-| `--initial_spawn_width` / `_height` | `250` | spawn area at start, metres; sets the minimal distance between tanks |
-| `--final_spawn_width` / `_height` | `1414` | spawn area at curriculum end; sets the minimal distance between tanks |
-| `--curriculum_bins` | `6` | spawn side bins between the initial and the final side, geometric (constant side ratio); only the nearest is open at start |
-| `--curriculum_slope_window` | `32` | last episodes per open bin used to fit the hit/shell progress slope that shares episodes among open bins |
-| `--curriculum_plateau_window` | `128` | last episodes of the farthest open bin whose hit/shell slope ≤ 0 opens the next bin |
-| `--curriculum_uniform_proba` | `0.2` | share of the bin draw kept uniform |
+| `--curriculum_slope_window` | `32` | last episodes per open band used to fit the hit/shell progress slope that shares pairs among open bands |
+| `--curriculum_plateau_window` | `128` | last episodes of the farthest open band whose hit/shell slope ≤ 0 opens the next band |
+| `--curriculum_uniform_proba` | `0.2` | share of the band draw kept uniform |
 
 ### Agent options — `ppo`, `ppo_liquid`, `ppg`
 

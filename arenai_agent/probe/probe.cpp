@@ -419,7 +419,8 @@ int main(const int argc, char **argv) {
     for (int episode = 0; episode < nb_episodes; episode++) {
         reset_hidden();
 
-        auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
+        auto state =
+            TorchState(env->reset(core::SpacedSquareLayout(spawn_side, spawn_side), shell_economy));
 
         int step = 0;
         bool is_done = false;

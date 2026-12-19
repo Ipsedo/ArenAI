@@ -21,13 +21,9 @@ namespace arenai::agent {
 
     struct EnvironmentOptions {
         float wanted_frequency;
+        // even, at most 2 * RANGE_PAIR_CELLS: tanks 2p and 2p + 1 duel
         int nb_tanks;
-        float initial_spawn_width;
-        float initial_spawn_height;
-        float final_spawn_width;
-        float final_spawn_height;
         model::ShellEconomy shell_economy;
-        int curriculum_bins;
         int curriculum_slope_window;
         int curriculum_plateau_window;
         float curriculum_uniform_proba;

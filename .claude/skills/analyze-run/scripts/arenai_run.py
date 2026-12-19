@@ -281,7 +281,8 @@ def per_d_level(run, columns):
 
 
 def frontier_bin(row):
-    opened = [int(c.rsplit("_", 1)[1]) for c, p in row.items() if c.startswith("p_bin_") and p > 0]
+    opened = [int(c.rsplit("_", 1)[1]) for c, p in row.items()
+              if c.startswith(CURRICULUM_PREFIXES) and p > 0]
     return max(opened) if opened else None
 
 
@@ -352,8 +353,12 @@ def alpha_columns(run):
     return [c for c in run.columns if c.startswith("alpha_")]
 
 
+# p_bin_: spawn-side bins; p_band_: range-duel distance bands
+CURRICULUM_PREFIXES = ("p_bin_", "p_band_")
+
+
 def bin_columns(run):
-    return [c for c in run.columns if c.startswith("p_bin_")]
+    return [c for c in run.columns if c.startswith(CURRICULUM_PREFIXES)]
 
 
 def signals(run):
@@ -421,7 +426,7 @@ def summary(run):
         "d_milestones": d_milestones(run),
         "per_d_level": per_d_level(run, cols + alphas),
         "bin_openings": bin_openings(run),
-        "per_frontier": per_frontier(run, [c for c in ["side"] if c in run.columns] + cols + alphas),
+        "per_frontier": per_frontier(run, [c for c in ["side", "dist"] if c in run.columns] + cols + alphas),
         "windows": windows(run, cols + alphas + bin_columns(run)),
         "extremes": extremes(run, cols + alphas),
         "signals": signals(run),

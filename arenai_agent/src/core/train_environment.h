@@ -74,8 +74,8 @@ namespace arenai::agent {
 
         std::vector<model::RewardDetail> last_step_reward_details() const;
 
-        // totals across every tank since the last reset, for the spawn curriculum
-        EpisodeShooting episode_shooting() const;
+        // per tank, this episode
+        std::vector<EpisodeShooting> tank_shootings() const;
 
         static void reset_singleton();
 
@@ -106,6 +106,7 @@ namespace arenai::agent {
         int max_episode_steps;
 
         std::vector<int> nb_hits_per_tanks;
+        std::vector<int> nb_fires_per_tanks;
         std::vector<int> nb_kills_per_tanks;
 
         std::shared_ptr<AbstractMetric> reward_metric;

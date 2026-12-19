@@ -37,7 +37,8 @@ namespace arenai::agent {
           wanted_frequency(wanted_frequency), action_repeat(action_repeat), nb_tanks(nb_tanks),
           discount_factor(discount_factor), nb_steps(0), done(nb_tanks, false),
           already_done(nb_tanks, false), max_episode_steps(max_episode_steps),
-          nb_hits_per_tanks(nb_tanks, 0), nb_kills_per_tanks(nb_tanks, 0),
+          nb_hits_per_tanks(nb_tanks, 0), nb_fires_per_tanks(nb_tanks, 0),
+          nb_kills_per_tanks(nb_tanks, 0),
           reward_metric(
               std::make_shared<MeanMetric>("r", 4 * nb_tanks * max_episode_steps, 1, true)),
           reward_hit_metric(
@@ -113,7 +114,10 @@ namespace arenai::agent {
                         nb_hits_per_tank[i]++;
                     }
                     if (has_kill) nb_kills_per_tanks[i]++;
-                    if (has_fired) nb_fires_per_tank[i]++;
+                    if (has_fired) {
+                        nb_fires_per_tanks[i]++;
+                        nb_fires_per_tank[i]++;
+                    }
 
                     // detect death (kill or suicide)
                     if (is_done) {
@@ -222,6 +226,7 @@ namespace arenai::agent {
         done = std::vector(nb_tanks, false);
 
         nb_hits_per_tanks = std::vector(nb_tanks, 0);
+        nb_fires_per_tanks = std::vector(nb_tanks, 0);
         nb_kills_per_tanks = std::vector(nb_tanks, 0);
 
         nb_fires_episode = 0;
@@ -436,8 +441,12 @@ namespace arenai::agent {
             });
     }
 
-    EpisodeShooting TrainTankEnvironment::episode_shooting() const {
-        return {.nb_hits = nb_hits_episode, .nb_shells = nb_fires_episode};
+    std::vector<EpisodeShooting> TrainTankEnvironment::tank_shootings() const {
+        std::vector<EpisodeShooting> result;
+        result.reserve(nb_tanks);
+        for (int i = 0; i < nb_tanks; i++)
+            result.push_back({.nb_hits = nb_hits_per_tanks[i], .nb_shells = nb_fires_per_tanks[i]});
+        return result;
     }
 
     bool TrainTankEnvironment::are_all_done() {

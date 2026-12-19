@@ -400,7 +400,7 @@ classDiagram
 
     class BaseTanksEnvironment {
         <<abstract>>
-        +reset(spawn_width, spawn_height, shell_economy) State[]
+        +reset(layout, shell_economy) State[]
         +step(time_delta, actions) Step[]
         +seed(seed)
         +stop_drawing()
@@ -520,9 +520,12 @@ enemy tank:
 ### Reset
 
 `reset()` stops the workers, empties the physics world, then rebuilds it: the height-map
-terrain, N enemy tanks at random positions in the spawn rectangle $w \times h$, at least
-$0.6\sqrt{wh/N}$ apart (dart throwing, `spawn_placement`), random props, and whatever
-the subclass adds in `on_reset_physics` (the game adds the player's tank). It lets the world
+terrain, random props, then N enemy tanks at the positions of an `AbstractSpawnLayout`, which
+may test lines of fire over the relief and the props (`AbstractLineOfFire`, both ends 3 m
+above ground), and whatever the subclass adds in `on_reset_physics` (the game adds the
+player's tank). `SpacedSquareLayout` (game, probes, matches) spreads the tanks over a
+$w \times h$ square, at least $0.6\sqrt{wh/N}$ apart (dart throwing, `spawn_placement`);
+`RangePairLayout` (training) places duelling pairs. It lets the world
 settle for a few physics frames, restarts the workers and renders twice so that the first
 `State`s are valid.
 
@@ -634,7 +637,7 @@ sequenceDiagram
 |---|---|
 | `include/arenai_agent/` | what the game needs: `AbstractAgent`, `AgentFactory`, `DesktopAssetFileReader` |
 | `src/main.cpp`, `src/train.cpp` | command line and training loop (`train_main`) |
-| `src/core/` | `TrainTankEnvironment`, its aim error (`aim_error`), the spawn curriculum |
+| `src/core/` | `TrainTankEnvironment`, its aim error (`aim_error`), the range pairs (`RangePairLayout`) and their distance curriculum |
 | `src/agents/` | one folder per agent (`ppo`, `ppo_liquid`, `ppg`, `sac`) and what they share (PPO objective, entropy temperatures, return scaling) |
 | `src/networks/`, `src/distributions/` | actor, critics, encoders; action distributions |
 | `src/metrics/`, `src/networks_utils/` | metrics and their CSV writer; initialisation, checkpoint save and load |
@@ -722,9 +725,9 @@ sequenceDiagram
     Main->>Out: config.json (options and hyper-parameters)
 
     loop every episode
-        Main->>Curriculum: sample_side()
-        Curriculum-->>Main: spawn side for this episode
-        Main->>Env: reset(side, side, shell_economy)
+        Main->>Curriculum: sample_pair_distances()
+        Curriculum-->>Main: one distance per pair
+        Main->>Env: reset(RangePairLayout(distances), shell_economy)
         Env-->>Main: first states
 
         loop every decision, until the episode ends
@@ -741,12 +744,17 @@ sequenceDiagram
 
         Main->>Collector: on_episode_end(final state)
         Main->>Env: stop_drawing()
-        Main->>Curriculum: on_episode_end(episode_shooting())
+        Main->>Curriculum: on_episode_end(pair_shootings(tank_shootings()))
     end
 ```
 
 - **One network, N tanks.** All the tanks of the arena are driven by the same agent and fight
   each other (self-play); a step is a batch of N observations.
+- **Range duels.** Tanks $2p$ and $2p+1$ form pair $p$ (N even, at most 32). Pair $p$ is centred
+  on cell $p$ of a 4 × 4 grid of 1 km cells over the terrain, its axis at a random angle, its
+  tanks the pair's distance apart; the angle is redrawn while the line between them crosses
+  the relief or a prop, and after 32 refused angles the centre is redrawn inside the cell. The
+  survivor of a pair stays in play and may fire at other pairs.
 - **Episode.** The game's shell rule: a tank that has emptied its reserve stays alive and
   targetable, unable to fire. An episode ends when every tank is dead, when no living tank is
   armed and no shell in flight can still reach a living tank (the living tanks are returned
@@ -754,11 +762,12 @@ sequenceDiagram
   drag-free ballistic path, until its life ends or it falls below the terrain floor, enters the
   disc the tank covers driving at top speed: radius of its farthest part plus top speed × time,
   top speed = wheel motor target × wheel radius (`EnemyTank::can_still_hit`, `may_be_hit_by`).
-- **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
-  final side into geometric bins (constant side ratio), opened from near to far: the next bin opens once the hit/shell of the
-  farthest open bin stops rising (least-squares slope ≤ 0 over its last episodes). Among open bins
-  it plays most where hit/shell is changing fastest (absolute slope, plus a uniform share); the
-  spawn side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
+- **Curriculum.** `LearningProgressCurriculum` draws each pair's distance uniformly in one of
+  the bands 30–60, 60–100, 100–150, 150–300, 300–600 m, opened from near to far: the next band
+  opens once the hit/shell of the farthest open band stops rising (least-squares slope ≤ 0 over
+  its last episodes). The pairs of one band pool their hits and shells into one hit/shell per
+  episode. Among open bands it plays most where hit/shell is changing fastest (absolute slope,
+  plus a uniform share).
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.
   A checkpoint folder is what the game loads.
 

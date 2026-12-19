@@ -62,3 +62,38 @@ step ≥ 10. Dry period = steps after a tank's first empty, until death or episo
   does not charge for dumping. The dump is the answer to that world.
 - Off axis at 425 the critic price (0.017) exceeds a shot's worth (0.011 × ~0.48 ≈ 0.005) while
   armed off-axis p_fire is 0.57: a small cost the policy does not follow. At 290 there is none.
+
+## Shell-cost candidates, removal tests on s5 exports (2026-12-19 18:50)
+
+Frame imposed by the developer: the dump comes from the cost of a shell. Candidates from
+`idea-scout`, archive check by `archivist`. One policy, not retrained: a replay drops shots, it
+does not say what the retrained policy does with the held decision (571: a kept shell is refired
+94–97 % of the time 1–2 s later). r_hit 0.49 (rewards CSV, s5, both sides).
+
+A — fixed price c per shell fired. Reserve replay (start 10, −1 at fire, +2 × hits at land, cap
+30) without the shots whose angle-bin value r_hit·h < c; first empty KM, censored at death or end.
+
+| side | c | shots kept | first empty p50 (s) | emptied | shells by 3 s |
+|---|---|---|---|---|---|
+| 290 | 0 | 1.00 | 5.1 | 0.62 | 10.8 |
+| 290 | 0.02–0.032 | 0.81 | 10.5 | 0.35 | 9.2 |
+| 290 | 0.098 | 0.50 | — | 0.04 | 6.1 |
+| 425 | 0 | 1.00 | 3.5 | 0.77 | 10.3 |
+| 425 | 0.02–0.032 | 0.84 | 12.5 | 0.45 | 8.7 |
+| 425 | 0.098 | 0.53 | — | 0.06 | 5.4 |
+
+c ≤ 0.032 keeps the mean shot ≥ 0 at the random floor (0.065 × 0.49) and drops only shots
+≥ 20°; at c 0.098 random aligned shots (0.15 × 0.49 = 0.074) lose. Archive: ≥ 10 trained
+attempts (no-refill era, hit/shell 5–6 %) lost the trigger; D:46 refusal is the owner's.
+
+B — dry = death. Share of first-3-s shells whose tank later runs dry: 0.77 (290), 0.90 (425):
+B reaches the opening salvo. Random floor break-even h ≈ 0.145 (aligned random 0.15). Archive:
+ca4583a5 (10-25), cadence unmoved in 430–441 (hit/shell 5–6 %), set aside D:60, D:88.
+
+C — no stock, reload τ only. P(an aligned decision of the same tank within τ after a shot
+≥ 5°): τ 0.5 s 0.37 / 0.34, τ 1 s 0.46 / 0.44, τ 2 s 0.52 / 0.55 (290 / 425). Implied price
+r_hit·h(<5°)·P at τ 1 s: 0.104 (290), 0.082 (425), above a 5–20° shot (0.097, 0.043) and a ≥ 20°
+shot (0.005). Archive: D:35 refused a 1.5 s cooldown with the stock kept, owner's reason.
+
+D — shells paid in health (δ per shot, k = 1 for damage received): at the random floor δ <
+0.032, the same window as A, plus a death coupling. Never tried.

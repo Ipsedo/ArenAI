@@ -24,3 +24,6 @@
 - 2026-12-19, [measured] (`probes/save_3_save_4.md`, split): the later empty from s1 to s4 is
   refill, not early deaths nor restraint: deaths censored, first empty p50 3.0 → 4.9 s; deaths and
   refill removed, 10th shell p50 2.4 → 2.2 s (−1.5 se), refill 7.5 → 11.1 shells per tank.
+- 2026-12-19, [measured] (`probes/save_5.md`): the dump is settled at s5 (135k, side 290) by the
+  rule set after s4: 10th shell fired p50 2.3 s (< 3 s, deaths censored), armed off-axis p_fire
+  0.69 (> 0.5); aligned p_fire plateaus at 0.90 (s4 0.90).

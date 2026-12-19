@@ -21,3 +21,6 @@
 - 2026-12-19, [measured] (`probes/save_3_save_4.md`): the dump is not restraint: shells by 3 s
   10.3 → 11.1 (s1 → s4); emptied 0.91 → 0.71 and first empty 2.8 → 4.5 s follow hit/shell 0.22 →
   0.30 (+2 shells per hit) and median life 12.8 → 8.8 s.
+- 2026-12-19, [measured] (`probes/save_3_save_4.md`, split): the later empty from s1 to s4 is
+  refill, not early deaths nor restraint: deaths censored, first empty p50 3.0 → 4.9 s; deaths and
+  refill removed, 10th shell p50 2.4 → 2.2 s (−1.5 se), refill 7.5 → 11.1 shells per tank.

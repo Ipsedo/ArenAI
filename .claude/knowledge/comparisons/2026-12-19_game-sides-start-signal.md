@@ -25,3 +25,24 @@ An untrained policy's hits come from shells under 60 m. At the game's sides the 
 | 4 aim potential | — | already in the code ($c$ = 1, trained in 577–583) |
 | 5 density curriculum, side fixed | hit/shell at equal distance equal across sides | stands: 580 s11 / s12 at 150–300 m, side 550 0.122 / 0.153 vs side 1000 0.014 / 0.078 |
 | 6 frontier on a schedule | lag of the opening after the bin's plateau < 20 % of its time | bin 0: plateau ≈ 60 k, opened 95 k (37 %); bin 1: hit still rising 0.29 → 0.39 to ≈ 400 k, opened bin 2 at 474 k; the teacher keeps 0.2–0.7 of episodes in bin 0: mean side ≤ 425 m at 700 k |
+
+## Idea 5 kept: tank count descending on the game's side (2026-12-19)
+
+Developer's choices: side 500 m fixed, tank count descending in levels by 580's opening rule (no
+mixing, no return), ending at 16.
+
+Render bench (`arenai_agent_render_bench`, 60 / 30 steps), simulation per tank and step:
+32 tanks 0.60 ms (RSS 1.5 GiB), 64 0.84 ms (2.2), 96 1.13 ms (3.5), 192 1.84 ms (8.8). 580's start
+density (32 tanks on 290 m) needs 95 tanks at 500 m, 380 at 1000 m (out of reach).
+
+Premise probe, 580 save_0 (untrained) copied with `nb_tanks` 96, side 500, 4 episodes
+(scratch run folder, not in `outputs/`):
+
+| world | shells | hit/shell | hits per tank-episode | shells < 60 m | hit/shell < 60 m |
+|---|---|---|---|---|---|
+| 32 tanks, side 290 (580 s0) | 1141 | 0.067 | 0.602 | 0.24 | 0.165 |
+| 96 tanks, side 500 | 3551 | 0.070 | 0.646 | 0.15 | 0.100 |
+| 32 tanks, side 550 (582 s0) | 1034 | 0.010 | 0.078 | 0.02 | 0.111 |
+
+96 tanks on the game's side give the untrained policy 580's start signal (8× 582's). One seed, 4
+episodes each.

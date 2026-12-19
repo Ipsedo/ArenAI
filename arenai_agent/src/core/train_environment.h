@@ -11,6 +11,7 @@
 
 #include "../metrics/metric.h"
 #include "../metrics/variance_share_metric.h"
+#include "./episode_shooting.h"
 
 namespace arenai::agent {
 
@@ -73,6 +74,9 @@ namespace arenai::agent {
 
         std::vector<model::RewardDetail> last_step_reward_details() const;
 
+        // totals across every tank since the last reset, for the spawn curriculum
+        EpisodeShooting episode_shooting() const;
+
         static void reset_singleton();
 
     protected:
@@ -90,13 +94,8 @@ namespace arenai::agent {
         int nb_tanks;
         float discount_factor;
 
-        struct Potential {
-            float aim;
-            float distance;
-        };
-
-        // potentials of each tank at the last decision, empty until the episode's first step
-        std::vector<Potential> potentials;
+        // aim potential of each tank at the last decision, empty until the episode's first step
+        std::vector<float> potentials;
 
         // physics frames since the reset (max_episode_steps is in frames too)
         int nb_steps;
@@ -128,11 +127,9 @@ namespace arenai::agent {
         std::shared_ptr<AbstractMetric> hit_metric;
         std::shared_ptr<AbstractMetric> kill_metric;
 
-        // aim and distance potentials at each decision, and their shapings' shares of the reward variance
+        // aim potential at each decision, and its shaping's share of the reward variance
         std::shared_ptr<AbstractMetric> potential_metric;
         std::shared_ptr<VarianceShareMetric> potential_share_metric;
-        std::shared_ptr<AbstractMetric> distance_potential_metric;
-        std::shared_ptr<VarianceShareMetric> distance_potential_share_metric;
 
         int nb_kills_episode;
         int nb_fires_episode;
@@ -147,8 +144,8 @@ namespace arenai::agent {
 
         void add_dry_share();
 
-        // toward the nearest living enemy: -aim error / pi (led over the shell's flight), -|d - d*| / D
-        std::vector<Potential> compute_potentials();
+        // -aim error / pi per tank, toward the nearest living enemy led over the shell's flight
+        std::vector<float> aim_potentials();
     };
 
 }// namespace arenai::agent

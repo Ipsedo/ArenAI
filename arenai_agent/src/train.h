@@ -22,10 +22,15 @@ namespace arenai::agent {
     struct EnvironmentOptions {
         float wanted_frequency;
         int nb_tanks;
-        // spawn square side drawn uniformly in [min, max] each episode
-        float min_spawn_side;
-        float max_spawn_side;
+        float initial_spawn_width;
+        float initial_spawn_height;
+        float final_spawn_width;
+        float final_spawn_height;
         model::ShellEconomy shell_economy;
+        int curriculum_bins;
+        int curriculum_slope_window;
+        int curriculum_plateau_window;
+        float curriculum_uniform_proba;
         int num_threads;
         // physics frames per agent decision
         int action_repeat;

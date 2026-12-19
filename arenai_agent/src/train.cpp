@@ -1,8 +1,9 @@
 #include "./train.h"
 
+#include <cmath>
+#include <cstdint>
 #include <fstream>
 #include <future>
-#include <random>
 #include <string>
 
 #include <indicators/cursor_control.hpp>
@@ -12,6 +13,7 @@
 #include <arenai_model/constants.h>
 
 #include "./agents/torch_types.h"
+#include "./core/curriculum.h"
 #include "./core/train_environment.h"
 #include "./metrics/last_metric.h"
 #include "./metrics/metric_saver.h"
@@ -38,11 +40,17 @@ namespace arenai::agent {
                 {"environment",
                  {{"wanted_frequency", environment_options.wanted_frequency},
                   {"nb_tanks", environment_options.nb_tanks},
-                  {"min_spawn_side", environment_options.min_spawn_side},
-                  {"max_spawn_side", environment_options.max_spawn_side},
+                  {"initial_spawn_width", environment_options.initial_spawn_width},
+                  {"initial_spawn_height", environment_options.initial_spawn_height},
+                  {"final_spawn_width", environment_options.final_spawn_width},
+                  {"final_spawn_height", environment_options.final_spawn_height},
                   {"shells", environment_options.shell_economy.initial_shells},
                   {"shells_per_hit", environment_options.shell_economy.shells_per_hit},
                   {"max_shells", environment_options.shell_economy.max_shells},
+                  {"curriculum_bins", environment_options.curriculum_bins},
+                  {"curriculum_slope_window", environment_options.curriculum_slope_window},
+                  {"curriculum_plateau_window", environment_options.curriculum_plateau_window},
+                  {"curriculum_uniform_proba", environment_options.curriculum_uniform_proba},
                   {"vision_num_threads", environment_options.num_threads},
                   {"action_repeat", environment_options.action_repeat}}},
                 {"agent", agent_config}};
@@ -73,9 +81,17 @@ namespace arenai::agent {
                   << std::endl;
         std::cout << "Action size (discrete) : " << model::ENEMY_NB_DISCRETE_ACTION << std::endl;
 
-        std::mt19937 spawn_rng(1337);
-        std::uniform_real_distribution<float> spawn_side_distribution(
-            environment_options.min_spawn_side, environment_options.max_spawn_side);
+        const float initial_spawn_side = std::sqrt(
+            environment_options.initial_spawn_width * environment_options.initial_spawn_height);
+        const float final_spawn_side = std::sqrt(
+            environment_options.final_spawn_width * environment_options.final_spawn_height);
+
+        constexpr std::uint64_t curriculum_seed = 1337;
+        const auto curriculum = std::make_shared<LearningProgressCurriculum>(
+            initial_spawn_side, final_spawn_side, environment_options.curriculum_bins,
+            environment_options.curriculum_slope_window,
+            environment_options.curriculum_plateau_window,
+            environment_options.curriculum_uniform_proba, curriculum_seed);
 
         const auto env = std::make_unique<TrainTankEnvironment>(
             std::move(graphics_backend), environment_options.nb_tanks,
@@ -98,7 +114,7 @@ namespace arenai::agent {
         const auto trainer_metrics = trainer->get_metrics();
         const auto env_metrics = env->get_metrics();
 
-        // the side played this episode
+        // curriculum observability: the side played this episode
         const auto spawn_side_metric = std::make_shared<LastMetric>("side", 0);
 
         std::vector<std::shared_ptr<AbstractMetric>> metrics;
@@ -108,11 +124,15 @@ namespace arenai::agent {
 
         const auto env_csv_only_metrics = env->get_csv_only_metrics();
         const auto trainer_csv_only_metrics = trainer->get_csv_only_metrics();
+        const auto curriculum_csv_only_metrics = curriculum->get_csv_only_metrics();
         auto csv_metrics = metrics;
         csv_metrics.insert(
             csv_metrics.end(), env_csv_only_metrics.begin(), env_csv_only_metrics.end());
         csv_metrics.insert(
             csv_metrics.end(), trainer_csv_only_metrics.begin(), trainer_csv_only_metrics.end());
+        csv_metrics.insert(
+            csv_metrics.end(), curriculum_csv_only_metrics.begin(),
+            curriculum_csv_only_metrics.end());
 
         MetricCsvSaver metric_csv_saver(
             train_options.output_folder, csv_metrics,
@@ -140,7 +160,7 @@ namespace arenai::agent {
         int print_counter = 0;
 
         for (int episode_index = 0; episode_index < train_options.nb_episodes; episode_index++) {
-            const float spawn_side = spawn_side_distribution(spawn_rng);
+            const float spawn_side = curriculum->sample_side();
 
             spawn_side_metric->add(spawn_side);
 
@@ -193,6 +213,8 @@ namespace arenai::agent {
             collector->on_episode_end(state);
 
             env->stop_drawing();
+
+            curriculum->on_episode_end(env->episode_shooting());
 
             p_bar.tick();
         }

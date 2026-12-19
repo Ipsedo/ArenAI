@@ -102,28 +102,21 @@ TEST(TrainEnvironmentTest, EpisodeEndsTruncatedWhenEveryLivingTankIsDry) {
     }
 }
 
-TEST(TrainEnvironmentTest, PotentialsAreTheAimErrorAndTheGapToTheOptimalDistance) {
+TEST(TrainEnvironmentTest, WithoutEventsTheRewardIsTheAimPotentialShaping) {
     const auto env = make_environment();
     env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
 
     const std::vector actions{action(false), action(false)};
     for (int t = 0; t < 20; t++) env->step(FREQUENCY, actions);
-    const auto geometry = env->aim_geometry();
     env->stop_drawing();
 
-    float aim = 1.f, distance = 1.f;
+    float potential = 1.f, share = 0.f;
     for (const auto &metric: env->get_csv_only_metrics()) {
-        if (metric->get_name() == "phi") aim = metric->compute_metric();
-        if (metric->get_name() == "phi_dist") distance = metric->compute_metric();
+        if (metric->get_name() == "phi") potential = metric->compute_metric();
+        if (metric->get_name() == "phi_share") share = metric->compute_metric();
     }
 
-    // still tanks: d is the distance between the two, d* 50 m, D 250 m
-    float expected = 0.f;
-    for (const auto &tank: geometry) expected += -std::abs(tank.distance - 50.f) / 250.f;
-    expected /= static_cast<float>(geometry.size());
-
-    EXPECT_LE(aim, 0.f);
-    EXPECT_GE(aim, -1.f);
-    EXPECT_LT(distance, 0.f);
-    EXPECT_NEAR(distance, expected, 0.02f);
+    EXPECT_LE(potential, 0.f);
+    EXPECT_GE(potential, -1.f);
+    EXPECT_NEAR(share, 1.f, 1e-3f);
 }

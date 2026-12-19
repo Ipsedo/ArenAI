@@ -634,7 +634,7 @@ sequenceDiagram
 |---|---|
 | `include/arenai_agent/` | what the game needs: `AbstractAgent`, `AgentFactory`, `DesktopAssetFileReader` |
 | `src/main.cpp`, `src/train.cpp` | command line and training loop (`train_main`) |
-| `src/core/` | `TrainTankEnvironment`, its aim error (`aim_error`) |
+| `src/core/` | `TrainTankEnvironment`, its aim error (`aim_error`), the spawn curriculum |
 | `src/agents/` | one folder per agent (`ppo`, `ppo_liquid`, `ppg`, `sac`) and what they share (PPO objective, entropy temperatures, return scaling) |
 | `src/networks/`, `src/distributions/` | actor, critics, encoders; action distributions |
 | `src/metrics/`, `src/networks_utils/` | metrics and their CSV writer; initialisation, checkpoint save and load |
@@ -691,22 +691,16 @@ classDiagram
   ($\sigma_R$ the return scaler's sd, `value_targets`) and the critic learns the full return.
 
 In training (`TrainTankEnvironment::step`), the reward of a decision for a tank is
-$r_t = 3\,H_t + K_t - E_t - M_t + (\gamma\Phi_{t+1}(1 - \text{end}_t) - \Phi_t)$: $H_t$ the
+$r_t = 3\,H_t + K_t - E_t - M_t + 7\,(\gamma\Phi_{t+1}(1 - \text{end}_t) - \Phi_t)$: $H_t$ the
 damage pay of its hits (the health fraction removed from the part touched), $K_t$ kill, $E_t$
 damage received, $M_t$ death, all four the model's; $\gamma$ the agent's discount
-(`discount_factor()`), $\text{end}_t$ death or truncation. The potential
-$\Phi_t = \Phi^{aim}_t + \Phi^{dist}_t$ looks at the nearest living enemy, with or without
-shells, and is 0 with no living enemy:
-
-- aim, $\Phi^{aim}_t = -\varepsilon_t / \pi$, $\varepsilon_t$ the angle between the gun axis
-  and the launch direction from the canon pivot to the enemy's chassis continued at its velocity
-  over the flight: low arc if it clears the relief, the decor shapes and the wrecks
-  (`BaseTanksEnvironment::clears_scenery`), else high arc, else $\pi$;
-- distance, $\Phi^{dist}_t = -\lvert d_t - 50 \rvert / 250$, $d_t$ the distance in metres from
-  the canon pivot to the enemy's chassis: 50 m is the optimal distance, 250 m the scale.
-
-CSV-only: `phi` and `phi_dist` (mean $\Phi^{aim}_t$, $\Phi^{dist}_t$), `phi_share` and
-`phi_dist_share` (variance of each shaping term over the variance of the reward).
+(`discount_factor()`), $\text{end}_t$ death or truncation. The aim potential
+$\Phi_t = -\varepsilon_t / \pi$, $\varepsilon_t$ the angle between the gun axis and the launch
+direction from the canon pivot to the nearest living enemy's chassis continued at its velocity
+over the flight: low arc if it clears the relief, the decor shapes and the wrecks
+(`BaseTanksEnvironment::clears_scenery`), else high arc, else $\pi$; $\Phi = 0$ with no living
+enemy. CSV-only: `phi` (mean $\Phi_t$), `phi_share` (variance of the potential term over the
+variance of the reward).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used
@@ -718,6 +712,7 @@ by the game and the probes): the game runs exactly the code that was trained.
 sequenceDiagram
     autonumber
     participant Main as train_main
+    participant Curriculum as LearningProgressCurriculum
     participant Env as TrainTankEnvironment
     participant Agent as AbstractTorchAgent
     participant Collector as AbstractStepCollector
@@ -727,7 +722,8 @@ sequenceDiagram
     Main->>Out: config.json (options and hyper-parameters)
 
     loop every episode
-        Note over Main: spawn side ~ U[min_spawn_side, max_spawn_side]
+        Main->>Curriculum: sample_side()
+        Curriculum-->>Main: spawn side for this episode
         Main->>Env: reset(side, side, shell_economy)
         Env-->>Main: first states
 
@@ -745,6 +741,7 @@ sequenceDiagram
 
         Main->>Collector: on_episode_end(final state)
         Main->>Env: stop_drawing()
+        Main->>Curriculum: on_episode_end(episode_shooting())
     end
 ```
 
@@ -757,8 +754,11 @@ sequenceDiagram
   drag-free ballistic path, until its life ends or it falls below the terrain floor, enters the
   disc the tank covers driving at top speed: radius of its farthest part plus top speed × time,
   top speed = wheel motor target × wheel radius (`EnemyTank::can_still_hit`, `may_be_hit_by`).
-- **Spawn.** Each episode draws the spawn square side uniformly in [`min_spawn_side`,
-  `max_spawn_side`]; the side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
+- **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
+  final side into geometric bins (constant side ratio), opened from near to far: the next bin opens once the hit/shell of the
+  farthest open bin stops rising (least-squares slope ≤ 0 over its last episodes). Among open bins
+  it plays most where hit/shell is changing fastest (absolute slope, plus a uniform share); the
+  spawn side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.
   A checkpoint folder is what the game loads.
 

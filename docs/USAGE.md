@@ -33,10 +33,10 @@ Your own agent: in the menu's AI page, pick the agent type (`ppo`, `ppo_liquid`,
 
 ## Train
 
-Every training runs 16 tanks driven by the same agent in one arena, each seeing only its own
-camera; each episode draws the spawn square side uniformly between 500 m and 1000 m, the game's
-and the match's sides. Tanks spawn at least $0.6\sqrt{wh/N}$ apart ($w \times h$ spawn area, $N$
-tanks): 75 m at 500 m, 150 m at 1000 m with 16 tanks.
+Every training runs 32 tanks driven by the same agent in one arena, each seeing only its own
+camera; the spawn area grows from 250 m to 1414 m as they learn to hit each other. Tanks spawn at
+least $0.6\sqrt{wh/N}$ apart ($w \times h$ spawn area, $N$ tanks): 27 m at 250 m, 150 m at 1414 m
+with 32 tanks.
 
 `ppo` — Proximal Policy Optimization, feed-forward actor and critic (CNN + MLP), default options:
 
@@ -116,8 +116,12 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--shells` | `10` | initial shells per tank |
 | `--shells_per_hit` | `2` | shells gained per hit |
 | `--max_shells` | `30` | shell reserve cap |
-| `--min_spawn_side` | `500` | smallest spawn square side, metres; the side is drawn uniformly in [min, max] each episode and sets the minimal distance between tanks |
-| `--max_spawn_side` | `1000` | largest spawn square side, metres |
+| `--initial_spawn_width` / `_height` | `250` | spawn area at start, metres; sets the minimal distance between tanks |
+| `--final_spawn_width` / `_height` | `1414` | spawn area at curriculum end; sets the minimal distance between tanks |
+| `--curriculum_bins` | `6` | spawn side bins between the initial and the final side, geometric (constant side ratio); only the nearest is open at start |
+| `--curriculum_slope_window` | `32` | last episodes per open bin used to fit the hit/shell progress slope that shares episodes among open bins |
+| `--curriculum_plateau_window` | `128` | last episodes of the farthest open bin whose hit/shell slope ≤ 0 opens the next bin |
+| `--curriculum_uniform_proba` | `0.2` | share of the bin draw kept uniform |
 
 ### Agent options — `ppo`, `ppo_liquid`, `ppg`
 

@@ -86,7 +86,7 @@ on 570 / 571.
 |---|---|---|
 | S4 — cause of the dump | none until a chain is measured | `K580/probes/trigger_level_cause.md`: at equal index 580 dumps from a higher trigger level in every gun state (vs 579 s7, the episode cut only: +6.0 se emptied by 10 s, one seed each); three credit chains refuted; cut vs seed undecided, left so (no seed repeat) |
 | R1 — one correction per symptom S1, S2, S4, stated by the developer | formulation gate per correction | round-3 candidates (`KC`, last section): range duels (never done, no refusal) · the developer's own · leave |
-| R2 — training / game gaps as causes | training gate per gap | decor per tank, 32 vs 16 tanks, side 1000 opened late; each a single-variable training · idea A, the three together without a spacing curriculum (`KC`, round 4): its own plan, in another session |
+| R2 — reach the game's sides without losing the near-side start | formulation gate per idea | ideas searched and measured (developer, 2026-12-19: « c'est là que tu dois chercher et mesurer beaucoup plus d'idées »); trained in the game's world from the start (581–583) stays at the random-hit floor: reverted, `docs/decisions.md` rows 2026-12-18 / 2026-12-19 |
 | O1 — the level-opening rule | formulation | the window in episodes → in decisions · the criterion « hit/shell stops rising » → another · the gate itself · leave |
 | O4 — the instruments | behaviour; skill texts at « kaizen » | probe at the game's tank count or equal spacing · match notes lead with side 1000 · flank-turn reading as the target-finding criterion · per-level hit/shell exported by the curriculum (CSV-only) |
 

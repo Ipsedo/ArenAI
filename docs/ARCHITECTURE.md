@@ -691,16 +691,22 @@ classDiagram
   ($\sigma_R$ the return scaler's sd, `value_targets`) and the critic learns the full return.
 
 In training (`TrainTankEnvironment::step`), the reward of a decision for a tank is
-$r_t = 3\,H_t + K_t - E_t - M_t + 7\,(\gamma\Phi_{t+1}(1 - \text{end}_t) - \Phi_t)$: $H_t$ the
+$r_t = 3\,H_t + K_t - E_t - M_t + (\gamma\Phi_{t+1}(1 - \text{end}_t) - \Phi_t)$: $H_t$ the
 damage pay of its hits (the health fraction removed from the part touched), $K_t$ kill, $E_t$
 damage received, $M_t$ death, all four the model's; $\gamma$ the agent's discount
-(`discount_factor()`), $\text{end}_t$ death or truncation. The aim potential
-$\Phi_t = -\varepsilon_t / \pi$, $\varepsilon_t$ the angle between the gun axis and the launch
-direction from the canon pivot to the nearest living enemy's chassis continued at its velocity
-over the flight: low arc if it clears the relief, the decor shapes and the wrecks
-(`BaseTanksEnvironment::clears_scenery`), else high arc, else $\pi$; $\Phi = 0$ with no living
-enemy. CSV-only: `phi` (mean $\Phi_t$), `phi_share` (variance of the potential term over the
-variance of the reward).
+(`discount_factor()`), $\text{end}_t$ death or truncation. The potential
+$\Phi_t = \Phi^{aim}_t + \Phi^{dist}_t$ looks at the nearest living enemy, with or without
+shells, and is 0 with no living enemy:
+
+- aim, $\Phi^{aim}_t = -\varepsilon_t / \pi$, $\varepsilon_t$ the angle between the gun axis
+  and the launch direction from the canon pivot to the enemy's chassis continued at its velocity
+  over the flight: low arc if it clears the relief, the decor shapes and the wrecks
+  (`BaseTanksEnvironment::clears_scenery`), else high arc, else $\pi$;
+- distance, $\Phi^{dist}_t = -\lvert d_t - 50 \rvert / 250$, $d_t$ the distance in metres from
+  the canon pivot to the enemy's chassis: 50 m is the optimal distance, 250 m the scale.
+
+CSV-only: `phi` and `phi_dist` (mean $\Phi^{aim}_t$, $\Phi^{dist}_t$), `phi_share` and
+`phi_dist_share` (variance of each shaping term over the variance of the reward).
 
 Each concrete agent class (for example `TorchPpoAgent`) implements both `AbstractTorchAgent`
 (tensors, used by training) and the public `AbstractAgent` (plain `State`s and `Action`s, used

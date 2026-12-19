@@ -22,6 +22,9 @@ namespace {
     constexpr float HIT_REWARD_SCALE = 3.f;
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
     constexpr float AIM_POTENTIAL_SCALE = 1.f;
+    // m: optimal distance d* to the nearest living enemy, and the distance scale D
+    constexpr float DISTANCE_POTENTIAL_OPTIMUM = 50.f;
+    constexpr float DISTANCE_POTENTIAL_RANGE = 250.f;
 }// namespace
 
 namespace arenai::agent {
@@ -55,6 +58,11 @@ namespace arenai::agent {
               std::make_shared<MeanMetric>("phi", 4 * nb_tanks * max_episode_steps, 3)),
           potential_share_metric(
               std::make_shared<VarianceShareMetric>("phi_share", 4 * nb_tanks * max_episode_steps)),
+          distance_potential_metric(
+              std::make_shared<MeanMetric>("phi_dist", 4 * nb_tanks * max_episode_steps, 3)),
+          distance_potential_share_metric(
+              std::make_shared<VarianceShareMetric>(
+                  "phi_dist_share", 4 * nb_tanks * max_episode_steps)),
           nb_kills_episode(0), nb_fires_episode(0), nb_hits_episode(0) {}
 
     std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
@@ -70,7 +78,7 @@ namespace arenai::agent {
 
         add_dry_share();
 
-        if (potentials.empty()) potentials = aim_potentials();
+        if (potentials.empty()) potentials = compute_potentials();
 
         int nb_frames = 0;
 
@@ -137,15 +145,21 @@ namespace arenai::agent {
         }
 
         // c (gamma Phi' (1 - end) - Phi)
-        const auto next_potentials = aim_potentials();
+        const auto next_potentials = compute_potentials();
         for (int i = 0; i < nb_tanks; i++) {
             if (already_done[i]) continue;
-            const float next = done[i] || truncated[i] ? 0.f : next_potentials[i];
-            const float shaping = AIM_POTENTIAL_SCALE * (discount_factor * next - potentials[i]);
-            rewards[i] += shaping;
+            const bool end = done[i] || truncated[i];
+            const float next_aim = end ? 0.f : next_potentials[i].aim;
+            const float next_distance = end ? 0.f : next_potentials[i].distance;
+            const float aim_shaping =
+                AIM_POTENTIAL_SCALE * (discount_factor * next_aim - potentials[i].aim);
+            const float distance_shaping = discount_factor * next_distance - potentials[i].distance;
+            rewards[i] += aim_shaping + distance_shaping;
 
-            potential_metric->add(potentials[i]);
-            potential_share_metric->add(shaping, rewards[i]);
+            potential_metric->add(potentials[i].aim);
+            potential_share_metric->add(aim_shaping, rewards[i]);
+            distance_potential_metric->add(potentials[i].distance);
+            distance_potential_share_metric->add(distance_shaping, rewards[i]);
         }
         potentials = next_potentials;
 
@@ -355,16 +369,16 @@ namespace arenai::agent {
             });
     }
 
-    std::vector<float> TrainTankEnvironment::aim_potentials() {
+    std::vector<TrainTankEnvironment::Potential> TrainTankEnvironment::compute_potentials() {
         const auto clears = [this](const glm::vec3 from, const glm::vec3 to) {
             return clears_scenery(from, to);
         };
 
-        return apply_on_enemies<std::vector<float>>(
+        return apply_on_enemies<std::vector<Potential>>(
             [&clears](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
                 constexpr glm::vec4 origin(0.f, 0.f, 0.f, 1.f);
 
-                std::vector<float> result(tanks.size(), 0.f);
+                std::vector<Potential> result(tanks.size(), {.aim = 0.f, .distance = 0.f});
 
                 for (int i = 0; i < tanks.size(); i++) {
                     if (tanks[i]->is_dead()) continue;
@@ -394,7 +408,10 @@ namespace arenai::agent {
                     const auto axis =
                         glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
 
-                    result[i] = -aim_error(pivot, axis, target, clears) / std::numbers::pi_v<float>;
+                    result[i] = {
+                        .aim = -aim_error(pivot, axis, target, clears) / std::numbers::pi_v<float>,
+                        .distance = -std::abs(nearest_distance - DISTANCE_POTENTIAL_OPTIMUM)
+                                    / DISTANCE_POTENTIAL_RANGE};
                 }
 
                 return result;
@@ -494,7 +511,9 @@ namespace arenai::agent {
 
     std::vector<std::shared_ptr<AbstractMetric>>
     TrainTankEnvironment::get_csv_only_metrics() const {
-        return {episode_step_mean_nb_metric, potential_metric, potential_share_metric};
+        return {
+            episode_step_mean_nb_metric, potential_metric, potential_share_metric,
+            distance_potential_metric, distance_potential_share_metric};
     }
 
 }// namespace arenai::agent

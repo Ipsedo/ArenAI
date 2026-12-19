@@ -11,5 +11,7 @@
 
 ## Established facts
 
-- 2026-12-19, [measured] (`probes/save_1.md`): the dump stands at s1 (27k, side 290): 0.91 of
+- 2026-12-19, [measured] (`probes/save_1_save_2.md`): the dump stands at s1 (27k, side 290): 0.91 of
   tank-episodes emptied, first empty 2.9 s, as 580 s1 (0.91, 2.9 s).
+- 2026-12-19, [measured] (`probes/save_1_save_2.md`): the dump does not recede at s2 (54k, side
+  290): emptied 0.85 vs 0.91 at s1 (1.5 se), first empty 3.0 vs 2.9 s, shots/s 1.97 vs 1.49.

@@ -26,3 +26,5 @@
   4); canon σ 0.08, Hc −0.94. Rule written before: continue, review at save_5.
 - 2026-12-18 23:17, stopped by the developer at 136 k (last save_5, 23:14, not probed). CSV to 136 k: hit 0.006,
   kill ≤ 0.008, Hc −1.04 (target −1), episodes 5.8–6.2 s with every tank dry by ≈ 2.6 s.
+- 2026-12-19 01:02, fire blocked beyond 100 m (`probes/approach_fire_blocked.md`): save_4 drives toward the nearest
+  enemy no more than save_0 (cos > 0.7: 0.27 vs 0.25 / 0.27 vs 0.27); every tank nearly still (median 0.9–1.3 m/s).

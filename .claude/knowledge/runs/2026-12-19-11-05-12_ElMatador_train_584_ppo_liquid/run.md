@@ -15,3 +15,9 @@
   tank-episodes emptied, first empty 2.9 s, as 580 s1 (0.91, 2.9 s).
 - 2026-12-19, [measured] (`probes/save_1_save_2.md`): the dump does not recede at s2 (54k, side
   290): emptied 0.85 vs 0.91 at s1 (1.5 se), first empty 3.0 vs 2.9 s, shots/s 1.97 vs 1.49.
+- 2026-12-19, [measured] (`probes/save_3_save_4.md`): the trigger learns to fire when aligned, not
+  to hold off axis: s1 → s4 (27k → 108k, side 290) armed p_fire aligned 0.71 → 0.90, off axis
+  0.62 → 0.63.
+- 2026-12-19, [measured] (`probes/save_3_save_4.md`): the dump is not restraint: shells by 3 s
+  10.3 → 11.1 (s1 → s4); emptied 0.91 → 0.71 and first empty 2.8 → 4.5 s follow hit/shell 0.22 →
+  0.30 (+2 shells per hit) and median life 12.8 → 8.8 s.

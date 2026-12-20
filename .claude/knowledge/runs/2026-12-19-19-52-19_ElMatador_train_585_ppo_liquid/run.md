@@ -19,3 +19,7 @@
   kept (aligned p_fire 0.90 at s9); off-axis p_fire 0.87 → 0.68 over s6 → s9, gap 0.22 at s9 only
   (n aligned 38); hit/shell 0.10 vs 584 s5 0.30 (−12 se).
 - 2026-12-20 02:18: stopped by the developer at index 260 k, last save save_9.
+- 2026-12-20, economy gates (`probes/save_9_economy_gates.md`): at ρ = 2 no shot repays its shell,
+  aligned included (ρ·h 0.55 at s9, 0.93 at 584 s5); window aligned-repays / off-axis-not 3.6 < ρ < ~300
+  (584 s5: 2.2 < ρ < ~90). Critic price of one shell at the same step 0.0001 (n 4771) vs off-axis shot
+  pay ≈ 0.003: no price at the trigger.

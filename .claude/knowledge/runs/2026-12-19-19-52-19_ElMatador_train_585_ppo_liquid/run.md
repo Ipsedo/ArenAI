@@ -23,3 +23,6 @@
   aligned included (ρ·h 0.55 at s9, 0.93 at 584 s5); window aligned-repays / off-axis-not 3.6 < ρ < ~300
   (584 s5: 2.2 < ρ < ~90). Critic price of one shell at the same step 0.0001 (n 4771) vs off-axis shot
   pay ≈ 0.003: no price at the trigger.
+- 2026-12-20, forced restraint until 5 s under game rules (`matches/save_9_hold5.md`, 16 matches per side):
+  held − free return per tank −0.12 ± 0.13 se (side 290), +0.03 ± 0.08 (500); held tanks land 0.44 / 0.13 hits
+  and 0.04 / 0.01 kills after 5 s, about one death per match: dry tanks are not prey at this competence.

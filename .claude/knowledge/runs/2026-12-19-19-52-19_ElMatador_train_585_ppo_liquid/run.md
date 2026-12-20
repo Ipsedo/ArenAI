@@ -14,3 +14,7 @@
 - 2026-12-20, CSV at 252 k (save_9): `starved` flat 0.93–0.95 from start to end; lifetime `s`
   5.6 → 8.0 s between 100–142 k and 200–252 k at equal spawn bin; `fire` ≥ 0.30 (trigger kept);
   bin 2 opens at 142 k (584: 64 k). No probe yet. `analysis.md`.
+- 2026-12-20, probes save_1–save_9 side 290 (`probes/save_9.md`): restraint not learned by the
+  decision rule (10th shell before 3 s at every save from s3, first empty 2.1–2.5 s flat); trigger
+  kept (aligned p_fire 0.90 at s9); off-axis p_fire 0.87 → 0.68 over s6 → s9, gap 0.22 at s9 only
+  (n aligned 38); hit/shell 0.10 vs 584 s5 0.30 (−12 se).

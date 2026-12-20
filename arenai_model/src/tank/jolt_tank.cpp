@@ -6,6 +6,8 @@
 #include <Jolt/Physics/Body/BodyInterface.h>
 #include <Jolt/Physics/Collision/GroupFilterTable.h>
 
+#include <arenai_model/constants.h>
+
 #include "../jolt_engine.h"
 #include "./parts/canon.h"
 #include "./parts/chassis.h"
@@ -78,6 +80,10 @@ namespace arenai::model {
                 wheel_pos + chassis_pos, wheel_pos, wheel_scale, wheel_mass,
                 chassis_item->get_body(), front_axle_z);
 
+            const float wheel_radius =
+                wheel->get_body()->GetShape()->GetLocalBounds().GetSize().GetY() / 2.f;
+            top_speed = WHEEL_RADIAL_VELOCITY * wheel_radius;
+
             jolt_items.push_back(wheel);
             items.push_back(wheel);
             controllers.push_back(wheel);
@@ -119,6 +125,16 @@ namespace arenai::model {
         life_items.push_back(canon_item.get());
 
         canon = canon_item;
+
+        // construction pose: canon ahead, aligned with the turret offset, its farthest reach
+        reach_radius = 0.f;
+        for (const auto &item: jolt_items) {
+            const auto bounds = item->get_body()->GetWorldSpaceBounds();
+            for (const float x: {bounds.mMin.GetX(), bounds.mMax.GetX()})
+                for (const float z: {bounds.mMin.GetZ(), bounds.mMax.GetZ()})
+                    reach_radius = std::max(
+                        reach_radius, glm::length(glm::vec2(x - chassis_pos.x, z - chassis_pos.z)));
+        }
 
         lay_gun_on_canon();
 
@@ -189,6 +205,26 @@ namespace arenai::model {
             impacts.insert(impacts.end(), item_impacts.begin(), item_impacts.end());
         }
         return impacts;
+    }
+
+    bool JoltTank::is_within_reach(const ShellFlight &shell, const float seconds) const {
+        if (seconds <= 0.f) return false;
+
+        const glm::vec3 centre(chassis->get_model_matrix()[3]);
+        const glm::vec2 offset(shell.position.x - centre.x, shell.position.z - centre.z);
+        const glm::vec2 drift(shell.velocity.x, shell.velocity.z);
+
+        // gap(t) = |offset + drift t|^2 - (reach_radius + top_speed t)^2, reachable where <= 0
+        const float a = glm::dot(drift, drift) - top_speed * top_speed;
+        const float b = glm::dot(offset, drift) - reach_radius * top_speed;
+        const float c = glm::dot(offset, offset) - reach_radius * reach_radius;
+        const auto gap = [&](const float t) { return (a * t + 2.f * b) * t + c; };
+
+        if (gap(0.f) <= 0.f || gap(seconds) <= 0.f) return true;
+        if (a <= 0.f) return false;
+
+        const float vertex = -b / a;
+        return vertex > 0.f && vertex < seconds && gap(vertex) <= 0.f;
     }
 
     std::shared_ptr<Item> JoltTank::get_chassis() const { return chassis; }

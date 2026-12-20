@@ -120,8 +120,8 @@ namespace arenai::agent {
         std::shared_ptr<AbstractMetric> episode_step_mean_nb_metric;
         // s, one sample per reset
         std::shared_ptr<AbstractMetric> episode_duration_metric;
-        // share of the episode's deaths that are empty-reserve deaths, one sample per reset
-        std::shared_ptr<AbstractMetric> starved_metric;
+        // share of the living tanks deciding with an empty reserve, one sample per step
+        std::shared_ptr<AbstractMetric> dry_metric;
 
         std::shared_ptr<AbstractMetric> fire_metric;
         std::shared_ptr<AbstractMetric> hit_metric;
@@ -132,14 +132,17 @@ namespace arenai::agent {
         std::shared_ptr<VarianceShareMetric> potential_share_metric;
 
         int nb_kills_episode;
-        int nb_deaths_episode;
-        int nb_starved_episode;
         int nb_fires_episode;
         int nb_hits_episode;
 
         std::vector<model::RewardDetail> step_reward_details;
 
         bool are_all_done();
+
+        // no living tank armed, no shell in flight
+        bool are_all_dry();
+
+        void add_dry_share();
 
         // -aim error / pi per tank, toward the nearest living enemy led over the shell's flight
         std::vector<float> aim_potentials();

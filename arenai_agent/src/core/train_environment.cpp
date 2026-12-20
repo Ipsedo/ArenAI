@@ -47,7 +47,7 @@ namespace arenai::agent {
           miss_distance_metric(std::make_shared<MeanMetric>("miss", 1024 * nb_tanks, 1)),
           episode_step_mean_nb_metric(std::make_shared<MeanMetric>("s", 32, 1)),
           episode_duration_metric(std::make_shared<MeanMetric>("ep", 16, 1)),
-          starved_metric(std::make_shared<MeanMetric>("starved", 16, 2)),
+          dry_metric(std::make_shared<MeanMetric>("dry", 256, 2)),
           fire_metric(std::make_shared<MeanMetric>("fire", 256, 2)),
           hit_metric(std::make_shared<MeanMetric>("hit", 16, 2, true)),
           kill_metric(std::make_shared<MeanMetric>("kill", 16, 1)),
@@ -55,8 +55,7 @@ namespace arenai::agent {
               std::make_shared<MeanMetric>("phi", 4 * nb_tanks * max_episode_steps, 3)),
           potential_share_metric(
               std::make_shared<VarianceShareMetric>("phi_share", 4 * nb_tanks * max_episode_steps)),
-          nb_kills_episode(0), nb_deaths_episode(0), nb_starved_episode(0), nb_fires_episode(0),
-          nb_hits_episode(0) {}
+          nb_kills_episode(0), nb_fires_episode(0), nb_hits_episode(0) {}
 
     std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
     TrainTankEnvironment::step(const float time_delta, const std::vector<core::Action> &actions) {
@@ -69,23 +68,14 @@ namespace arenai::agent {
         std::vector nb_fires_per_tank(nb_tanks, 0);
         std::vector nb_hits_per_tank(nb_tanks, 0);
 
+        add_dry_share();
+
         if (potentials.empty()) potentials = aim_potentials();
 
         int nb_frames = 0;
 
         for (int frame = 0; frame < action_repeat && !is_episode_terminated(); frame++) {
             advance_frame(time_delta, frame == 0 ? actions : core::release_fire(actions));
-
-            // a tank with no shell left and none in flight dies before its reward is read
-            nb_starved_episode += apply_on_enemies<int>([](const auto &tanks) {
-                int nb_starved = 0;
-                for (const auto &tank: tanks)
-                    if (tank->is_disarmed()) {
-                        tank->retire();
-                        nb_starved++;
-                    }
-                return nb_starved;
-            });
 
             // the agents' visions are rendered once, after the window
             const auto frame_results = tick_frame();
@@ -128,13 +118,17 @@ namespace arenai::agent {
                     // detect death (kill or suicide)
                     if (is_done) {
                         if (!tanks[i]->is_suicide()) nb_kills_episode++;
-                        nb_deaths_episode++;
                         done[i] = true;
                     }
                 }
                 return 0;
             });
         }
+
+        // no hit can happen any more: the living tanks' values are cut
+        if (are_all_dry())
+            for (int i = 0; i < nb_tanks; i++)
+                if (!done[i]) truncated[i] = true;
 
         for (int i = 0; i < nb_tanks; i++) {
             if (already_done[i]) continue;
@@ -215,18 +209,12 @@ namespace arenai::agent {
             episode_duration_metric->add(static_cast<float>(nb_steps) * wanted_frequency);
             kill_metric->add(static_cast<float>(nb_kills_episode));
 
-            if (nb_deaths_episode > 0)
-                starved_metric->add(
-                    static_cast<float>(nb_starved_episode) / static_cast<float>(nb_deaths_episode));
-
             // hit accuracy is undefined on an episode without a single fire
             if (nb_fires_episode > 0)
                 hit_metric->add(
                     static_cast<float>(nb_hits_episode) / static_cast<float>(nb_fires_episode));
         }
         nb_kills_episode = 0;
-        nb_deaths_episode = 0;
-        nb_starved_episode = 0;
 
         nb_steps = 0;
 
@@ -458,8 +446,33 @@ namespace arenai::agent {
             [](const int acc, const bool curr_done) { return acc && curr_done; });
     }
 
+    bool TrainTankEnvironment::are_all_dry() {
+        return apply_on_enemies<bool>([](const auto &tanks) {
+            return std::ranges::none_of(tanks, [&tanks](const auto &tank) {
+                return tank->can_still_hit(tanks)
+                       || (!tank->is_dead() && !tank->is_out_of_shells());
+            });
+        });
+    }
+
+    void TrainTankEnvironment::add_dry_share() {
+        const auto [nb_living, nb_dry] =
+            apply_on_enemies<std::pair<int, int>>([](const auto &tanks) {
+                int living = 0, dry = 0;
+                for (const auto &tank: tanks) {
+                    if (tank->is_dead()) continue;
+                    living++;
+                    if (tank->is_out_of_shells()) dry++;
+                }
+                return std::pair{living, dry};
+            });
+
+        if (nb_living > 0)
+            dry_metric->add(static_cast<float>(nb_dry) / static_cast<float>(nb_living));
+    }
+
     bool TrainTankEnvironment::is_episode_terminated() {
-        return are_all_done() || nb_steps > max_episode_steps;
+        return are_all_done() || are_all_dry() || nb_steps > max_episode_steps;
     }
 
     void TrainTankEnvironment::on_reset_drawables(
@@ -471,15 +484,16 @@ namespace arenai::agent {
     }
 
     std::vector<std::shared_ptr<AbstractMetric>> TrainTankEnvironment::get_metrics() const {
-        return {reward_metric,
-                reward_hit_metric,
-                reward_received_metric,
-                miss_distance_metric,
-                fire_metric,
-                hit_metric,
-                kill_metric,
-                episode_duration_metric,
-                starved_metric};
+        return {
+            reward_metric,
+            reward_hit_metric,
+            reward_received_metric,
+            miss_distance_metric,
+            fire_metric,
+            hit_metric,
+            kill_metric,
+            episode_duration_metric,
+            dry_metric};
     }
 
     std::vector<std::shared_ptr<AbstractMetric>>

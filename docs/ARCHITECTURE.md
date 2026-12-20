@@ -296,7 +296,7 @@ classDiagram
     }
     class TankFactory {
         <<interface>>
-        +make_enemy_tank(file_reader, prefix_name, chassis_pos, shell_economy) EnemyTank
+        +make_enemy_tank(file_reader, prefix_name, chassis_pos, shell_economy, terrain_floor_y) EnemyTank
         +make_player_tank(file_reader, prefix_name, chassis_pos) PlayerTank
     }
     class Item {
@@ -464,7 +464,7 @@ sequenceDiagram
 
     rect rgba(128, 128, 128, 0.12)
     Note over Env,Engine: advance_frame
-    Env->>Tank: retire() when outside the terrain
+    Env->>Tank: leave_arena() when outside the terrain
     Env->>Tank: controllers apply_input(action), or on_death()
     Env->>Engine: step(time_delta)
     end
@@ -747,11 +747,13 @@ sequenceDiagram
 
 - **One network, N tanks.** All the tanks of the arena are driven by the same agent and fight
   each other (self-play); a step is a batch of N observations.
-- **Episode.** A tank dies, death penalty and suicide, on the frame it is disarmed: no shell left
-  and none of its own in flight (`EnemyTank::is_disarmed`, then `retire`, before the frame's
-  reward is read); a last shell that hits refunds its shells and keeps it alive. The game keeps a
-  disarmed tank alive. An episode ends when every tank is dead or after `max_episode_steps`
-  frames.
+- **Episode.** The game's shell rule: a tank that has emptied its reserve stays alive and
+  targetable, unable to fire. An episode ends when every tank is dead, when no living tank is
+  armed and no shell in flight can still reach a living tank (the living tanks are returned
+  truncated), or after `max_episode_steps` frames. A shell can still reach a tank when its
+  drag-free ballistic path, until its life ends or it falls below the terrain floor, enters the
+  disc the tank covers driving at top speed: radius of its farthest part plus top speed × time,
+  top speed = wheel motor target × wheel radius (`EnemyTank::can_still_hit`, `may_be_hit_by`).
 - **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
   final side into geometric bins (constant side ratio), opened from near to far. A fixed share of
   episodes is played in the bin past the farthest open one; that bin opens once its hit/shell rises

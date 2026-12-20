@@ -23,7 +23,8 @@ namespace arenai::model {
             &contact_callback)
         : LifeItem(1), ConvexItem(NAME, engine, load_shape(file_reader), pos, scale, mass, rot),
           contact_callback(contact_callback),
-          nb_frames_alive(static_cast<int>(20.f / wanted_frame_frequency)), start_pos(pos) {
+          nb_frames_alive(static_cast<int>(20.f / wanted_frame_frequency)),
+          frame_seconds(wanted_frame_frequency), start_pos(pos) {
         engine.get_body_interface().SetMotionQuality(
             get_body()->GetID(), JPH::EMotionQuality::LinearCast);
     }
@@ -59,6 +60,14 @@ namespace arenai::model {
 
     glm::vec3 ShellItem::get_current_position() {
         return {get_model_matrix() * glm::vec4(glm::vec3(0.f), 1.f)};
+    }
+
+    ShellFlight ShellItem::flight() {
+        const auto velocity = get_body()->GetLinearVelocity();
+        return {
+            .position = get_current_position(),
+            .velocity = glm::vec3(velocity.GetX(), velocity.GetY(), velocity.GetZ()),
+            .remaining_seconds = static_cast<float>(nb_frames_alive) * frame_seconds};
     }
 
 }// namespace arenai::model

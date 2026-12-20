@@ -1,3 +1,5 @@
+#include <algorithm>
+#include <cmath>
 #include <memory>
 #include <vector>
 
@@ -44,33 +46,40 @@ namespace {
 
 }// namespace
 
-TEST(TrainEnvironmentTest, DisarmedTankDiesWhileAnotherIsArmed) {
+TEST(TrainEnvironmentTest, DryTankStaysAliveInPlaceWhileAnotherIsArmed) {
     const auto env = make_environment();
     env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
 
     const std::vector actions{action(true), action(false)};
 
+    float max_jump = 0.f;
+    auto previous = env->aim_geometry()[0];
     std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>> steps;
-    int t = 0;
-    for (; t < MAX_DECISIONS; t++) {
+
+    for (int t = 0; t < MAX_DECISIONS; t++) {
         steps = env->step(FREQUENCY, actions);
 
-        ASSERT_FALSE(std::get<2>(steps[1])) << t;
+        ASSERT_FALSE(std::get<2>(steps[0])) << t;
         ASSERT_FALSE(std::get<3>(steps[0])) << t;
         ASSERT_FALSE(std::get<3>(steps[1])) << t;
         ASSERT_FALSE(env->is_episode_terminated()) << t;
 
-        if (std::get<2>(steps[0])) break;
+        const auto current = env->aim_geometry()[0];
+        max_jump = std::max(
+            max_jump, std::hypot(
+                          current.position_x - previous.position_x,
+                          current.position_z - previous.position_z));
+        previous = current;
     }
-    const auto death = env->last_step_reward_details()[0].death;
     env->stop_drawing();
 
-    ASSERT_LT(t, MAX_DECISIONS) << "the tank must die once its only shell has landed";
     EXPECT_FLOAT_EQ(std::get<0>(steps[0]).remaining_shells_ratio, 0.f);
-    EXPECT_FLOAT_EQ(death, -1.f) << "the death penalty";
+    EXPECT_GT(std::get<0>(steps[1]).remaining_shells_ratio, 0.f);
+    // m per decision (1/6 s): a teleport would jump
+    EXPECT_LT(max_jump, 3.f) << "a dry tank is not moved";
 }
 
-TEST(TrainEnvironmentTest, EpisodeEndsWhenEveryTankIsDisarmed) {
+TEST(TrainEnvironmentTest, EpisodeEndsTruncatedWhenEveryLivingTankIsDry) {
     const auto env = make_environment();
     env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
 
@@ -78,25 +87,19 @@ TEST(TrainEnvironmentTest, EpisodeEndsWhenEveryTankIsDisarmed) {
 
     std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>> steps;
     int t = 0;
-    for (; t < MAX_DECISIONS && !env->is_episode_terminated(); t++)
+    for (; t < MAX_DECISIONS && !env->is_episode_terminated(); t++) {
         steps = env->step(FREQUENCY, fire);
+        if (env->is_episode_terminated()) break;
+        for (int i = 0; i < NB_TANKS; i++) ASSERT_FALSE(std::get<3>(steps[i])) << t;
+    }
+    env->stop_drawing();
 
-    ASSERT_LT(t, MAX_DECISIONS) << "the episode must end once every tank is disarmed";
+    ASSERT_LT(t, MAX_DECISIONS) << "the episode must end once every tank is dry";
     for (int i = 0; i < NB_TANKS; i++) {
         const auto &[state, reward, done, truncated] = steps[i];
         EXPECT_FLOAT_EQ(state.remaining_shells_ratio, 0.f) << i;
-        EXPECT_TRUE(done) << i;
-        EXPECT_FALSE(truncated) << i;
+        EXPECT_EQ(truncated, !done) << i;
     }
-
-    // the starved share is sampled when the episode closes
-    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
-    env->stop_drawing();
-
-    float starved = 0.f;
-    for (const auto &metric: env->get_metrics())
-        if (metric->get_name() == "starved") starved = metric->compute_metric();
-    EXPECT_FLOAT_EQ(starved, 1.f);
 }
 
 TEST(TrainEnvironmentTest, WithoutEventsTheRewardIsTheAimPotentialShaping) {

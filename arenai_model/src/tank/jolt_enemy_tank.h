@@ -35,7 +35,7 @@ namespace arenai::model {
             JoltPhysicEngine &engine,
             const std::shared_ptr<utils::AbstractResourceFileReader> &file_reader,
             const std::string &tank_prefix_name, glm::vec3 chassis_pos,
-            float wanted_frame_frequency, const ShellEconomy &shell_economy);
+            float wanted_frame_frequency, const ShellEconomy &shell_economy, float terrain_floor_y);
 
         float get_reward() const override;
         int get_score() const override;
@@ -49,10 +49,12 @@ namespace arenai::model {
         bool consume_has_fire() override;
 
         void on_death() override;
-        void retire() override;
+        void leave_arena() override;
 
         bool is_out_of_shells() const override;
-        bool is_disarmed() const override;
+        bool has_shells_in_flight() const override;
+        bool can_still_hit(const std::vector<std::shared_ptr<EnemyTank>> &tanks) const override;
+        bool may_be_hit_by(const ShellFlight &shell) const override;
 
         void tick(const std::vector<std::shared_ptr<EnemyTank>> &tanks) override;
 
@@ -78,7 +80,7 @@ namespace arenai::model {
 
         int max_frames_upside_down;
         int curr_frame_upside_down;
-        bool has_retired;
+        bool has_left_arena;
 
         int nb_shells;
         int max_shells;
@@ -101,13 +103,14 @@ namespace arenai::model {
         // shells fired since the last get_reward(), reported there once
         mutable int nb_fired_to_pay;
 
+        // m: below it, a falling shell can no longer reach the ground
+        float terrain_floor_y;
+
         int hit_direction_frames;
         mutable int frames_since_hit;
         mutable glm::vec3 last_shooter_pos;
 
         glm::vec3 get_hit_direction() const;
-
-        bool has_shells_in_flight() const;
 
         void on_shell_fired(const std::shared_ptr<ShellItem> &shell);
         void

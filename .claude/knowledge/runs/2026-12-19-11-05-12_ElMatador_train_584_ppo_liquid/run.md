@@ -34,3 +34,4 @@
 - 2026-12-19, [measured] (`probes/save_5.md`, price section): under train rules at s5 the critic
   prices a kept shell at −0.002 (side 290) and 0.017 (side 425), and a dry tank loses at most 0.21
   and 0.03 hit per tank-episode: the training world does not charge for the dump.
+- 2026-12-20, save_6 (162 k), measured as the reference of 586: probe sides 290 / 425 hit/shell 0.288 / 0.247, aligned p_fire 0.91 / 0.90, off-axis 0.67 / 0.53; game match sides 1000 / 500 in [586's matches/save_6.md](../2026-12-20-09-42-24_ElMatador_train_586_ppo_liquid/matches/save_6.md) (tanks without a hit 0.96 / 0.66, dry at 30 s 0.83 / 0.86).

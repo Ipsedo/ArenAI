@@ -15,6 +15,7 @@
         ],
         "critic_batch_size": 512,
         "critic_epochs": 8,
+        "critic_gae_lambda": 0.9950000047683716,
         "critic_gpu_batch_size": 512,
         "critic_learning_rate": 0.0003000000142492354,
         "delta_t": 0.10000000149011612,
@@ -118,7 +119,7 @@
         "cuda": true,
         "max_episode_steps": 5400,
         "nb_episodes": 30000,
-        "output_folder": "./outputs/train_575_ppo_liquid",
+        "output_folder": "./outputs/train_587_ppo_liquid",
         "resources_folder": "/home/samuel/CLionProjects/ArenAI/resources",
         "save_every": 27000
     }

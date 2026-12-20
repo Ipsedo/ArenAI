@@ -151,6 +151,8 @@ int main(const int argc, char **argv) {
         torch::Tensor panorama_features;
         // [N, 1] critic state value in scaled-return units, empty without a state-value critic
         torch::Tensor value;
+        // [N, 1] the same critic step with one shell less in the reserve input, empty without one
+        torch::Tensor value_one_shell_less;
         // second checkpoint fed the same observations, never acting; empty without --shadow_save
         torch::Tensor shadow_mu, shadow_sigma, shadow_discrete;
         // actor σ head on the shadow's features, shadow σ head on the actor's; empty without shadow
@@ -306,7 +308,9 @@ int main(const int argc, char **argv) {
                                           ? nullptr
                                           : std::dynamic_pointer_cast<PanoramaEncoder>(
                                                 actor->named_children()["panorama_encoder"]);
-        act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x, panorama_encoder](
+        const float one_shell_ratio = 1.f / static_cast<float>(shell_economy.max_shells);
+        act = [actor, hidden_state, shadow, shadow_hidden, critic, critic_x, panorama_encoder,
+               one_shell_ratio](
                   const torch::Tensor &vision, const torch::Tensor &panorama,
                   const torch::Tensor &sensors) {
             const auto x_t = hidden_state->get(vision.size(0));
@@ -331,6 +335,10 @@ int main(const int argc, char **argv) {
             if (!critic_x->defined())
                 *critic_x = critic->initial_state(static_cast<int>(vision.size(0)));
             const auto [value, next_critic_x] = critic->value(vision, panorama, sensors, *critic_x);
+            auto sensors_less = sensors.clone();
+            auto shells_less = sensors_less.select(1, model::ENEMY_PROPRIOCEPTION_SIZE);
+            shells_less.copy_((shells_less - one_shell_ratio).clamp_min(0.f));
+            const auto value_less = critic->value(vision, panorama, sensors_less, *critic_x).value;
             *critic_x = next_critic_x;
 
             return ProbeActorOutput{
@@ -342,6 +350,7 @@ int main(const int argc, char **argv) {
                 .panorama_features =
                     panorama_encoder ? panorama_encoder->forward(panorama) : torch::Tensor(),
                 .value = value,
+                .value_one_shell_less = value_less,
                 .shadow_mu = shadow_mu,
                 .shadow_sigma = shadow_sigma,
                 .shadow_discrete = shadow_discrete,
@@ -375,7 +384,7 @@ int main(const int argc, char **argv) {
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
     for (const auto &name: action_names) csv << ";cross_sigma_" << name;
     for (const auto &name: action_names) csv << ";shadow_cross_sigma_" << name;
-    csv << ";nearest_x;nearest_z\n";
+    csv << ";nearest_x;nearest_z;value_one_shell_less\n";
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -438,8 +447,8 @@ int main(const int argc, char **argv) {
             if (step == reset_hidden_at) reset_hidden();
 
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
-                vision_features, panorama_features, value, shadow_mu, shadow_sigma, shadow_discrete,
-                cross_sigma, shadow_cross_sigma;
+                vision_features, panorama_features, value, value_one_shell_less, shadow_mu,
+                shadow_sigma, shadow_discrete, cross_sigma, shadow_cross_sigma;
             {
                 torch::NoGradGuard guard;
 
@@ -455,6 +464,8 @@ int main(const int argc, char **argv) {
                 sigma = out.sigma.cpu();
                 discrete = out.discrete.cpu();
                 if (out.value.defined()) value = out.value.cpu().reshape({-1});
+                if (out.value_one_shell_less.defined())
+                    value_one_shell_less = out.value_one_shell_less.cpu().reshape({-1});
                 if (out.shadow_mu.defined()) {
                     shadow_mu = out.shadow_mu.cpu();
                     shadow_sigma = out.shadow_sigma.cpu();
@@ -690,7 +701,10 @@ int main(const int argc, char **argv) {
                     for (int a = 0; a < model::ENEMY_NB_CONTINUOUS_ACTION; a++)
                         csv << ';'
                             << (shadow_values.defined() ? shadow_values[i][a].item<float>() : 0.f);
-                csv << ';' << geometry[i].nearest_x << ';' << geometry[i].nearest_z << '\n';
+                csv << ';' << geometry[i].nearest_x << ';' << geometry[i].nearest_z << ';'
+                    << (value_one_shell_less.defined() ? value_one_shell_less[i].item<float>()
+                                                       : 0.f)
+                    << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {

@@ -117,8 +117,8 @@ namespace {
         const auto rewards = scaler->scale(rollout.rewards, segment_ends, rollout.valids);
         const auto deltas = rewards + gamma * next_values * (1.f - cuts) - value_tensor;
         return value_targets(
-                   generalized_advantages(deltas, segment_ends, gamma * lambda), value_tensor,
-                   rollout.valids.to(torch::kFloat))
+                   deltas, segment_ends, value_tensor, rollout.valids.to(torch::kFloat), gamma,
+                   CreditLambdas{.advantage = lambda, .critic = lambda})
             .advantages;
     }
 }// namespace

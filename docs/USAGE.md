@@ -130,7 +130,8 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--actor_learning_rate` | `1e-4` | actor learning rate |
 | `--critic_learning_rate` | `3e-4` | critic learning rate |
 | `--gamma` | `0.998` | discount factor |
-| `--gae_lambda` | `0.95` | GAE λ |
+| `--gae_lambda` | `0.95` | GAE λ of the advantage |
+| `--critic_gae_lambda` | `0.995` | GAE λ of the critic's return target |
 | `--clip_epsilon` | `0.2` | PPO clip range |
 | `--target_kl` | `0.05` | KL early-stop threshold |
 | `--grad_norm_max` | `0.5` | gradient norm clip |

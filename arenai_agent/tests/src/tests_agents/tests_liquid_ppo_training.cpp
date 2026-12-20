@@ -147,9 +147,9 @@ TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
         actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions, cfg.nb_sensors,
         1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
         panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
-        device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f, 3e-4f,
-        std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE, MINIBATCH_SIZE,
-        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
+        device, 10, 0.99f, CreditLambdas{.advantage = 0.95f, .critic = 0.95f}, 0.2f, 0.f, 1.f,
+        0.001f, 3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
+        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
 
     std::vector<torch::Tensor> initial_parameters;
     for (const auto &parameter: actor->parameters())
@@ -205,9 +205,9 @@ TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
         actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions, cfg.nb_sensors,
         1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
         panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
-        device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f, 3e-4f,
-        std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE, MINIBATCH_SIZE,
-        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
+        device, 10, 0.99f, CreditLambdas{.advantage = 0.95f, .critic = 0.95f}, 0.2f, 0.f, 1.f,
+        0.001f, 3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
+        MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
 
     auto named_parameters = actor->named_parameters();
     const auto weight = named_parameters["discrete.0.weight"];
@@ -262,9 +262,10 @@ TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
             actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions,
             cfg.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
             panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS,
-            DELTA_T, device, 10, 0.99f, 0.95f, 0.2f, 0.f, 1.f, 0.001f, 3e-4f,
-            std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE, MINIBATCH_SIZE,
-            MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
+            DELTA_T, device, 10, 0.99f, CreditLambdas{.advantage = 0.95f, .critic = 0.95f}, 0.2f,
+            0.f, 1.f, 0.001f, 3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2,
+            ROLLOUT_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE, MINIBATCH_SIZE,
+            CHUNK_SIZE);
     };
     const auto trainer = make_trainer();
 

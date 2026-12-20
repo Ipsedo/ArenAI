@@ -96,20 +96,30 @@ TEST(PpoObjective, EpisodeEndTakesItsClosingValueAndStopsTheRecursion) {
     ASSERT_FLOAT_EQ(advantages[0][0].item<float>(), 1.5f);
 }
 
-TEST(PpoObjective, AdvantagesAreTheNormalisedGae) {
-    const auto advantages = torch::tensor({3.f, 4.f, 10.f}).reshape({3, 1, 1});
+TEST(PpoObjective, AdvantagesAreTheNormalisedGaeAtTheAdvantageLambda) {
+    const auto deltas = torch::tensor({1.f, 2.f, 4.f}).reshape({3, 1, 1});
+    const auto ends = torch::zeros({3, 1, 1});
     const auto valids = torch::ones({3, 1, 1});
 
-    const auto targets = value_targets(advantages, torch::zeros({3, 1, 1}), valids);
+    const auto targets = value_targets(
+        deltas, ends, torch::zeros({3, 1, 1}), valids, 1.f,
+        CreditLambdas{.advantage = 0.5f, .critic = 1.f});
 
-    ASSERT_TRUE(torch::allclose(targets.advantages, normalized(advantages, valids)));
+    ASSERT_TRUE(
+        torch::allclose(
+            targets.advantages, normalized(generalized_advantages(deltas, ends, 0.5f), valids)));
 }
 
-TEST(PpoObjective, ReturnsAreTheGaePlusTheValues) {
-    const auto advantages = torch::tensor({1.f, -2.f}).reshape({2, 1, 1});
+TEST(PpoObjective, ReturnsAreTheGaeAtTheCriticLambdaPlusTheValues) {
+    const auto deltas = torch::tensor({1.f, -2.f}).reshape({2, 1, 1});
+    const auto ends = torch::zeros({2, 1, 1});
     const auto values = torch::tensor({0.5f, 3.f}).reshape({2, 1, 1});
 
-    const auto targets = value_targets(advantages, values, torch::ones({2, 1, 1}));
+    const auto targets = value_targets(
+        deltas, ends, values, torch::ones({2, 1, 1}), 1.f,
+        CreditLambdas{.advantage = 0.f, .critic = 1.f});
 
-    ASSERT_TRUE(torch::allclose(targets.returns, advantages + values));
+    // critic λ 1: returns = (1 − 2, −2) + values, whatever the advantage λ
+    ASSERT_TRUE(
+        torch::allclose(targets.returns, torch::tensor({-1.f, -2.f}).reshape({2, 1, 1}) + values));
 }

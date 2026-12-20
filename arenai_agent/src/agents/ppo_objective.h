@@ -32,8 +32,16 @@ namespace arenai::agent {
         torch::Tensor returns;
     };
 
+    // λ of the advantage (actor) and of the critic's return target
+    struct CreditLambdas {
+        float advantage;
+        float critic;
+    };
+
+    // advantages: normalised GAE at λ advantage; returns: GAE at λ critic + values
     ValueTargets value_targets(
-        const torch::Tensor &advantages, const torch::Tensor &values, const torch::Tensor &valids);
+        const torch::Tensor &deltas, const torch::Tensor &segment_ends, const torch::Tensor &values,
+        const torch::Tensor &valids, float gamma, const CreditLambdas &lambdas);
 
     struct ClippedSurrogate {
         // [N, 1]

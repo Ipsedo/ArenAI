@@ -48,8 +48,13 @@ namespace arenai::agent {
     }
 
     ValueTargets value_targets(
-        const torch::Tensor &advantages, const torch::Tensor &values, const torch::Tensor &valids) {
-        return {.advantages = normalized(advantages, valids), .returns = advantages + values};
+        const torch::Tensor &deltas, const torch::Tensor &segment_ends, const torch::Tensor &values,
+        const torch::Tensor &valids, const float gamma, const CreditLambdas &lambdas) {
+        return {
+            .advantages = normalized(
+                generalized_advantages(deltas, segment_ends, gamma * lambdas.advantage), valids),
+            .returns =
+                generalized_advantages(deltas, segment_ends, gamma * lambdas.critic) + values};
     }
 
     ClippedSurrogate clipped_surrogate(

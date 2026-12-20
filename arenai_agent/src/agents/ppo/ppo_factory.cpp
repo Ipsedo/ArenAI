@@ -26,12 +26,12 @@ namespace arenai::agent {
                   params.hidden_size_sensors, params.critic_hidden_sizes, params.vision_channels,
                   params.group_norm_nums, params.panorama_channels, params.panorama_group_norm_nums,
                   params.panorama_output_channels, device, params.metric_window_size, params.gamma,
-                  params.gae_lambda, params.clip_epsilon, params.target_kl, params.grad_norm_max,
-                  params.initial_alpha, params.alpha_learning_rate,
-                  params.continuous_target_entropy, params.discrete_target_proba,
-                  params.actor_epochs, params.critic_epochs, params.rollout_size,
-                  params.actor_batch_size, params.actor_gpu_batch_size, params.critic_batch_size,
-                  params.critic_gpu_batch_size)) {}
+                  CreditLambdas{params.gae_lambda, params.critic_gae_lambda}, params.clip_epsilon,
+                  params.target_kl, params.grad_norm_max, params.initial_alpha,
+                  params.alpha_learning_rate, params.continuous_target_entropy,
+                  params.discrete_target_proba, params.actor_epochs, params.critic_epochs,
+                  params.rollout_size, params.actor_batch_size, params.actor_gpu_batch_size,
+                  params.critic_batch_size, params.critic_gpu_batch_size)) {}
 
     std::shared_ptr<AbstractTorchAgent> PpoTorchAgentFactory::get_agent() { return agent; }
 

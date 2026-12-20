@@ -51,7 +51,7 @@ namespace arenai::agent {
         const std::vector<std::tuple<int, int>> &panorama_channels,
         const std::vector<int> &panorama_group_norm_nums, const int panorama_output_channels,
         const torch::Device device, const int metric_window_size, const float gamma,
-        const float gae_lambda, const float clip_epsilon, const float target_kl,
+        const CreditLambdas &credit_lambdas, const float clip_epsilon, const float target_kl,
         const float grad_norm_max, const float initial_alpha, const float alpha_learning_rate,
         const std::vector<float> &continuous_target_entropy, const float discrete_target_proba,
         const int actor_epochs, const int critic_epochs, const int rollout_size,
@@ -81,12 +81,13 @@ namespace arenai::agent {
           clip_fraction_metric(std::make_shared<MeanMetric>("clip", metric_window_size)),
           kl_metric(std::make_shared<MeanMetric>("kl", metric_window_size, 2, true)),
           skip_fraction_metric(std::make_shared<MeanMetric>("skip", metric_window_size)),
-          gamma(gamma), gae_lambda(gae_lambda), clip_epsilon(clip_epsilon), target_kl(target_kl),
-          grad_norm_max(grad_norm_max), actor_epochs(actor_epochs), critic_epochs(critic_epochs),
-          rollout_size(rollout_size), actor_batch_size(actor_batch_size),
-          actor_gpu_batch_size(actor_gpu_batch_size), critic_batch_size(critic_batch_size),
-          critic_gpu_batch_size(critic_gpu_batch_size), actor_aux_epochs(actor_aux_epochs),
-          critic_aux_epochs(critic_aux_epochs), beta_clone(beta_clone), n_pi(std::max(1, n_pi)) {
+          gamma(gamma), credit_lambdas(credit_lambdas), clip_epsilon(clip_epsilon),
+          target_kl(target_kl), grad_norm_max(grad_norm_max), actor_epochs(actor_epochs),
+          critic_epochs(critic_epochs), rollout_size(rollout_size),
+          actor_batch_size(actor_batch_size), actor_gpu_batch_size(actor_gpu_batch_size),
+          critic_batch_size(critic_batch_size), critic_gpu_batch_size(critic_gpu_batch_size),
+          actor_aux_epochs(actor_aux_epochs), critic_aux_epochs(critic_aux_epochs),
+          beta_clone(beta_clone), n_pi(std::max(1, n_pi)) {
         to(device);
 
         set_train(false);
@@ -423,8 +424,8 @@ namespace arenai::agent {
 
         const auto deltas = rewards + gamma * next_values * (1.f - cuts) - values;
 
-        const auto [advantages, returns] = value_targets(
-            generalized_advantages(deltas, segment_ends, gamma * gae_lambda), values, valids);
+        const auto [advantages, returns] =
+            value_targets(deltas, segment_ends, values, valids, gamma, credit_lambdas);
 
         return {.advantages = advantages, .returns = returns};
     }

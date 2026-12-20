@@ -5,6 +5,8 @@
 #include <iostream>
 #include <limits>
 #include <numbers>
+#include <numeric>
+#include <random>
 #include <string>
 #include <vector>
 
@@ -323,6 +325,8 @@ int main(const int argc, char **argv) {
     parser.add_argument("--acquire_slew").scan<'g', float>().default_value(-1.f);
     parser.add_argument("--acquire_half_field").scan<'g', float>().default_value(39.5f);
 
+    parser.add_argument("--hold_fire_seconds").scan<'g', float>().default_value(0.f);
+
     parser.parse_args(argc, argv);
 
     const std::filesystem::path run_folder(parser.get<std::string>("--run_folder"));
@@ -336,6 +340,7 @@ int main(const int argc, char **argv) {
     const float approach_steer = parser.get<float>("--approach_steer");
     const float approach_throttle = parser.get<float>("--approach_throttle");
     const float approach_stop_distance = parser.get<float>("--approach_stop_distance");
+    const float hold_fire_seconds = parser.get<float>("--hold_fire_seconds");
 
     // the game's loading path: deterministic agent built by the public factory
     nlohmann::json config;
@@ -353,7 +358,7 @@ int main(const int argc, char **argv) {
     std::ofstream tanks_csv(parser.get<std::string>("--output") + "_tanks.csv");
     tanks_csv << "match;second;tank;alive;out_of_shells;shells;fired;hits;kills;x;z;"
                  "canon_elevation;nearest_distance;best_angle;best_distance;best_is_player;"
-                 "nearest_yaw;nearest_pitch;turret\n";
+                 "nearest_yaw;nearest_pitch;turret;fire_held\n";
 
     std::ofstream player_csv(parser.get<std::string>("--output") + "_player.csv");
     player_csv << "match;second;alive;health;impacts\n";
@@ -374,6 +379,16 @@ int main(const int argc, char **argv) {
         agent->load(run_folder / parser.get<std::string>("--save"));
 
         auto states = env.reset(spawn_side, spawn_side, model::GAME_SHELL_ECONOMY);
+
+        // a random half of the tanks, drawn per match, has its trigger released until
+        // --hold_fire_seconds
+        std::vector<int> order(nb_tanks);
+        std::iota(order.begin(), order.end(), 0);
+        std::ranges::shuffle(
+            order, std::mt19937(static_cast<unsigned int>(parser.get<int>("--seed") + match)));
+        std::vector<bool> fire_held(nb_tanks, false);
+        if (hold_fire_seconds > 0.f)
+            for (int k = 0; k < nb_tanks / 2; k++) fire_held[order[k]] = true;
         std::vector<core::Action> held_actions;
 
         // events summed over the frames of one decision
@@ -398,6 +413,9 @@ int main(const int argc, char **argv) {
                     held_actions = env.approach(
                         std::move(held_actions), approach_steer, approach_throttle,
                         approach_stop_distance);
+                if (static_cast<float>(frame) * wanted_frequency < hold_fire_seconds)
+                    for (int i = 0; i < nb_tanks; i++)
+                        if (fire_held[i]) held_actions[i].fire_button.pressed = false;
             }
 
             if (auto next_states = env.play_frame(
@@ -439,7 +457,7 @@ int main(const int argc, char **argv) {
                               << tank.nearest_distance << ';' << tank.best_angle << ';'
                               << tank.best_distance << ';' << tank.best_is_player << ';'
                               << tank.nearest_yaw << ';' << tank.nearest_pitch << ';'
-                              << held_actions[i].right_joystick.x << '\n';
+                              << held_actions[i].right_joystick.x << ';' << fire_held[i] << '\n';
                     fired[i] = hits[i] = kills[i] = 0;
                 }
 

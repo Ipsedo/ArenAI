@@ -248,6 +248,7 @@ Positional agent: `ppo`, `ppo_liquid` or `ppg`. Writes `<output>_tanks.csv`,
 | `--acquire_oracle` | off | scripted off-field target acquisition |
 | `--acquire_slew` | `-1` | oracle slew command |
 | `--acquire_half_field` | `39.5` | oracle half field, degrees |
+| `--hold_fire_seconds` | `0` (off) | a random half of the tanks, drawn per match from the seed, has its trigger released until that second; `fire_held` column of `<output>_tanks.csv` |
 
 ### Probe — training rules
 

@@ -18,3 +18,4 @@
   decision rule (10th shell before 3 s at every save from s3, first empty 2.1–2.5 s flat); trigger
   kept (aligned p_fire 0.90 at s9); off-axis p_fire 0.87 → 0.68 over s6 → s9, gap 0.22 at s9 only
   (n aligned 38); hit/shell 0.10 vs 584 s5 0.30 (−12 se).
+- 2026-12-20 02:18: stopped by the developer at index 260 k, last save save_9.

@@ -23,9 +23,10 @@ options put. What binds the work left:
 
 The game's spawn does not change.
 
-Premise probe: run 584's archive folder, `probes/save_0_save_5_prelaid.md`, instrument
-`arenai_agent_probe --prelay_steps --prelay_offsets --max_steps` at commit `c58ddb21`, a servo on
-the nearest enemy with a flat-fire drop, not the built lay.
+Premise, fresh network: the servo pre-lay (run 584's archive folder,
+`probes/save_0_save_5_prelaid.md`), the built lay at 0° (same folder, `probes/save_0_laid.md`,
+known answer met) and the born-laid spawn against the north-facing one at 32 tanks (run 582's
+archive folder, `probes/save_0_laid_drawn.md`, premise holds).
 
 ## Open
 
@@ -35,22 +36,14 @@ the nearest enemy with a flat-fire drop, not the built lay.
 
 ## Steps left
 
-1. **→** Known-answer probe (`--spawn laid`), then the premise at 32 tanks (`--spawn laid_drawn`),
-   launch gate: see Tests.
-2. O4, then hand the developer the binary and the command; archive folder through
+1. **→** O4, then hand the developer the binary and the command; archive folder through
    `run_identity.py` while the run is live.
-3. Read the run (skills `analyze-run`, `probe-checkpoint`, `game-match`), apply the rule, write
+2. Read the run (skills `analyze-run`, `probe-checkpoint`, `game-match`), apply the rule, write
    the verdict in the run's folder, update the decisions row. The commit that does it deletes
    this file.
 
 ## Tests
 
-- **Known answer**, fresh network in the built world with every offset at 0°: hits per
-  tank-episode at least the premise probe's 0.23 (16 tanks, side 1000, nearest enemy even when
-  masked). Stop if not met.
-- **Premise at 32 tanks**, fresh network, the drawn offsets: hits per tank-episode against 582
-  save_0's 0.031–0.070 under the north-facing spawn (`probes/hit_signal.md` of run 582). Computed
-  at 16 tanks: ≈ 0.09.
 - **Training rule**, to put through O4. The born-laid spawn gifts hits, so learning is read under
   the unchanged spawn: standard probe and game match, never the training CSV's `hit`. Reference
   figures: 582 at the random-hit floor to 136 k (hit 0.006, kill 0); game match 584 save_6, sides
@@ -58,4 +51,6 @@ the nearest enemy with a flat-fire drop, not the built lay.
   0.12 / 0.17. Recorded on the inference checkpoints and left to the training: the reserve fired
   by 3 s, the lay not held 1 s after the hand-over.
 - To know when reading the run: the lay brakes the tanks for 3 s, so 0.11–0.13 of them roll above
-  0.1 m/s at the first observation against 0.29–0.32 under `reset`.
+  0.1 m/s at the first observation against 0.29–0.32 under `reset`; an untrained policy scores
+  0.56 / 0.27 hits per tank-episode at sides 550 / 1000 under the born-laid spawn (north-facing:
+  0.11 / 0.017).

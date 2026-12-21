@@ -28,3 +28,4 @@
   kill ≤ 0.008, Hc −1.04 (target −1), episodes 5.8–6.2 s with every tank dry by ≈ 2.6 s.
 - 2026-12-19 01:02, fire blocked beyond 100 m (`probes/approach_fire_blocked.md`): save_4 drives toward the nearest
   enemy no more than save_0 (cos > 0.7: 0.27 vs 0.25 / 0.27 vs 0.27); every tank nearly still (median 0.9–1.3 m/s).
+- 2026-12-21, [measured] (`probes/save_0_laid_drawn.md`): on save_0, 32 tanks, 32 episodes per cell, the born-laid spawn (`reset_laid`, drawn offsets) gives 0.561 ± 0.034 / 0.265 ± 0.019 hits per tank-episode at sides 550 / 1000 against 0.109 ± 0.015 / 0.017 ± 0.004 north-facing (12 and 13 se): the premise of the born-laid spawn holds on a fresh network; guns within 3° of the nearest enemy at decision 0 score 0.5–1.1, the others 0.05–0.26. `ev=869578f9 on=physics,action,episode,network,distribution,probe`

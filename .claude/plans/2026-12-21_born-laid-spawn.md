@@ -19,28 +19,27 @@ options put. What binds the work left:
 | world | 32 tanks, `--min_spawn_side` 500, `--max_spawn_side` 1000, no spawn curriculum | formulation, behaviour |
 | reward | unchanged: events + aim potential | formulation |
 | critic λ | `--critic_gae_lambda` default 0.95: the run differs from 582 by the spawn lay alone | behaviour |
+| the probe's spawn | `arenai_agent_probe --spawn built\|laid\|laid_drawn`, default `built`; the servo pre-lay removed | behaviour |
 
 The game's spawn does not change.
 
 Premise probe: run 584's archive folder, `probes/save_0_save_5_prelaid.md`, instrument
-`arenai_agent_probe --prelay_steps --prelay_offsets --max_steps` (`docs/USAGE.md`), a servo on
+`arenai_agent_probe --prelay_steps --prelay_offsets --max_steps` at commit `c58ddb21`, a servo on
 the nearest enemy with a flat-fire drop, not the built lay.
 
 ## Open
 
 | piece | gate | options to put |
 |---|---|---|
-| O5 the probe on the built world | behaviour | `arenai_agent_probe` calls `reset` (gun as built). The known-answer and premise probes need `reset_laid` with every offset at 0° and with the drawn offsets: an option naming the spawn (as built, laid at 0°, laid at the drawn offsets); `--prelay_steps` and `--prelay_offsets` kept beside it or removed |
 | O4 the training | training | hypothesis, single variable, reference 582 (`952d78a9`), rule, stopping point, cost (582: 20.4 k index per hour) |
 
 ## Steps left
 
-1. **→ O5**, then its code in `arenai_agent/probe/probe.cpp` and `docs/USAGE.md`. Skill
-   `final-check`.
-2. Known-answer probe, then the premise at 32 tanks (launch gate): see Tests.
-3. O4, then hand the developer the binary and the command; archive folder through
+1. **→** Known-answer probe (`--spawn laid`), then the premise at 32 tanks (`--spawn laid_drawn`),
+   launch gate: see Tests.
+2. O4, then hand the developer the binary and the command; archive folder through
    `run_identity.py` while the run is live.
-4. Read the run (skills `analyze-run`, `probe-checkpoint`, `game-match`), apply the rule, write
+3. Read the run (skills `analyze-run`, `probe-checkpoint`, `game-match`), apply the rule, write
    the verdict in the run's folder, update the decisions row. The commit that does it deletes
    this file.
 

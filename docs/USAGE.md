@@ -269,6 +269,7 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 |---|---|---|
 | `--nb_episodes` | `4` | episodes to play |
 | `--spawn_side` | `550` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
+| `--spawn` | `built` | the guns at the episode's first observation: `built` north-facing as the game spawns them, `laid` on the low-arc launch direction of each tank's nearest reachable enemy (training's `reset_laid`, every offset 0°), `laid_drawn` at training's drawn yaw offsets from it (0.1° to 180°, log-uniform, side drawn) |
 | `--shells` / `--shells_per_hit` / `--max_shells` | `10` / `2` / `30` | shell economy |
 | `--deterministic` | off | act at the distribution mode |
 | `--zoom` | `policy` | `policy`, `on` or `off` |
@@ -297,8 +298,6 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--vernier` | `0` (off) | the oracle lays the canon once both errors are under N degrees, the policy elsewhere |
 | `--idle_every` | `0` (off) | every N-th tank (index multiple of N) neither drives, aims nor fires |
 | `--fire_within` | `0` (off) | fire blocked while the nearest living enemy is beyond N metres |
-| `--prelay_steps` | `0` (off) | for the first N decisions every tank is idle while its canon servoes on the firing solution of its nearest enemy; the policy takes over at decision N with a fresh liquid state |
-| `--prelay_offsets` | `0` | degrees of yaw off that firing solution, comma-separated, one per tank by index modulo the list, the side drawn per tank and episode; a negative value leaves that canon as spawned |
 | `--max_steps` | `0` (off) | the episode stops after N decisions |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |

@@ -7,7 +7,6 @@
 #include <iostream>
 #include <numbers>
 #include <random>
-#include <sstream>
 #include <string>
 #include <thread>
 #include <vector>
@@ -23,6 +22,7 @@
 #include "./agents/ppo_liquid/liquid_hidden_state.h"
 #include "./agents/sac/sac_discrete.h"
 #include "./agents/torch_types.h"
+#include "./core/lay_offset.h"
 #include "./core/train_environment.h"
 #include "./distributions/bernoulli.h"
 #include "./distributions/gaussian_tanh.h"
@@ -88,8 +88,9 @@ int main(const int argc, char **argv) {
     parser.add_argument("--vernier").scan<'g', float>().default_value(0.f);
     parser.add_argument("--idle_every").scan<'i', int>().default_value(0);
     parser.add_argument("--fire_within").scan<'g', float>().default_value(0.f);
-    parser.add_argument("--prelay_steps").scan<'i', int>().default_value(0);
-    parser.add_argument("--prelay_offsets").default_value(std::string("0"));
+    parser.add_argument("--spawn")
+        .default_value(std::string("built"))
+        .choices("built", "laid", "laid_drawn");
     parser.add_argument("--max_steps").scan<'i', int>().default_value(0);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
@@ -121,15 +122,8 @@ int main(const int argc, char **argv) {
     const float vernier = parser.get<float>("--vernier") * std::numbers::pi_v<float> / 180.f;
     const int idle_every = parser.get<int>("--idle_every");
     const float fire_within = parser.get<float>("--fire_within");
-    const int prelay_steps = parser.get<int>("--prelay_steps");
+    const auto spawn = parser.get<std::string>("--spawn");
     const int max_steps = parser.get<int>("--max_steps");
-    // degrees off the firing solution per tank (index modulo the list), negative: canon left as spawned
-    std::vector<float> prelay_offsets;
-    {
-        std::stringstream list(parser.get<std::string>("--prelay_offsets"));
-        for (std::string item; std::getline(list, item, ',');)
-            prelay_offsets.push_back(std::stof(item));
-    }
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
     const bool oracle = parser.get<bool>("--oracle");
@@ -411,7 +405,7 @@ int main(const int argc, char **argv) {
         jumps_csv << "episode;step;tank;toward;deg;yaw;distance\n";
     }
     std::mt19937 jump_rng(0);
-    std::mt19937 prelay_rng(0);
+    std::mt19937 lay_rng(0);
     rewards_csv << "episode;step;tank;reward;done;truncated;hit;kill;received;death;fired;hits\n";
 
     const auto features_path = parser.get<std::string>("--features");
@@ -442,7 +436,14 @@ int main(const int argc, char **argv) {
     for (int episode = 0; episode < nb_episodes; episode++) {
         reset_hidden();
 
-        auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
+        // rad off each gun's launch direction on its nearest reachable enemy
+        std::vector<float> lay_offsets(nb_tanks, 0.f);
+        if (spawn == "laid_drawn")
+            for (auto &lay_offset: lay_offsets) lay_offset = sample_lay_offset(lay_rng);
+
+        auto state = TorchState(
+            spawn == "built" ? env->reset(spawn_side, spawn_side, shell_economy)
+                             : env->reset_laid(spawn_side, spawn_side, shell_economy, lay_offsets));
 
         int step = 0;
         bool is_done = false;
@@ -456,15 +457,9 @@ int main(const int argc, char **argv) {
         torch::Tensor sde_weights;
         // canon command held between aim decisions, [tanks, 2]
         torch::Tensor held_canon;
-        // signed yaw of the nearest enemy each pre-laid canon settles on, radians
-        std::vector<float> prelay_yaw(nb_tanks, 0.f);
-        for (int i = 0; i < nb_tanks; i++)
-            prelay_yaw[i] = (std::bernoulli_distribution(0.5)(prelay_rng) ? 1.f : -1.f)
-                            * prelay_offsets[i % prelay_offsets.size()] / to_degrees;
 
         while (!is_done) {
-            if (step == reset_hidden_at || (prelay_steps > 0 && step == prelay_steps))
-                reset_hidden();
+            if (step == reset_hidden_at) reset_hidden();
 
             torch::Tensor continuous_action, discrete_action, mu, sigma, discrete, features,
                 vision_features, panorama_features, value, value_one_shell_less, shadow_mu,
@@ -639,29 +634,6 @@ int main(const int argc, char **argv) {
                 for (int i = 0; i < nb_tanks; i += idle_every) {
                     continuous_action[i].zero_();
                     discrete_action[i].zero_();
-                }
-            }
-
-            // pre-lay: every tank idle while its canon servoes on its nearest enemy, the policy afterwards
-            if (step < prelay_steps) {
-                const float decision_seconds = static_cast<float>(action_repeat) * wanted_frequency;
-                const float turret_step = model::ENEMY_TURRET_RADIAL_VELOCITY * decision_seconds;
-                const float canon_step = model::ENEMY_CANON_RADIAL_VELOCITY * decision_seconds;
-                constexpr float gain = 0.3f;
-                continuous_action.zero_();
-                discrete_action.zero_();
-                auto cont = continuous_action.accessor<float, 2>();
-                for (int i = 0; i < nb_tanks; i++) {
-                    if (!geometry[i].alive || geometry[i].distance < 0.f
-                        || prelay_offsets[i % prelay_offsets.size()] < 0.f)
-                        continue;
-                    const float drop = std::atan(
-                        model::GRAVITY * geometry[i].distance
-                        / (2.f * model::SHELL_SPEED * model::SHELL_SPEED));
-                    cont[i][NB_DIRECTION_ACTIONS] = std::clamp(
-                        -gain * (geometry[i].yaw - prelay_yaw[i]) / turret_step, -1.f, 1.f);
-                    cont[i][NB_DIRECTION_ACTIONS + 1] =
-                        std::clamp(-gain * (geometry[i].pitch + drop) / canon_step, -1.f, 1.f);
                 }
             }
 

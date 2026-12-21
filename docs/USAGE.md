@@ -299,6 +299,9 @@ Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 | `--vernier` | `0` (off) | the oracle lays the canon once both errors are under N degrees, the policy elsewhere |
 | `--idle_every` | `0` (off) | every N-th tank (index multiple of N) neither drives, aims nor fires |
 | `--fire_within` | `0` (off) | fire blocked while the nearest living enemy is beyond N metres |
+| `--prelay_steps` | `0` (off) | for the first N decisions every tank is idle while its canon servoes on the firing solution of its nearest enemy; the policy takes over at decision N with a fresh liquid state |
+| `--prelay_offsets` | `0` | degrees of yaw off that firing solution, comma-separated, one per tank by index modulo the list, the side drawn per tank and episode; a negative value leaves that canon as spawned |
+| `--max_steps` | `0` (off) | the episode stops after N decisions |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 

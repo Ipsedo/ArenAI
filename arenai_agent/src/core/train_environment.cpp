@@ -22,6 +22,23 @@ namespace {
     constexpr float HIT_REWARD_SCALE = 3.f;
     constexpr float RECEIVED_REWARD_SCALE = 1.f;
     constexpr float AIM_POTENTIAL_SCALE = 1.f;
+
+    constexpr float TWO_PI = 2.f * std::numbers::pi_v<float>;
+    // s of aim commands after the drop: half a turn of the turret, then twice as long to settle
+    constexpr float LAY_SECONDS = 3.f;
+    // share of the remaining angle commanded per frame: the canon shows a command a frame late
+    constexpr float LAY_GAIN = 0.25f;
+
+    constexpr glm::vec4 ORIGIN(0.f, 0.f, 0.f, 1.f);
+    constexpr glm::vec4 FORWARD(0.f, 0.f, 1.f, 0.f);
+
+    // where the chassis will be when a shell fired now from pivot reaches it
+    glm::vec3 led_position(const std::shared_ptr<model::Item> &chassis, const glm::vec3 &pivot) {
+        const auto position = glm::vec3(chassis->get_model_matrix() * ORIGIN);
+        return position
+               + chassis->get_linear_velocity() * glm::distance(position, pivot)
+                     / model::SHELL_SPEED;
+    }
 }// namespace
 
 namespace arenai::agent {
@@ -388,17 +405,113 @@ namespace arenai::agent {
                     // no living enemy: nothing to aim at
                     if (!nearest) continue;
 
-                    const auto target =
-                        glm::vec3(nearest->get_model_matrix() * origin)
-                        + nearest->get_linear_velocity() * nearest_distance / model::SHELL_SPEED;
-                    const auto axis =
-                        glm::normalize(glm::vec3(canon_matrix * glm::vec4(0.f, 0.f, 1.f, 0.f)));
+                    const auto axis = glm::normalize(glm::vec3(canon_matrix * FORWARD));
 
-                    result[i] = -aim_error(pivot, axis, target, clears) / std::numbers::pi_v<float>;
+                    result[i] = -aim_error(pivot, axis, led_position(nearest, pivot), clears)
+                                / std::numbers::pi_v<float>;
                 }
 
                 return result;
             });
+    }
+
+    std::vector<std::shared_ptr<model::Item>> TrainTankEnvironment::lay_targets() {
+        const auto clears = [this](const glm::vec3 from, const glm::vec3 to) {
+            return clears_scenery(from, to);
+        };
+
+        return apply_on_enemies<std::vector<std::shared_ptr<model::Item>>>(
+            [&clears](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
+                std::vector<std::shared_ptr<model::Item>> result(tanks.size());
+
+                for (int i = 0; i < tanks.size(); i++) {
+                    if (tanks[i]->is_dead()) continue;
+
+                    const auto pivot =
+                        glm::vec3(tanks[i]->get_canon()->get_model_matrix() * ORIGIN);
+
+                    std::vector<std::pair<float, std::shared_ptr<model::Item>>> enemies;
+                    for (int j = 0; j < tanks.size(); j++) {
+                        if (j == i || tanks[j]->is_dead()) continue;
+                        const auto chassis = tanks[j]->get_chassis();
+                        enemies.emplace_back(
+                            glm::distance(glm::vec3(chassis->get_model_matrix() * ORIGIN), pivot),
+                            chassis);
+                    }
+                    std::ranges::sort(enemies, {}, [](const auto &enemy) { return enemy.first; });
+
+                    for (const auto &[distance, chassis]: enemies)
+                        if (low_arc_direction(pivot, led_position(chassis, pivot), clears)) {
+                            result[i] = chassis;
+                            break;
+                        }
+                }
+
+                return result;
+            });
+    }
+
+    std::vector<core::Action> TrainTankEnvironment::lay_actions(
+        const std::vector<std::shared_ptr<model::Item>> &targets,
+        const std::vector<float> &yaw_offsets) {
+        const float turret_step = model::ENEMY_TURRET_RADIAL_VELOCITY * wanted_frequency;
+        const float canon_step = model::ENEMY_CANON_RADIAL_VELOCITY * wanted_frequency;
+
+        return apply_on_enemies<std::vector<core::Action>>(
+            [&](const std::vector<std::shared_ptr<model::EnemyTank>> &tanks) {
+                constexpr auto open = [](glm::vec3, glm::vec3) { return true; };
+
+                std::vector<core::Action> actions(
+                    tanks.size(), core::Action{
+                                      .left_joystick = {.x = 0.f, .y = 0.f},
+                                      .right_joystick = {.x = 0.f, .y = 0.f},
+                                      .fire_button = {false},
+                                      .zoom_button = {false}});
+
+                for (int i = 0; i < tanks.size(); i++) {
+                    if (!targets[i] || tanks[i]->is_dead()) continue;
+
+                    // the pivot moves with the turret: the launch direction is read every frame
+                    const auto canon_matrix = tanks[i]->get_canon()->get_model_matrix();
+                    const auto pivot = glm::vec3(canon_matrix * ORIGIN);
+                    const auto launch =
+                        low_arc_direction(pivot, led_position(targets[i], pivot), open);
+                    if (!launch) continue;
+
+                    const auto axis = glm::normalize(glm::vec3(canon_matrix * FORWARD));
+                    const float launch_elevation = std::asin(std::clamp(launch->y, -1.f, 1.f));
+                    const float yaw = std::remainder(
+                        std::atan2(launch->x, launch->z) + yaw_offsets[i]
+                            - std::atan2(axis.x, axis.z),
+                        TWO_PI);
+                    const float elevation =
+                        launch_elevation - std::asin(std::clamp(axis.y, -1.f, 1.f));
+
+                    // the set point turns by -x and -y times the hinge's step per frame
+                    actions[i].right_joystick = {
+                        .x = std::clamp(-LAY_GAIN * yaw / turret_step, -1.f, 1.f),
+                        .y = std::clamp(-LAY_GAIN * elevation / canon_step, -1.f, 1.f)};
+                }
+
+                return actions;
+            });
+    }
+
+    std::vector<core::State> TrainTankEnvironment::reset_laid(
+        const float new_spawn_width, const float new_spawn_height,
+        const model::ShellEconomy &shell_economy, const std::vector<float> &yaw_offsets) {
+        reset(new_spawn_width, new_spawn_height, shell_economy);
+
+        // the policy's own aim commands turn the guns, the wheels idle
+        const auto targets = lay_targets();
+        const int nb_lay_frames = static_cast<int>(LAY_SECONDS / wanted_frequency);
+        for (int frame = 0; frame < nb_lay_frames; frame++)
+            advance_frame(wanted_frequency, lay_actions(targets, yaw_offsets));
+
+        // two renders, as after a reset: the visions read hold the laid guns
+        for (int i = 0; i < 2; i++) render_frame(true);
+
+        return read_states();
     }
 
     std::vector<std::optional<WreckSighting>> TrainTankEnvironment::wreck_sightings() {
@@ -434,10 +547,6 @@ namespace arenai::agent {
 
                 return result;
             });
-    }
-
-    EpisodeShooting TrainTankEnvironment::episode_shooting() const {
-        return {.nb_hits = nb_hits_episode, .nb_shells = nb_fires_episode};
     }
 
     bool TrainTankEnvironment::are_all_done() {

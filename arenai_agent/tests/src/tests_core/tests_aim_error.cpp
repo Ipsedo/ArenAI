@@ -72,3 +72,23 @@ TEST(AimError, IsPiBeyondRange) {
         aim_error(PIVOT, axis(PI / 4.), glm::vec3(0.f, 0.f, beyond), OPEN),
         std::numbers::pi_v<float>);
 }
+
+TEST(LowArcDirection, IsTheLowArcLaunchTowardTheTarget) {
+    const auto direction = low_arc_direction(PIVOT, TARGET, OPEN);
+
+    ASSERT_TRUE(direction.has_value());
+    EXPECT_NEAR(glm::length(*direction), 1.f, 1e-5f);
+    EXPECT_NEAR(direction->x, 0.f, 1e-6f);
+    EXPECT_NEAR(std::asin(direction->y), elevations(300., 5.).low, 1e-4f);
+    EXPECT_NEAR(aim_error(PIVOT, *direction, TARGET, OPEN), 0.f, 1e-4f);
+}
+
+TEST(LowArcDirection, IsAbsentWhenTheLowArcIsBlocked) {
+    EXPECT_FALSE(low_arc_direction(PIVOT, TARGET, LOW_WALL).has_value());
+    EXPECT_FALSE(low_arc_direction(PIVOT, TARGET, WALLED).has_value());
+}
+
+TEST(LowArcDirection, IsAbsentBeyondTheShellRange) {
+    const float range = model::SHELL_SPEED * model::SHELL_SPEED / model::GRAVITY;
+    EXPECT_FALSE(low_arc_direction(PIVOT, glm::vec3(0.f, 0.f, 1.01f * range), OPEN).has_value());
+}

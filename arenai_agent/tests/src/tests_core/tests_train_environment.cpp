@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <cmath>
 #include <memory>
+#include <numbers>
 #include <vector>
 
 #include <core/train_environment.h>
@@ -29,12 +30,39 @@ namespace {
         .shells_per_hit = 0,
         .max_shells = 1};
 
-    std::unique_ptr<TrainTankEnvironment> make_environment() {
+    std::unique_ptr<TrainTankEnvironment>
+    make_environment(const int nb_tanks = NB_TANKS, const unsigned int seed = 7) {
         auto env = std::make_unique<TrainTankEnvironment>(
-            view::make_vulkan_backend(), NB_TANKS, ARENAI_ASSETS_DIR, FREQUENCY, MAX_EPISODE_STEPS,
+            view::make_vulkan_backend(), nb_tanks, ARENAI_ASSETS_DIR, FREQUENCY, MAX_EPISODE_STEPS,
             1, ACTION_REPEAT, 0.998f);
-        env->seed(7);
+        env->seed(seed);
         return env;
+    }
+
+    // m and seed of a two-tank spawn whose low arcs clear both ways
+    constexpr float OPEN_SPAWN_SIDE = 100.f;
+    constexpr unsigned int OPEN_SPAWN_SEED = 4;
+
+    constexpr float TO_RADIANS = std::numbers::pi_v<float> / 180.f;
+    // rad
+    constexpr float LAY_TOLERANCE = 0.5f * TO_RADIANS;
+
+    // rad from the bearing of the nearest enemy to the canon heading
+    float yaw_off_nearest(const AimGeometry &geometry) {
+        return std::remainder(
+            geometry.canon_heading
+                - std::atan2(
+                    geometry.nearest_x - geometry.position_x,
+                    geometry.nearest_z - geometry.position_z),
+            2.f * std::numbers::pi_v<float>);
+    }
+
+    // mean aim potential of the first decision after the reset
+    float first_potential(TrainTankEnvironment &env) {
+        env.step(FREQUENCY, std::vector(NB_TANKS, core::Action{}));
+        for (const auto &metric: env.get_csv_only_metrics())
+            if (metric->get_name() == "phi") return metric->compute_metric();
+        return 1.f;
     }
 
     core::Action action(const bool fire) {
@@ -119,4 +147,68 @@ TEST(TrainEnvironmentTest, WithoutEventsTheRewardIsTheAimPotentialShaping) {
     EXPECT_LE(potential, 0.f);
     EXPECT_GE(potential, -1.f);
     EXPECT_NEAR(share, 1.f, 1e-3f);
+}
+
+TEST(TrainEnvironmentTest, ResetLaidPutsEachGunOnTheLowArcOfItsEnemy) {
+    const auto env = make_environment(NB_TANKS, OPEN_SPAWN_SEED);
+    env->reset_laid(OPEN_SPAWN_SIDE, OPEN_SPAWN_SIDE, ONE_SHELL, {0.f, 0.f});
+
+    for (const auto &geometry: env->aim_geometry())
+        EXPECT_NEAR(yaw_off_nearest(geometry), 0.f, LAY_TOLERANCE);
+
+    const float potential = first_potential(*env);
+    env->stop_drawing();
+
+    EXPECT_NEAR(potential, 0.f, LAY_TOLERANCE / std::numbers::pi_v<float>);
+}
+
+TEST(TrainEnvironmentTest, ResetLaidPutsEachGunAtItsYawOffset) {
+    const std::vector offsets{20.f * TO_RADIANS, -60.f * TO_RADIANS};
+
+    const auto env = make_environment(NB_TANKS, OPEN_SPAWN_SEED);
+    env->reset_laid(OPEN_SPAWN_SIDE, OPEN_SPAWN_SIDE, ONE_SHELL, offsets);
+
+    const auto geometries = env->aim_geometry();
+    for (int i = 0; i < NB_TANKS; i++)
+        EXPECT_NEAR(yaw_off_nearest(geometries[i]), offsets[i], LAY_TOLERANCE) << i;
+    env->stop_drawing();
+}
+
+TEST(TrainEnvironmentTest, ResetLaidLaysTheGunsOfAFullArena) {
+    constexpr int nb_tanks = 32;
+    // rad: a gun this close to its nearest enemy was laid on it
+    constexpr float on_nearest = 5.f * TO_RADIANS;
+
+    std::vector<float> errors;
+    for (const unsigned int seed: {1u, 2u, 3u, 4u}) {
+        const auto env = make_environment(nb_tanks, seed);
+        env->reset_laid(500.f, 500.f, model::GAME_SHELL_ECONOMY, std::vector(nb_tanks, 0.f));
+        for (const auto &geometry: env->aim_geometry())
+            if (const float error = std::abs(yaw_off_nearest(geometry)); error < on_nearest)
+                errors.push_back(error);
+        env->stop_drawing();
+    }
+    std::ranges::sort(errors);
+
+    // most tanks reach their nearest enemy on its low arc
+    ASSERT_GT(errors.size(), 4 * nb_tanks / 2);
+    EXPECT_LT(errors[errors.size() / 2], 0.05f * TO_RADIANS);
+    EXPECT_GE(
+        std::ranges::count_if(errors, [](const float error) { return error < LAY_TOLERANCE; }),
+        0.9f * static_cast<float>(errors.size()));
+}
+
+TEST(TrainEnvironmentTest, ResetLaidLeavesAGunWithoutReachableEnemyAsSpawned) {
+    const auto spawned = make_environment(1);
+    spawned->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
+    const auto expected = spawned->aim_geometry()[0];
+    spawned->stop_drawing();
+
+    const auto laid = make_environment(1);
+    laid->reset_laid(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL, {90.f * TO_RADIANS});
+    const auto actual = laid->aim_geometry()[0];
+    laid->stop_drawing();
+
+    EXPECT_NEAR(actual.canon_heading, expected.canon_heading, LAY_TOLERANCE);
+    EXPECT_NEAR(actual.canon_elevation, expected.canon_elevation, LAY_TOLERANCE);
 }

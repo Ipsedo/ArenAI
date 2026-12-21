@@ -634,7 +634,7 @@ sequenceDiagram
 |---|---|
 | `include/arenai_agent/` | what the game needs: `AbstractAgent`, `AgentFactory`, `DesktopAssetFileReader` |
 | `src/main.cpp`, `src/train.cpp` | command line and training loop (`train_main`) |
-| `src/core/` | `TrainTankEnvironment`, its aim error (`aim_error`), the spawn curriculum |
+| `src/core/` | `TrainTankEnvironment`, its aim error and low-arc launch direction (`aim_error`), the yaw offsets of its born-laid spawn (`lay_offset`) |
 | `src/agents/` | one folder per agent (`ppo`, `ppo_liquid`, `ppg`, `sac`) and what they share (PPO objective, entropy temperatures, return scaling) |
 | `src/networks/`, `src/distributions/` | actor, critics, encoders; action distributions |
 | `src/metrics/`, `src/networks_utils/` | metrics and their CSV writer; initialisation, checkpoint save and load |
@@ -712,7 +712,6 @@ by the game and the probes): the game runs exactly the code that was trained.
 sequenceDiagram
     autonumber
     participant Main as train_main
-    participant Curriculum as LearningProgressCurriculum
     participant Env as TrainTankEnvironment
     participant Agent as AbstractTorchAgent
     participant Collector as AbstractStepCollector
@@ -722,9 +721,9 @@ sequenceDiagram
     Main->>Out: config.json (options and hyper-parameters)
 
     loop every episode
-        Main->>Curriculum: sample_side()
-        Curriculum-->>Main: spawn side for this episode
-        Main->>Env: reset(side, side, shell_economy)
+        Note over Main: spawn side ~ U[min_spawn_side, max_spawn_side],<br/>one yaw offset per tank (sample_lay_offset)
+        Main->>Env: reset_laid(side, side, shell_economy, yaw_offsets)
+        Note over Env: reset, then 3 s of aim commands<br/>(advance_frame) turning each gun
         Env-->>Main: first states
 
         loop every decision, until the episode ends
@@ -741,7 +740,6 @@ sequenceDiagram
 
         Main->>Collector: on_episode_end(final state)
         Main->>Env: stop_drawing()
-        Main->>Curriculum: on_episode_end(episode_shooting())
     end
 ```
 
@@ -754,12 +752,16 @@ sequenceDiagram
   drag-free ballistic path, until its life ends or it falls below the terrain floor, enters the
   disc the tank covers driving at top speed: radius of its farthest part plus top speed × time,
   top speed = wheel motor target × wheel radius (`EnemyTank::can_still_hit`, `may_be_hit_by`).
-- **Curriculum.** `LearningProgressCurriculum` splits the spawn sides between the initial and the
-  final side into geometric bins (constant side ratio), opened from near to far. A fixed share of
-  episodes is played in the bin past the farthest open one; that bin opens once its hit/shell rises
-  (least-squares slope over its last episodes at least twice its standard error). Among open bins
-  it plays most where hit/shell is changing fastest (absolute slope, plus a uniform share); the
-  spawn side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
+- **Spawn.** Each episode draws the spawn square side uniformly in [`min_spawn_side`,
+  `max_spawn_side`]; the side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
+- **Born-laid guns.** `reset_laid` resets, then feeds every tank 3 s of the policy's own aim
+  commands, wheels idle, before the first observation: each gun turns to its yaw offset from the
+  low-arc launch direction (`low_arc_direction`) on the nearest living enemy whose low arc clears
+  the scenery, read again every frame as the canon pivot moves with the turret. The offset is
+  $\pm\,0.1° \cdot 1800^{u}$, $u \sim U[0, 1]$, side drawn (`sample_lay_offset`). A tank with no
+  such enemy keeps the gun as built, north. Tanks still rolling after the drop keep a residual:
+  at 32 tanks, 0.86 to 0.88 of the guns end within 0.05° and 0.97 within 0.5°. `reset` leaves
+  every gun as built: the game, the match and the probes use it.
 - **Outputs.** A run folder contains `config.json`, `metrics.csv` and the checkpoints `save_K/`.
   A checkpoint folder is what the game loads.
 

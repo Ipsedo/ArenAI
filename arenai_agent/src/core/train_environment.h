@@ -11,7 +11,6 @@
 
 #include "../metrics/metric.h"
 #include "../metrics/variance_share_metric.h"
-#include "./episode_shooting.h"
 
 namespace arenai::agent {
 
@@ -58,6 +57,11 @@ namespace arenai::agent {
             int max_episode_steps, int vision_num_threads, int action_repeat,
             float discount_factor);
 
+        // reset with each gun yaw_offsets[i] (rad) off the launch on its nearest reachable enemy
+        std::vector<core::State> reset_laid(
+            float new_spawn_width, float new_spawn_height, const model::ShellEconomy &shell_economy,
+            const std::vector<float> &yaw_offsets);
+
         std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>
         step(float time_delta, const std::vector<core::Action> &actions) override;
 
@@ -73,9 +77,6 @@ namespace arenai::agent {
         std::vector<std::optional<WreckSighting>> wreck_sightings();
 
         std::vector<model::RewardDetail> last_step_reward_details() const;
-
-        // totals across every tank since the last reset, for the spawn curriculum
-        EpisodeShooting episode_shooting() const;
 
         static void reset_singleton();
 
@@ -146,6 +147,14 @@ namespace arenai::agent {
 
         // -aim error / pi per tank, toward the nearest living enemy led over the shell's flight
         std::vector<float> aim_potentials();
+
+        // per tank, the chassis of its nearest living enemy whose low arc clears, null when none
+        std::vector<std::shared_ptr<model::Item>> lay_targets();
+
+        // one frame of aim commands turning each gun toward its yaw offset off its launch direction
+        std::vector<core::Action> lay_actions(
+            const std::vector<std::shared_ptr<model::Item>> &targets,
+            const std::vector<float> &yaw_offsets);
     };
 
 }// namespace arenai::agent

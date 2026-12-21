@@ -2,7 +2,6 @@
 
 #include <cmath>
 #include <numbers>
-#include <optional>
 
 #include <arenai_model/constants.h>
 
@@ -66,6 +65,19 @@ namespace arenai::agent {
             return true;
         }
     }// namespace
+
+    std::optional<glm::vec3> low_arc_direction(
+        const glm::vec3 &pivot, const glm::vec3 &target, const SegmentClearance &clears) {
+        const auto offset = target - pivot;
+        const float horizontal = std::sqrt(offset.x * offset.x + offset.z * offset.z);
+
+        const auto arcs = elevations(horizontal, offset.y);
+        if (!arcs) return std::nullopt;
+
+        const auto direction = launch_direction(arcs->low, std::atan2(offset.x, offset.z));
+        if (!arc_clears(pivot, direction, horizontal, clears)) return std::nullopt;
+        return direction;
+    }
 
     float aim_error(
         const glm::vec3 &pivot, const glm::vec3 &axis, const glm::vec3 &target,

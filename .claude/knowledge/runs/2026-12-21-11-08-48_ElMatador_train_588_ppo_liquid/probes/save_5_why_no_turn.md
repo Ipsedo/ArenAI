@@ -89,3 +89,27 @@ off-view nearest enemy is within 2 sd of zero and more than 3 sd under the game 
   happen, their median is zero.
 - Stands: the turn toward an off-view enemy is paid at 0.5–0.7 % of sd(A) per decision under training's spawn,
   and is not learned from 81 k to 540 k. Not measured: the head's gradient step against a clean one.
+
+## 2026-12-22 22:50 — where the aim potential's own signal is lost
+
+`rl-hypothesis/scripts/aim_signal_dilution.py`, 64-episode exports, off-view decisions. Correlation between the
+turret noise toward the nearest enemy and the aim potential credited in several ways (± sd over episodes). The
+payment at the cut is the last step's $-\Phi_T$ that $\Phi(\text{end}) = 0$ pays; « without » keeps the potential
+at the cut ($(\gamma - 1)\Phi_T$ on the last step).
+
+| | training's spawn, 550 | training's spawn, 1000 | game's spawn, 550 |
+|---|---|---|---|
+| aim error two decisions later minus now | 0.096 ± 0.006 | 0.158 ± 0.008 | 0.216 ± 0.007 |
+| potential, λ 0.5, without the payment at the cut | 0.086 ± 0.005 | 0.146 ± 0.008 | 0.196 ± 0.007 |
+| potential, λ 0.8, without the payment at the cut | 0.062 ± 0.005 | 0.114 ± 0.006 | 0.144 ± 0.005 |
+| potential, λ 0.95, without the payment at the cut | 0.030 ± 0.003 | 0.060 ± 0.004 | 0.073 ± 0.003 |
+| potential, λ 0.95, as trained | 0.010 ± 0.003 | 0.023 ± 0.003 | 0.035 ± 0.002 |
+| whole advantage, as trained | 0.008 ± 0.002 | 0.010 ± 0.003 | 0.013 ± 0.003 |
+
+- sd of the credited potential 0.096 / 0.086 / 0.104, of which the payment at the cut is half (0.048 / 0.043 /
+  0.056 without it); sd of the rest of the advantage (events and critic) 0.301 / 0.205 / 0.296.
+- Three losses, in the reward and its credit: the payment at the cut divides the potential's link by 2–3; the
+  credit over λ 0.95 divides what is left by about 3 against λ 0.5; the rest of the advantage, three times the
+  potential's sd, brings it to 0.008–0.013.
+- A replay on a policy that was not retrained under these variants: it bounds the signal, not what a training
+  would do with it.

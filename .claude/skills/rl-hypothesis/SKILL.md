@@ -76,23 +76,23 @@ The remedy is the developer's: their idea, or the candidate they picked and rewo
 ## Ideas on command
 
 The developer asks for ideas (« je sèche », « des idées », « propose des solutions »): dispatch
-agent `idea-scout`. It redesigns the piece the cause chain ends on, named in the brief by what it
-is for in the game; with no chain ended, the whole solution. The archivist is asked first for the
-facts measured on the symptoms' mechanism (about the agent and the world, never about a design)
-and for the developer's principles: every standing refusal of principle on the agent's
-formulation. The brief holds the objective in the game (the developer's criteria), every recorded
-symptom in the game's words, those facts, established and refuted, each with its figure, those
-principles, each in its row's words, and the rules of the world (actions, sensors, episode,
-economy, and the current solution outside the piece); it holds neither the current form of the
-piece, nor the remedies tried, nor the developer's belief about the cause: that belief is a
-hypothesis of its own, tested beside the candidates. Each candidate it returns then goes to the
-archivist. One under a standing refusal of the developer, or at its edge, stops there: the
-developer gets one line, what the candidate is in the refusal's words, and nothing of it is
-replayed, drawn or offered; the developer alone re-opens a refusal. The others go to their
-removal test (`method.md`) on recorded exports when a script under 1 min can run it. The
-developer sees each of them drawn as a proposal (rule `answers`), then one table for all: the
-condition of the brief each lifts, what the archivist found and its removal test (failing cells,
-passed, or not run); picks, and says it in their own words: that statement is the remedy to test.
+agent `idea-scout`. It redesigns the piece the cause chain ends on, whole as the code holds it,
+named in the brief by what it is for in the game; with no chain ended, the whole solution. The
+archivist is asked first for the facts measured on the symptoms' mechanism (about the agent and
+the world, never about a design) and for the developer's principles: every standing refusal of
+principle on the agent's formulation. The brief holds the objective in the game (the developer's
+criteria), every recorded symptom in the game's words, those facts, established and refuted, each
+with its figure, those principles, each in its row's words, and the rules of the world (actions,
+sensors, episode, economy, and the current solution outside the piece); it holds neither the
+current form of the piece, nor the remedies tried, nor the developer's belief about the cause:
+that belief is a hypothesis of its own, tested beside the candidates. Each candidate it returns
+then goes to the archivist. One under a standing refusal of the developer, or at its edge, stops
+there: the developer gets one line, what the candidate is in the refusal's words, and nothing of
+it is replayed, drawn or offered; the developer alone re-opens a refusal. The others go to their
+removal test (`method.md`) on recorded exports when a script under 1 min can run it. The developer
+sees each of them drawn as a proposal (rule `answers`), then one table for all: the condition of
+the brief each lifts, what the archivist found and its removal test (failing cells, passed, or not
+run); picks, and says it in their own words: that statement is the remedy to test.
 
 ## After the answer
 

@@ -37,6 +37,7 @@ One sub-agent supplies ideas. Each of its conditions closes one failure above.
 |---|---|
 | on the developer's command only | the agent deciding that ideas are needed |
 | briefed with the piece to redesign (the one the cause chain ends on, else the whole solution), the game objective, the symptoms and the facts measured on their mechanism, without that piece's current form or the remedies tried | the Einstellung effect (Luchins): a known solution hides the others; here there is nothing to add beside. A redesign given no place lands beside the cause, a layer of its own (φsystems-of-compensations) |
+| briefed with the developer's principles on the solution, which every design keeps | a design the developer has ruled out: supply that cannot be picked, paid from their attention (φcontext-economics). The field's reflexes come unprompted, so naming them adds no pull (φattractors) |
 | returns whole rival designs | amendments; several designs are several hypotheses (φstrong-inference) |
 | the developer picks and rewords before anything is built | the idea is theirs, integrity is restored |
 

@@ -42,6 +42,8 @@ per hit:
   result      the numbers, the instrument, game rules or train rules
   dropped     why: a measurement, or the developer's decision
   holds?      intact | weakened | void — the commit that moved the premise
+refusal       the standing refusal it falls under or comes near: the row's date and words, of
+              principle or on which evidence
 differs       for a close hit: what is not the same as the question
 searched      the terms and sources, when nothing was found
 ```

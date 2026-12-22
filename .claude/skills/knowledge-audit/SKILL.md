@@ -13,7 +13,9 @@ description: The archive's procedure — search what was tried or measured, chec
 
 **Premise** = a code part a piece of evidence was produced under (`premises.md`: name → git
 pathspecs). **Stale** = a substantive commit (comments and whitespace ignored) touched a premise
-of an entry after its check point.
+of an entry after its check point. **Standing refusal** = a `docs/decisions.md` row whose status
+is `refused`, not lifted: the developer alone re-opens it; **of principle** when tagged
+`ev=none on=owner`.
 
 ## Evidence tag
 
@@ -40,7 +42,7 @@ of an entry after its check point.
 | one run: its folder and the lines naming it elsewhere | `… kb_query.py --run 571 [terms]` |
 | which files talk about it | `… kb_query.py presence head --files` |
 | tagged entries on a premise | `… kb_query.py --on reward` |
-| decisions by status | `… kb_query.py --status refused [terms]` |
+| decisions by status; `--on owner` keeps the refusals of principle | `… kb_query.py --status refused [--on owner] [terms]` |
 | code that existed and left | `git log --oneline -S'<symbol>' -- arenai_agent arenai_model arenai_core`, `git log --oneline -i --grep='<term>'` |
 
 Per symptom or lead: the `*root_cause*`, `*_cause*` and timeline notes of every run back to the

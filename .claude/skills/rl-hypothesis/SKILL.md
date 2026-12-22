@@ -28,19 +28,21 @@ Vocabulary, loops, instruments, reading discipline: `method.md`, beside this fil
    was varied without moving it. A symptom present on several runs is a circle to name before any
    measurement: what was removed and never restored, which runs varied only what was left.
 3. **Rival causes**, in one table: each candidate chain, the recorded symptoms it reaches, and the
-   measurement whose outcome differs from its rivals'. The boring ones are candidates too: bug,
-   metric artefact, code/binary mismatch, curriculum effect, the economy of the reward at the
-   random floor. A cause that reaches every symptom outranks one cause per symptom.
-4. **Budget**, in chat before the first launch: every launch the plan needs, summed, with its
+   measurement whose outcome differs from its rivals', at the cheapest loop that can run it
+   (`method.md`). The boring ones are candidates too: bug, metric artefact, code/binary mismatch,
+   curriculum effect, the economy of the reward at the random floor. A cause that reaches every
+   symptom outranks one cause per symptom.
+4. **Free loops first**: every test a free loop can run, in the same turn as the table, the
+   rivals side by side. A launch or a training is put to the developer once they have run.
+5. **Budget**, in chat before the first launch: every launch the plan needs, summed, with its
    clock end time; the verdict that ends the investigation and the budget after which it stops
    undecided; per evaluator, the predicted effect against the standard error of the planned n —
    an evaluator whose predicted effect is under 2 standard errors is resized or replaced.
-5. **Run the tests**, cheapest loop first, every free one in the same turn, the rivals side by
-   side. A new or patched instrument first returns a known answer on a short case (`save_0` as
-   random reference, a synthetic input, an all-oracle episode, a placebo); that known-answer run is
-   the first item of the launch question, with « stop if not met ». A probe shares the GPU with a
-   running training: background, cost stated.
-6. **Report**: per candidate, established / within noise / undecided, with counts. A refuted
+6. **Run the launches**, cheapest loop first. A new or patched instrument first returns a known
+   answer on a short case (`save_0` as random reference, a synthetic input, an all-oracle episode,
+   a placebo); that known-answer run is the first item of the launch question, with « stop if not
+   met ». A probe shares the GPU with a running training: background, cost stated.
+7. **Report**: per candidate, established / within noise / undecided, with counts. A refuted
    candidate leaves the next ones standing. A chain ends on a piece of the code or of the
    formulation, taken apart: each of its parts at its limit value (`method.md`) on the exports at
    hand, one table of what each carries of the symptom. A chain that stops on a measured quantity

@@ -63,3 +63,29 @@ alone. With 32 tanks another enemy is within 10° of the gun on 0.33–0.40 of t
 ## Not measured
 
 The head's gradient step against a clean one (571: 1.4 % off view, 15 % in view); the same readings with 16 tanks.
+
+## 2026-12-22 21:45 — training's spawn on 64 episodes: the push is not zero
+
+Exports `save_5_side{550,1000}_laid_drawn_64ep` (probe binary and settings as above, GPU free). Rule written
+before the reading: « the push is zero under training's spawn » holds iff, at both sides, the push toward the
+off-view nearest enemy is within 2 sd of zero and more than 3 sd under the game spawn's.
+
+| push toward the nearest off-view enemy, sd(A) | side 550 | side 1000 |
+|---|---|---|
+| training's spawn, 64 episodes | +0.0054 ± 0.0021 | +0.0070 ± 0.0021 |
+| training's spawn, 16 episodes (above) | −0.0066 ± 0.0055 | +0.0076 ± 0.0043 |
+| game's spawn | +0.0113 ± 0.0026 | +0.0251 ± 0.0041 |
+
+- Rule not met: the push is 2.6 and 3.3 sd above zero. Refuted: a zero push under training's spawn. It is half
+  (side 550, 1.8 sd under the game's) to a quarter (side 1000, 3.9 sd under) of the game spawn's.
+- Split, × 1000 return units, 30–90° / 90–180°: side 550 +2.8 ± 1.1 / +1.7 ± 1.4 (potential +0.9 ± 0.3 /
+  +0.8 ± 0.4, hits +0.9 ± 1.2 / +0.1 ± 1.1); side 1000 +3.1 ± 0.8 / +1.2 ± 0.9 (potential +2.4 ± 0.3 / +1.8 ± 0.3).
+  The −6.5 ± 2.7 read on 16 episodes at 90–180°, side 550, was noise.
+- Nobody within 30° of the gun at the first decision: 0.06 / 0.06 of the tanks (game's spawn 0.22 / 0.21): holds.
+- Turret noise σ by yaw off the nearest (< 5° / 5–30° / 30–90° / > 90°): side 550 0.024 / 0.104 / 0.031 / 0.029
+  (0.068 when nobody is within 30° of the gun), side 1000 0.045 / 0.280 / 0.253 / 0.233; game's spawn, side 550
+  0.029 / 0.239 / 0.175 / 0.204. Off-view 2 s windows, turret rotation toward the enemy, 10th / 50th / 90th
+  percentile: −14 / 0 / +13° and −28 / 0 / +29° under training's spawn, −23 / 0 / +26° under the game's: turns
+  happen, their median is zero.
+- Stands: the turn toward an off-view enemy is paid at 0.5–0.7 % of sd(A) per decision under training's spawn,
+  and is not learned from 81 k to 540 k. Not measured: the head's gradient step against a clean one.

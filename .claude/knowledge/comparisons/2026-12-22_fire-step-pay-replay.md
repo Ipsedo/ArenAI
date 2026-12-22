@@ -43,7 +43,27 @@ carries this error; the per-landing columns (`land_step`, `group_hits`) do not.
 probe writes one row per shell with its own shot, `hit` and `miss` (`docs/decisions.md`, row 2026-12-22). Trial
 export, 582 s0, side 550, born-laid, 4 episodes: 79 hits, none paired with an older shot, hits per landing
 decision equal to the rewards file; 151 of 1 124 shells are overtaken by a younger shell of their tank. The
-verdict above was not re-read on an exact export. The harness scripts refuse an export without the `hit` column.
+harness scripts refuse an export without the `hit` column.
+
+## Verdict re-read on exact exports (2026-12-22)
+
+Probe at `742a9431` (each hit paired with its shot by fire rank), 582 s0, born-laid spawn, 32 episodes per side,
+`outputs/train_582_ppo_liquid/probes/save_0_side{550,1000}_laid_drawn_32ep_ranked`, script at the commit of this
+section. Prediction written before the reading: a gain is a credit more than 2 se above the event reward's.
+Not met: the verdict stands. The moved pay is read on the advantage difference fire-step − event (same decisions):
+positive in the four cells, +0.5 to +1.1 se, none beyond 2 se.
+`ev=742a9431 on=reward,loss,hyperparams,probe,curriculum`
+
+| side, cell (ready) | n | event, se (all / even / odd) | fire-step, se | difference, se | fired − held, event → fire-step | mean $(\gamma\lambda)^k$ of the hits |
+|---|---|---|---|---|---|---|
+| 550, within 2°, < 100 m | 679 | +2.5 / +1.8 / +1.8 | +2.9 / +2.4 / +1.9 | +0.8 / +1.4 / +0.2 | +0.109 → +0.124 | 0.871 |
+| 550, within 5°, < 100 m | 1 746 | +2.7 / +1.0 / +2.6 | +3.0 / +1.2 / +2.8 | +0.6 / +0.4 / +0.5 | +0.067 → +0.073 | 0.871 |
+| 1000, within 2°, 100–250 m | 491 | +0.9 / +0.1 / +1.9 | +1.3 / +0.4 / +2.3 | +1.1 / +0.7 / +1.1 | +0.063 → +0.101 | 0.745 |
+| 1000, within 5°, 100–250 m | 1 234 | +1.1 / −0.4 / +2.5 | +1.6 / +0.2 / +2.7 | +0.5 / +0.9 / −0.4 | +0.044 → +0.055 | 0.745 |
+
+Hit shells 655 / 264 (sides 550 / 1000), every paid landing has its hit shell in the export; flight median 2 / 5
+decisions, 8 and more 0.05 / 0.14. On this sample the event reward's aligned shot at side 550 reads +2.5 se with one
+half under +2 (the 32-episode export of 2026-12-21 read +3.9 / +3.8 / +1.7).
 
 ## Limits
 

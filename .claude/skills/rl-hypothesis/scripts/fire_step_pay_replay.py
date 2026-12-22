@@ -9,7 +9,9 @@ Rewards compared:
              (`_shots.csv`: `hit`, `land_step`, `fire_step`), split equally between them
 Advantage and rule of `start_retest.Judge`: GAE(gamma, lambda) on r / sigma_R with the exported critic, credit =
 slope of the fire noise, se robust within a tank life; passes above +2 se with both halves > 0.
-Also printed: E[A | fired] - E[A | held] in the cell, and (gamma lambda)^k over the hit shells, k their flight.
+Also printed: E[A | fired] - E[A | held] in the cell, (gamma lambda)^k over the hit shells, k their flight, and
+`moved`, the credit of the advantage difference fire-step - event: the two rewards share the decisions, so their
+difference is read on itself, not as the gap between two credits.
 """
 
 import argparse
@@ -80,7 +82,7 @@ def read(name, prefix, lo, hi, g, decay):
     for width in (2, 5):
         m = ready & (d.yaw.abs() < width).values & (d.distance >= lo).values & (d.distance < hi).values
         print(f"  fire < {width} deg, {lo:.0f}-{hi:.0f} m: n {int(m.sum())}, fired {int((m & fire).sum())}")
-        for k, a in advantage.items():
+        for k, a in (advantage | {"moved": advantage["fire-step"] - advantage["event"]}).items():
             c = credits(a, {"cell": (u, m)}, lives, parities)["cell"]
             gap = a[m & fire].mean() - a[m & ~fire].mean()
             print(f"    {k:<10} credit {fmt(c)} se   fired - held {gap:+.3f}   sd of A in the cell {a[m].std():.3f},"

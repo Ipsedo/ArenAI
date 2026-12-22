@@ -115,8 +115,8 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--wanted_frequency` | `0.0333` | physics step, seconds |
 | `--action_repeat` | `3` | frames per agent decision |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
-| `--min_initial_shells` | `10` | lowest starting reserve; each tank's reserve is drawn uniformly on the integers of [min, max] each episode |
-| `--max_initial_shells` | `10` | highest starting reserve |
+| `--min_initial_shells` | `1` | lowest starting reserve; each tank's reserve is drawn uniformly on the integers of [min, max] each episode |
+| `--max_initial_shells` | `19` | highest starting reserve |
 | `--shells_per_hit` | `2` | shells gained per hit |
 | `--max_shells` | `30` | shell reserve cap |
 | `--min_spawn_side` | `500` | smallest spawn square side, metres; the side is drawn uniformly in [min, max] each episode and sets the minimal distance between tanks |
@@ -142,7 +142,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--actor_gpu_batch_size` | `512` (`ppg`: `256`) | actor forward chunk |
 | `--critic_gpu_batch_size` | `512` (`ppg`: `256`) | critic forward chunk |
 | `--initial_sigma` | `0.3` | initial action std |
-| `--initial_fire_proba` | `0.5` | initial fire probability |
+| `--initial_fire_proba` | `0.1` | initial fire probability |
 | `--initial_zoom_proba` | `0.5` | initial zoom probability |
 | `--initial_alpha` | `0.001` | initial entropy coefficient |
 | `--alpha_learning_rate` | `3e-4` | entropy coefficient learning rate |
@@ -277,7 +277,7 @@ episode's end, or landing after its tank's death, has no row.
 | `--nb_episodes` | `4` | episodes to play |
 | `--spawn_side` | `550` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--spawn` | `built` | the guns at the episode's first observation: `built` north-facing as the game spawns them, `laid` on the low-arc launch direction of each tank's nearest reachable enemy (training's `reset_laid`, every offset 0°), `laid_drawn` at training's drawn yaw offsets from it (0.1° to 180°, log-uniform, side drawn) |
-| `--min_initial_shells` / `--max_initial_shells` | `10` / `10` | bounds of each tank's starting reserve, drawn as in training |
+| `--min_initial_shells` / `--max_initial_shells` | `1` / `19` | bounds of each tank's starting reserve, drawn as in training |
 | `--shells_per_hit` / `--max_shells` | `2` / `30` | shells gained per hit, reserve cap |
 | `--deterministic` | off | act at the distribution mode |
 | `--zoom` | `policy` | `policy`, `on` or `off` |

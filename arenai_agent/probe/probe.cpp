@@ -49,12 +49,8 @@ int main(const int argc, char **argv) {
     parser.add_argument("--output").required();
     parser.add_argument("--nb_episodes").scan<'i', int>().default_value(4);
     parser.add_argument("--spawn_side").scan<'g', float>().default_value(550.f);
-    parser.add_argument("--min_initial_shells")
-        .scan<'i', int>()
-        .default_value(model::GAME_SHELL_ECONOMY.initial_shells);
-    parser.add_argument("--max_initial_shells")
-        .scan<'i', int>()
-        .default_value(model::GAME_SHELL_ECONOMY.initial_shells);
+    parser.add_argument("--min_initial_shells").scan<'i', int>().default_value(1);
+    parser.add_argument("--max_initial_shells").scan<'i', int>().default_value(19);
     parser.add_argument("--shells_per_hit")
         .scan<'i', int>()
         .default_value(model::GAME_SHELL_ECONOMY.shells_per_hit);

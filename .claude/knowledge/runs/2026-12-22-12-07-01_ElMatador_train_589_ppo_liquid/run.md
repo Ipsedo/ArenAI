@@ -27,7 +27,7 @@
   more off, above 0.5 on 1.000; the 0.10 gap is attributed to neither lever (confounded, one seed). `ev=8372b4cf on=physics,action,episode,network,distribution,probe chk=3ca0f9db`
 - 2026-12-22 18:19, training stopped by the developer at index 127 658 after the early-stop condition; last save
   save_4 (108 k); no game match.
-- 2026-12-22 18:40, [measured] (`probes/save_3_fire_vs_hold.md`, offline on the save_3 exports, 10 shells for all,
+- 2026-12-22 18:30, [measured] (`probes/save_3_fire_vs_hold.md`, offline on the save_3 exports, 10 shells for all,
   game's spawn): discounted reward to the episode's end after an armed decision that fired minus one that held (the
   action is sampled), 20° or more off the target +0.001 ± 0.007 (side 550) and −0.014 ± 0.006 (side 1000), all armed
   −0.003 ± 0.007 / −0.007 ± 0.004; shuffled-label placebo −0.0003 ± 0.0072. 588 s3 / s5, same reading: 20° or more

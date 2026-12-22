@@ -1,6 +1,6 @@
 # 589 save_3 — what a shot earns against a held shell, read on the probe exports
 
-2026-12-22 18:40, offline reading of existing exports (no launch): 589 `save_3_side{550,1000}_sh10` (probe note
+2026-12-22 18:30, offline reading of existing exports (no launch): 589 `save_3_side{550,1000}_sh10` (probe note
 `save_3.md`), and as reference 588 `save_{3,5}_side550_built_32ep`, `save_5_side1000_built_32ep` (game's spawn,
 10 shells for all, 32 tanks, 32 episodes, sampled). Run 589 stopped by the developer at index 127 658 (18:19), after
 the early-stop condition; last save save_4.

@@ -41,8 +41,11 @@ Vocabulary, loops, instruments, reading discipline: `method.md`, beside this fil
    the first item of the launch question, with « stop if not met ». A probe shares the GPU with a
    running training: background, cost stated.
 6. **Report**: per candidate, established / within noise / undecided, with counts. A refuted
-   candidate leaves the next ones standing. While no chain has every link measured, the report
-   ends on the next measurement of the problem.
+   candidate leaves the next ones standing. A chain ends on a piece of the code or of the
+   formulation, taken apart: each of its parts at its limit value (`method.md`) on the exports at
+   hand, one table of what each carries of the symptom. A chain that stops on a measured quantity
+   is asked its next why. Until a chain ends so, every link measured, the report ends on the next
+   measurement of the problem.
 
 ## Testing a remedy
 
@@ -71,11 +74,13 @@ The remedy is the developer's: their idea, or the candidate they picked and rewo
 ## Ideas on command
 
 The developer asks for ideas (« je sèche », « des idées », « propose des solutions »): dispatch
-agent `idea-scout`. Its brief holds the objective in the game (the developer's criteria), every
-recorded symptom in the game's words, the facts measured on their mechanism, established and
-refuted, each with its figure (asked of the archivist first: facts about the agent and the world,
-never about a design), and the rules of the world (actions, sensors, episode, economy); it holds
-neither the current solution, nor the remedies tried, nor the developer's belief about the cause:
+agent `idea-scout`. It redesigns the piece the cause chain ends on, named in the brief by what it
+is for in the game; with no chain ended, the whole solution. Its brief holds the objective in the
+game (the developer's criteria), every recorded symptom in the game's words, the facts measured on
+their mechanism, established and refuted, each with its figure (asked of the archivist first:
+facts about the agent and the world, never about a design), and the rules of the world (actions,
+sensors, episode, economy, and the current solution outside the piece); it holds neither the
+current form of the piece, nor the remedies tried, nor the developer's belief about the cause:
 that belief is a hypothesis of its own, tested beside the candidates. Each candidate it returns then
 goes to the archivist, then to its removal test (`method.md`) on recorded exports when a script
 under 1 min can run it. The developer sees one figure per candidate, with the condition of the

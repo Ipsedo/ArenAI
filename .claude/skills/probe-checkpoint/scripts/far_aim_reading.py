@@ -7,6 +7,8 @@ import csv
 import statistics as st
 import sys
 
+from shot_export import shot_rows
+
 BUCKETS = [(0, 60), (60, 100), (100, 150), (150, 250), (250, 1e9)]
 ALIGNED_DEG = 5.0
 MIN_STEP = 10
@@ -35,7 +37,7 @@ def per_episode(values):
 
 def read(prefix):
     dec = rows(prefix + ".csv")
-    shots = rows(prefix + "_shots.csv")
+    shots = shot_rows(prefix + "_shots.csv")
     out = {}
     for b in BUCKETS:
         armed = {}
@@ -58,7 +60,7 @@ def read(prefix):
             f = fired.setdefault(s["episode"], [0, 0])
             f[0] += 1
             h = hits.setdefault(s["episode"], [0.0, 0])
-            h[0] += float(s["group_hits"]) / float(s["group_size"])
+            h[0] += float(s["hit"])
             h[1] += 1
             angles.append(float(s["fire_best_angle"]))
         out[b] = {

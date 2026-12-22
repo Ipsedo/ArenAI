@@ -223,18 +223,58 @@ TEST_F(RewardTest, MissedShellPaysNothing) {
             fire_detail = detail;
             fire_frame = i;
         }
-        if (detail.nb_landed_shells > 0) landed_detail = detail;
+        if (!detail.landed_shells.empty()) landed_detail = detail;
     }
 
     ASSERT_FALSE(shared_a->consume_has_hit()) << "shell should have missed the enemy tank";
     ASSERT_EQ(fire_frame, 0) << "the fired shell is reported on the fire frame";
     ASSERT_EQ(fire_detail.nb_fired_shells, 1);
-    ASSERT_EQ(landed_detail.nb_landed_shells, 1)
+    ASSERT_EQ(landed_detail.landed_shells.size(), 1)
         << "the shell tracker should have sampled a landed shell";
-    ASSERT_EQ(landed_detail.nb_hits, 0);
+    ASSERT_FALSE(landed_detail.landed_shells[0].has_hit);
+    ASSERT_GT(landed_detail.landed_shells[0].miss_distance, 0.f);
     ASSERT_FLOAT_EQ(landed_detail.hit, 0.f);
     ASSERT_FLOAT_EQ(landed_detail.kill, 0.f);
     ASSERT_FLOAT_EQ(total_reward, 0.f) << "the model's reward is the game's objective only";
+}
+
+TEST_F(RewardTest, LandedShellsCarryTheirFireRank) {
+    add_ground();
+    auto tank_a = tank_factory->make_enemy_tank(
+        file_reader, "tank_a", {0.f, 5.f, 0.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+    auto tank_b = tank_factory->make_enemy_tank(
+        file_reader, "tank_b", {15.f, 5.f, 30.f}, GAME_SHELL_ECONOMY, GROUND_FLOOR_Y);
+
+    for (int i = 0; i < 300; i++) engine->step(1.f / 60.f);
+
+    const std::shared_ptr<EnemyTank> shared_a(tank_a.release());
+    const std::shared_ptr<EnemyTank> shared_b(tank_b.release());
+
+    constexpr user_input fire_input{
+        .left_joystick = {.x = 0.f, .y = 0.f},
+        .right_joystick = {.x = 0.f, .y = 0.f},
+        .fire_button = {true}};
+
+    const std::vector tanks{shared_a, shared_b};
+
+    int nb_fired = 0;
+    std::vector<int> landed_ranks;
+    for (int i = 0; i < 240; i++) {
+        // second shot once the cooldown of the first has elapsed
+        if (i == 0 || i == 30)
+            for (const auto &ctrl: shared_a->get_controllers()) ctrl->apply_input(fire_input);
+
+        engine->step(1.f / 60.f);
+        shared_a->tick(tanks);
+
+        shared_a->get_reward();
+        const auto detail = shared_a->get_last_reward_detail();
+        nb_fired += detail.nb_fired_shells;
+        for (const auto &landed: detail.landed_shells) landed_ranks.push_back(landed.fire_rank);
+    }
+
+    ASSERT_EQ(nb_fired, 2);
+    ASSERT_EQ(landed_ranks, (std::vector{0, 1})) << "each landed shell names the shot it was";
 }
 
 TEST_F(RewardTest, HitPaysTheHealthFractionRemoved) {
@@ -266,7 +306,7 @@ TEST_F(RewardTest, HitPaysTheHealthFractionRemoved) {
         total_reward += shared_a->get_reward();
         const auto detail = shared_a->get_last_reward_detail();
         if (detail.nb_fired_shells > 0) fire_detail = detail;
-        if (detail.nb_landed_shells > 0) landed_detail = detail;
+        if (!detail.landed_shells.empty()) landed_detail = detail;
     }
 
     ASSERT_TRUE(shared_a->consume_has_hit()) << "shell should have hit the enemy tank";
@@ -280,8 +320,8 @@ TEST_F(RewardTest, HitPaysTheHealthFractionRemoved) {
             lost_fraction += 1.f - life->health_ratio();
     ASSERT_GT(lost_fraction, 0.f);
 
-    ASSERT_EQ(landed_detail.nb_landed_shells, 1);
-    ASSERT_EQ(landed_detail.nb_hits, 1);
+    ASSERT_EQ(landed_detail.landed_shells.size(), 1);
+    ASSERT_TRUE(landed_detail.landed_shells[0].has_hit);
     ASSERT_FLOAT_EQ(landed_detail.hit, DAMAGE_REWARD * lost_fraction);
     ASSERT_FLOAT_EQ(landed_detail.kill, 0.f) << "a single touch is not a kill";
     ASSERT_FLOAT_EQ(total_reward, landed_detail.hit);

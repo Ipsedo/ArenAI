@@ -18,7 +18,7 @@ def test_note_is_one_on_the_target_and_zero_behind_a_hill_or_when_dry():
 
 def test_shells_are_paid_at_their_landing_decision():
     d = pd.DataFrame(dict(episode=0, tank=[0, 0, 0, 1], step=[0, 1, 2, 2]))
-    shots = pd.DataFrame(dict(episode=0, tank=[0, 0, 1], land_step=[2, 2, 2], group_miss=[0.0, 8.0, np.nan]))
+    shots = pd.DataFrame(dict(episode=0, tank=[0, 0, 1], land_step=[2, 2, 2], miss=[0.0, 8.0, np.nan]))
     out = landing(d, shots, (8.0,))
     assert out.landed.tolist() == [0.0, 0.0, 2.0, 1.0]
     assert np.allclose(out.g8, [0.0, 0.0, 1.0 + np.exp(-0.5), 0.0])

@@ -19,8 +19,7 @@ def decisions(shells_by_tank):
 
 
 def shots(fire_steps, hits):
-    return pd.DataFrame({"episode": 0, "fire_step": fire_steps, "group_size": 1,
-                         "group_hits": hits, "fire_best_angle": 3.0})
+    return pd.DataFrame({"episode": 0, "fire_step": fire_steps, "hit": hits, "fire_best_angle": 3.0})
 
 
 def test_first_empty_step_is_nan_for_a_tank_that_never_empties():

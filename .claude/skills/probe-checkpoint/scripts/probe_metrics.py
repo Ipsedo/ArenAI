@@ -4,6 +4,8 @@ import random
 import statistics as st
 from collections import defaultdict
 
+from shot_export import shot_rows
+
 ALIGNED_DEG = 5.0
 OFF_AXIS_DEG = 20.0
 CLOSE_M = 40.0
@@ -14,15 +16,19 @@ ANGLE_BINS = [(0, 2), (2, 5), (5, 10), (10, 20), (20, 45), (45, 180)]
 SHOT_BINS = [(0, 5), (5, 20), (20, 180)]
 
 
+def numbers(rows):
+    out = []
+    for r in rows:
+        try:
+            out.append({k: float(v) for k, v in r.items()})
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 def load(path):
     with open(path) as f:
-        rows = []
-        for r in csv.DictReader(f, delimiter=";"):
-            try:
-                rows.append({k: float(v) for k, v in r.items()})
-            except (TypeError, ValueError):
-                continue
-        return rows
+        return numbers(csv.DictReader(f, delimiter=";"))
 
 
 def mean(xs):
@@ -63,7 +69,7 @@ def analyze(decisions_path, step_seconds):
     rows = load(decisions_path)
     shots_path = decisions_path.replace(".csv", "_shots.csv")
     try:
-        shots = load(shots_path)
+        shots = numbers(shot_rows(shots_path))
     except FileNotFoundError:
         shots = []
 
@@ -176,12 +182,11 @@ def analyze(decisions_path, step_seconds):
     fired = sum(r["fire"] > 0.5 and r["can_fire"] > 0.5 for r in rows)
     out["shots"] = {"fired": fired, "per_tank_second": ratio(fired, len(rows) * step_seconds)}
     if shots:
-        # one row per landed shell, carrying its whole group's size and hits
-        hits = lambda sub: sum(s["group_hits"] / s["group_size"] for s in sub)
+        hits = lambda sub: sum(s["hit"] for s in sub)
         n = len(shots)
         out["shots"].update({
             "landed": n, "hit_per_shell": ratio(hits(shots), n),
-            "miss_m_p50": quantile([s["group_miss"] for s in shots], 0.5),
+            "miss_m_p50": quantile([s["miss"] for s in shots], 0.5),
         })
         bins = {}
         for lo, hi in SHOT_BINS:

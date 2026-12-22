@@ -5,12 +5,13 @@ Needs <prefix>.csv (decisions with positions) and <prefix>_shots.csv. Shots whos
 e_el = fire_pitch + drop(d) in deg, drop = atan(g d / 2 v^2): > 0 gun too low, < 0 gun too high.
 """
 import sys, numpy as np, pandas as pd
+from probe_shots import read_shots
 G, V, DT = 9.8, 250.0, 0.1
 BANDS = ((0, 60), (60, 100), (100, 150), (150, 400))
 frames = []
 for k, pre in enumerate(sys.argv[1:]):
     d = pd.read_csv(pre+".csv", sep=";", usecols=["episode","step","tank","position_x","position_z","p_zoom","canon_elevation","chassis_pitch","chassis_roll","sigma_canon_y","mu_canon_y","act_canon_y"])
-    s = pd.read_csv(pre+"_shots.csv", sep=";")
+    s = read_shots(pre+"_shots.csv")
     d["episode"] += 1000*k; s["episode"] += 1000*k
     pos = d.set_index(["episode","step","tank"])[["position_x","position_z"]]
     def vel(ep, st, tk):
@@ -36,7 +37,6 @@ for k, pre in enumerate(sys.argv[1:]):
     s = s.merge(d.rename(columns={"step": "fire_step"}), on=["episode","fire_step","tank"], how="left")
     frames.append(s)
 s = pd.concat(frames)
-s["hit"] = s.group_hits/s.group_size
 s["drop_deg"] = np.degrees(np.arctan(G*s.fire_distance/(2*V*V)))
 s["e_el"] = s.fire_pitch+s.drop_deg
 near = s[(s.fire_best_distance-s.fire_distance).abs() < 1]

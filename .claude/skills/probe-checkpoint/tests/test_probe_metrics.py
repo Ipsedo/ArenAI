@@ -16,8 +16,7 @@ DECISION = {
     "sigma_canon_x": 0.1, "sigma_canon_y": 0.1,
 }
 SHOT = {
-    "episode": 0, "tank": 0, "fire_best_angle": 90, "fire_best_distance": 50,
-    "group_size": 1, "group_hits": 0, "group_miss": 0,
+    "episode": 0, "tank": 0, "fire_best_angle": 90, "fire_best_distance": 50, "hit": 0, "miss": 0,
 }
 
 
@@ -310,11 +309,11 @@ def test_fired_counts_fire_with_can_fire_on_every_step(tmp_path):
 
 
 SHOT_ROWS = [
-    {"fire_best_angle": 4.99, "fire_best_distance": 39.0, "group_hits": 1, "group_miss": 0.0},
-    {"fire_best_angle": 0.0, "fire_best_distance": 40.0, "group_hits": 1, "group_miss": 2.0},
-    {"fire_best_angle": 5.0, "fire_best_distance": 10.0, "group_hits": 0, "group_miss": 10.0},
-    {"fire_best_angle": 19.9, "fire_best_distance": 10.0, "group_hits": 1, "group_miss": 4.0},
-    {"fire_best_angle": 20.0, "fire_best_distance": 10.0, "group_hits": 0, "group_miss": 30.0},
+    {"fire_best_angle": 4.99, "fire_best_distance": 39.0, "hit": 1, "miss": 0.0},
+    {"fire_best_angle": 0.0, "fire_best_distance": 40.0, "hit": 1, "miss": 2.0},
+    {"fire_best_angle": 5.0, "fire_best_distance": 10.0, "hit": 0, "miss": 10.0},
+    {"fire_best_angle": 19.9, "fire_best_distance": 10.0, "hit": 1, "miss": 4.0},
+    {"fire_best_angle": 20.0, "fire_best_distance": 10.0, "hit": 0, "miss": 30.0},
 ]
 SHOT_DECISIONS = [
     {"best_angle": 1.0}, {"best_angle": 30.0}, {"best_angle": 40.0}, {"best_angle": 50.0},
@@ -322,7 +321,7 @@ SHOT_DECISIONS = [
 ]
 
 
-def test_hit_per_shell_and_shot_buckets_with_single_shell_groups(tmp_path):
+def test_hit_per_shell_and_shot_buckets(tmp_path):
     s = analyze(tmp_path, SHOT_DECISIONS, SHOT_ROWS)["shots"]
     assert s["landed"] == 5
     assert s["hit_per_shell"] == pytest.approx(3 / 5)
@@ -338,19 +337,19 @@ def test_hit_per_shell_and_shot_buckets_with_single_shell_groups(tmp_path):
     assert s["aligned_close_share"] == pytest.approx(1 / 5)
 
 
-def test_multi_shell_group_counts_each_shell_once_and_shares_its_hits(tmp_path):
-    pair = {"group_size": 2, "group_hits": 1, "fire_best_distance": 10.0}
+def test_a_hit_counts_in_the_bucket_of_the_shell_that_made_it(tmp_path):
+    # two shells landing on one decision, fired at 2 and 30 deg: the hit is the aligned one's
     rows = [
-        {"fire_best_angle": 1.0, "group_hits": 1},
-        {**pair, "fire_best_angle": 2.0},
-        {**pair, "fire_best_angle": 30.0},
+        {"fire_best_angle": 1.0, "hit": 1},
+        {"fire_best_angle": 2.0, "fire_best_distance": 10.0, "hit": 1},
+        {"fire_best_angle": 30.0, "fire_best_distance": 10.0, "hit": 0},
     ]
     s = analyze(tmp_path, SHOT_DECISIONS, rows)["shots"]
     assert s["landed"] == 3
     assert s["hit_per_shell"] == pytest.approx(2 / 3)
     assert s["by_angle"]["0-5"]["share"] == pytest.approx(2 / 3)
-    assert s["by_angle"]["0-5"]["hit_per_shell"] == pytest.approx(1.5 / 2)
-    assert s["by_angle"]["20-180"]["hit_per_shell"] == pytest.approx(0.5)
+    assert s["by_angle"]["0-5"]["hit_per_shell"] == 1.0
+    assert s["by_angle"]["20-180"]["hit_per_shell"] == 0.0
     assert s["aligned_close_share"] == pytest.approx(1 / 3)
 
 
@@ -374,6 +373,13 @@ def test_empty_shot_bucket_has_zero_share_and_nan_hit_rate(tmp_path):
 def test_shots_file_without_rows_is_read_as_no_shot(tmp_path):
     s = analyze(tmp_path, SHOT_DECISIONS, [])["shots"]
     assert "hit_per_shell" not in s
+
+
+def test_shots_file_without_hit_column_is_refused(tmp_path):
+    write_csv(tmp_path / "save_1_side550.csv", DECISION, SHOT_DECISIONS)
+    write_csv(tmp_path / "save_1_side550_shots.csv", {"fire_best_angle": 1.0, "fire_best_distance": 10.0}, [{}])
+    with pytest.raises(SystemExit, match="no `hit` column"):
+        pm.analyze(str(tmp_path / "save_1_side550.csv"), 0.1)
 
 
 # headline

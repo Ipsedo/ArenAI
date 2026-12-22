@@ -47,6 +47,15 @@ namespace arenai::model {
         virtual std::shared_ptr<Item> get_canon() const = 0;
     };
 
+    // a shell of the tank whose flight ended
+    struct LandedShell {
+        // rank among the shells its tank fired, 0 the first
+        int fire_rank;
+        // closest distance to an enemy over the flight (m)
+        float miss_distance;
+        bool has_hit;
+    };
+
     struct RewardDetail {
         float hit = 0.f;
         float kill = 0.f;
@@ -54,9 +63,7 @@ namespace arenai::model {
         float death = 0.f;
 
         int nb_fired_shells = 0;
-        int nb_landed_shells = 0;
-        int nb_hits = 0;
-        float sum_miss_distance = 0.f;
+        std::vector<LandedShell> landed_shells;
     };
 
     class EnemyTank : virtual public Tank {

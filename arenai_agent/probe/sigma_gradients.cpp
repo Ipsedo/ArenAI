@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <deque>
 #include <filesystem>
 #include <fstream>
@@ -239,7 +240,8 @@ int main(const int argc, char **argv) {
                     << geometry.canon_heading * to_degrees << ';'
                     << geometry.chassis_heading * to_degrees << ';'
                     << geometry.turret_yaw * to_degrees << ';' << detail.nb_fired_shells << ';'
-                    << detail.nb_landed_shells << ';' << detail.nb_hits;
+                    << detail.landed_shells.size() << ';'
+                    << std::ranges::count_if(detail.landed_shells, &model::LandedShell::has_hit);
                 for (const auto &acc: {mu_acc, sigma_acc, u_acc, pg_acc, h_acc})
                     for (int64_t a = 0; a < static_cast<int64_t>(names.size()); a++)
                         csv << ';' << acc[r][a];

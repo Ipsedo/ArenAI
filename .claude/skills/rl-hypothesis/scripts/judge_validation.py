@@ -15,7 +15,7 @@ Exports, credit and rule of `dense_candidates_replay.py` (side 500 saves 9 / 19 
              closest approach, normal of sd 10 deg x distance, path clear of the terrain (`bff34760`)
                                                                                       561 better than 557 (0.28 vs 0.57)
    574     : sum over landed shells of R(m) + k + b + x, R(m) = bell(m, 2) - 0.1 (1 - bell(m, 15)), m the shell's
-             passing distance (`group_miss`)                                          0.04 at save_20, best
+             passing distance (`miss`)                                                0.04 at save_20, best
    575     : h + k + b + x + sum over landed shells of R(m) + 0.01 R(v) while alive, v = min over enemies in sight of
              range x angle between the gun and the launch direction to j, no lead, infinite when none (`abdbde2a`)
                                                                                       0.65 at save_11, worst
@@ -29,10 +29,10 @@ import argparse
 import math
 
 import numpy as np
-import pandas as pd
 
 from dense_candidates_replay import EXPORTS, SIGHT_SAMPLES, cells, credits, frame, load, velocities
 from muzzle_shot_removal import CHASSIS_HEIGHT, KEY, PIVOT_HEIGHT, gun_axis
+from probe_shots import read_shots
 from replacement_reward_replay import backward_sum
 from weighted_potential_replay import EYE_ABOVE_PIVOT, G, SPEED, Ground, low_elevation
 
@@ -67,8 +67,8 @@ def corrected_lay(d, end):
 
 
 def landed_reward(d, shots):
-    s = shots[shots.group_miss.notna()].copy()
-    s["pay"] = bell(s.group_miss, 2.0) - 0.1 * (1 - bell(s.group_miss, 15.0))
+    s = shots[shots.miss.notna()].copy()
+    s["pay"] = bell(s.miss, 2.0) - 0.1 * (1 - bell(s.miss, 15.0))
     per = s.rename(columns={"land_step": "step"}).groupby(KEY + ["step"]).pay.sum().reset_index()
     return d[KEY + ["step"]].merge(per, on=KEY + ["step"], how="left").pay.fillna(0).values
 
@@ -209,7 +209,7 @@ def main():
             c = [credits(backward_sum(r, dec, end), {cell: (z, m)}, lives, parities)[cell]
                  for r, dec in ((oracle, 0.0), (oracle, decay), (run, decay))]
             print(f"  {cell:<16}" + "".join(f"{fmt(x):>18}" for x in c) + f"   n {int(m.sum())}")
-        rewards, v_miss, phi = rebuilt_rewards(d, pd.read_csv(path + "_shots.csv", sep=";"), ground, run, args.gamma, end)
+        rewards, v_miss, phi = rebuilt_rewards(d, read_shots(path + "_shots.csv"), ground, run, args.gamma, end)
         print(f"  575 virtual miss: in sight {np.isfinite(v_miss).mean():.2f}, median {np.median(v_miss[np.isfinite(v_miss)]):.1f} m;"
               f"  561 Phi: mean {phi.mean():.4f}, > 0.01 on {(phi > 0.01).mean():.2f}")
         cs = {f: cells(d, end)[f] for f in FIRE}

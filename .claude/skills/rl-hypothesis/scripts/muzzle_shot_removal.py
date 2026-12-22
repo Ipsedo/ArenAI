@@ -24,6 +24,7 @@ import argparse
 import numpy as np
 import pandas as pd
 
+from probe_shots import read_shots
 from replacement_reward_replay import backward_sum, cluster_t
 from weighted_potential_replay import G, SPEED, Ground
 
@@ -113,8 +114,7 @@ def virtual_shell(d, ground):
 def load(prefix):
     d = pd.read_csv(prefix + ".csv", sep=";")
     r = pd.read_csv(prefix + "_rewards.csv", sep=";", usecols=["episode", "step", "tank", "reward", "done", "truncated"])
-    s = pd.read_csv(prefix + "_shots.csv", sep=";")
-    s["hit"] = s.group_hits / s.group_size
+    s = read_shots(prefix + "_shots.csv")
     d = d.merge(r, on=["episode", "step", "tank"], how="left").sort_values(KEY + ["step"]).reset_index(drop=True)
     fired = s.groupby(KEY + ["fire_step"]).size().rename("fired").reset_index().rename(columns={"fire_step": "step"})
     hits = s.groupby(KEY + ["land_step"]).hit.sum().rename("hits").reset_index().rename(columns={"land_step": "step"})
@@ -150,8 +150,9 @@ def geometry_q(d, s, ground):
     opposite = np.nanmedian(np.abs((bearing + yaw + 180) % 360 - 180))
     print(f"  known answers: rebuilt gun elevation - exported, p95 |.| {np.percentile(np.abs(gap), 95):.3f} deg;"
           f" rebuilt bearing of the nearest - exported yaw, median |.| {min(same, opposite):.2f} deg")
-    s = s.merge(d[KEY + ["step", "miss", "blocked", "miss_band"]].rename(columns={"step": "fire_step"}),
-                on=KEY + ["fire_step"], how="left").dropna(subset=["miss_band"])
+    # the shell's `miss` becomes the passing distance of the virtual shell of its fire decision
+    virtual = d[KEY + ["step", "miss", "blocked", "miss_band"]].rename(columns={"step": "fire_step"})
+    s = s.drop(columns="miss").merge(virtual, on=KEY + ["fire_step"], how="left").dropna(subset=["miss_band"])
     held_out_q(d, s, ["miss_band", "blocked"])
     clear = s[s.blocked == 0]
     print(f"  q against the real shells: held-out AUC {auc(s.q.values, (s.hit >= 0.5).values):.3f};"

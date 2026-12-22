@@ -121,9 +121,9 @@ namespace arenai::agent {
                     reward_details[i].received += detail.received;
                     reward_details[i].death += detail.death;
                     reward_details[i].nb_fired_shells += detail.nb_fired_shells;
-                    reward_details[i].nb_landed_shells += detail.nb_landed_shells;
-                    reward_details[i].nb_hits += detail.nb_hits;
-                    reward_details[i].sum_miss_distance += detail.sum_miss_distance;
+                    reward_details[i].landed_shells.insert(
+                        reward_details[i].landed_shells.end(), detail.landed_shells.begin(),
+                        detail.landed_shells.end());
 
                     if (has_hit) {
                         nb_hits_per_tanks[i]++;
@@ -200,9 +200,13 @@ namespace arenai::agent {
                 reward_hit_metric->add(HIT_REWARD_SCALE * detail.hit);
                 reward_received_metric->add(RECEIVED_REWARD_SCALE * detail.received);
 
-                if (detail.nb_landed_shells > 0)
+                if (!detail.landed_shells.empty()) {
+                    float sum_miss_distance = 0.f;
+                    for (const auto &landed: detail.landed_shells)
+                        sum_miss_distance += landed.miss_distance;
                     miss_distance_metric->add(
-                        detail.sum_miss_distance / static_cast<float>(detail.nb_landed_shells));
+                        sum_miss_distance / static_cast<float>(detail.landed_shells.size()));
+                }
 
                 if (done[i])
                     episode_step_mean_nb_metric->add(

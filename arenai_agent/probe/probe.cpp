@@ -1,6 +1,5 @@
 #include <algorithm>
 #include <cmath>
-#include <deque>
 #include <filesystem>
 #include <fstream>
 #include <functional>
@@ -396,7 +395,7 @@ int main(const int argc, char **argv) {
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
         << "episode;tank;fire_step;land_step;fire_best_angle;fire_best_distance;fire_distance;"
-           "fire_yaw;fire_pitch;shells_at_fire;group_size;group_hits;group_miss\n";
+           "fire_yaw;fire_pitch;shells_at_fire;hit;miss\n";
 
     std::ofstream rewards_csv(output.parent_path() / (output.stem().string() + "_rewards.csv"));
     std::ofstream jumps_csv;
@@ -425,7 +424,8 @@ int main(const int argc, char **argv) {
         panoramas_out.open(panoramas_path, std::ios::binary);
     constexpr float frames_half_yaw = 39.5f * std::numbers::pi_v<float> / 180.f;
 
-    struct PendingShot {
+    // a shell at its fire decision
+    struct FiredShot {
         int step;
         AimGeometry geometry;
         float shells;
@@ -450,7 +450,8 @@ int main(const int argc, char **argv) {
         float episode_kills = 0.f;
         int episode_hits = 0, episode_fired = 0;
         auto slow_mu_canon_x = torch::zeros({nb_tanks});
-        std::vector<std::deque<PendingShot>> pending(nb_tanks);
+        // per tank, its shots in fire order: the index is the shell's fire rank
+        std::vector<std::vector<FiredShot>> shots(nb_tanks);
         // held yaw jump of one tank in four: degrees left to turn, signed command
         std::vector<float> jump_left(nb_tanks, 0.f), jump_command(nb_tanks, 0.f);
         // state-dependent canon noise: weights [tanks, features, 2] redrawn every sde_every decisions
@@ -784,9 +785,6 @@ int main(const int argc, char **argv) {
                         reinterpret_cast<const char *>(panoramas[i].data_ptr<uint8_t>()),
                         panoramas[i].numel());
                 }
-
-                if (mask_acc[i][0] > 0.5f && disc_acc[i][0] > 0.5f)
-                    pending[i].push_back({step, geometry[i], shells_ratio[i]});
             }
 
             const auto steps = env->step(
@@ -806,28 +804,27 @@ int main(const int argc, char **argv) {
                             << ';' << step_truncateds[i].item<float>() << ';' << details[i].hit
                             << ';' << details[i].kill << ';' << details[i].received << ';'
                             << details[i].death << ';' << details[i].nb_fired_shells << ';'
-                            << details[i].nb_hits << '\n';
+                            << std::ranges::count_if(
+                                   details[i].landed_shells, &model::LandedShell::has_hit)
+                            << '\n';
 
             for (int i = 0; i < nb_tanks; i++) {
                 episode_kills += details[i].kill;
-                episode_hits += details[i].nb_hits;
                 episode_fired += details[i].nb_fired_shells;
 
-                const int landed = details[i].nb_landed_shells;
-                if (landed == 0) continue;
+                for (int k = 0; k < details[i].nb_fired_shells; k++)
+                    shots[i].push_back({step, geometry[i], shells_ratio[i]});
 
-                const int hits = details[i].nb_hits;
-                const float miss = details[i].sum_miss_distance / static_cast<float>(landed);
+                for (const auto &landed: details[i].landed_shells) {
+                    episode_hits += landed.has_hit ? 1 : 0;
 
-                for (int k = 0; k < landed && !pending[i].empty(); k++) {
-                    const auto &shot = pending[i].front();
+                    const auto &shot = shots[i].at(landed.fire_rank);
                     shots_csv << episode << ';' << i << ';' << shot.step << ';' << step << ';'
                               << shot.geometry.best_angle * to_degrees << ';'
                               << shot.geometry.best_distance << ';' << shot.geometry.distance << ';'
                               << shot.geometry.yaw * to_degrees << ';'
                               << shot.geometry.pitch * to_degrees << ';' << shot.shells << ';'
-                              << landed << ';' << hits << ';' << miss << '\n';
-                    pending[i].pop_front();
+                              << (landed.has_hit ? 1 : 0) << ';' << landed.miss_distance << '\n';
                 }
             }
             step++;

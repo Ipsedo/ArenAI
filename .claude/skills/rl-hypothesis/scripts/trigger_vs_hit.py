@@ -5,14 +5,14 @@ Needs <prefix>.csv and <prefix>_shots.csv. A: p_fire vs hit/shell by (target dis
 B: net shells per shot at 2 shells per hit. C: gun motion over the fire decision.
 """
 import sys, numpy as np, pandas as pd
+from probe_shots import read_shots
 pres = sys.argv[1:]
 D, S = [], []
 for k, pre in enumerate(pres):
     d = pd.read_csv(pre+".csv", sep=";", usecols=["episode","step","tank","distance","yaw","pitch","best_angle","best_distance","can_fire","shells","p_fire","fire","act_canon_x","act_canon_y","mu_canon_x","mu_canon_y"])
-    s = pd.read_csv(pre+"_shots.csv", sep=";"); d["episode"] += 1000*k; s["episode"] += 1000*k
+    s = read_shots(pre+"_shots.csv"); d["episode"] += 1000*k; s["episode"] += 1000*k
     D.append(d); S.append(s)
 d = pd.concat(D).sort_values(["episode","tank","step"]).reset_index(drop=True); s = pd.concat(S)
-s["hit"] = s.group_hits/s.group_size
 arm = (d.can_fire > 0) & (d.shells > 0) & (d.step >= 10) & (d.distance > 0)
 DB = ((0, 60), (60, 100), (100, 150), (150, 250)); AB = ((0, 0.5), (0.5, 1), (1, 2), (2, 5), (5, 180))
 print("A. cell = distance of best-aligned target x its angle: p_fire (armed decisions) | hit/shell (shots) | n shots")

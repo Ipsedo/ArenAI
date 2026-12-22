@@ -8,15 +8,15 @@ Also the straight eye-to-eye sight line (pivot + 1.5 m on both tanks), as the ai
 """
 import sys, numpy as np, pandas as pd
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
+from probe_shots import read_shots
 from weighted_potential_replay import Ground, low_elevation, SPEED, G
 H_PIVOT, H_CHASSIS, EYE = 4.5, 2.5, 1.5
 ground = Ground(sys.argv[1])
 BANDS = ((0, 60), (60, 100), (100, 150), (150, 250))
 for pre in sys.argv[2:]:
     d = pd.read_csv(pre+".csv", sep=";", usecols=["episode","step","tank","position_x","position_z"])
-    s = pd.read_csv(pre+"_shots.csv", sep=";")
+    s = read_shots(pre+"_shots.csv")
     s = s[(s.fire_best_distance-s.fire_distance).abs() < 1].copy()
-    s["hit"] = s.group_hits/s.group_size
     by = {k: g for k, g in d.groupby(["episode","step"])}
     clear, sight, flight = [], [], []
     for r in s.itertuples():

@@ -25,6 +25,7 @@ import numpy as np
 from dense_candidates_replay import EXPORTS, KNOWN, cells, credits, frame, known_answer, load
 from judge_validation import corrected_lay
 from muzzle_shot_removal import KEY, gun_axis
+from probe_shots import read_shots
 from replacement_reward_replay import backward_sum
 
 import pandas as pd
@@ -45,7 +46,7 @@ def redistributed(d, shots, base, window, flat=False, share=1.0):
     _, end, _, _ = frame(d)
     life = np.concatenate([[0], np.cumsum(end[:-1].astype(int))])
     row = pd.Series(np.arange(len(d)), index=pd.MultiIndex.from_frame(d[KEY + ["step"]]))
-    s = shots[shots.group_hits > 0]
+    s = shots[shots.hit > 0]
     f_rows = row.reindex(pd.MultiIndex.from_frame(s[KEY + ["fire_step"]])).values
     l_rows = row.reindex(pd.MultiIndex.from_frame(s[KEY + ["land_step"]])).values
     ok = ~np.isnan(f_rows) & ~np.isnan(l_rows)
@@ -128,8 +129,8 @@ def main():
         path = f"{args.probes}/{prefix}"
         d = load(path)
         _, end, lives, parities = frame(d)
-        r_a, (n, kept, moved, e0, ys, lost) = redistributed(d, pd.read_csv(path + "_shots.csv", sep=";"), d.reward.values,
-                                                            args.window, args.flat)
+        r_a, (n, kept, moved, e0, ys, lost) = redistributed(d, read_shots(path + "_shots.csv"), d.reward.values, args.window,
+                                                            args.flat)
         err = d.yaw.abs().values / 180.0
         oracle = -np.where(end, err, np.r_[err[1:], 0.0])
         cs = cells(d, end)

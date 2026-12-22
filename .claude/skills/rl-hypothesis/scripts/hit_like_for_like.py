@@ -13,6 +13,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, __file__.rsplit("/", 1)[0])
+from probe_shots import read_shots  # noqa: E402
 from weighted_potential_replay import SPEED, G, Ground, low_elevation  # noqa: E402
 
 H_PIVOT, H_CHASSIS = 4.5, 2.5
@@ -22,9 +23,8 @@ BANDS = ((0, 60), (60, 100), (100, 150), (150, 250))
 def report(prefix, ground):
     cols = ["episode", "step", "tank", "position_x", "position_z", "act_canon_x", "act_canon_y"]
     d = pd.read_csv(prefix + ".csv", sep=";", usecols=cols).sort_values(["episode", "step", "tank"]).reset_index(drop=True)
-    s = pd.read_csv(prefix + "_shots.csv", sep=";")
+    s = read_shots(prefix + "_shots.csv")
     s = s[(s.fire_best_distance - s.fire_distance).abs() < 1].copy()
-    s["hit"] = s.group_hits / s.group_size
     s["el"] = s.fire_pitch + np.degrees(np.arctan(G * s.fire_distance / (2 * SPEED**2)))
     idx = d.groupby(["episode", "step"]).indices
     px, pz, tk = d.position_x.values, d.position_z.values, d.tank.values

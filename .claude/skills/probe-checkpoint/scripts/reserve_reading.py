@@ -4,6 +4,8 @@ import math
 
 import pandas as pd
 
+from shot_export import read_shots
+
 STEP_SECONDS = 0.1
 FIRED_BY = (1, 2, 3, 5, 10, 20, 30)
 EMPTIED_BY = (3, 5, 10, 20, 30)
@@ -31,7 +33,7 @@ def episode_reading(decisions, shots):
     for t in (10, 30):
         alive = decisions[decisions.step == steps(t)]
         out[f"dry among tanks alive at {t} s"] = (alive.shells <= 0).mean() if len(alive) else math.nan
-    out["hit / shell"] = (shots.group_hits / shots.group_size).sum() / max(len(shots), 1)
+    out["hit / shell"] = shots.hit.sum() / max(len(shots), 1)
     out["shots fired >= 20 deg off axis"] = (shots.fire_best_angle >= 20).mean()
     out["shots fired < 5 deg"] = (shots.fire_best_angle < 5).mean()
     armed = decisions[(decisions.can_fire > 0) & (decisions.shells > 0) & (decisions.step >= 10)]
@@ -45,7 +47,7 @@ def episode_reading(decisions, shots):
 
 def export_reading(prefix):
     decisions = pd.read_csv(prefix + ".csv", sep=";", usecols=DECISION_COLUMNS)
-    shots = pd.read_csv(prefix + "_shots.csv", sep=";")
+    shots = read_shots(prefix + "_shots.csv")
     episodes = sorted(decisions.episode.unique())
     rows = pd.DataFrame([
         episode_reading(decisions[decisions.episode == e], shots[shots.episode == e])

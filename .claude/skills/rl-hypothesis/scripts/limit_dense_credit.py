@@ -17,6 +17,8 @@ import argparse
 import numpy as np
 import pandas as pd
 
+from probe_shots import read_shots
+
 DIST = ((0, 60), (60, 100), (100, 150), (150, 250))
 YAW = (0, 1, 2, 3, 5, 10, 30, 181)
 
@@ -53,8 +55,7 @@ def hit_table(shots):
     s = shots.copy()
     s["b"] = s.fire_distance.map(band)
     s["y"] = np.digitize(s.fire_yaw.abs(), YAW) - 1
-    s["h"] = s.group_hits / s.group_size
-    t = s[s.b >= 0].groupby(["b", "y"]).h.agg(["mean", "size"])
+    t = s[s.b >= 0].groupby(["b", "y"]).hit.agg(["mean", "size"])
     table = np.zeros((len(DIST), len(YAW) - 1))
     for (b, y), row in t.iterrows():
         table[b, y] = row["mean"] if row["size"] >= 20 else np.nan
@@ -76,7 +77,7 @@ def load(prefix, gamma, lam):
     except FileNotFoundError:
         d["reward"], d["done"], d["truncated"] = np.nan, 0, 0
     d = d.sort_values(["episode", "tank", "step"]).reset_index(drop=True)
-    shots = pd.read_csv(prefix + "_shots.csv", sep=";")
+    shots = read_shots(prefix + "_shots.csv")
     table = hit_table(shots)
 
     nxt = d.groupby(["episode", "tank"]).shift(-1)

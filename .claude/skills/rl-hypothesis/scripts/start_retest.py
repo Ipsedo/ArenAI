@@ -16,11 +16,11 @@ import importlib
 import sys
 
 import numpy as np
-import pandas as pd
 
 from dense_candidates_replay import KEY, cells, credits, frame, load, passes, velocities
 from muzzle_shot_removal import table_q
 from potential_placement_critic_replay import sigma_r
+from probe_shots import read_shots
 from replacement_reward_replay import backward_sum
 from weighted_potential_replay import Ground
 
@@ -59,9 +59,7 @@ def load_start(prefix):
     d = load(prefix)
     d[["fired", "hits"]] = d[["fired", "hits"]].fillna(0)
     velocities(d)
-    s = pd.read_csv(prefix + "_shots.csv", sep=";")
-    s["hit"] = s.group_hits / s.group_size
-    return d, s
+    return d, read_shots(prefix + "_shots.csv")
 
 
 def event_coefficients(d):

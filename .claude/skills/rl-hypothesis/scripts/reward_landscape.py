@@ -9,6 +9,8 @@ import argparse
 import numpy as np
 import pandas as pd
 
+from probe_shots import read_shots
+
 DIST_EDGES = [0, 50, 100, 200, 400, 1e9]
 DIST_NAMES = ["<50", "50-100", "100-200", "200-400", ">400"]
 ANGLE_EDGES = [0, 3, 10, 30, 181]
@@ -19,7 +21,7 @@ MAX_SHELLS = 30
 def load(prefix):
     dec = pd.read_csv(prefix + ".csv", sep=";")
     rew = pd.read_csv(prefix + "_rewards.csv", sep=";")
-    shots = pd.read_csv(prefix + "_shots.csv", sep=";")
+    shots = read_shots(prefix + "_shots.csv")
     return dec, rew, shots
 
 
@@ -117,14 +119,14 @@ def delays(shots, gamma, lam):
         b = s[s["band"] == band]
         if len(b) == 0:
             continue
-        shells = b["group_size"].sum()
+        shells = len(b)
         al = b[b["aligned"]]
         off = b[~b["aligned"]]
         print(
-            f"{band:9s} {shells:7d} {shells / s['group_size'].sum():6.2f} "
-            f"{al['group_size'].sum() / shells:8.2f} {b['group_hits'].sum() / shells:9.3f} "
-            f"{al['group_hits'].sum() / max(1, al['group_size'].sum()):7.3f} "
-            f"{off['group_hits'].sum() / max(1, off['group_size'].sum()):8.3f} "
+            f"{band:9s} {shells:7d} {shells / len(s):6.2f} "
+            f"{len(al) / shells:8.2f} {b['hit'].sum() / shells:9.3f} "
+            f"{al['hit'].sum() / max(1, len(al)):7.3f} "
+            f"{off['hit'].sum() / max(1, len(off)):8.3f} "
             f"{b['delay'].median():9.0f} {b['delay'].quantile(0.9):5.0f} {b['credit'].mean():7.2f}"
         )
     return s
@@ -193,7 +195,7 @@ def shell_price(m, shots_with_bands):
     slope_g = np.polyfit(low["n_shells"], low["g_disc"], 1)[0]
     slope_v = np.polyfit(low["n_shells"], low["value"], 1)[0]
     emptied = m[refills(m)]
-    hits = shots_with_bands["group_hits"].sum()
+    hits = shots_with_bands["hit"].sum()
     own = m.loc[(m["reward"] > 0), "reward"].sum()
     r_hit = own / max(1, hits)
     print(f"slope per shell on 1-12 shells: return-to-go {slope_g:+.4f}, critic V {slope_v:+.4f}")

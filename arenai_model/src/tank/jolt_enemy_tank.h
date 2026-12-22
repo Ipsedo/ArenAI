@@ -12,6 +12,7 @@ namespace arenai::model {
 
     struct TrackedShell {
         std::weak_ptr<ShellItem> shell;
+        int fire_rank;
 
         glm::vec3 last_shell_pos;
         float min_distance;
@@ -99,6 +100,7 @@ namespace arenai::model {
 
         mutable RewardDetail last_reward_detail;
         std::vector<TrackedShell> tracked_shells;
+        int next_fire_rank;
 
         // shells fired since the last get_reward(), reported there once
         mutable int nb_fired_to_pay;

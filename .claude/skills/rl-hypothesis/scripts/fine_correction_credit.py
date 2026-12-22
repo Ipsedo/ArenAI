@@ -22,6 +22,8 @@ import numpy as np
 import pandas as pd
 import torch
 
+from probe_shots import read_shots
+
 GAMMA, LAM = 0.998, 0.95
 SPEED, GRAVITY = 250.0, 9.8
 BANDS = ((0, 60), (60, 100), (100, 150))
@@ -68,9 +70,8 @@ def main():
           f"sigma_R {sigma_r:.3f}, sd on armed: events E {events[armed].std():.4f}, GAE {gae[armed].std():.4f}, shaping F {shaping[armed].std():.5f}")
 
     # A
-    s = pd.read_csv(pre + "_shots.csv", sep=";")
+    s = read_shots(pre + "_shots.csv")
     s = s[(s.fire_best_distance - s.fire_distance).abs() < 1].copy()
-    s["hit"] = s.group_hits / s.group_size
     s["elevation"] = s.fire_pitch + np.degrees(np.arctan(GRAVITY * s.fire_distance / (2 * SPEED**2)))
     after = pd.DataFrame({"episode": d.episode, "tank": d.tank, "fire_step": d.step, "yaw_after": np.where(same, nxt.yaw, np.nan)})
     s = s.merge(after, on=["episode", "tank", "fire_step"], how="left")

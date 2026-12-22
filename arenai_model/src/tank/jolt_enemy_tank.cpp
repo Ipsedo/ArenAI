@@ -45,7 +45,7 @@ namespace arenai::model {
           curr_cooldown_frame(fire_cooldown_frames),
           shells_recharged_per_hit(shell_economy.shells_per_hit), is_dead_already_triggered(false),
           has_hit(false), has_kill(false), has_fired(false), killed_nb(0), hit_nb(0),
-          nb_fired_to_pay(0), terrain_floor_y(terrain_floor_y),
+          next_fire_rank(0), nb_fired_to_pay(0), terrain_floor_y(terrain_floor_y),
           hit_direction_frames(static_cast<int>(HIT_DIRECTION_SECONDS / wanted_frame_frequency)),
           frames_since_hit(hit_direction_frames), last_shooter_pos(0.f) {}
 
@@ -105,20 +105,18 @@ namespace arenai::model {
         if (is_dead()) detail.death = -DEATH_PENALTY;
 
         // 2. landed shells: the health fraction they removed, and the kill
-        for (int i = static_cast<int>(tracked_shells.size()) - 1; i >= 0; i--) {
-            auto &tracked = tracked_shells[i];
-
+        for (const auto &tracked: tracked_shells) {
             const auto shell = tracked.shell.lock();
 
             if (const bool in_flight = shell && !shell->need_destroy(); in_flight) continue;
 
             if (tracked.has_sample) {
-                detail.nb_landed_shells++;
-                detail.sum_miss_distance +=
-                    glm::length(tracked.shell_pos_at_t - tracked.enemy_pos_at_t);
+                detail.landed_shells.push_back(
+                    {.fire_rank = tracked.fire_rank,
+                     .miss_distance = glm::length(tracked.shell_pos_at_t - tracked.enemy_pos_at_t),
+                     .has_hit = tracked.has_hit});
 
                 if (tracked.has_hit) {
-                    detail.nb_hits++;
                     detail.hit += DAMAGE_REWARD * tracked.damage_fraction;
                     if (tracked.has_killed) detail.kill += KILL_REWARD;
                 }
@@ -192,6 +190,7 @@ namespace arenai::model {
 
         tracked_shells.push_back(
             {.shell = shell,
+             .fire_rank = next_fire_rank++,
              .last_shell_pos = shell->get_fire_position(),
              .min_distance = std::numeric_limits<float>::infinity(),
              .enemy_pos_at_t = glm::vec3(0.f),

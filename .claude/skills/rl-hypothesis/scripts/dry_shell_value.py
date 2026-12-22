@@ -19,6 +19,8 @@ import numpy as np
 import pandas as pd
 import torch
 
+from probe_shots import read_shots
+
 GAMMA, MAX_SHELLS = 0.998, 30
 save, k = Path(sys.argv[1]), int(sys.argv[2])
 sd = float(dict(torch.jit.load(str(save / "return_scaler.pt")).named_buffers())["var"]) ** 0.5
@@ -32,21 +34,20 @@ for j, path in enumerate(sys.argv[3:]):
     p = pd.read_csv(path, sep=";", usecols=["episode", "step", "tank", "shells", "can_fire",
                                             "p_fire", "best_angle", "best_distance", "value",
                                             "value_one_shell_less"])
-    s = pd.read_csv(f"{stem}_shots.csv", sep=";")
+    s = read_shots(f"{stem}_shots.csv")
     r = pd.read_csv(f"{stem}_rewards.csv", sep=";")
     for df in (p, s, r): df["episode"] += 1000 * j
     P.append(p); S.append(s); Rw.append(r)
 p, s, r = pd.concat(P), pd.concat(S), pd.concat(Rw)
 
 R = (3 * r.hit + r.kill).sum() / r.hits.sum()
-s["h"] = s.group_hits / s.group_size
 s["ab"] = pd.cut(s.fire_best_angle, A_BINS, right=False)
 s["db"] = pd.cut(s.fire_best_distance, D_BINS, right=False)
-model = s.groupby(["ab", "db"], observed=True).h.mean()
-overall = s.h.mean()
+model = s.groupby(["ab", "db"], observed=True).hit.mean()
+overall = s.hit.mean()
 s["ph"] = [model.get((a, b), overall) for a, b in zip(s.ab, s.db)]
 print(f"save {save}, files {len(sys.argv) - 3}, shots {len(s)}, value of a hit R {R:.3f}, k {k}")
-print(f"  KNOWN ANSWER hits recorded {s.h.sum():.1f}  vs  p_hit model {s.ph.sum():.1f}")
+print(f"  KNOWN ANSWER hits recorded {s.hit.sum():.1f}  vs  p_hit model {s.ph.sum():.1f}")
 
 # pending shells per decision
 pend = {}

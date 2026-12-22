@@ -1,4 +1,4 @@
-"""Known answers of the shot matching: one tank, an enemy 100 m ahead (4 decisions of flight)."""
+"""Known answers of the moved pay: one tank over 10 decisions, 0.3 paid at its landing decision 8."""
 import sys
 from pathlib import Path
 
@@ -7,38 +7,40 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 
-from fire_step_pay_replay import moved, rematch  # noqa: E402
+from fire_step_pay_replay import hit_shells, moved  # noqa: E402
+
+LANDING, PAY = 8, 0.3
 
 
-def life(fired, hit_step, best_distance=100.0, best_angle=None):
-    n = 12
-    d = pd.DataFrame(dict(episode=0, tank=0, step=np.arange(n), fired=0.0, hit=0.0, best_distance=best_distance,
-                          best_angle=1.0))
-    d.loc[fired, "fired"] = 1.0
-    d.loc[hit_step, "hit"] = 0.1
-    if best_angle:
-        for step, angle in best_angle.items():
-            d.loc[step, "best_angle"] = angle
-    return d
+def shift(shells):
+    """Pay moved per decision; `shells` the (fire_step, hit) of the tank's shells landing at decision 8."""
+    d = pd.DataFrame(dict(episode=0, tank=0, step=np.arange(10)))
+    s = pd.DataFrame(shells, columns=["fire_step", "hit"]).assign(episode=0, tank=0, land_step=LANDING)
+    pay = np.zeros(len(d))
+    pay[LANDING] = PAY
+    land, fire, sharing = hit_shells(d, s)
+    return moved(len(d), pay, land, fire, 1.0 / sharing)
 
 
-def test_hit_goes_to_the_shot_whose_flight_matches_the_range():
-    # an older shot still in flight (step 0) must not take the hit of the shot fired at step 4
-    land, shot = rematch(life(fired=[0, 4], hit_step=8))
-    assert list(land) == [8] and list(shot) == [4]
+def expected(at):
+    out = np.zeros(10)
+    out[LANDING] = -PAY
+    for step, share in at.items():
+        out[step] = share
+    return out
 
 
-def test_best_laid_shot_wins_among_matching_flights():
-    land, shot = rematch(life(fired=[4, 5], hit_step=8, best_angle={4: 3.0, 5: 0.5}))
-    assert list(shot) == [5]
+def test_pay_of_a_hit_shell_leaves_its_landing_for_its_fire_decision():
+    assert np.allclose(shift([(4, 1)]), expected({4: PAY}))
 
 
-def test_no_shot_matches():
-    land, shot = rematch(life(fired=[0], hit_step=8))
-    assert list(shot) == [-1]
+def test_shell_that_misses_on_the_same_landing_gets_nothing():
+    assert np.allclose(shift([(3, 0), (4, 1)]), expected({4: PAY}))
 
 
-def test_moved_pay_leaves_the_landing_for_the_shot():
-    pay = np.array([0.0, 0.0, 0.0, 0.3])
-    shift = moved(4, pay, np.array([3]), np.array([1]), 1.0)
-    assert np.allclose(shift, [0.0, 0.3, 0.0, -0.3])
+def test_two_hit_shells_on_one_landing_split_its_pay():
+    assert np.allclose(shift([(3, 1), (4, 1)]), expected({3: PAY / 2, 4: PAY / 2}))
+
+
+def test_landing_without_hit_shell_keeps_its_pay():
+    assert np.allclose(shift([(4, 0)]), np.zeros(10))

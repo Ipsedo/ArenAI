@@ -15,6 +15,8 @@ import argparse
 import numpy as np
 import pandas as pd
 
+from probe_shots import read_shots
+
 DIST = ((0, 60), (60, 100), (100, 150), (150, 250))
 
 
@@ -43,14 +45,14 @@ def load(prefix, gamma, lam):
     d = pd.read_csv(prefix + ".csv", sep=";")
     d = d.merge(pd.read_csv(prefix + "_rewards.csv", sep=";"), on=["episode", "step", "tank"], how="left")
     d = d.sort_values(["episode", "tank", "step"]).reset_index(drop=True)
-    shots = pd.read_csv(prefix + "_shots.csv", sep=";")
+    shots = read_shots(prefix + "_shots.csv")
     nxt = d.groupby(["episode", "tank"]).shift(-1)
     cut = ((d.done > 0) | (d.truncated > 0)).values
     gap = (nxt.step.isna() | (nxt.step != d.step + 1)).values
     end = cut | gap
 
     # own shells: hits at landing x mean pay per hit (pay fitted on rows with own hits and no death)
-    own_hits = shots.assign(h=shots.group_hits / shots.group_size).groupby(["episode", "tank", "land_step"]).h.sum()
+    own_hits = shots.groupby(["episode", "tank", "land_step"]).hit.sum()
     d["own_hits"] = own_hits.reindex(pd.MultiIndex.from_frame(d[["episode", "tank", "step"]])).fillna(0).values
     clean = (d.own_hits > 0) & (d.done == 0)
     pay = (d.reward[clean] / d.own_hits[clean]).median()

@@ -4,7 +4,7 @@ Lead « credit through flight time » of `2026-12-17_code-audit-leads.md`, optio
 step »: the 3 δ of a hit and the kill leave the decision where the shell lands for the decision that fired it.
 Never trained. Replay on untrained saves, start evaluator (`start_retest.Judge`: GAE(0.998, 0.95) on r / σ_R with
 the exported critic, credit = slope of the fire noise, se robust within a tank life), script
-`.claude/skills/rl-hypothesis/scripts/fire_step_pay_replay.py`, 10 s.
+`.claude/skills/rl-hypothesis/scripts/fire_step_pay_replay.py` as of `d76ea3dd` (it pairs by ballistics), 10 s.
 
 Exports: `outputs/train_576_ppo_liquid/probes/save_0_side500_ep200_{nodecor,decor}` (200 episodes, north-facing
 spawn), `outputs/train_582_ppo_liquid/probes/save_0_side{550,1000}_laid_drawn_32ep` (32 episodes, born-laid spawn).
@@ -38,6 +38,12 @@ export's pairing, the fire-step pay loses credit (+3.2 → +2.8, +4.7 → +3.5, 
 artefact, the pay lands before the shot that earned it. Every reading of a hit's `fire_*` columns in `_shots.csv`
 carries this error; the per-landing columns (`land_step`, `group_hits`) do not.
 `ev=869578f9 on=probe`
+
+2026-12-22, fixed: the tank names each landed shell by its fire rank (`RewardDetail::landed_shells`) and the
+probe writes one row per shell with its own shot, `hit` and `miss` (`docs/decisions.md`, row 2026-12-22). Trial
+export, 582 s0, side 550, born-laid, 4 episodes: 79 hits, none paired with an older shot, hits per landing
+decision equal to the rewards file; 151 of 1 124 shells are overtaken by a younger shell of their tank. The
+verdict above was not re-read on an exact export. The harness scripts refuse an export without the `hit` column.
 
 ## Limits
 

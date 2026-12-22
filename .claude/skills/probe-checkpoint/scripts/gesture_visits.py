@@ -15,6 +15,8 @@ import sys
 import numpy as np
 import pandas as pd
 
+from shot_export import read_shots
+
 
 def per_episode(prefix):
     d = pd.read_csv(prefix + ".csv", sep=";", usecols=["episode", "step", "tank", "distance", "yaw", "shells"])
@@ -32,8 +34,8 @@ def per_episode(prefix):
     out = d.groupby("episode")[["settled", "turned", "within5"]].mean()
     tanks = d.groupby("episode").tank.nunique()
     emptied = d.groupby(["episode", "tank"]).shells.min().eq(0).groupby("episode").mean()
-    s = pd.read_csv(prefix + "_shots.csv", sep=";")
-    out["hits per tank"] = (s.assign(h=s.group_hits / s.group_size).groupby("episode").h.sum() / tanks)
+    s = read_shots(prefix + "_shots.csv")
+    out["hits per tank"] = s.groupby("episode").hit.sum() / tanks
     out["shells per tank"] = s.groupby("episode").size() / tanks
     out["emptied"] = emptied
     return out

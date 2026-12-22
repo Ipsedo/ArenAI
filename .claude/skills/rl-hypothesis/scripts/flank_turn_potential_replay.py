@@ -16,13 +16,13 @@ Exposes `start_rewards(d, s, ground, event, gamma)` for `start_retest.py`: every
 import argparse
 
 import numpy as np
-import pandas as pd
 
 from dense_candidates_replay import (EXPORTS, KNOWN, SIGHT_SAMPLES, cells, credits, frame, known_answer, load,
                                      velocities)
 from hit_pay_redistribution_replay import LAY, TURN, WINDOW, fmt, one, redistributed
 from judge_validation import corrected_lay, same_step_pairs
 from muzzle_shot_removal import CHASSIS_HEIGHT, PIVOT_HEIGHT, gun_axis
+from probe_shots import read_shots
 from replacement_reward_replay import backward_sum
 from weighted_potential_replay import G, SPEED, Ground
 
@@ -133,7 +133,7 @@ def main():
         d = load(path)
         velocities(d)
         _, end, lives, parities = frame(d)
-        rews, notes = rewards(d, pd.read_csv(path + "_shots.csv", sep=";"), ground, d.reward.values.astype(float),
+        rews, notes = rewards(d, read_shots(path + "_shots.csv"), ground, d.reward.values.astype(float),
                               args.gamma, end)
         cs = {k: v for k, v in cells(d, end).items() if k.startswith(("turn 0", "turn held 0", "turn 6", "turn held 6",
                                                                        "fire al <100", "fire 20 off"))}

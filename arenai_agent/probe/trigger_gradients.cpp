@@ -437,11 +437,13 @@ int main(const int argc, char **argv) {
             const TorchStep torch_step(steps);
             std::vector<float> step_impacts;
             for (const auto &detail: env->last_step_reward_details()) {
-                const auto landed = static_cast<float>(detail.nb_landed_shells);
+                const auto landed = static_cast<float>(detail.landed_shells.size());
+                float sum_miss_distance = 0.f;
+                for (const auto &shell: detail.landed_shells)
+                    sum_miss_distance += shell.miss_distance;
                 step_impacts.push_back(
-                    landed > 0.f
-                        ? landed * std::exp(-detail.sum_miss_distance / landed / impact_sigma)
-                        : 0.f);
+                    landed > 0.f ? landed * std::exp(-sum_miss_distance / landed / impact_sigma)
+                                 : 0.f);
             }
             impacts.push_back(step_impacts);
             collector->on_transition(

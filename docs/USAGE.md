@@ -263,7 +263,10 @@ mkdir -p outputs/train_001_ppo_liquid/probes
 
 Agent family read from `config.json`: `ppo_liquid`, `ppg`, `sac`. Also writes
 `save_10_shots.csv` and `save_10_rewards.csv` next to `--output`. The rewards CSV keeps the event reward and its model-side parts (`hit`, `kill`, `received`, `death`, `fired`,
-`hits`).
+`hits`). The shots CSV has one row per landed shell, paired with the decision that fired it:
+`fire_step`, `land_step`, the aim geometry at the shot (`fire_*`), `shells_at_fire`, `hit` (0 or 1)
+and `miss` (the shell's closest distance to an enemy, metres). A shell still in flight at the
+episode's end, or landing after its tank's death, has no row.
 
 | option | default | meaning |
 |---|---|---|

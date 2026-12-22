@@ -6,7 +6,7 @@ Needs the exports of muzzle_shot_removal.EXPORTS. Reward replayed, per tank and 
   r : the run's reward            a : 1 while the tank holds a shell
   q : exp(-m^2 / 2 sq^2), m the passing distance of the shell that would leave now (ballistic arc, every living
       enemy continued at its velocity, the enemy it passes closest to), 0 when the terrain blocks the arc
-  g : exp(-d^2 / 2 sg^2), d the closest approach of the real shell to the nearest enemy (`group_miss`, m)
+  g : exp(-d^2 / 2 sg^2), d the closest approach of the real shell to the nearest enemy (`miss`, m)
 Poses of saves 0 / 2 / 19 are one frame late (lagged exports); save_36 is on true poses.
 Read, in se robust inside a tank life, episodes all / even / odd, on the critic-free lambda-return of r':
   turn, lay : credit of the gun noise toward the nearest enemy, armed, under 100 m: turn (30-150 deg off), fine
@@ -76,7 +76,7 @@ def landing(d, shots, widths):
     """Per decision: the tank's shells landing there (`landed`) and the sum of their bells (`g<width>`)."""
     s = shots[KEY + ["land_step"]].rename(columns={"land_step": "step"}).assign(landed=1.0)
     for width in widths:
-        s[f"g{width:g}"] = np.exp(-shots.group_miss.values ** 2 / (2 * width ** 2))
+        s[f"g{width:g}"] = np.exp(-shots.miss.values ** 2 / (2 * width ** 2))
     cols = ["landed"] + [f"g{width:g}" for width in widths]
     out = d.merge(s.fillna(0).groupby(KEY + ["step"])[cols].sum().reset_index(), on=KEY + ["step"], how="left")
     out[cols] = out[cols].fillna(0)
@@ -153,7 +153,7 @@ def replay(name, prefix, kind, ground, decay):
     print(f"  {'cost: width m, A, c':<22}" + "".join(f"{k:>18}" for k in names) + f"{'mean g':>9}{'pay':>9}")
     for width in COST_WIDTHS:
         bell = backward_sum(d[f"g{width:g}"].values, decay, end)
-        mean_g = np.exp(-shots.group_miss.fillna(1e6) ** 2 / (2 * width ** 2)).mean()
+        mean_g = np.exp(-shots.miss.fillna(1e6) ** 2 / (2 * width ** 2)).mean()
         for a, cost in COSTS:
             ret, pay = cost_mix(run, bell, count, a, cost), cost_mix(hit_rate * hit_pay, mean_g, 1.0, a, cost)
             c = credits(ret, cells, names, lives, parities)

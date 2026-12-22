@@ -21,7 +21,7 @@ Vocabulary and reading discipline: `.claude/skills/rl-hypothesis/method.md`.
 - In: `outputs/train_NNN_<agent>/save_K`, or a run + `--save K`; optionally spawn sides,
   episodes, deterministic mode. "Last save" ⟹ run + `--save last`, resolved at launch in numeric
   order (`ls` sorts `save_10` before `save_9`).
-- Out: `<run>/probes/save_K_side<S>[_det].{csv,_shots.csv,log,json}`, `<kdir>/probes/save_K.md`,
+- Out: `<run>/probes/save_K_side<S>[_det][_shN].{csv,_shots.csv,log,json}`, `<kdir>/probes/save_K.md`,
   a chat summary.
 - `<kdir>` = the run's folder in the archive `.claude/knowledge/`, printed by `.venv/bin/python
   .claude/skills/analyze-run/scripts/run_identity.py <run>`. Read that folder only; "measured
@@ -60,8 +60,10 @@ python3 .claude/skills/probe-checkpoint/scripts/probe_checkpoint.py <save> [--si
 
 - Launch gate (`CLAUDE.md` § Gates) for the probe and the build of its binary; a probe the
   developer asked for themself is already authorised.
-- Defaults: sides 550 and 1000, 4 episodes, stochastic, `--cuda`. The shell economy (`shells`,
-  `shells_per_hit`, `max_shells`) is the run's `config.json`, not the game defaults.
+- Defaults: sides 550 and 1000, 4 episodes, stochastic, `--cuda`. The shell economy
+  (`min_initial_shells`, `max_initial_shells`, `shells_per_hit`, `max_shells`) is the run's
+  `config.json`, not the probe's defaults; `--initial_shells N` gives every tank N shells
+  (exports suffixed `_shN`).
 - Duration to announce: ≈ 0.4 s of wall time per simulated second at 32 tanks with a training on
   the GPU (203 s for 538 s, 269 s for 743 s). Simulated seconds = episodes × the CSV `ep` around
   the save's index (rows of that side's spawn bin; a side beyond the open bins ⟹ bound by

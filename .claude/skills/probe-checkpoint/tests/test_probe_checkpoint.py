@@ -65,7 +65,30 @@ def test_meta_places_the_save_at_k_times_save_every(run_folder, monkeypatch):
     assert (meta["save"], meta["save_index"], meta["index"]) == ("save_2", 2, 2000)
     assert meta["D_at_save"] == 300.0
     assert (meta["side"], meta["episodes"], meta["deterministic"]) == (550.0, 4, False)
+    assert meta["initial_shells"] is None
     assert meta["inference_diff"] == ""
+
+
+def test_shell_economy_args_carry_the_runs_reserve_or_the_forced_one():
+    env = {"min_initial_shells": 1, "max_initial_shells": 19, "shells_per_hit": 2, "nb_tanks": 32}
+    assert pc.shell_economy_args(env, None) == [
+        "--min_initial_shells", "1", "--max_initial_shells", "19", "--shells_per_hit", "2"]
+    assert pc.shell_economy_args(env, 10) == [
+        "--min_initial_shells", "10", "--max_initial_shells", "10", "--shells_per_hit", "2"]
+    assert pc.shell_economy_args({}, 10) == [
+        "--min_initial_shells", "10", "--max_initial_shells", "10"]
+
+
+def test_forced_reserve_names_its_exports_and_its_meta(run_folder, monkeypatch):
+    probes = run_folder / "probes"
+    (probes / "save_2_side550.csv").rename(probes / "save_2_side550_sh10.csv")
+    (run_folder / "config.json").write_text(json.dumps({"train": {"save_every": 1000}}))
+    monkeypatch.setattr(sys, "argv", [
+        "probe_checkpoint.py", str(run_folder / "save_2"), "--analyze-only", "--sides", "550",
+        "--initial_shells", "10", "--binary", str(run_folder.parent / "arenai_agent_probe")])
+    pc.main()
+    meta = json.loads((probes / "save_2_side550_sh10.json").read_text())["meta"]
+    assert meta["initial_shells"] == 10
 
 
 def test_resolve_save(run_folder):

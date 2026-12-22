@@ -88,8 +88,17 @@ def compatibility(run, binary):
     }
 
 
+def shell_economy_args(env, initial_shells):
+    """The run's shell economy as probe options; initial_shells gives every tank that reserve."""
+    economy = {key: env[key] for key in
+               ("min_initial_shells", "max_initial_shells", "shells_per_hit", "max_shells")
+               if key in env}
+    if initial_shells is not None:
+        economy["min_initial_shells"] = economy["max_initial_shells"] = initial_shells
+    return [arg for key, value in economy.items() for arg in (f"--{key}", str(value))]
+
+
 def run_probe(run, save, binary, side, args, out_csv):
-    env = run.config.get("environment", {})
     cmd = [
         str(binary),
         "--run_folder", str(run.path),
@@ -100,9 +109,7 @@ def run_probe(run, save, binary, side, args, out_csv):
         "--nb_episodes", str(args.episodes),
         "--spawn_side", str(side),
     ]
-    for key in ("min_initial_shells", "max_initial_shells", "shells_per_hit", "max_shells"):
-        if key in env:
-            cmd += [f"--{key}", str(env[key])]
+    cmd += shell_economy_args(run.config.get("environment", {}), args.initial_shells)
     if args.cuda:
         cmd.append("--cuda")
     if args.deterministic:
@@ -173,6 +180,8 @@ def main():
                         help="force zoom (on/off) or leave it to the policy")
     parser.add_argument("--fire_within", type=float, default=0,
                         help="block fire while the nearest enemy is beyond N metres")
+    parser.add_argument("--initial_shells", type=int,
+                        help="every tank starts with N shells (default: the run's drawn reserve)")
     parser.add_argument("--no-cuda", dest="cuda", action="store_false")
     parser.add_argument("--check-only", action="store_true", help="compatibility only")
     parser.add_argument("--analyze-only", action="store_true", help="re-analyze existing CSVs")
@@ -219,7 +228,8 @@ def main():
     step_seconds = (config_value(run, "action_repeat") or 3) * \
         (config_value(run, "wanted_frequency") or 1 / 30)
     suffix = ("_det" if args.deterministic else "") + ("" if args.zoom == "policy" else f"_zoom{args.zoom}") \
-        + (f"_fw{args.fire_within:g}" if args.fire_within else "")
+        + (f"_fw{args.fire_within:g}" if args.fire_within else "") \
+        + ("" if args.initial_shells is None else f"_sh{args.initial_shells}")
     results = {}
     for side in [float(s) for s in args.sides.split(",")]:
         out_csv = out_dir / f"{save}_side{side:g}{suffix}.csv"
@@ -229,7 +239,7 @@ def main():
         meta = {
             "run": run.name, "save": save, "save_index": k, "index": index, "D_at_save": d_at,
             "side": side, "episodes": args.episodes, "deterministic": args.deterministic, "zoom": args.zoom,
-            "fire_within": args.fire_within,
+            "fire_within": args.fire_within, "initial_shells": args.initial_shells,
             "probed_at": datetime.now().isoformat(timespec="minutes"), **compat,
         }
         results[side] = metrics

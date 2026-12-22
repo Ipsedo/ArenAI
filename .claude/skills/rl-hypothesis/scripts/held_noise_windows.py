@@ -43,5 +43,5 @@ for arg in sys.argv[2:]:
     half = o.ep < np.median(o.ep.unique())
     for nm, b in [('all', o), ('first half of the episodes', o[half]), ('second half', o[~half])]:
         st, e = stats(b), se(b)
-        print(f'  -- {nm} (n={len(b)})'); 
+        print(f'  -- {nm} (n={len(b)})');
         for l, x, y in zip(lab, st, e): print(f'     {l}: {x:+.3f} ± {y:.3f}')

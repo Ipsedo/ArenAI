@@ -12,4 +12,3 @@
 ## Established facts
 
 - save_4 (108 k), side 290, 4 episodes: no restraint — off-axis armed p_fire 0.68 (584 s4 0.63), 10.8 shells by 3 s (584 s4 11.1), aligned 0.93; decision rule not met at s4, still open at s5–s6 ([probe](probes/save_4.md)).
-

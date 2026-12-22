@@ -400,7 +400,7 @@ classDiagram
 
     class BaseTanksEnvironment {
         <<abstract>>
-        +reset(spawn_width, spawn_height, shell_economy) State[]
+        +reset(spawn_width, spawn_height, shell_economies) State[]
         +step(time_delta, actions) Step[]
         +seed(seed)
         +stop_drawing()
@@ -520,11 +520,11 @@ enemy tank:
 ### Reset
 
 `reset()` stops the workers, empties the physics world, then rebuilds it: the height-map
-terrain, N enemy tanks at random positions in the spawn rectangle $w \times h$, at least
-$0.6\sqrt{wh/N}$ apart (dart throwing, `spawn_placement`), random props, and whatever
-the subclass adds in `on_reset_physics` (the game adds the player's tank). It lets the world
-settle for a few physics frames, restarts the workers and renders twice so that the first
-`State`s are valid.
+terrain, N enemy tanks, each built with its own `ShellEconomy`, at random positions in the
+spawn rectangle $w \times h$, at least $0.6\sqrt{wh/N}$ apart (dart throwing,
+`spawn_placement`), random props, and whatever the subclass adds in `on_reset_physics` (the game
+adds the player's tank). It lets the world settle for a few physics frames, restarts the workers
+and renders twice so that the first `State`s are valid.
 
 ## Desktop: the playable game — `arenai_desktop`
 
@@ -634,7 +634,7 @@ sequenceDiagram
 |---|---|
 | `include/arenai_agent/` | what the game needs: `AbstractAgent`, `AgentFactory`, `DesktopAssetFileReader` |
 | `src/main.cpp`, `src/train.cpp` | command line and training loop (`train_main`) |
-| `src/core/` | `TrainTankEnvironment`, its aim error and low-arc launch direction (`aim_error`), the yaw offsets of its born-laid spawn (`lay_offset`) |
+| `src/core/` | `TrainTankEnvironment`, its aim error and low-arc launch direction (`aim_error`), the yaw offsets of its born-laid spawn (`lay_offset`), the drawn starting reserves (`drawn_shell_economy`) |
 | `src/agents/` | one folder per agent (`ppo`, `ppo_liquid`, `ppg`, `sac`) and what they share (PPO objective, entropy temperatures, return scaling) |
 | `src/networks/`, `src/distributions/` | actor, critics, encoders; action distributions |
 | `src/metrics/`, `src/networks_utils/` | metrics and their CSV writer; initialisation, checkpoint save and load |
@@ -721,8 +721,8 @@ sequenceDiagram
     Main->>Out: config.json (options and hyper-parameters)
 
     loop every episode
-        Note over Main: spawn side ~ U[min_spawn_side, max_spawn_side],<br/>one yaw offset per tank (sample_lay_offset)
-        Main->>Env: reset_laid(side, side, shell_economy, yaw_offsets)
+        Note over Main: spawn side ~ U[min_spawn_side, max_spawn_side],<br/>one yaw offset per tank (sample_lay_offset),<br/>one economy per tank (sample_shell_economies)
+        Main->>Env: reset_laid(side, side, shell_economies, yaw_offsets)
         Note over Env: reset, then 3 s of aim commands<br/>(advance_frame) turning each gun
         Env-->>Main: first states
 
@@ -754,6 +754,10 @@ sequenceDiagram
   top speed = wheel motor target × wheel radius (`EnemyTank::can_still_hit`, `may_be_hit_by`).
 - **Spawn.** Each episode draws the spawn square side uniformly in [`min_spawn_side`,
   `max_spawn_side`]; the side sets the minimal distance between tanks, $0.6\sqrt{wh/N}$.
+- **Starting reserves.** Each episode draws every tank's starting reserve uniformly on the
+  integers of [`min_initial_shells`, `max_initial_shells`] (`DrawnShellEconomy`,
+  `sample_shell_economies`); the gain per hit and the cap are the same for all. The game and the
+  match give every tank `GAME_SHELL_ECONOMY`.
 - **Born-laid guns.** `reset_laid` resets, then feeds every tank 3 s of the policy's own aim
   commands, wheels idle, before the first observation: each gun turns to its yaw offset from the
   low-arc launch direction (`low_arc_direction`) on the nearest living enemy whose low arc clears

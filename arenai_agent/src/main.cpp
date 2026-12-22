@@ -32,7 +32,10 @@ int main(const int argc, char **argv) {
     parser.add_argument("--nb_tanks").scan<'i', int>().default_value(32);
     parser.add_argument("--min_spawn_side").scan<'g', float>().default_value(500.f);
     parser.add_argument("--max_spawn_side").scan<'g', float>().default_value(1000.f);
-    parser.add_argument("--shells")
+    parser.add_argument("--min_initial_shells")
+        .scan<'i', int>()
+        .default_value(model::GAME_SHELL_ECONOMY.initial_shells);
+    parser.add_argument("--max_initial_shells")
         .scan<'i', int>()
         .default_value(model::GAME_SHELL_ECONOMY.initial_shells);
     parser.add_argument("--shells_per_hit")
@@ -68,7 +71,8 @@ int main(const int argc, char **argv) {
          .min_spawn_side = parser.get<float>("--min_spawn_side"),
          .max_spawn_side = parser.get<float>("--max_spawn_side"),
          .shell_economy =
-             {.initial_shells = parser.get<int>("--shells"),
+             {.min_initial_shells = parser.get<int>("--min_initial_shells"),
+              .max_initial_shells = parser.get<int>("--max_initial_shells"),
               .shells_per_hit = parser.get<int>("--shells_per_hit"),
               .max_shells = parser.get<int>("--max_shells")},
          .num_threads = parser.get<int>("--vision_num_threads"),

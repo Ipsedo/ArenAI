@@ -14,7 +14,6 @@
 #include <torch/torch.h>
 
 #include <arenai_model/constants.h>
-#include <arenai_model/shell_economy.h>
 #include <arenai_view/backend.h>
 
 #include "./agents/entropy_alphas.h"
@@ -26,6 +25,7 @@
 #include "./agents/ppo_objective.h"
 #include "./agents/return_scaler.h"
 #include "./agents/torch_types.h"
+#include "./core/drawn_shell_economy.h"
 #include "./core/train_environment.h"
 #include "./distributions/bernoulli.h"
 #include "./distributions/gaussian_tanh.h"
@@ -156,10 +156,12 @@ int main(const int argc, char **argv) {
     const auto params = read_params(config.at("agent"));
     const float wanted_frequency = env_config.at("wanted_frequency").get<float>();
     const int nb_tanks = env_config.at("nb_tanks").get<int>();
-    const model::ShellEconomy shell_economy{
-        .initial_shells = env_config.at("shells").get<int>(),
+    const DrawnShellEconomy shell_economy{
+        .min_initial_shells = env_config.at("min_initial_shells").get<int>(),
+        .max_initial_shells = env_config.at("max_initial_shells").get<int>(),
         .shells_per_hit = env_config.at("shells_per_hit").get<int>(),
         .max_shells = env_config.at("max_shells").get<int>()};
+    std::mt19937 reserve_rng(1339);
 
     const auto make_actor = [&] {
         auto actor = std::make_shared<LiquidActor>(
@@ -414,7 +416,8 @@ int main(const int argc, char **argv) {
     };
 
     for (int episode = 0; episode < nb_episodes; episode++) {
-        auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy));
+        auto state = TorchState(env->reset(
+            spawn_side, spawn_side, sample_shell_economies(shell_economy, nb_tanks, reserve_rng)));
         bool is_done = false;
         while (!is_done) {
             geometries.push_back(env->aim_geometry());

@@ -4,9 +4,8 @@
 #include <filesystem>
 #include <memory>
 
-#include <arenai_model/shell_economy.h>
-
 #include "./agents/torch_factory.h"
+#include "./core/drawn_shell_economy.h"
 
 namespace arenai::agent {
 
@@ -25,7 +24,7 @@ namespace arenai::agent {
         // m: the spawn square side is drawn uniformly in [min, max] each episode
         float min_spawn_side;
         float max_spawn_side;
-        model::ShellEconomy shell_economy;
+        DrawnShellEconomy shell_economy;
         int num_threads;
         // physics frames per agent decision
         int action_repeat;

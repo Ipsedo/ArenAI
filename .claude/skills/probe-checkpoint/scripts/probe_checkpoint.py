@@ -100,7 +100,7 @@ def run_probe(run, save, binary, side, args, out_csv):
         "--nb_episodes", str(args.episodes),
         "--spawn_side", str(side),
     ]
-    for key in ("shells", "shells_per_hit", "max_shells"):
+    for key in ("min_initial_shells", "max_initial_shells", "shells_per_hit", "max_shells"):
         if key in env:
             cmd += [f"--{key}", str(env[key])]
     if args.cuda:

@@ -378,7 +378,8 @@ int main(const int argc, char **argv) {
             parser.get<bool>("--cuda"));
         agent->load(run_folder / parser.get<std::string>("--save"));
 
-        auto states = env.reset(spawn_side, spawn_side, model::GAME_SHELL_ECONOMY);
+        auto states =
+            env.reset(spawn_side, spawn_side, std::vector(nb_tanks, model::GAME_SHELL_ECONOMY));
 
         // a random half of the tanks, drawn per match, has its trigger released until
         // --hold_fire_seconds

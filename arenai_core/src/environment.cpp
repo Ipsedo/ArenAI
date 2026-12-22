@@ -113,7 +113,7 @@ namespace arenai::core {
 
     void BaseTanksEnvironment::reset_physics(
         const float new_spawn_width, const float new_spawn_height,
-        const model::ShellEconomy &shell_economy) {
+        const std::vector<model::ShellEconomy> &shell_economies) {
         physic_engine->remove_bodies_and_constraints();
         tanks.clear();
 
@@ -133,7 +133,7 @@ namespace arenai::core {
             const float x = positions[i].x, z = positions[i].y;
             tanks.push_back(tank_factory->make_enemy_tank(
                 file_reader, "enemy_" + std::to_string(i),
-                glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economy, terrain_floor_y));
+                glm::vec3(x, ground_height(x, z) + 3.f, z), shell_economies[i], terrain_floor_y));
         }
 
         // add basic shapes
@@ -202,10 +202,10 @@ namespace arenai::core {
 
     std::vector<State> BaseTanksEnvironment::reset(
         const float new_spawn_width, const float new_spawn_height,
-        const model::ShellEconomy &shell_economy) {
+        const std::vector<model::ShellEconomy> &shell_economies) {
         if (drawing_started_) stop_drawing();
 
-        reset_physics(new_spawn_width, new_spawn_height, shell_economy);
+        reset_physics(new_spawn_width, new_spawn_height, shell_economies);
         reset_drawables();
         drawing_started_ = true;
 

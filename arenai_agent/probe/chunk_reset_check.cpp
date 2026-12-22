@@ -11,11 +11,11 @@
 #include <torch/torch.h>
 
 #include <arenai_model/constants.h>
-#include <arenai_model/shell_economy.h>
 #include <arenai_view/backend.h>
 
 #include "./agents/ppo_liquid/liquid_ppo_hyperparams.h"
 #include "./agents/torch_types.h"
+#include "./core/drawn_shell_economy.h"
 #include "./core/train_environment.h"
 #include "./distributions/bernoulli.h"
 #include "./distributions/gaussian_tanh.h"
@@ -86,10 +86,12 @@ int main(const int argc, char **argv) {
     const int chunk_size = params.chunk_size;
     const float wanted_frequency = env_config.at("wanted_frequency").get<float>();
     const int nb_tanks = env_config.at("nb_tanks").get<int>();
-    const model::ShellEconomy shell_economy{
-        .initial_shells = env_config.at("shells").get<int>(),
+    const DrawnShellEconomy shell_economy{
+        .min_initial_shells = env_config.at("min_initial_shells").get<int>(),
+        .max_initial_shells = env_config.at("max_initial_shells").get<int>(),
         .shells_per_hit = env_config.at("shells_per_hit").get<int>(),
         .max_shells = env_config.at("max_shells").get<int>()};
+    std::mt19937 reserve_rng(1339);
 
     const auto actor = std::make_shared<LiquidActor>(
         model::ENEMY_STATE_VECTOR_SIZE, model::ENEMY_NB_CONTINUOUS_ACTION,
@@ -182,7 +184,10 @@ int main(const int argc, char **argv) {
     int64_t global_step = 0;
     int episode = 0;
     while (global_step < nb_steps) {
-        auto state = TorchState(env->reset(spawn_side, spawn_side, shell_economy)).to(device);
+        auto state = TorchState(env->reset(
+                                    spawn_side, spawn_side,
+                                    sample_shell_economies(shell_economy, nb_tanks, reserve_rng)))
+                         .to(device);
         actor_x = actor->initial_state(nb_tanks).to(device);
         critic_x = critic->initial_state(nb_tanks).to(device);
         int episode_step = 0;

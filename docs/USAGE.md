@@ -115,7 +115,8 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--wanted_frequency` | `0.0333` | physics step, seconds |
 | `--action_repeat` | `3` | frames per agent decision |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
-| `--shells` | `10` | initial shells per tank |
+| `--min_initial_shells` | `10` | lowest starting reserve; each tank's reserve is drawn uniformly on the integers of [min, max] each episode |
+| `--max_initial_shells` | `10` | highest starting reserve |
 | `--shells_per_hit` | `2` | shells gained per hit |
 | `--max_shells` | `30` | shell reserve cap |
 | `--min_spawn_side` | `500` | smallest spawn square side, metres; the side is drawn uniformly in [min, max] each episode and sets the minimal distance between tanks |
@@ -214,7 +215,10 @@ Resuming a training from a checkpoint is not supported by the CLI.
 
 ## Evaluate
 
-All three read `<run_folder>/config.json` and `<run_folder>/<save>/`.
+All three read `<run_folder>/config.json` and `<run_folder>/<save>/`. The gradient and replay
+probes below take the run's shell economy from it, starting reserves drawn within
+`min_initial_shells` and `max_initial_shells`: a run whose `config.json` lacks these keys is
+probed with a binary built at its commit.
 
 ### Match — game rules
 
@@ -273,7 +277,8 @@ episode's end, or landing after its tank's death, has no row.
 | `--nb_episodes` | `4` | episodes to play |
 | `--spawn_side` | `550` | spawn square side, metres; tanks at least $0.6\,\text{side}/\sqrt{N}$ apart |
 | `--spawn` | `built` | the guns at the episode's first observation: `built` north-facing as the game spawns them, `laid` on the low-arc launch direction of each tank's nearest reachable enemy (training's `reset_laid`, every offset 0°), `laid_drawn` at training's drawn yaw offsets from it (0.1° to 180°, log-uniform, side drawn) |
-| `--shells` / `--shells_per_hit` / `--max_shells` | `10` / `2` / `30` | shell economy |
+| `--min_initial_shells` / `--max_initial_shells` | `10` / `10` | bounds of each tank's starting reserve, drawn as in training |
+| `--shells_per_hit` / `--max_shells` | `2` / `30` | shells gained per hit, reserve cap |
 | `--deterministic` | off | act at the distribution mode |
 | `--zoom` | `policy` | `policy`, `on` or `off` |
 | `--features <file>` | none | dump encoder features (binary) |

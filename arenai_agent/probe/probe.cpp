@@ -21,6 +21,7 @@
 #include "./agents/ppo_liquid/liquid_hidden_state.h"
 #include "./agents/sac/sac_discrete.h"
 #include "./agents/torch_types.h"
+#include "./core/drawn_shell_economy.h"
 #include "./core/lay_offset.h"
 #include "./core/train_environment.h"
 #include "./distributions/bernoulli.h"
@@ -48,7 +49,10 @@ int main(const int argc, char **argv) {
     parser.add_argument("--output").required();
     parser.add_argument("--nb_episodes").scan<'i', int>().default_value(4);
     parser.add_argument("--spawn_side").scan<'g', float>().default_value(550.f);
-    parser.add_argument("--shells")
+    parser.add_argument("--min_initial_shells")
+        .scan<'i', int>()
+        .default_value(model::GAME_SHELL_ECONOMY.initial_shells);
+    parser.add_argument("--max_initial_shells")
         .scan<'i', int>()
         .default_value(model::GAME_SHELL_ECONOMY.initial_shells);
     parser.add_argument("--shells_per_hit")
@@ -103,8 +107,9 @@ int main(const int argc, char **argv) {
     const std::filesystem::path output(parser.get<std::string>("--output"));
     const int nb_episodes = parser.get<int>("--nb_episodes");
     const float spawn_side = parser.get<float>("--spawn_side");
-    const model::ShellEconomy shell_economy{
-        .initial_shells = parser.get<int>("--shells"),
+    const DrawnShellEconomy shell_economy{
+        .min_initial_shells = parser.get<int>("--min_initial_shells"),
+        .max_initial_shells = parser.get<int>("--max_initial_shells"),
         .shells_per_hit = parser.get<int>("--shells_per_hit"),
         .max_shells = parser.get<int>("--max_shells")};
     const bool deterministic = parser.get<bool>("--deterministic");
@@ -405,6 +410,7 @@ int main(const int argc, char **argv) {
     }
     std::mt19937 jump_rng(0);
     std::mt19937 lay_rng(0);
+    std::mt19937 reserve_rng(0);
     rewards_csv << "episode;step;tank;reward;done;truncated;hit;kill;received;death;fired;hits\n";
 
     const auto features_path = parser.get<std::string>("--features");
@@ -441,9 +447,12 @@ int main(const int argc, char **argv) {
         if (spawn == "laid_drawn")
             for (auto &lay_offset: lay_offsets) lay_offset = sample_lay_offset(lay_rng);
 
+        const auto shell_economies = sample_shell_economies(shell_economy, nb_tanks, reserve_rng);
+
         auto state = TorchState(
-            spawn == "built" ? env->reset(spawn_side, spawn_side, shell_economy)
-                             : env->reset_laid(spawn_side, spawn_side, shell_economy, lay_offsets));
+            spawn == "built"
+                ? env->reset(spawn_side, spawn_side, shell_economies)
+                : env->reset_laid(spawn_side, spawn_side, shell_economies, lay_offsets));
 
         int step = 0;
         bool is_done = false;

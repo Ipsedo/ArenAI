@@ -42,7 +42,8 @@ namespace arenai::agent {
                   {"nb_tanks", environment_options.nb_tanks},
                   {"min_spawn_side", environment_options.min_spawn_side},
                   {"max_spawn_side", environment_options.max_spawn_side},
-                  {"shells", environment_options.shell_economy.initial_shells},
+                  {"min_initial_shells", environment_options.shell_economy.min_initial_shells},
+                  {"max_initial_shells", environment_options.shell_economy.max_initial_shells},
                   {"shells_per_hit", environment_options.shell_economy.shells_per_hit},
                   {"max_shells", environment_options.shell_economy.max_shells},
                   {"vision_num_threads", environment_options.num_threads},
@@ -79,6 +80,7 @@ namespace arenai::agent {
         std::uniform_real_distribution<float> spawn_side_distribution(
             environment_options.min_spawn_side, environment_options.max_spawn_side);
         std::mt19937 lay_rng(1338);
+        std::mt19937 reserve_rng(1339);
 
         const auto env = std::make_unique<TrainTankEnvironment>(
             std::move(graphics_backend), environment_options.nb_tanks,
@@ -154,7 +156,10 @@ namespace arenai::agent {
             bool is_done = false;
 
             auto state = TorchState(env->reset_laid(
-                spawn_side, spawn_side, environment_options.shell_economy, lay_offsets));
+                spawn_side, spawn_side,
+                sample_shell_economies(
+                    environment_options.shell_economy, environment_options.nb_tanks, reserve_rng),
+                lay_offsets));
 
             while (!is_done) {
 

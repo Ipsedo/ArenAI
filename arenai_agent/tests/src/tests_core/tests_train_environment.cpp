@@ -76,7 +76,7 @@ namespace {
 
 TEST(TrainEnvironmentTest, DryTankStaysAliveInPlaceWhileAnotherIsArmed) {
     const auto env = make_environment();
-    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
+    env->reset(SPAWN_SIDE, SPAWN_SIDE, std::vector(NB_TANKS, ONE_SHELL));
 
     const std::vector actions{action(true), action(false)};
 
@@ -109,7 +109,7 @@ TEST(TrainEnvironmentTest, DryTankStaysAliveInPlaceWhileAnotherIsArmed) {
 
 TEST(TrainEnvironmentTest, EpisodeEndsTruncatedWhenEveryLivingTankIsDry) {
     const auto env = make_environment();
-    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
+    env->reset(SPAWN_SIDE, SPAWN_SIDE, std::vector(NB_TANKS, ONE_SHELL));
 
     const std::vector fire(NB_TANKS, action(true));
 
@@ -132,7 +132,7 @@ TEST(TrainEnvironmentTest, EpisodeEndsTruncatedWhenEveryLivingTankIsDry) {
 
 TEST(TrainEnvironmentTest, WithoutEventsTheRewardIsTheAimPotentialShaping) {
     const auto env = make_environment();
-    env->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
+    env->reset(SPAWN_SIDE, SPAWN_SIDE, std::vector(NB_TANKS, ONE_SHELL));
 
     const std::vector actions{action(false), action(false)};
     for (int t = 0; t < 20; t++) env->step(FREQUENCY, actions);
@@ -151,7 +151,7 @@ TEST(TrainEnvironmentTest, WithoutEventsTheRewardIsTheAimPotentialShaping) {
 
 TEST(TrainEnvironmentTest, ResetLaidPutsEachGunOnTheLowArcOfItsEnemy) {
     const auto env = make_environment(NB_TANKS, OPEN_SPAWN_SEED);
-    env->reset_laid(OPEN_SPAWN_SIDE, OPEN_SPAWN_SIDE, ONE_SHELL, {0.f, 0.f});
+    env->reset_laid(OPEN_SPAWN_SIDE, OPEN_SPAWN_SIDE, std::vector(NB_TANKS, ONE_SHELL), {0.f, 0.f});
 
     for (const auto &geometry: env->aim_geometry())
         EXPECT_NEAR(yaw_off_nearest(geometry), 0.f, LAY_TOLERANCE);
@@ -166,12 +166,29 @@ TEST(TrainEnvironmentTest, ResetLaidPutsEachGunAtItsYawOffset) {
     const std::vector offsets{20.f * TO_RADIANS, -60.f * TO_RADIANS};
 
     const auto env = make_environment(NB_TANKS, OPEN_SPAWN_SEED);
-    env->reset_laid(OPEN_SPAWN_SIDE, OPEN_SPAWN_SIDE, ONE_SHELL, offsets);
+    env->reset_laid(OPEN_SPAWN_SIDE, OPEN_SPAWN_SIDE, std::vector(NB_TANKS, ONE_SHELL), offsets);
 
     const auto geometries = env->aim_geometry();
     for (int i = 0; i < NB_TANKS; i++)
         EXPECT_NEAR(yaw_off_nearest(geometries[i]), offsets[i], LAY_TOLERANCE) << i;
     env->stop_drawing();
+}
+
+TEST(TrainEnvironmentTest, ResetLaidStartsEachTankWithItsOwnReserve) {
+    constexpr int max_shells = 4;
+    const std::vector<model::ShellEconomy> economies{
+        {.initial_shells = 1, .shells_per_hit = 0, .max_shells = max_shells},
+        {.initial_shells = 3, .shells_per_hit = 0, .max_shells = max_shells}};
+
+    const auto env = make_environment(NB_TANKS, OPEN_SPAWN_SEED);
+    const auto states = env->reset_laid(OPEN_SPAWN_SIDE, OPEN_SPAWN_SIDE, economies, {0.f, 0.f});
+    env->stop_drawing();
+
+    for (int i = 0; i < NB_TANKS; i++)
+        EXPECT_FLOAT_EQ(
+            states[i].remaining_shells_ratio,
+            static_cast<float>(economies[i].initial_shells) / static_cast<float>(max_shells))
+            << i;
 }
 
 TEST(TrainEnvironmentTest, ResetLaidLaysTheGunsOfAFullArena) {
@@ -182,7 +199,9 @@ TEST(TrainEnvironmentTest, ResetLaidLaysTheGunsOfAFullArena) {
     std::vector<float> errors;
     for (const unsigned int seed: {1u, 2u, 3u, 4u}) {
         const auto env = make_environment(nb_tanks, seed);
-        env->reset_laid(500.f, 500.f, model::GAME_SHELL_ECONOMY, std::vector(nb_tanks, 0.f));
+        env->reset_laid(
+            500.f, 500.f, std::vector(nb_tanks, model::GAME_SHELL_ECONOMY),
+            std::vector(nb_tanks, 0.f));
         for (const auto &geometry: env->aim_geometry())
             if (const float error = std::abs(yaw_off_nearest(geometry)); error < on_nearest)
                 errors.push_back(error);
@@ -200,12 +219,12 @@ TEST(TrainEnvironmentTest, ResetLaidLaysTheGunsOfAFullArena) {
 
 TEST(TrainEnvironmentTest, ResetLaidLeavesAGunWithoutReachableEnemyAsSpawned) {
     const auto spawned = make_environment(1);
-    spawned->reset(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL);
+    spawned->reset(SPAWN_SIDE, SPAWN_SIDE, {ONE_SHELL});
     const auto expected = spawned->aim_geometry()[0];
     spawned->stop_drawing();
 
     const auto laid = make_environment(1);
-    laid->reset_laid(SPAWN_SIDE, SPAWN_SIDE, ONE_SHELL, {90.f * TO_RADIANS});
+    laid->reset_laid(SPAWN_SIDE, SPAWN_SIDE, {ONE_SHELL}, {90.f * TO_RADIANS});
     const auto actual = laid->aim_geometry()[0];
     laid->stop_drawing();
 

@@ -59,7 +59,8 @@ namespace arenai::agent {
 
         // reset with each gun yaw_offsets[i] (rad) off the launch on its nearest reachable enemy
         std::vector<core::State> reset_laid(
-            float new_spawn_width, float new_spawn_height, const model::ShellEconomy &shell_economy,
+            float new_spawn_width, float new_spawn_height,
+            const std::vector<model::ShellEconomy> &shell_economies,
             const std::vector<float> &yaw_offsets);
 
         std::vector<std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated>>

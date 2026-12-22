@@ -22,7 +22,7 @@ namespace arenai::desktop {
             options_.resources_folder, backend_, settings_, enemy_.wanted_frequency);
         states_ = env_->reset(
             static_cast<float>(settings_.spawn_side), static_cast<float>(settings_.spawn_side),
-            model::GAME_SHELL_ECONOMY);
+            std::vector(settings_.nb_tanks, model::GAME_SHELL_ECONOMY));
 
         agent::DesktopAssetFileReader asset_reader(options_.resources_folder);
         minimap_.emplace(make_minimap(env_->arena_terrain(), asset_reader));

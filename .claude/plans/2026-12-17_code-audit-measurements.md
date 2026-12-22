@@ -41,7 +41,7 @@ and the remedy of each lead the developer keeps has gone through its gate. No pr
 
 | lead | measured | gate | options |
 |---|---|---|---|
-| credit through flight time | critic does not separate hit and miss shots below 8 decisions of flight (570 s36) | formulation (credit) | landing pay credited to the fire step · shells in flight in the critic's input · unchanged |
+| credit through flight time | critic does not separate hit and miss shots below 8 decisions of flight (570 s36); landing pay moved to the fire step, replay at the start: no gain on the aligned shot under 250 m, hits flying 8 decisions and more not judged (`comparisons/2026-12-22_fire-step-pay-replay.md`) | formulation (credit) | landing pay credited to the fire step · shells in flight in the critic's input · unchanged |
 | random palette per item | never varied | formulation (input production) | one colour per class (terrain, tanks, decor) · random per class · unchanged |
 | clearance-blocked potential | 2.6 % vs 0.6 % of aligned shots | formulation (reward) | exclude shells from the ray · unchanged |
 | light space, zero-depth contacts, shell-on-shell, under-terrain spawn | negligible or unmeasured | behaviour | fix as one batch · leave |

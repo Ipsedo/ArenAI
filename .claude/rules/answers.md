@@ -11,10 +11,10 @@ the game's words.
 - Inside every figure: its title on the first line (what is shown, on which run, save and index,
   the unit), its legend, and per compared quantity which direction is better (« ↑ mieux »,
   « ↓ mieux », or none).
-- One point per figure. Numbers to compare are a chart. A chain of boxes holds five boxes and one
-  number per box at most. A cause and its remedy are two figures. A piece that touches the network
-  is drawn on the network itself: encoders, cell, heads, tensor sizes, the new piece, its gradient
-  path.
+- One point per figure, shown figuratively: the scene in the game, the piece on the network
+  (encoders, cell, heads, tensor sizes, the new piece, its gradient path), the numbers to compare
+  as a chart. Boxes of words are text. A causal chain alone is drawn as boxes, five at most, one
+  number per box. A cause and its remedy are two figures.
 - A thing is named by what it is in the game (« tank à sec », « tirs dans le vide »). A working
   id, an option letter, a symbol or a term of the trade is used only once defined in that same
   answer.

@@ -83,9 +83,10 @@ sensors, episode, economy, and the current solution outside the piece); it holds
 current form of the piece, nor the remedies tried, nor the developer's belief about the cause:
 that belief is a hypothesis of its own, tested beside the candidates. Each candidate it returns then
 goes to the archivist, then to its removal test (`method.md`) on recorded exports when a script
-under 1 min can run it. The developer sees one figure per candidate, with the condition of the
-brief it lifts, what the archivist found, the failing cells and the refusals it brushes, picks,
-and says it in their own words: that statement is the remedy to test.
+under 1 min can run it. The developer sees each candidate drawn as a proposal (rule `answers`),
+then one table for all: the condition of the brief each lifts, what the archivist found, its
+removal test (failing cells, passed, or not run) and the refusals it brushes; picks, and says it
+in their own words: that statement is the remedy to test.
 
 ## After the answer
 

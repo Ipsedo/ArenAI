@@ -1,0 +1,65 @@
+# train_588 save_5 — why the turret does not turn to an enemy outside its camera
+
+Run 588 (`d7bac787`), read 2026-12-22 20:25–20:50, probe binary of 18:37 (`8676122c`, compatibility as
+`save_5_reach_start_offset.md`), 32 tanks, 10 shells, sampled. Off view = gun 30° or more off the nearest living
+enemy. Advantage = GAE (γ 0.998, λ 0.95) from the save's critic and return scale; push = covariance between the
+advantage and the standardised turret noise counted toward the nearest enemy. ± = sd over a bootstrap of episodes.
+The critic is off its training spawn on the game-spawn exports. Same account as 571 / 573 / 574 (signal against
+noise), re-measured under this reward and spawn.
+
+| export | spawn | side | episodes |
+|---|---|---|---|
+| `save_5_side550_built_64ep_feat`, `save_5_side1000_built_32ep` | game's | 550, 1000 | 64, 32 |
+| `save_5_side{550,1000}_laid_drawn_16ep` | training's | 550, 1000 | 16 |
+| `save_5_side550_built_64ep_sde20` (`--sde_every 20`) | game's | 550 | 64 |
+| `save_{3,11,20}_side550_built_{32,16,16}ep` | game's | 550 | 32, 16, 16 |
+
+## Every link passes, the product is small
+
+`rl-hypothesis/scripts/turret_push_parts.py`, game's spawn, side 550, push × 1000 in return units:
+
+| yaw off the nearest | total | from the potential | from hits, kills, received | from the critic | total / sd(A) |
+|---|---|---|---|---|---|
+| 5–30° | +11.4 ± 3.8 | +2.6 ± 0.5 | +4.6 ± 3.0 | +4.3 ± 1.7 | +0.036 |
+| 30–90° | +4.7 ± 1.2 | +3.6 ± 0.3 | −0.3 ± 1.2 | +1.4 ± 0.8 | +0.015 |
+| 90–180° | +2.8 ± 1.1 | +3.7 ± 0.4 | −1.2 ± 1.1 | +0.3 ± 0.7 | +0.009 |
+
+- Noise → closing on the nearest over 2 decisions: correlation 0.25–0.31. Closing → potential, same target: slope
+  0.58–0.74 of the 1/180 per degree expected. One-step limit of the potential's push: +5.5 to +6.8.
+- The potential's push is what its scale gives: a noise step of 2° is 0.006 return units against sd(A) 0.32.
+- Off view the hits add nothing; in view they add as much as the potential.
+
+Training's spawn (16 episodes): 30–90° +1.8 ± 1.8 (side 550), +5.1 ± 1.5 (side 1000); 90–180° −6.5 ± 2.7,
+−0.2 ± 1.8.
+
+## Refuted on this run
+
+- More training: mean command toward an off-view enemy under 100 m, AUC 0.496 ± 0.006 (save_3, 81 k), 0.506 ± 0.005
+  (save_5), 0.495 ± 0.009 (save_11, 297 k), 0.496 ± 0.006 (save_20, 540 k); a gun starting 30–60° off stays at
+  43–48° after 1.5 s at the four saves.
+- Exploration cannot produce a turn: over 2 s the applied command's extreme deciles turn the turret +38° / −33°
+  (white noise) and +110° / −115° (noise held 2 s).
+- The turn is not paid: windows of 2 s starting off view, top against bottom 20 % of noise toward the enemy,
+  advantage at the window's first decision +0.125 ± 0.044 sd (white), +0.246 ± 0.046 (held); correlation
+  0.053 ± 0.018 and 0.091 ± 0.018 (`held_noise_windows.py`).
+- The policy undoes the noise: its mean command answers −0.146 ± 0.022 (white) and −0.096 ± 0.005 (held) per unit
+  of noise command.
+
+## Supported, not established
+
+`front_enemy_push.py`. Nobody within 30° of the gun at the first decision: 0.07 / 0.05 of the tanks under
+training's spawn (sides 550 / 1000), 0.22 / 0.21 under the game's. Nobody within 30° and still armed: 0.036 / 0.024
+of the decisions against 0.066 / 0.075. Push toward the nearest off-view enemy, in sd(A):
+
+| | side 550 | side 1000 |
+|---|---|---|
+| training's spawn | −0.0066 ± 0.0055 | +0.0076 ± 0.0043 |
+| game's spawn | +0.0113 ± 0.0026 | +0.0251 ± 0.0041 |
+
+Under training's spawn the push is within noise of zero (pooled +0.0005 ± 0.0035); the gap to the game's spawn is
+3 sd at each side, on one export per cell (exports of one policy disagree by ≈ 4 sd, 574's note): not evidence
+alone. With 32 tanks another enemy is within 10° of the gun on 0.33–0.40 of the decisions.
+
+## Not measured
+
+The head's gradient step against a clean one (571: 1.4 % off view, 15 % in view); the same readings with 16 tanks.

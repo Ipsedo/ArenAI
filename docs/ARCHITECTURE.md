@@ -691,7 +691,7 @@ classDiagram
   ($\sigma_R$ the return scaler's sd, `value_targets`) and the critic learns the full return.
 
 In training (`TrainTankEnvironment::step`), the reward of a decision for a tank is
-$r_t = 3\,H_t + K_t - E_t - M_t + 7\,(\gamma\Phi_{t+1}(1 - \text{end}_t) - \Phi_t)$: $H_t$ the
+$r_t = 3\,H_t + K_t - E_t - M_t + (\gamma\Phi_{t+1}(1 - \text{end}_t) - \Phi_t)$: $H_t$ the
 damage pay of its hits (the health fraction removed from the part touched), $K_t$ kill, $E_t$
 damage received, $M_t$ death, all four the model's; $\gamma$ the agent's discount
 (`discount_factor()`), $\text{end}_t$ death or truncation. The aim potential

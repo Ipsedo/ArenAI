@@ -91,6 +91,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--vernier").scan<'g', float>().default_value(0.f);
     parser.add_argument("--idle_every").scan<'i', int>().default_value(0);
     parser.add_argument("--fire_within").scan<'g', float>().default_value(0.f);
+    parser.add_argument("--fire_draw_every").scan<'i', int>().default_value(0);
     parser.add_argument("--spawn")
         .default_value(std::string("built"))
         .choices("built", "laid", "laid_drawn");
@@ -126,6 +127,7 @@ int main(const int argc, char **argv) {
     const float vernier = parser.get<float>("--vernier") * std::numbers::pi_v<float> / 180.f;
     const int idle_every = parser.get<int>("--idle_every");
     const float fire_within = parser.get<float>("--fire_within");
+    const int fire_draw_every = parser.get<int>("--fire_draw_every");
     const auto spawn = parser.get<std::string>("--spawn");
     const int max_steps = parser.get<int>("--max_steps");
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
@@ -395,7 +397,7 @@ int main(const int argc, char **argv) {
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
     for (const auto &name: action_names) csv << ";cross_sigma_" << name;
     for (const auto &name: action_names) csv << ";shadow_cross_sigma_" << name;
-    csv << ";nearest_x;nearest_z;value_one_shell_less\n";
+    csv << ";nearest_x;nearest_z;value_one_shell_less;fire_draw\n";
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -467,6 +469,8 @@ int main(const int argc, char **argv) {
         torch::Tensor sde_weights;
         // canon command held between aim decisions, [tanks, 2]
         torch::Tensor held_canon;
+        // uniform number each tank's fire probability is compared to, [tanks], held fire_draw_every decisions
+        torch::Tensor fire_draws;
 
         while (!is_done) {
             if (step == reset_hidden_at) reset_hidden();
@@ -519,6 +523,13 @@ int main(const int argc, char **argv) {
                 } else {
                     continuous_action = gaussian_tanh_sample(acted_mu, sigma).first;
                     discrete_action = bernoulli_sample(discrete);
+
+                    if (fire_draw_every > 0) {
+                        if (step % fire_draw_every == 0) fire_draws = torch::rand({nb_tanks});
+                        // fire iff the held draw is under the fire probability: probability p across tanks
+                        discrete_action.select(1, 0).copy_(
+                            (fire_draws < discrete.select(1, 0)).to(discrete_action.dtype()));
+                    }
 
                     if (sde_every > 0 && features.defined()) {
                         if (step % sde_every == 0)
@@ -729,7 +740,7 @@ int main(const int argc, char **argv) {
                 csv << ';' << geometry[i].nearest_x << ';' << geometry[i].nearest_z << ';'
                     << (value_one_shell_less.defined() ? value_one_shell_less[i].item<float>()
                                                        : 0.f)
-                    << '\n';
+                    << ';' << (fire_draws.defined() ? fire_draws[i].item<float>() : -1.f) << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {

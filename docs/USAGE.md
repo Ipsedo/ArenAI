@@ -306,6 +306,7 @@ episode's end, or landing after its tank's death, has no row.
 | `--vernier` | `0` (off) | the oracle lays the canon once both errors are under N degrees, the policy elsewhere |
 | `--idle_every` | `0` (off) | every N-th tank (index multiple of N) neither drives, aims nor fires |
 | `--fire_within` | `0` (off) | fire blocked while the nearest living enemy is beyond N metres |
+| `--fire_draw_every` | `0` (off) | sampled play: a tank fires iff its fire probability exceeds a uniform number redrawn every N decisions per tank (`1`: a fresh draw per decision; N at or above the episode's decisions: one draw per tank per episode), exported as column `fire_draw` (`-1` when off) |
 | `--max_steps` | `0` (off) | the episode stops after N decisions |
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |

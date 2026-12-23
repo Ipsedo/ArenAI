@@ -120,7 +120,7 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
   times weaker, 0.56 at 54 k and 0.65–0.67 at every angle at 135 k: the spawn sets the speed of the rise. The part
   of the cell's output common to every armed decision removed (save_5, game's spawn): 0.43 / 0.48 off axis,
   0.32 / 0.41 of the off-axis decisions still above 0.5. The summed push brought to zero: a price on the shot,
-  refused (2026-11-09).
+  re-opened on 2026-12-23, its form not stated.
 - Not accounted for: 589 climbed from 0.12 to 0.67 off axis by 81 k with no shot paid at save_3 (32 episodes; 582's
   push took 2048 to read); 570 and 580,
   in the curriculum's world, turned selective over 0.2–0.6 M. Not measured on 588: why the cell's output is the
@@ -140,12 +140,14 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
   à envisager » (2026-12-16); « c'est là que tu dois chercher et mesurer beaucoup plus d'idées » (2026-12-19).
 - Standing refusals of principle (`docs/decisions.md`), binding unless the developer re-opens one: a training-only
   signal in `arenai_model` (2026-08-17) · a long fire cooldown (10-25) · on-screen information duplicated in the
-  proprioception (11-03) · shell regeneration (11-06) · a fire-rate constraint or a fire cost, fixed or adaptive
-  (11-09) · a reward changed for one agent, a non-potential aim reward (11-11) · training under assisted or oracle aim
-  (11-16) · privileged critic inputs (11-18) · a hard σ floor or a faster entropy regulator (11-22) · a separate aim
-  credit on a potential, an aim gradient through Q or latent dynamics (11-24) · supervised target range (11-28) ·
-  panorama mask supervision (12-01) · any network change (12-13) · supervision of any kind (12-16, « ça serait
-  tricher ») · a learning signal of its own for one head or a subset of heads (12-23).
+  proprioception (11-03) · shell regeneration (11-06) · a reward changed for one agent, a non-potential aim reward
+  (11-11) · training under assisted or oracle aim (11-16) · privileged critic inputs (11-18) · a hard σ floor or a
+  faster entropy regulator (11-22) · a separate aim credit on a potential, an aim gradient through Q or latent
+  dynamics (11-24) · supervised target range (11-28) · panorama mask supervision (12-01) · any network change
+  (12-13) · supervision of any kind (12-16, « ça serait tricher ») · a learning signal of its own for one head or a
+  subset of heads (12-23).
+- A price on a shell is re-opened, its form not stated (2026-12-23, « on peut carrément reouvrir le prix d'un obus »;
+  `docs/decisions.md` row 2026-12-23, which lifts the refusal of 2026-11-09).
 - Validated: no refill, no teleport, no empty-reserve penalty under the game shell rule (row 2026-12-01). Movement is
   instrumental, not rewarded (row 2026-12-19).
 - Refuted or dropped, not offered again: death at an empty reserve (run 585), 3 shells per hit (586), the distance
@@ -161,7 +163,7 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 
 | piece | gate | options |
 |---|---|---|
-| S4 — the correction | formulation, one question per piece | the hidden draw per tank per match, in the developer's words · the developer's own · leave |
+| S4 — the correction | formulation, one question per piece | a price on a shell, its form stated by the developer · the hidden draw per tank per match, in the developer's words · the developer's own · leave |
 | S3 — the correction, once its chain ends | formulation | the developer's own · leave |
 | the born-laid spawn | formulation (row 2026-12-21) | keep · revert to north-facing guns |
 | run 587 (critic λ 0.995, 371 k) | launch | its rule's probes at saves 5–6 and match at save_6, never run · record as left |
@@ -170,9 +172,9 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 
 ## Steps left
 
-1. **→** S4: the developer picks the hidden draw per tank per match or states their own correction, in their own
-   words; its removal test (T1); gates; code, tests, `final-check`, smoke run; public docs in the same commit; a
-   training the developer launches.
+1. **→** S4: the developer states the price on a shell, picks the hidden draw per tank per match or states their
+   own correction, in their own words; agent `archivist` on what was tried of that form; its removal test (T1);
+   gates; code, tests, `final-check`, smoke run; public docs in the same commit; a training the developer launches.
 2. T2 on that training; game match; the developer plays; label in `.claude/knowledge/game_labels.md`.
 3. S3: its chain's next link (what keeps the two sides close in the head's input off view), or a correction the
    developer states, then as steps 1–2.

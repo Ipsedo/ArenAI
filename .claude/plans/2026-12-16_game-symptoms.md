@@ -36,7 +36,8 @@ mais que de près »); 575 save_41 is labelled « désastreux » (2026-12-15); n
 
 Archive: `K588` = `.claude/knowledge/runs/2026-12-21-11-08-48_ElMatador_train_588_ppo_liquid/`, `K570` =
 `.claude/knowledge/runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid/`, `KI` =
-`.claude/knowledge/comparisons/2026-12-23_ideas-teaching-outside-network.md`. Runs 581–589, one line each:
+`.claude/knowledge/comparisons/2026-12-23_ideas-teaching-outside-network.md`, `KT` =
+`.claude/knowledge/comparisons/2026-12-23_ideas-trigger.md`. Runs 581–589, one line each:
 `.claude/knowledge/INDEX.md`.
 
 ## The four symptoms
@@ -48,7 +49,7 @@ Game matches of 588 saves 5 / 8 / 11 (135 / 216 / 297 k, `K588/matches/`), sides
 | S1 hits only close | tanks without a hit 0.98 / 0.83–0.88, hit per shell 0.01 / 0.08–0.11 | 0.82 / 0.34, 0.14 / 0.33 | not measured on 588 | hit per shell by range band, share of shells into the void |
 | S2 gun swings near a target | no game reading; probe save_5, sides 550 / 1000: within 1° on 0.16 / 0.10 of decisions at 0.5–2 s | yaw error 1.8–2.1°, flips 0.6 (side 500) | none under this reward and world | `match_gun_reading.py` on 588 |
 | S3 no turn toward an out-of-view enemy | no game reading; probe: command toward the enemy 0.49–0.51 (0.5 = chance) | flank target under 60 m, toward / away 0.42 / 0.39 (side 500) | § S3, five links measured | what keeps the two sides close in the head's input off view |
-| S4 reserve emptied | living tanks dry at 10 s 1.00 / 1.00 at every save | 0.12 / 0.17 | § S4, measured on 588 | a correction the developer states |
+| S4 reserve emptied | living tanks dry at 10 s 1.00 / 1.00 at every save | 0.12 / 0.17 | § S4, measured on 588 | the developer's pick among the trigger round's candidates (`KT`), or their own |
 
 Recorded beside the four: the player never hit (0 impacts; 570 save_36 side 500: 14.1); tanks nearly still, no
 approach; a dry tank's gun riding high (588 save_11 8.2° / 5.6°); turret commands in the majority direction
@@ -76,19 +77,39 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 - Bounded, not resolved: the head's step under the trainer's advantage. Off view 2.6 % ± 1.7 % of the paid step at
   save_5 (at most 6.1 %), in view 2.4 % ± 1.1 %; the off-view correlation predicts about 1 %.
 
-## S4 — the trigger, on 588 saves 2 and 5
+## S4 — the trigger, on 588
 
-`K588/probes/fire_push_by_source.md`, `saves_2_5_trigger_gradients.md`, `fire_logit_parts.md`.
+`K588/probes/fire_push_by_source.md`, `saves_2_5_trigger_gradients.md`, `fire_logit_parts.md`; `KT`. Sides
+550 / 1000, sampled, 32 tanks.
 
-- Hits pay the shot with the enemy under 5°: push per armed decision × 1000, +16.9 ± 3.8 / +13.2 ± 5.7 at save_2,
-  +8.5 ± 2.3 / +7.5 ± 3.1 at save_5 (training's spawn, sides 550 / 1000). 20° or more off: −0.1 ± 2.7 at save_5.
+- Level: armed fire probability above 0.5 on 1.000 of the decisions at save_5 (minimum 0.551 / 0.560, game's spawn),
+  0.975 on axis and 0.952 off axis at save_11, 0.962 and 0.881 at save_20. The firing rate of the armed tanks climbs
+  from 3.58 to 4.46 shots / s by 30 k (ceiling 5): most of the rise precedes save_2.
+- An order exists under the level: on axis under 100 m against 20° or more off, AUC 0.82 / 0.94 at save_5. The shells
+  fired in the top tenth of the fire probability hit at 0.23–0.38 at save_5 (all shells 0.05–0.31), 0.53 at save_11,
+  0.65 at save_20; the reserve holds from 0.5 hit per shell.
+- Hits pay the shot with the enemy under 5°, training's spawn: push per armed decision × 1000, +16.9 ± 3.8 /
+  +13.2 ± 5.7 at save_2, +8.5 ± 2.3 / +7.5 ± 3.1 at save_5 (export `…_64ep_feat`; +10.5 ± 2.4 / +11.6 ± 3.3 on
+  export `…_64ep`). 20° or more off: +6.0 ± 5.8 / +5.9 ± 5.3 at save_2, −0.1 ± 2.7 pooled at save_5.
 - The fire head is linear on the cell's output and reads the part of it common to every armed decision: without it
-  the off-axis fire probability is 0.43 / 0.48 where the save fires at 0.78.
+  the off-axis fire probability is 0.43 / 0.48 where the save fires at 0.78 (save_5, game's spawn).
 - A push on the on-axis decisions moves the off-axis logit by 0.83–1.02 of its on-axis move (sides pooled 4.1 se at
-  each save; save_2 side 1000 alone 1.8 se). The off-axis decisions' own pushes do not move it. The entropy bonus
-  lowers the logit, 400 times weaker.
+  each save; save_2 side 1000 alone 1.8 se). The off-axis decisions' own pushes do not move it. In the whole update
+  the fire logit moves as one block, its rollout-to-rollout variance carried by the canon's term (0.65) and the
+  drive's (0.27); every entropy bonus lowers it; the eight terms summed read +217 ± 179 at save_2 and −1472 ± 611 at
+  save_5 (game's spawn, side 1000), the lift undecided.
+- The world: hit per shell 0.64 / 0.47 under 2°, 0.30 / 0.08 at 2–5°, 0.012 or less beyond 5° (save_5, training's
+  spawn). 0.97 / 0.88 of a tank's own hit and kill pay arrives before its first dry decision; a tank alive to the end
+  lives 5.1 / 6.7 s dry, on a shot that lands (under 2°, under 150 m) 0.11–0.38 s of them.
 - Not accounted for: 582 save_5 fires at 0.65–0.67 at every angle with hits at the random floor; 589 climbed from
-  0.12 to 0.67 off axis by 81 k. Neither has this reading. Not measured on 588: save_1, the cell against the encoders.
+  0.12 to 0.67 off axis by 81 k; 570 and 580, in the curriculum's world, turned selective over 0.2–0.6 M. Not
+  measured on 588: save_1, the cell against the encoders, the true price of a held shell.
+- The trigger round (`KT`), three candidates. One hidden draw per tank per match (training only: $u \sim U(0,1)$ at
+  birth, fire iff armed and $u < p$; update and game unchanged): never tried, under no refusal by name, not refuted
+  by its two readings; the push on the off-axis shot under the draw needs a probe played under it. The trigger as
+  the gun at rest (no fire button, a shot leaves when the gun command moves the axis by less than 2°): fails its
+  limit, a gun off axis is at rest as often as on axis (most probable command 0.45–0.82 against 0.34–0.81). The
+  fire logit counted from its armed mean: stopped under the refusal of 2026-12-13.
 
 ## Decided
 
@@ -105,7 +126,7 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
   panorama mask supervision (12-01) · any network change (12-13) · supervision of any kind (12-16, « ça serait
   tricher ») · a learning signal of its own for one head or a subset of heads (12-23).
 - Validated: no refill, no teleport, no empty-reserve penalty under the game shell rule (row 2026-12-01). Movement is
-  instrumental, not rewarded (2026-09-09).
+  instrumental, not rewarded (row 2026-12-19).
 - Refuted or dropped, not offered again: death at an empty reserve (run 585), 3 shells per hit (586), the distance
   potential (583), range duels (dropped before training, 12-19), a miss cost and a muzzle-judged shot (removal tests,
   12-13 and 12-16), AR(1) exploration noise (533–538), GAE λ above 0.95 as a turn lever. Fire button born at 0.1 and
@@ -114,14 +135,12 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 - No training-seed repeat of 579 / 580 (2026-12-18, « pas de seconde graine on passe à la suite »).
 - S3, the turret head's step off view: left at its bound, no 770-episode export (launch gate, 2026-12-23,
   « laisse à la borne »).
-- S4, the correction: the developer asks for ideas (2026-12-23, « là je sèche, on va faire une nouvelle session pour
-  que tu trouves des idées »).
 
 ## Open
 
 | piece | gate | options |
 |---|---|---|
-| S4 — the correction | formulation, one question per piece | a candidate of the idea round, in the developer's words · the developer's own · leave |
+| S4 — the correction | formulation, one question per piece | the hidden draw per tank per match, in the developer's words · the developer's own · leave |
 | S3 — the correction, once its chain ends | formulation | the developer's own · leave |
 | the born-laid spawn | formulation (row 2026-12-21) | keep · revert to north-facing guns |
 | run 587 (critic λ 0.995, 371 k) | launch | its rule's probes at saves 5–6 and match at save_6, never run · record as left |
@@ -130,20 +149,15 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 
 ## Steps left
 
-1. **→** S4, the idea round the developer asked for (`rl-hypothesis` § Ideas on command): agent `archivist` for the
-   facts measured on the trigger's mechanism (§ S4) and every standing refusal of principle; agent `idea-scout` on the
-   piece S4's chain ends on — what turns a shot paid on the axis into a trigger held at every angle: the fire
-   decision read off the cell's output and the update that reaches it — named by what it is for in the game; each
-   candidate to `archivist`, one under a refusal stops there; T1 on the others where a script under 1 min runs it;
-   each drawn for the developer, then one table. The round of `KI` precedes the trigger's chain (§ S4) and is not
-   replayed.
-2. S4: the developer picks a candidate and states the correction in their own words; its removal test (T1); gates;
-   code, tests, `final-check`, smoke run; public docs in the same commit; a training the developer launches.
-3. T2 on that training; game match; the developer plays; label in `.claude/knowledge/game_labels.md`.
-4. S3: its chain's next link (what keeps the two sides close in the head's input off view), or a correction the
-   developer states, then as steps 2–3.
-5. S1, S2: their chains on 588 (hit per shell by range band, yaw error near a target), then as steps 2–3.
-6. The born-laid spawn: put to the developer with the 588 readings.
+1. **→** S4: the developer picks the hidden draw per tank per match or states their own correction, in their own
+   words; its removal test (T1); gates; code, tests, `final-check`, smoke run; public docs in the same commit; a
+   training the developer launches.
+2. T2 on that training; game match; the developer plays; label in `.claude/knowledge/game_labels.md`.
+3. S3: its chain's next link (what keeps the two sides close in the head's input off view), or a correction the
+   developer states, then as steps 1–2.
+4. S1, S2: their chains on 588 (hit per shell by range band under game rules, yaw error near a target), then as
+   steps 1–2.
+5. The born-laid spawn: put to the developer with the 588 readings.
 
 ## Tests
 
@@ -155,7 +169,9 @@ Written before any code; launches through the launch gate.
 - **T1 — removal test of a stated correction** (`rl-hypothesis/method.md`), offline on the 588 exports, both spawns,
   sides 550 and 1000: at the limit value then at the proposed value, beyond 2 se, on every symptom the correction
   claims. S4: the push per armed decision 20° or more off turns negative, or the off-axis logit no longer follows the
-  on-axis push (`fire_bias_gradient.py`, `fire_logit_parts.py`), with the on-axis push kept above +2 se. S3: the
+  on-axis push (`fire_bias_gradient.py`, `fire_logit_parts.py`), with the on-axis push kept above +2 se; for a
+  correction that changes how the fire decision is drawn, on an export played under it (measurement code in
+  `arenai_agent/probe/`, launch gate). S3: the
   correlation of the turret noise toward an off-view enemy with the advantage against its ceiling 0.096–0.233. A
   start removal test's pass did not predict learning on 577.
 - **T2 — tactical training**, rule through the training gate, on the model of run 589's (row 2026-12-22), against

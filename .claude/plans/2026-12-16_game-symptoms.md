@@ -47,7 +47,7 @@ Game matches of 588 saves 5 / 8 / 11 (135 / 216 / 297 k, `K588/matches/`), sides
 |---|---|---|---|---|
 | S1 hits only close | tanks without a hit 0.98 / 0.83–0.88, hit per shell 0.01 / 0.08–0.11 | 0.82 / 0.34, 0.14 / 0.33 | not measured on 588 | hit per shell by range band, share of shells into the void |
 | S2 gun swings near a target | no game reading; probe save_5, sides 550 / 1000: within 1° on 0.16 / 0.10 of decisions at 0.5–2 s | yaw error 1.8–2.1°, flips 0.6 (side 500) | none under this reward and world | `match_gun_reading.py` on 588 |
-| S3 no turn toward an out-of-view enemy | no game reading; probe: command toward the enemy 0.49–0.51 (0.5 = chance) | flank target under 60 m, toward / away 0.42 / 0.39 (side 500) | § S3, four links measured | what the turret head's update does off view |
+| S3 no turn toward an out-of-view enemy | no game reading; probe: command toward the enemy 0.49–0.51 (0.5 = chance) | flank target under 60 m, toward / away 0.42 / 0.39 (side 500) | § S3, five links measured | what keeps the two sides close in the head's input off view |
 | S4 reserve emptied | living tanks dry at 10 s 1.00 / 1.00 at every save | 0.12 / 0.17 | § S4, measured on 588 | a correction the developer states |
 
 Recorded beside the four: the player never hit (0 impacts; 570 save_36 side 500: 14.1); tanks nearly still, no
@@ -58,7 +58,7 @@ approach; a dry tank's gun riding high (588 save_11 8.2° / 5.6°); turret comma
 
 Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/probes/`: `save_5_why_no_turn.md`,
 `save_5_offview_side_decoding.md`, `save_5_cut_payment.md`, `save_5_turret_signal_apart.md`,
-`save_5_reach_start_offset.md`.
+`save_5_reach_start_offset.md`, `saves_2_5_turret_head_step.md`.
 
 - Established: no turn to an enemy starting beyond 30° (20° at side 1000), sampled or deterministic, either spawn.
   Under 100 m the heads' input carries the off-view enemy's side (AUC 0.68 under 60 m, 0.62 at 60–100 m; untrained
@@ -68,10 +68,13 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 - Refuted: the critic absorbing the potential; more training (AUC flat 81 k → 540 k); exploration unable to turn;
   the turn unpaid; the empty reserve hiding the turn; the payment at the cut and the λ 0.95 credit as what holds the
   whole advantage down.
-- Undecided: the turret head's gradient step off view. Read once on `save_5_side550_built_64ep_feat` (game's spawn):
-  the surrogate's gradient on the turret mean's last layer along a linear reader of the enemy's side, × 1000, +59 ± 71
-  in view and −21 ± 53 off view, against +1255 ± 407 and +1341 ± 178 for an advantage that pays the noise; resolving
-  the off-view correlation needs about 40 times that export.
+- The turret head's exact step on the side gap of its mean command (enemy on one side minus the other), training's
+  spawn, saves 2 and 5. Established on an advantage that pays the noise toward the enemy: the off-view decisions' own
+  pushes do not move the off-view gap beyond noise at save_5 (+234 ± 121 / +302 ± 756 × 1000), the near-axis decisions
+  carry 0.75 / 0.92 of the paid step. The two sides are 0.17–0.38 apart in the head's input off view against
+  1.13–3.05 near the axis; from save_2 to save_5 the near-axis gap grows, the off-view one does not.
+- Bounded, not resolved: the head's step under the trainer's advantage. Off view 2.6 % ± 1.7 % of the paid step at
+  save_5 (at most 6.1 %), in view 2.4 % ± 1.1 %; the off-view correlation predicts about 1 %.
 
 ## S4 — the trigger, on 588 saves 2 and 5
 
@@ -109,12 +112,13 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
   starting reserves 1–19 were trained together (589, stopped at 127 k) and removed as defaults, neither validated.
 - The idea round of 2026-12-23 (`KI`): four candidates, none passes.
 - No training-seed repeat of 579 / 580 (2026-12-18, « pas de seconde graine on passe à la suite »).
+- S3, the turret head's step off view: left at its bound, no 770-episode export (launch gate, 2026-12-23,
+  « laisse à la borne »).
 
 ## Open
 
 | piece | gate | options |
 |---|---|---|
-| S3 — the turret head's update off view | launch, for what the recorded exports cannot decide | step 1 first |
 | S4 — the correction | formulation, one question per piece | the developer's own · leave |
 | S3 — the correction, once its chain ends | formulation | the developer's own · leave |
 | the born-laid spawn | formulation (row 2026-12-21) | keep · revert to north-facing guns |
@@ -124,19 +128,13 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 
 ## Steps left
 
-1. **→** S3, free: the turret head (`mu`, linear on the cell's output, `liquid_actor.cpp`) read as the fire head was
-   in `rl-hypothesis/scripts/fire_logit_parts.py` — its exact gradient step under the trainer's advantage, off view
-   against in view, by the decisions that push — on the feature exports at the training's spawn,
-   `outputs/train_588_ppo_liquid/probes/save_{2,5}_side{550,1000}_laid_drawn_64ep_feat`. Agent `archivist` before; the
-   known answers of `save_5_turret_signal_apart.md` first (an advantage paying the noise, shuffled noise); the rule
-   written before the reading. On the trigger the game's-spawn exports read noise where these read 4 se.
-2. S3: the launch for what step 1 leaves undecided; the chain ended on a piece, or its next link named; note and fact
-   line in `K588`.
-3. S4, then S3: the developer states the correction; agent `archivist`; its removal test (T1); gates; code, tests,
+1. **→** S4: the developer states the correction; agent `archivist`; its removal test (T1); gates; code, tests,
    `final-check`, smoke run; public docs in the same commit; a training the developer launches.
-4. T2 on that training; game match; the developer plays; label in `.claude/knowledge/game_labels.md`.
-5. S1, S2: their chains on 588 (hit per shell by range band, yaw error near a target), then as steps 3–4.
-6. The born-laid spawn: put to the developer with the 588 readings.
+2. T2 on that training; game match; the developer plays; label in `.claude/knowledge/game_labels.md`.
+3. S3: its chain's next link (what keeps the two sides close in the head's input off view), or a correction the
+   developer states, then as steps 1–2.
+4. S1, S2: their chains on 588 (hit per shell by range band, yaw error near a target), then as steps 1–2.
+5. The born-laid spawn: put to the developer with the 588 readings.
 
 ## Tests
 

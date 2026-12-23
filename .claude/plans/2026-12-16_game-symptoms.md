@@ -79,12 +79,20 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 
 ## S4 — the trigger, on 588
 
-`K588/probes/fire_push_by_source.md`, `saves_2_5_trigger_gradients.md`, `fire_logit_parts.md`; `KT`. Sides
-550 / 1000, sampled, 32 tanks.
+`K588/probes/saves_0_1_trigger_birth.md`, `fire_push_by_source.md`, `saves_2_5_trigger_gradients.md`,
+`fire_logit_parts.md`; `KT`. Sides 550 / 1000, sampled, 32 tanks.
 
-- Level: armed fire probability above 0.5 on 1.000 of the decisions at save_5 (minimum 0.551 / 0.560, game's spawn),
-  0.975 on axis and 0.952 off axis at save_11, 0.962 and 0.881 at save_20. The firing rate of the armed tanks climbs
-  from 3.58 to 4.46 shots / s by 30 k (ceiling 5): most of the rise precedes save_2.
+- Level: armed fire probability 0.500 at save_0, 0.766 / 0.754 on axis and 0.759 / 0.748 off axis at save_1 (27 k,
+  training's spawn): the rise is done by 27 k. Above 0.5 on 1.000 of the decisions at save_5 (minimum 0.551 / 0.560,
+  game's spawn), 0.975 on axis and 0.952 off axis at save_11, 0.962 and 0.881 at save_20.
+- Birth of the level, measured at saves 0 and 1 under the training's spawn: from the first decision the push
+  summed over every armed decision is positive (× 1000: +12.9 ± 2.4 / +5.6 ± 2.4 at save_0, +7.9 ± 3.0 / +7.9 ± 3.0
+  at save_1), carried by the hit pay of the shots within 5° (0.75–1.17 of it; 0.30 of the armed decisions are
+  within 5° at birth); the aim help, the cut payment and the critic are within noise. The rise is the fire head's
+  own lesson: its weights carry +1.109 / +1.060 of the logit's +1.170 / +1.120 by save_1, the cell's output moved
+  under the first head +0.007. Its step moves every angle alike, the cell's output being the same on every armed
+  decision (cosine 0.99, off-axis move per on-axis move 1.08). Guns born north: push −0.1 ± 2.3 / −3.4 ± 4.6 at
+  birth, and 582's trigger is at 0.51 at 27 k, 0.56 at 54 k.
 - An order exists under the level: on axis under 100 m against 20° or more off, AUC 0.82 / 0.94 at save_5. The shells
   fired in the top tenth of the fire probability hit at 0.23–0.38 at save_5 (all shells 0.05–0.31), 0.53 at save_11,
   0.65 at save_20; the reserve holds from 0.5 hit per shell.
@@ -101,9 +109,14 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 - The world: hit per shell 0.64 / 0.47 under 2°, 0.30 / 0.08 at 2–5°, 0.012 or less beyond 5° (save_5, training's
   spawn). 0.97 / 0.88 of a tank's own hit and kill pay arrives before its first dry decision; a tank alive to the end
   lives 5.1 / 6.7 s dry, on a shot that lands (under 2°, under 150 m) 0.11–0.38 s of them.
-- Not accounted for: 582 save_5 fires at 0.65–0.67 at every angle with hits at the random floor; 589 climbed from
-  0.12 to 0.67 off axis by 81 k; 570 and 580, in the curriculum's world, turned selective over 0.2–0.6 M. Not
-  measured on 588: save_1, the cell against the encoders, the true price of a held shell.
+- The chain's three pieces, each at its limit. The born-laid spawn removed (582): no push at birth, 0.56 at 54 k,
+  yet 0.65–0.67 at every angle at 135 k. The part of the cell's output common to every armed decision removed
+  (save_5, game's spawn): 0.43 / 0.48 off axis, 0.32 / 0.41 of the off-axis decisions still above 0.5. The summed
+  push brought to zero: a price on the shot, refused (2026-11-09).
+- Not accounted for: the slow rise of 582 with hits at the random floor (a push of about +1.2, 15 times a 64-episode
+  export to read at 2 se); 589 climbed from 0.12 to 0.67 off axis by 81 k with no shot paid at save_3; 570 and 580,
+  in the curriculum's world, turned selective over 0.2–0.6 M. Not measured on 588: why the cell's output is the
+  same on every armed decision at birth, the true price of a held shell.
 - The trigger round (`KT`), three candidates. One hidden draw per tank per match (training only: $u \sim U(0,1)$ at
   birth, fire iff armed and $u < p$; update and game unchanged): never tried, under no refusal by name, not refuted
   by its two readings; the push on the off-axis shot under the draw needs a probe played under it. The trigger as

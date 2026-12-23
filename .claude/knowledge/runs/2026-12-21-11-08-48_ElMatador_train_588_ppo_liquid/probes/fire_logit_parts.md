@@ -45,15 +45,35 @@ Rise of the mean armed logit from save_0 to save_5, +1.81 / +1.53: bias +0.09, h
 | bias | 0.000 | +0.054 | +0.069 | +0.076 | +0.090 | +0.129 | +0.149 | +0.167 | +0.167 | +0.174 |
 | $\lvert w \rvert$ | 0.010 | 0.260 | 0.329 | 0.362 | 0.441 | 0.641 | 0.750 | 0.858 | 0.936 | 1.027 |
 
-## Within noise
+## Within noise under the game's spawn
 
 The head's exact plain-gradient step under the trainer's advantage on these exports (game's spawn): move × 1000
 of the on-axis / off-axis mean logit from the on-axis decisions' pushes +86 ± 65 / +44 ± 54 (side 550, save_5),
 +78 ± 103 / +78 ± 97 (side 1000); from the off-axis decisions' +4 ± 25 / +10 ± 32, +120 ± 83 / +135 ± 100. The
 push itself is within noise on these exports (on axis +5.0 ± 3.8, side 550).
 
+## Closure under the training's spawn, saves 2 and 5 (read 2026-12-23 09:50)
+
+`save_{2,5}_side{550,1000}_laid_drawn_64ep_feat` (probe binary of `8676122c`, per-tank reserve at 10 / 10 and
+landed-shell naming apart from the run's code; 64 episodes, 4.5 min each, sampled). Decision rule written before
+the launch: at both saves the on-axis decisions' pushes lift the off-axis mean logit beyond 2 se and the off-axis
+decisions' own pushes stay under 2 se. Known answer met on the four exports (6e-7).
+
+Met in three cells of four, the fourth at 1.8 se; both sides pooled 4.1 se at each save.
+
+| save, side | push per on-axis decision × 1000 (events' part) | off-axis logit moved by the on-axis decisions | by the off-axis decisions | off-axis move per on-axis move | p_fire on / off axis |
+|---|---|---|---|---|---|
+| 2 (54 k), 550 | +16.9 ± 3.8 (+19.8 ± 4.6) | **+250 ± 60** | +15 ± 13 | 0.92 | 0.790 / 0.768 |
+| 2 (54 k), 1000 | +13.2 ± 5.7 (+20.2 ± 5.8) | +97 ± 55 | +22 ± 17 | 1.02 | 0.753 / 0.720 |
+| 5 (135 k), 550 | +8.5 ± 2.3 (+9.6 ± 2.7) | **+202 ± 56** | +4 ± 11 | 0.86 | 0.912 / 0.865 |
+| 5 (135 k), 1000 | +7.5 ± 3.1 (+5.1 ± 3.5) | **+136 ± 61** | +2 ± 16 | 0.83 | 0.877 / 0.799 |
+
+Moves in the head's exact plain-gradient step, × 1000 per unit step; pooled over the sides +167 ± 41 (save_2)
+and +172 ± 41 (save_5). The push per decision 20° or more off at save_2: +6.0 ± 5.8 / +5.9 ± 5.3. Common part
+of the mean armed logit: +1.22 / +0.98 at save_2, +2.32 / +1.86 at save_5; the angle's own part on / off the
+axis +0.09 / −0.03 and +0.10 / −0.09 at save_2, +0.13 / −0.22 and +0.24 / −0.35 at save_5.
+
 ## Not measured
 
-- The same reading under the training's spawn, where the on-axis push is established (no feature export).
-- Saves 1 and 2, during the climb (no export).
 - The cell and the encoders' share of the common part's growth: the gradient probe at `--scope cell`.
+- Save_1 (27 k), the first half of the climb.

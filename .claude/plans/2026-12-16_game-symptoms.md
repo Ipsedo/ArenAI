@@ -37,7 +37,8 @@ mais que de près »); 575 save_41 is labelled « désastreux » (2026-12-15); n
 Archive: `K588` = `.claude/knowledge/runs/2026-12-21-11-08-48_ElMatador_train_588_ppo_liquid/`, `K570` =
 `.claude/knowledge/runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid/`, `KI` =
 `.claude/knowledge/comparisons/2026-12-23_ideas-teaching-outside-network.md`, `KT` =
-`.claude/knowledge/comparisons/2026-12-23_ideas-trigger.md`. Runs 581–589, one line each:
+`.claude/knowledge/comparisons/2026-12-23_ideas-trigger.md`, `K582` =
+`.claude/knowledge/runs/2026-12-18-16-24-24_ElMatador_train_582_ppo_liquid/`. Runs 581–589, one line each:
 `.claude/knowledge/INDEX.md`.
 
 ## The four symptoms
@@ -93,6 +94,12 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
   under the first head +0.007. Its step moves every angle alike, the cell's output being the same on every armed
   decision (cosine 0.99, off-axis move per on-axis move 1.08). Guns born north: push −0.1 ± 2.3 / −3.4 ± 4.6 at
   birth, and 582's trigger is at 0.51 at 27 k, 0.56 at 54 k.
+- The same cause with guns born north, slower (582 save_3, 81 k, 2048 episodes per side,
+  `K582/probes/save_3_trigger_slow_rise.md`): events' part of the push over all armed decisions +2.95 ± 0.40 /
+  +1.07 ± 0.30, carried by the shots within 5° (hit per shell there 0.056 / 0.011); the aim help with the cut
+  payment (+0.12 ± 0.50 / +0.09 ± 0.54) and the critic (+0.05 ± 0.41 / −0.63 ± 0.39) do not push; the head's
+  weights carry +0.641 of the logit's +0.665 by 135 k. The shot 20° or more off is neither paid nor charged
+  (−0.10 ± 0.55 / −0.73 ± 0.64); at side 550 the shot 5–10° off is pushed down by the events (−5.5 ± 1.0).
 - An order exists under the level: on axis under 100 m against 20° or more off, AUC 0.82 / 0.94 at save_5. The shells
   fired in the top tenth of the fire probability hit at 0.23–0.38 at save_5 (all shells 0.05–0.31), 0.53 at save_11,
   0.65 at save_20; the reserve holds from 0.5 hit per shell.
@@ -109,12 +116,13 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 - The world: hit per shell 0.64 / 0.47 under 2°, 0.30 / 0.08 at 2–5°, 0.012 or less beyond 5° (save_5, training's
   spawn). 0.97 / 0.88 of a tank's own hit and kill pay arrives before its first dry decision; a tank alive to the end
   lives 5.1 / 6.7 s dry, on a shot that lands (under 2°, under 150 m) 0.11–0.38 s of them.
-- The chain's three pieces, each at its limit. The born-laid spawn removed (582): no push at birth, 0.56 at 54 k,
-  yet 0.65–0.67 at every angle at 135 k. The part of the cell's output common to every armed decision removed
-  (save_5, game's spawn): 0.43 / 0.48 off axis, 0.32 / 0.41 of the off-axis decisions still above 0.5. The summed
-  push brought to zero: a price on the shot, refused (2026-11-09).
-- Not accounted for: the slow rise of 582 with hits at the random floor (a push of about +1.2, 15 times a 64-episode
-  export to read at 2 se); 589 climbed from 0.12 to 0.67 off axis by 81 k with no shot paid at save_3; 570 and 580,
+- The chain's three pieces, each at its limit. The born-laid spawn removed (582): the same push, three to five
+  times weaker, 0.56 at 54 k and 0.65–0.67 at every angle at 135 k: the spawn sets the speed of the rise. The part
+  of the cell's output common to every armed decision removed (save_5, game's spawn): 0.43 / 0.48 off axis,
+  0.32 / 0.41 of the off-axis decisions still above 0.5. The summed push brought to zero: a price on the shot,
+  refused (2026-11-09).
+- Not accounted for: 589 climbed from 0.12 to 0.67 off axis by 81 k with no shot paid at save_3 (32 episodes; 582's
+  push took 2048 to read); 570 and 580,
   in the curriculum's world, turned selective over 0.2–0.6 M. Not measured on 588: why the cell's output is the
   same on every armed decision at birth, the true price of a held shell.
 - The trigger round (`KT`), three candidates. One hidden draw per tank per match (training only: $u \sim U(0,1)$ at

@@ -114,12 +114,14 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 - No training-seed repeat of 579 / 580 (2026-12-18, « pas de seconde graine on passe à la suite »).
 - S3, the turret head's step off view: left at its bound, no 770-episode export (launch gate, 2026-12-23,
   « laisse à la borne »).
+- S4, the correction: the developer asks for ideas (2026-12-23, « là je sèche, on va faire une nouvelle session pour
+  que tu trouves des idées »).
 
 ## Open
 
 | piece | gate | options |
 |---|---|---|
-| S4 — the correction | formulation, one question per piece | the developer's own · leave |
+| S4 — the correction | formulation, one question per piece | a candidate of the idea round, in the developer's words · the developer's own · leave |
 | S3 — the correction, once its chain ends | formulation | the developer's own · leave |
 | the born-laid spawn | formulation (row 2026-12-21) | keep · revert to north-facing guns |
 | run 587 (critic λ 0.995, 371 k) | launch | its rule's probes at saves 5–6 and match at save_6, never run · record as left |
@@ -128,13 +130,20 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 
 ## Steps left
 
-1. **→** S4: the developer states the correction; agent `archivist`; its removal test (T1); gates; code, tests,
-   `final-check`, smoke run; public docs in the same commit; a training the developer launches.
-2. T2 on that training; game match; the developer plays; label in `.claude/knowledge/game_labels.md`.
-3. S3: its chain's next link (what keeps the two sides close in the head's input off view), or a correction the
-   developer states, then as steps 1–2.
-4. S1, S2: their chains on 588 (hit per shell by range band, yaw error near a target), then as steps 1–2.
-5. The born-laid spawn: put to the developer with the 588 readings.
+1. **→** S4, the idea round the developer asked for (`rl-hypothesis` § Ideas on command): agent `archivist` for the
+   facts measured on the trigger's mechanism (§ S4) and every standing refusal of principle; agent `idea-scout` on the
+   piece S4's chain ends on — what turns a shot paid on the axis into a trigger held at every angle: the fire
+   decision read off the cell's output and the update that reaches it — named by what it is for in the game; each
+   candidate to `archivist`, one under a refusal stops there; T1 on the others where a script under 1 min runs it;
+   each drawn for the developer, then one table. The round of `KI` precedes the trigger's chain (§ S4) and is not
+   replayed.
+2. S4: the developer picks a candidate and states the correction in their own words; its removal test (T1); gates;
+   code, tests, `final-check`, smoke run; public docs in the same commit; a training the developer launches.
+3. T2 on that training; game match; the developer plays; label in `.claude/knowledge/game_labels.md`.
+4. S3: its chain's next link (what keeps the two sides close in the head's input off view), or a correction the
+   developer states, then as steps 2–3.
+5. S1, S2: their chains on 588 (hit per shell by range band, yaw error near a target), then as steps 2–3.
+6. The born-laid spawn: put to the developer with the 588 readings.
 
 ## Tests
 

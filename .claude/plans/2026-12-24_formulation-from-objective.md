@@ -34,13 +34,44 @@ près »), living tanks dry at 10 s 0.12 / 0.17 (sides 1000 / 500); 588 saves 5 
 
 ## What is measured about it
 
-Archive: `K588` = `.claude/knowledge/runs/2026-12-21-11-08-48_ElMatador_train_588_ppo_liquid/`, `K589` =
-`.claude/knowledge/runs/2026-12-22-12-07-01_ElMatador_train_589_ppo_liquid/`, `K571` =
-`.claude/knowledge/runs/2026-12-08-21-03-00_ElMatador_train_571_ppo_liquid/`, `K580` =
-`.claude/knowledge/runs/2026-12-17-10-49-30_ElMatador_train_580_ppo_liquid/`, `KT` =
-`.claude/knowledge/comparisons/2026-12-23_ideas-trigger.md`.
+Archive, under `.claude/knowledge/`: `K570` = `runs/2026-12-06-15-14-40_ElMatador_train_570_ppo_liquid/`, `K571` =
+`runs/2026-12-08-21-03-00_ElMatador_train_571_ppo_liquid/`, `K580` =
+`runs/2026-12-17-10-49-30_ElMatador_train_580_ppo_liquid/`, `K588` =
+`runs/2026-12-21-11-08-48_ElMatador_train_588_ppo_liquid/`, `K589` =
+`runs/2026-12-22-12-07-01_ElMatador_train_589_ppo_liquid/`, `K590` =
+`runs/2026-12-24-11-18-24_ElMatador_train_590_ppo_liquid/`, `KT` = `comparisons/2026-12-23_ideas-trigger.md`, `KF` =
+`comparisons/2026-12-24_ideas-formulation.md`.
 
-On HEAD's formulation, 588 save_5 (135 k), sides 550 / 1000, train rules:
+### Where the emptied reserve comes from
+
+Living tanks dry at 10 s in a game match, sides 1000 / 500, 8 matches, one seed per run (`K570/matches/`,
+`K580/matches/`, `K588/matches/`):
+
+| run | training world | 135 k | 189 k | 243–297 k | 513 k | later |
+|---|---|---|---|---|---|---|
+| 570 | curriculum (mean side 290–480 m), guns north | 0.61 / 0.61 | 0.39 / 0.48 | 0.20 / 0.37 (243 k) | 0.24 / 0.31 | 0.12 / 0.17 (985 k) |
+| 579 = 570 + potential in the reward + liquid-state restart | same | 0.78 / 0.79 | 0.30 / 0.47 | ends at 200 k | | |
+| 580 = 579 + the all-dry end's wait cut short (`66e9a1a0`) | same | 0.72 / 0.65 | 0.56 / 0.63 | 0.53 / 0.58 (297 k) | 0.40 / 0.42 | 0.26 / 0.30 (702 k) |
+| 582 = 580 − curriculum | sides 500–1000 m, guns north | 1.00 / 1.00 | ends at 136 k, training hit 0.007 | | | |
+| 588 = 582 + born-laid guns | sides 500–1000 m, guns born laid | 1.00 / 1.00 | 1.00 / 1.00 (216 k) | 1.00 / 1.00 (297 k) | | free half 1.00 / 1.00 (540 k, F0) |
+
+- Every run empties its reserve at 135 k. The curriculum runs then learn to keep it; 580 does so under HEAD's
+  reward and episode end, later than 570: no lasting gap between 570 and 580 on the reserve. What lasts between
+  them is the one-way fast turret sweep, in 579 from 135 k (`K570/matches/save_5_save_7.md`,
+  `K580/matches/save_19_save_26.md`).
+- 580 → 588 nets two differences (`git diff 66e9a1a0 d7bac787`; reward, episode end, network, observation and
+  action equal): the spawn side law (`965f9d26`, `68a4918a`) and the born-laid guns (`68a4918a`). Each is isolated
+  at 135 k only, where every run empties, and 582 never learned to hit. Small sides with born-laid guns: run 590,
+  training.
+- Training columns at 135 k → 300 k: `dry` does not separate 580 from 588 (0.61 → 0.59 against 0.60 → 0.58); the
+  episode length `ep` does (17 → 27 s against 10 → 10 s), flat in 580 before 135 k. Run 584 had `ep` 9 s at 135 k
+  and 0.64 / 0.77 in game at 162 k.
+- The all-dry end and its value cut to 0 exist since `4ef77141` (2026-12-01), 570 included; `66e9a1a0` shortens
+  the wait after the last armed tank (13–20 s on 579 save_5, 0.2–3.3 s on 580 save_7, 0.0 / 0.1 s on 588 save_5).
+  579 against 580 is its one isolating training: cut or seed undecided at 189 k
+  (`K580/probes/trigger_level_cause.md`), and 580 keeps its reserve by 702 k.
+
+### On HEAD's formulation, 588 save_5 (135 k), sides 550 / 1000, train rules
 
 - A shell has no price. Firing minus holding, discounted reward to the episode end: +0.623 ± 0.064 / +0.211 ± 0.036
   under 5° of an enemy, +0.034 ± 0.032 / +0.010 ± 0.020 at 20° or more; the critic's price of one shell
@@ -57,28 +88,39 @@ On HEAD's formulation, 588 save_5 (135 k), sides 550 / 1000, train rules:
   collect afterwards. Under game rules more hits at side 500 (2.4 and 4.3 se), under 2 se at side 1000. In the
   same episodes one shot at 20° or more still reads as a held shell and the critic prices a shell at 0. Scope: half
   gated, episodes of 81 – 180 s against 10 s ungated, a policy never trained under the gate.
+- One measurement per design of the idea round (`KF`), none on a policy retrained under it. Break-even world: the
+  critic prices a shell at 0 where a shell pays for itself, an instrument that also reads 0 where restraint earns.
+  Lay earned: an untrained network with guns north scores no hit in 1 024 tank-episodes at 2 tanks, 0.003–0.035
+  per tank-episode at 4–16 (side 550), under the 32-tank level that did not start in 582; sides under 550 m not
+  read. Shell at half a hit: F0's gated half keeps its lead under it (+0.54 ± 0.07 / +0.11 ± 0.05 at save_5) and
+  its own shooting nets a loss in the four cells (0.22–0.38 hit per shell): never firing earns more than firing
+  under 5°. Pay booked to the shot: the credit window keeps the laid shot's signal beyond 250 m at side 550 (0.150
+  against 0.154), undecided at side 1000. The base of the four (unweighted events, no aim potential): the gated
+  half's lead holds at side 550 (2.9 and 3.1 se) and is under 2 se at side 1000.
 
 By construction, any world: a hit pays 0.44–0.48 and no term charges a shell, so the reward pays a shot from
 0.09–0.17 hit per shell; the reserve holds from 0.5 (2 shells back per hit). Measured on 571 save_48
 (`K571/matches/save_48_dump_root_cause.md`); the reward and economy code is unchanged since.
 
-Across runs, living tanks dry at 10 s in game (sides 1000 / 500): 570 save_9 0.20 / 0.37 · 580 save_5 0.72 / 0.65 ·
-582 save_5 1.00 / 1.00 · 588 save_5 1.00 / 1.00. 580 → 582 changes the world only (curriculum removed, sides
-500–1000) and is the one pair that isolates the step to 1.00. 570 → 580 is attributed to none of the aim potential,
-the liquid-state restart or the episode end (`K580/probes/trigger_level_cause.md`).
-
 Never measured:
 
+- what, in the curriculum's world, teaches 570, 579 and 580 to keep their reserve after 135 k;
+- 582 past 136 k; 587 in a game match (saves to 351 k on disk); 588 ungated past 297 k (saves 12–20 on disk); a
+  second seed of any run;
 - what one tank with an imposed selective trigger earns among 31 free ones, the case of a tank that deviates
   alone during training (needs a share other than one half in `--fire_under`);
 - the price of a kept shell on 588 by the return actually played;
-- why the trigger turned selective in 570 and 580 between 0.2 and 0.6 M;
-- the aim potential alone in a game match; HEAD's reward in the curriculum's world with the born-laid spawn.
+- the aim potential alone in a game match.
 
 ## Decided
 
 - The game-symptoms plan is dropped; the problem is in the formulation and this plan is to remedy it (2026-12-24,
   « on suit plus le plan il est biaisé », « il y a un problème dans la formulation »).
+- The cause of the emptied reserve is searched before the restatement (2026-12-24, « Reprends la cause »).
+- Run 590 (training gate, 2026-12-24, launched 11:18): HEAD's training with the spawn side drawn in 250–445 m,
+  the one variable against 588. Hypothesis: the sides of 500–1000 m from the first episode, not the born-laid
+  guns, keep 588 from learning to keep its reserve. Stop at save_11 (297 k). A diagnostic, not a change proposed
+  for the agent. Its rule: test C.
 - Scope of the restatement (formulation gate, 2026-12-24): the whole training formulation, within the developer's
   principles, verbatim: « tout sauf mes principes : que du rl, pas de magie noire avec du supervisé, que de la
   vision et proprioception en guise d'observation. En gros les memes input et action que le joueur si possible. Le
@@ -95,10 +137,8 @@ Never measured:
   (11-18) · a hard σ floor or a faster entropy regulator (11-22) · a separate aim credit on a potential, an aim
   gradient through Q or latent dynamics (11-24) · supervised target range (11-28) · panorama mask supervision
   (12-01) · any network change (12-13) · supervision of any kind (12-16) · a learning signal of its own for one head
-  or a subset of heads (12-23).
+  or a subset of heads (12-23). None covers the curriculum or the spawn.
 - A price on a shell is re-opened (row 2026-12-23).
-- A round of agent `idea-scout` on whole restatements, from the objective and F0's verdict, agent `archivist` on
-  each (asked 2026-12-24).
 - Refuted or dropped, not offered again: death at an empty reserve (run 585), 3 shells per hit (586), the distance
   potential (583), a cost on the missed shell and a muzzle-judged shot (removal tests), one hidden fire draw per
   tank (588 save_5), fire button born at 0.1 with starting reserves 1–19 (589).
@@ -108,20 +148,29 @@ Never measured:
 | piece | gate | options |
 |---|---|---|
 | the standing refusals | — | none re-opened · the ones the developer names |
-| the restatement | formulation, one question per piece | the developer's own · one of the `idea-scout` round's · leave |
+| the arena sides in training, if test C names them | formulation (curriculum rule) | the developer's own · 580's learning-progress curriculum (`f983b816`) · its peeked opening (`c58ddb21`) · leave |
+| the born-laid guns, if test C names them | formulation (`docs/decisions.md` row 2026-12-21: « keeping or reverting the born-laid spawn open ») | revert · keep · the developer's own |
+| the restatement | formulation, one question per piece | the developer's own · one of the four designs of `KF` (break-even world · lay earned · shell at half a hit · pay booked to the shot), each on a base of unweighted events without the aim potential · leave |
+| the fire rank read by training | shared surface, boundary of 2026-08-17 | needed by « pay booked to the shot » only |
 
 ## Steps left
 
-1. **→** The `idea-scout` round and its archive check, shown to the developer with F0's verdict. The pieces of
-   the formulation never shown for lack of an isolating measurement: the born-laid spawn, the credit horizon,
-   the fire button's birth, the tank count.
-2. The developer states the restatement whole; agent `archivist` on each piece; the formulation gate per piece;
-   one row per decision in `docs/decisions.md`.
-3. F1 on the stated restatement, before training code wherever it replays on recorded exports
+1. **→** Run 590 read under test C: `ep` from `outputs/train_590_ppo_liquid/metrics.csv` against 580 and 588
+   (free); game match at saves 5, 8 and 11 against 588 at the same saves (skill `game-match`, launch gate, 18 min
+   per save); note in `K590/matches/`, `K590/run.md`, `.claude/knowledge/INDEX.md`.
+2. By test C's branch. The sides ⟹ the arena-sides piece to the developer. The born-laid guns ⟹ a control
+   training, guns north in the same small sides (training gate; whether training can start north-facing is read in
+   `arenai_agent/src/core/train_environment.cpp` first), then the born-laid piece to the developer. Undecided ⟹
+   590 continued to 513 k (training gate).
+3. The developer states the restatement whole — their own, one of the four designs, or leave; none of the four is
+   conclusive on its measurement. Agent `archivist` on each piece; the formulation gate per piece; one row per
+   decision in `docs/decisions.md`. Never shown for lack of an isolating measurement: the credit horizon, the fire
+   button's birth.
+4. F1 on the stated restatement, before training code wherever it replays on recorded exports
    (`.claude/skills/rl-hypothesis/scripts/`).
-4. Code (skill `design-gate` where a shared surface moves), tests, `final-check`, smoke run in the scratchpad;
+5. Code (skill `design-gate` where a shared surface moves), tests, `final-check`, smoke run in the scratchpad;
    `docs/ARCHITECTURE.md`, `docs/USAGE.md` in the same commit.
-5. The training gate; the developer launches. F2, game match, the developer plays, label in
+6. The training gate; the developer launches. F2, game match, the developer plays, label in
    `.claude/knowledge/game_labels.md`.
 
 ## Tests
@@ -130,6 +179,12 @@ Written before any code; launches through the launch gate.
 
 - **Known answer of an instrument**, before any reading, stop if not met: a quantity rebuilt from an export equals
   the exported one; shuffled labels read zero within the stated se.
+- **C — run 590**, game match at saves 5, 8 and 11 (135, 216, 297 k), sides 1000 / 500, 8 matches, against 588 at
+  the same saves (1.00 / 1.00). Living tanks dry at 10 s under 0.80 by 297 k (580: 0.72 / 0.65 → 0.53 / 0.58) ⟹
+  the training sides are the cause; 0.95 or more ⟹ the born-laid guns; between ⟹ undecided. Valid only if 590
+  hits in a match as 580 does (0.19–0.25 hit per shell at side 500), else an emptied reserve is not set apart from
+  a tank that cannot shoot (582). Training `ep` is an early indication only: toward 17 then 27 s as 580, or flat
+  at 10 s as 588, not before 150 k.
 - **F1 — replay of the stated restatement** on the 588 exports, both spawns, sides 550 and 1000, at its limit value
   then at its proposed value: firing minus holding 20° or more off turns negative beyond 2 se and stays positive
   beyond 2 se under 5° (the method of `K589/probes/save_3_fire_vs_hold.md`). A piece that changes the world or the

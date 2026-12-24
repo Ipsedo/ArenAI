@@ -130,12 +130,14 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
   push took 2048 to read); 570 and 580,
   in the curriculum's world, turned selective over 0.2–0.6 M. Not measured on 588: why the cell's output is the
   same on every armed decision at birth, the true price of a held shell.
-- The trigger round (`KT`), three candidates. One hidden draw per tank per match (training only: $u \sim U(0,1)$ at
-  birth, fire iff armed and $u < p$; update and game unchanged): never tried, under no refusal by name, not refuted
-  by its two readings; the push on the off-axis shot under the draw needs a probe played under it. The trigger as
-  the gun at rest (no fire button, a shot leaves when the gun command moves the axis by less than 2°): fails its
-  limit, a gun off axis is at rest as often as on axis (most probable command 0.45–0.82 against 0.34–0.81). The
-  fire logit counted from its armed mean: stopped under the refusal of 2026-12-13.
+- The trigger round (`KT`), three candidates, none standing. One hidden draw per tank per match ($u \sim U(0,1)$ at
+  birth, fire iff armed and $u < p$): refuted on 588 save_5 played 256 episodes under it, side 550
+  (`K588/probes/save_5_fire_draw_held.md`): the shot 20° or more off is not pushed down (+0.3 ± 4.5), the summed push
+  rises to +73.2 ± 5.4, and a tank earns less the more it holds (own pay +2.93 for a draw under 0.55, +2.79 at
+  0.9–0.96, slope −0.59 ± 0.11); a tank fires about 20 shells per match from its 10, the reserve nearly refilling
+  itself at 0.31 hit per shell. The trigger as the gun at rest: fails its limit, a gun off axis is at rest as often
+  as on axis (most probable command 0.45–0.82 against 0.34–0.81). The fire logit counted from its armed mean:
+  stopped under the refusal of 2026-12-13.
 
 ## Decided
 
@@ -168,7 +170,7 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 
 | piece | gate | options |
 |---|---|---|
-| S4 — the correction | formulation, one question per piece | the cost on the missed shell imposed despite its removal test, amount and moment stated by the developer · another form of the price · the hidden draw per tank per match, in the developer's words · the developer's own · leave |
+| S4 — the correction | formulation, one question per piece | the cost on the missed shell imposed despite its removal test, amount and moment stated by the developer · another form of the price · the developer's own · leave |
 | S3 — the correction, once its chain ends | formulation | the developer's own · leave |
 | the born-laid spawn | formulation (row 2026-12-21) | keep · revert to north-facing guns |
 | run 587 (critic λ 0.995, 371 k) | launch | its rule's probes at saves 5–6 and match at save_6, never run · record as left |
@@ -178,9 +180,9 @@ Replays on the exported policy and critic, sides 550 / 1000. Notes in `K588/prob
 ## Steps left
 
 1. **→** S4: the developer rules on the cost on the missed shell after its failed removal test, states another
-   form of the price, picks the hidden draw per tank per match or states their own correction, in their own words;
-   agent `archivist` on what was tried of that form; its removal test (T1); gates; code, tests, `final-check`,
-   smoke run; public docs in the same commit; a training the developer launches.
+   form of the price or their own correction, in their own words; agent `archivist` on what was tried of that
+   form; its removal test (T1); gates; code, tests, `final-check`, smoke run; public docs in the same commit; a
+   training the developer launches.
 2. T2 on that training; game match; the developer plays; label in `.claude/knowledge/game_labels.md`.
 3. S3: its chain's next link (what keeps the two sides close in the head's input off view), or a correction the
    developer states, then as steps 1–2.

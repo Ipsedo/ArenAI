@@ -79,6 +79,10 @@ Never measured:
   vision et proprioception en guise d'observation. En gros les memes input et action que le joueur si possible. Le
   jeu doit ne pas bouger de tel qu'il est ». The game column of the table above is fixed; so are the observation
   and the action space.
+- The objective in the game (formulation gate, 2026-12-24, options drawn from the developer's recorded words). A
+  tank must: aim and hit, even from far (« vise et touche de loin ») · save its shells (« économiser ses obus ») ·
+  turn toward the near enemy · not end without shells. A tank is ranked at the end of a match on the damage it
+  dealt minus the damage it received; the weights of that count were not asked.
 - Standing refusals of principle (`docs/decisions.md`), binding on the restatement unless the developer re-opens
   one: a training-only signal in `arenai_model` (2026-08-17) · a long fire cooldown (10-25) · on-screen information
   duplicated in the proprioception (11-03) · shell regeneration (11-06) · a reward changed for one agent, a
@@ -96,27 +100,25 @@ Never measured:
 
 | piece | gate | options |
 |---|---|---|
-| the objective in the game | formulation | the developer's sentence: what a tank must do in a match and what it is ranked on |
 | the standing refusals | — | none re-opened · the ones the developer names |
 | the restatement | formulation, one question per piece | the developer's own · a round of agent `idea-scout` on their request · leave |
 | F0 | launch | run · skip |
 
 ## Steps left
 
-1. **→** The developer states the objective in the game.
-2. The training formulation at HEAD against that objective, shown in the chat piece by piece (reward, training
+1. **→** The training formulation at HEAD against the objective, shown in the chat piece by piece (reward, training
    world, training spawn, episode end, credit horizon, the fire button's birth, each gap between the training and
    game columns): what each piece pays, what it charges, what it leaves free, with its measured figure or « never
-   measured ». F0 through the launch gate
-   (`arenai_agent/probe/`: `--oracle` with the aim left to the policy, to check against `docs/USAGE.md`; note in
-   `K588/probes/`).
-3. The developer states the restatement whole; agent `archivist` on each piece; the formulation gate per piece;
+   measured ». F0 through the launch gate, note in `K588/probes/`. Its instrument is to write: the probe's
+   `--oracle --oracle_policy_yaw --oracle_policy_pitch --oracle_tolerance 5` (`docs/USAGE.md`) scripts the fire of
+   every tank, 1 under the tolerance and 0 elsewhere, with no split of the tanks; the match binary scripts no fire.
+2. The developer states the restatement whole; agent `archivist` on each piece; the formulation gate per piece;
    one row per decision in `docs/decisions.md`.
-4. F1 on the stated restatement, before training code wherever it replays on recorded exports
+3. F1 on the stated restatement, before training code wherever it replays on recorded exports
    (`.claude/skills/rl-hypothesis/scripts/`).
-5. Code (skill `design-gate` where a shared surface moves), tests, `final-check`, smoke run in the scratchpad;
+4. Code (skill `design-gate` where a shared surface moves), tests, `final-check`, smoke run in the scratchpad;
    `docs/ARCHITECTURE.md`, `docs/USAGE.md` in the same commit.
-6. The training gate; the developer launches. F2, game match, the developer plays, label in
+5. The training gate; the developer launches. F2, game match, the developer plays, label in
    `.claude/knowledge/game_labels.md`.
 
 ## Tests

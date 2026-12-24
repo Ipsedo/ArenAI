@@ -51,6 +51,12 @@ On HEAD's formulation, 588 save_5 (135 k), sides 550 / 1000, train rules:
 - An unselective hold earns less: a tank's own pay falls with the share of its shells it keeps, slope −0.59 ± 0.11,
   side 550 (`K588/probes/save_5_fire_draw_held.md`).
 - A cost per missed shell moves the trigger's level at every angle alike (`K588/probes/miss_cost_removal.md`).
+- F0 (`K588/probes/f0_gated_half.md`), saves 5 and 20, a random half of each episode's tanks firing only under 5°
+  of an enemy: under train rules the gated half earns more return at γ 0.998 than the free half (+0.25 to +0.75,
+  2.1 to 4.1 se), more hits and kills, with as many shells at save_5; no less of its own pay before 10 s, alone to
+  collect afterwards. Under game rules more hits at side 500 (2.4 and 4.3 se), under 2 se at side 1000. In the
+  same episodes one shot at 20° or more still reads as a held shell and the critic prices a shell at 0. Scope: half
+  gated, episodes of 81 – 180 s against 10 s ungated, a policy never trained under the gate.
 
 By construction, any world: a hit pays 0.44–0.48 and no term charges a shell, so the reward pays a shot from
 0.09–0.17 hit per shell; the reserve holds from 0.5 (2 shells back per hit). Measured on 571 save_48
@@ -63,10 +69,8 @@ the liquid-state restart or the episode end (`K580/probes/trigger_level_cause.md
 
 Never measured:
 
-- what a tank with an imposed selective trigger earns in HEAD's world, under the training's reward and by the
-  game's count; in the curriculum's world, 571 save_48, an episode end since replaced: less discounted return
-  when every tank was gated at 5° and 100 m (−0.9 to −2.8 se), more hits (+1.19, +2.9 se) and return (+0.24,
-  +1.6 se) for the gated half of the same episodes at 10°, side 687 (`K571/matches/save_48_dump_root_cause.md`);
+- what one tank with an imposed selective trigger earns among 31 free ones, the case of a tank that deviates
+  alone during training (needs a share other than one half in `--fire_under`);
 - the price of a kept shell on 588 by the return actually played;
 - why the trigger turned selective in 570 and 580 between 0.2 and 0.6 M;
 - the aim potential alone in a game match; HEAD's reward in the curriculum's world with the born-laid spawn.
@@ -93,6 +97,8 @@ Never measured:
   (12-01) · any network change (12-13) · supervision of any kind (12-16) · a learning signal of its own for one head
   or a subset of heads (12-23).
 - A price on a shell is re-opened (row 2026-12-23).
+- A round of agent `idea-scout` on whole restatements, from the objective and F0's verdict, agent `archivist` on
+  each (asked 2026-12-24).
 - Refuted or dropped, not offered again: death at an empty reserve (run 585), 3 shells per hit (586), the distance
   potential (583), a cost on the missed shell and a muzzle-judged shot (removal tests), one hidden fire draw per
   tank (588 save_5), fire button born at 0.1 with starting reserves 1–19 (589).
@@ -102,17 +108,13 @@ Never measured:
 | piece | gate | options |
 |---|---|---|
 | the standing refusals | — | none re-opened · the ones the developer names |
-| the restatement | formulation, one question per piece | the developer's own · a round of agent `idea-scout` on their request · leave |
-| F0 | launch | run · skip |
+| the restatement | formulation, one question per piece | the developer's own · one of the `idea-scout` round's · leave |
 
 ## Steps left
 
-1. **→** The training formulation at HEAD against the objective, shown in the chat piece by piece (reward, training
-   world, training spawn, episode end, credit horizon, the fire button's birth, each gap between the training and
-   game columns): what each piece pays, what it charges, what it leaves free, with its measured figure or « never
-   measured ». F0 through the launch gate, note in `K588/probes/`: probe and match with `--fire_under 5`
-   (`docs/USAGE.md`), read by `.claude/skills/rl-hypothesis/scripts/gated_vs_free.py`. Under the gate a probe
-   episode runs to the 180 s limit.
+1. **→** The `idea-scout` round and its archive check, shown to the developer with F0's verdict. The pieces of
+   the formulation never shown for lack of an isolating measurement: the born-laid spawn, the credit horizon,
+   the fire button's birth, the tank count.
 2. The developer states the restatement whole; agent `archivist` on each piece; the formulation gate per piece;
    one row per decision in `docs/decisions.md`.
 3. F1 on the stated restatement, before training code wherever it replays on recorded exports
@@ -128,19 +130,12 @@ Written before any code; launches through the launch gate.
 
 - **Known answer of an instrument**, before any reading, stop if not met: a quantity rebuilt from an export equals
   the exported one; shuffled labels read zero within the stated se.
-- **F0 — does the problem as posed ask for what the game asks.** 588 save_5 and its last save, HEAD's world, sides
-  550 and 1000, half the tanks under an imposed trigger (fire only with the gun under 5° of an enemy, the aim left
-  to the policy), the other half free, in the same episodes. Read beyond 2 se, gated against free: the return at
-  γ 0.998 (the training's count) and hits and kills per match (the game's count); then the same split under game
-  rules. Gated earn more return: the problem asks for restraint and the failure is in learning. Gated score more
-  hits and kills and earn no more return: the reward ranks the emptied reserve first. Gated earn no more on either
-  count: in this world a kept shell buys nothing, the world is the piece. Scope: a policy never trained under the
-  gate.
 - **F1 — replay of the stated restatement** on the 588 exports, both spawns, sides 550 and 1000, at its limit value
   then at its proposed value: firing minus holding 20° or more off turns negative beyond 2 se and stays positive
   beyond 2 se under 5° (the method of `K589/probes/save_3_fire_vs_hold.md`). A piece that changes the world or the
   episode end does not replay: it is read on an export played under it. A passed replay did not predict learning on
-  run 577.
+  run 577, and in F0's episodes this reading stays within 2 se of 0 at 20° or more while the imposed trigger earns
+  +0.25 to +0.75 of return.
 - **F2 — training**, rule through the training gate, against 588 at equal index. Probe at saves 3 to 5: armed fire
   probability 20° or more off under 0.5 (588: 0.77–0.86). Game match at save_5 against 588 save_5, sides
   1000 / 500, 8 matches, beyond the match-to-match sd of both: living tanks dry at 10 s under 1.00, tanks without a

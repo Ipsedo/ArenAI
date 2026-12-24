@@ -42,8 +42,9 @@ def test_probe_table_discounts_from_the_first_decision(tmp_path):
                       truncated=0, hit=[0.5, 0.0, 0.0, 0.0], kill=0.0, received=[0.0, 0.0, -0.5, 0.0],
                       death=[0.0, 0.0, 0.0, -1.0], fired=[1, 0, 0, 0], hits=[1, 0, 0, 0])).to_csv(
         prefix + "_rewards.csv", sep=";", index=False)
-    t = probe_table(prefix, gamma=0.5).set_index("tank")
+    t = probe_table(prefix, gamma=0.5, window=1).set_index("tank")
     assert t.loc[0, "ret"] == 1.5 and t.loc[1, "ret"] == 1.0
+    assert t.loc[0, "own_before"] == 1.5 and t.loc[0, "own_from"] == 0.0
     assert t.loc[0, "gated"] and not t.loc[1, "gated"]
     assert t.loc[0, "dealt_minus_received"] == 0.5 and t.loc[1, "dealt_minus_received"] == -0.5
     assert t.loc[1, "died"] == 1.0 and t.loc[0, "died"] == 0.0

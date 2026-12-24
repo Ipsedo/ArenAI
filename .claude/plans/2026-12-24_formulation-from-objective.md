@@ -64,8 +64,9 @@ the liquid-state restart or the episode end (`K580/probes/trigger_level_cause.md
 Never measured:
 
 - what a tank with an imposed selective trigger earns in HEAD's world, under the training's reward and by the
-  game's count; in the curriculum's world it earned less discounted return when every tank was gated (−0.9 to
-  −2.8 se, 571 save_48, an episode end since replaced);
+  game's count; in the curriculum's world, 571 save_48, an episode end since replaced: less discounted return
+  when every tank was gated at 5° and 100 m (−0.9 to −2.8 se), more hits (+1.19, +2.9 se) and return (+0.24,
+  +1.6 se) for the gated half of the same episodes at 10°, side 687 (`K571/matches/save_48_dump_root_cause.md`);
 - the price of a kept shell on 588 by the return actually played;
 - why the trigger turned selective in 570 and 580 between 0.2 and 0.6 M;
 - the aim potential alone in a game match; HEAD's reward in the curriculum's world with the born-laid spawn.
@@ -109,9 +110,9 @@ Never measured:
 1. **→** The training formulation at HEAD against the objective, shown in the chat piece by piece (reward, training
    world, training spawn, episode end, credit horizon, the fire button's birth, each gap between the training and
    game columns): what each piece pays, what it charges, what it leaves free, with its measured figure or « never
-   measured ». F0 through the launch gate, note in `K588/probes/`. Its instrument is to write: the probe's
-   `--oracle --oracle_policy_yaw --oracle_policy_pitch --oracle_tolerance 5` (`docs/USAGE.md`) scripts the fire of
-   every tank, 1 under the tolerance and 0 elsewhere, with no split of the tanks; the match binary scripts no fire.
+   measured ». F0 through the launch gate, note in `K588/probes/`: probe and match with `--fire_under 5`
+   (`docs/USAGE.md`), read by `.claude/skills/rl-hypothesis/scripts/gated_vs_free.py`. Under the gate a probe
+   episode runs to the 180 s limit.
 2. The developer states the restatement whole; agent `archivist` on each piece; the formulation gate per piece;
    one row per decision in `docs/decisions.md`.
 3. F1 on the stated restatement, before training code wherever it replays on recorded exports

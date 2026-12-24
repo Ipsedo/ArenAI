@@ -326,6 +326,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--acquire_half_field").scan<'g', float>().default_value(39.5f);
 
     parser.add_argument("--hold_fire_seconds").scan<'g', float>().default_value(0.f);
+    parser.add_argument("--fire_under").scan<'g', float>().default_value(0.f);
 
     parser.parse_args(argc, argv);
 
@@ -341,6 +342,7 @@ int main(const int argc, char **argv) {
     const float approach_throttle = parser.get<float>("--approach_throttle");
     const float approach_stop_distance = parser.get<float>("--approach_stop_distance");
     const float hold_fire_seconds = parser.get<float>("--hold_fire_seconds");
+    const float fire_under = parser.get<float>("--fire_under");
 
     // the game's loading path: deterministic agent built by the public factory
     nlohmann::json config;
@@ -381,14 +383,13 @@ int main(const int argc, char **argv) {
         auto states =
             env.reset(spawn_side, spawn_side, std::vector(nb_tanks, model::GAME_SHELL_ECONOMY));
 
-        // a random half of the tanks, drawn per match, has its trigger released until
-        // --hold_fire_seconds
+        // a random half of the tanks, drawn per match: --hold_fire_seconds and --fire_under act on it
         std::vector<int> order(nb_tanks);
         std::iota(order.begin(), order.end(), 0);
         std::ranges::shuffle(
             order, std::mt19937(static_cast<unsigned int>(parser.get<int>("--seed") + match)));
         std::vector<bool> fire_held(nb_tanks, false);
-        if (hold_fire_seconds > 0.f)
+        if (hold_fire_seconds > 0.f || fire_under > 0.f)
             for (int k = 0; k < nb_tanks / 2; k++) fire_held[order[k]] = true;
         std::vector<core::Action> held_actions;
 
@@ -399,6 +400,7 @@ int main(const int argc, char **argv) {
         std::string end = "time";
         int frame = 0, enemies_alive = nb_tanks, enemies_armed = nb_tanks;
         bool player_alive = true;
+        auto tank_frames = env.tank_frames();
 
         for (; frame < max_frames; frame++) {
             // same decide / observe cadence as GameSession::play_frame
@@ -417,6 +419,10 @@ int main(const int argc, char **argv) {
                 if (static_cast<float>(frame) * wanted_frequency < hold_fire_seconds)
                     for (int i = 0; i < nb_tanks; i++)
                         if (fire_held[i]) held_actions[i].fire_button.pressed = false;
+                if (fire_under > 0.f)
+                    for (int i = 0; i < nb_tanks; i++)
+                        if (fire_held[i] && tank_frames[i].best_angle >= fire_under)
+                            held_actions[i].fire_button.pressed = false;
             }
 
             if (auto next_states = env.play_frame(
@@ -424,7 +430,7 @@ int main(const int argc, char **argv) {
                     observe))
                 states = std::move(*next_states);
 
-            const auto tank_frames = env.tank_frames();
+            tank_frames = env.tank_frames();
             const auto player = env.player_frame();
 
             impacts += static_cast<int>(player.impacts.size());

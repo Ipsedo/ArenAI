@@ -252,6 +252,7 @@ Positional agent: `ppo`, `ppo_liquid` or `ppg`. Writes `<output>_tanks.csv`,
 | `--acquire_slew` | `-1` | oracle slew command |
 | `--acquire_half_field` | `39.5` | oracle half field, degrees |
 | `--hold_fire_seconds` | `0` (off) | a random half of the tanks, drawn per match from the seed, has its trigger released until that second; `fire_held` column of `<output>_tanks.csv` |
+| `--fire_under` | `0` (off) | the same random half has its trigger released while no living target is under N degrees of its canon axis (straight line); `fire_held` column |
 
 ### Probe — training rules
 
@@ -306,6 +307,7 @@ episode's end, or landing after its tank's death, has no row.
 | `--vernier` | `0` (off) | the oracle lays the canon once both errors are under N degrees, the policy elsewhere |
 | `--idle_every` | `0` (off) | every N-th tank (index multiple of N) neither drives, aims nor fires |
 | `--fire_within` | `0` (off) | fire blocked while the nearest living enemy is beyond N metres |
+| `--fire_under` | `0` (off) | a random half of the tanks, drawn per episode, has its fire blocked while its gun is N degrees or more off the launch direction on its best enemy; `fire_gated` column |
 | `--fire_draw_every` | `0` (off) | sampled play: a tank fires iff its fire probability exceeds a uniform number redrawn every N decisions per tank (`1`: a fresh draw per decision; N at or above the episode's decisions: one draw per tank per episode), exported as column `fire_draw` (`-1` when off) |
 | `--max_steps` | `0` (off) | the episode stops after N decisions |
 | `--vision_num_threads` | CPU threads | vision rendering threads |

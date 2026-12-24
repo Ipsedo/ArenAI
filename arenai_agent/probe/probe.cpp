@@ -5,6 +5,7 @@
 #include <functional>
 #include <iostream>
 #include <numbers>
+#include <numeric>
 #include <random>
 #include <string>
 #include <thread>
@@ -91,6 +92,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--vernier").scan<'g', float>().default_value(0.f);
     parser.add_argument("--idle_every").scan<'i', int>().default_value(0);
     parser.add_argument("--fire_within").scan<'g', float>().default_value(0.f);
+    parser.add_argument("--fire_under").scan<'g', float>().default_value(0.f);
     parser.add_argument("--fire_draw_every").scan<'i', int>().default_value(0);
     parser.add_argument("--spawn")
         .default_value(std::string("built"))
@@ -127,6 +129,7 @@ int main(const int argc, char **argv) {
     const float vernier = parser.get<float>("--vernier") * std::numbers::pi_v<float> / 180.f;
     const int idle_every = parser.get<int>("--idle_every");
     const float fire_within = parser.get<float>("--fire_within");
+    const float fire_under = parser.get<float>("--fire_under") * std::numbers::pi_v<float> / 180.f;
     const int fire_draw_every = parser.get<int>("--fire_draw_every");
     const auto spawn = parser.get<std::string>("--spawn");
     const int max_steps = parser.get<int>("--max_steps");
@@ -397,7 +400,7 @@ int main(const int argc, char **argv) {
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
     for (const auto &name: action_names) csv << ";cross_sigma_" << name;
     for (const auto &name: action_names) csv << ";shadow_cross_sigma_" << name;
-    csv << ";nearest_x;nearest_z;value_one_shell_less;fire_draw\n";
+    csv << ";nearest_x;nearest_z;value_one_shell_less;fire_draw;fire_gated\n";
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -413,6 +416,7 @@ int main(const int argc, char **argv) {
     std::mt19937 jump_rng(0);
     std::mt19937 lay_rng(0);
     std::mt19937 reserve_rng(0);
+    std::mt19937 gate_rng(0);
     rewards_csv << "episode;step;tank;reward;done;truncated;hit;kill;received;death;fired;hits\n";
 
     const auto features_path = parser.get<std::string>("--features");
@@ -450,6 +454,15 @@ int main(const int argc, char **argv) {
             for (auto &lay_offset: lay_offsets) lay_offset = sample_lay_offset(lay_rng);
 
         const auto shell_economies = sample_shell_economies(shell_economy, nb_tanks, reserve_rng);
+
+        // a random half of the tanks, drawn per episode, fires only under --fire_under
+        std::vector<bool> fire_gated(nb_tanks, false);
+        if (fire_under > 0.f) {
+            std::vector<int> order(nb_tanks);
+            std::iota(order.begin(), order.end(), 0);
+            std::ranges::shuffle(order, gate_rng);
+            for (int k = 0; k < nb_tanks / 2; k++) fire_gated[order[k]] = true;
+        }
 
         auto state = TorchState(
             spawn == "built"
@@ -650,6 +663,12 @@ int main(const int argc, char **argv) {
                     if (geometry[i].distance < 0.f || geometry[i].distance > fire_within)
                         discrete_action[i][0] = 0.f;
 
+            // gated tanks: fire blocked while the gun is fire_under or more off its best enemy
+            if (fire_under > 0.f)
+                for (int i = 0; i < nb_tanks; i++)
+                    if (fire_gated[i] && geometry[i].best_angle >= fire_under)
+                        discrete_action[i][0] = 0.f;
+
             // idle tanks (index multiple of idle_every): no drive, no aim, no fire, like the game's player
             if (idle_every > 0) {
                 for (int i = 0; i < nb_tanks; i += idle_every) {
@@ -740,7 +759,8 @@ int main(const int argc, char **argv) {
                 csv << ';' << geometry[i].nearest_x << ';' << geometry[i].nearest_z << ';'
                     << (value_one_shell_less.defined() ? value_one_shell_less[i].item<float>()
                                                        : 0.f)
-                    << ';' << (fire_draws.defined() ? fire_draws[i].item<float>() : -1.f) << '\n';
+                    << ';' << (fire_draws.defined() ? fire_draws[i].item<float>() : -1.f) << ';'
+                    << fire_gated[i] << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {

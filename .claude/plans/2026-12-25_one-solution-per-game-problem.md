@@ -167,6 +167,10 @@ What the developer called emptied reads 0.30–0.48. No checkpoint carries a lab
 - One tank alone that holds its shots at 5° or more, among 31 free ones, 588, side 550
   (`R588/probes/lone_selective_tank.md`): return +0.54 ± 0.21 at save_5, +0.35 ± 0.26 at save_20 (undecided), in hits
   and kills, none of it the payment at the episode's end.
+- One hold per match, opened by the first shot at 5° or more, then released (`R588/probes/timed_hold.md`, 588, side
+  550): no gain at 0.5, 1, 2 or 5 s (−0.09 to +0.07, se 0.08, saves 5 and 20); at 10 s +0.17 ± 0.08 at save_5 and
+  +0.17 ± 0.09 at save_20 (undecided), 0.42–0.44 of these lasting to the tank's end. Two released tanks in three fire
+  off target again within 1 s.
 - The fire button off an enemy (armed fire probability 20° or more off, sampled probes): the curriculum runs go
   from 0.5 to selective over 0.2–0.6 M (580: 0.32 / 0.37 at 189 k, 0.21 / 0.13 at 297 k; 570: 0.05 at 513 k); 588
   stays at 0.86 / 0.79 (135 k) and 0.88 (540 k); 570 0.45 (108 k), 0.25 (243 k), 0.06 (513 k). The critic's price
@@ -205,17 +209,17 @@ What the developer called emptied reads 0.30–0.48. No checkpoint carries a lab
 | missing | tool | cost |
 |---|---|---|
 | 591 at 513 k (save_19), against 580 save_19's 0.40 / 0.42 | its game match, by the session that holds run 591: note in `R591/matches/save_19.md`, its row added to the two tables above; bundled in the game as « PPO Liquid (debug) » for the developer to play | not played |
-| from what duration a hold pays: 0.1 s earns nothing measurable, a whole episode +0.54 ± 0.21 | to build: the lone gated tank's hold lasting N seconds, then released (`--fire_under` lasts the episode) | measurement code, then probes (launch gate) |
 
 No tool on existing saves reads: a second seed of any run; what the curriculum's world itself teaches, apart from
 the policies it left; whether a trigger kept off its ceiling learns to hold, which only a training shows.
 
-**Cause, one link unmeasured.** The reserve empties by the fire in the void ← the trigger sits near its ceiling at
-every angle, lifted as one block by the on-axis hits before 27 k when the guns are born laid ← there, one decision to
-hold delays the shell by 0.1 s and shows no gain, while holding all through the episode pays (save_5; undecided at
-save_20) ← **the fire button is drawn afresh at every decision and learned one decision at a time.** Unmeasured: from
-what duration a hold pays. A solution meets two archived results: one hidden fire draw per tank per match gives the
-off-target shot no price (`R588/probes/save_5_fire_draw_held.md`), and a button born at 0.1 climbs back to 0.86 (589).
+**Cause.** The reserve empties by the fire in the void ← the trigger sits near its ceiling at every angle, lifted as
+one block by the on-axis hits before 27 k when the guns are born laid ← there, holding once shows no gain up to 5 s,
+the trigger firing off target again at its release, while holding all through the episode pays (save_5; undecided at
+save_20) ← **the fire button is drawn afresh at every decision and learned one decision at a time.** A solution meets
+three archived results: one hold of 5 s or less does not show that restraint pays (`R588/probes/timed_hold.md`), one
+hidden fire draw per tank per match gives the off-target shot no price (`R588/probes/save_5_fire_draw_held.md`), and a
+button born at 0.1 climbs back to 0.86 (589).
 
 **Solution.** The developer's: their own, one of the four designs, or leave. In game: under 0.30 dry at 10 s at
 both sides on ≥ 3 saves, the guard met, then the developer plays.

@@ -39,13 +39,14 @@ Archive, under `.claude/knowledge/`: `K570` = `runs/2026-12-06-15-14-40_ElMatado
 `runs/2026-12-17-10-49-30_ElMatador_train_580_ppo_liquid/`, `K588` =
 `runs/2026-12-21-11-08-48_ElMatador_train_588_ppo_liquid/`, `K589` =
 `runs/2026-12-22-12-07-01_ElMatador_train_589_ppo_liquid/`, `K590` =
-`runs/2026-12-24-11-18-24_ElMatador_train_590_ppo_liquid/`, `KT` = `comparisons/2026-12-23_ideas-trigger.md`, `KF` =
+`runs/2026-12-24-11-18-24_ElMatador_train_590_ppo_liquid/`, `K591` =
+`runs/2026-12-25-01-24-41_ElMatador_train_591_ppo_liquid/`, `KT` = `comparisons/2026-12-23_ideas-trigger.md`, `KF` =
 `comparisons/2026-12-24_ideas-formulation.md`.
 
 ### Where the emptied reserve comes from
 
 Living tanks dry at 10 s in a game match, sides 1000 / 500, 8 matches, one seed per run (`K570/matches/`,
-`K580/matches/`, `K588/matches/`):
+`K580/matches/`, `K588/matches/`, `K590/matches/`, `K591/matches/`):
 
 | run | training world | 135 k | 189 k | 243–297 k | 513 k | later |
 |---|---|---|---|---|---|---|
@@ -55,26 +56,32 @@ Living tanks dry at 10 s in a game match, sides 1000 / 500, 8 matches, one seed 
 | 582 = 580 − curriculum | sides 500–1000 m, guns north | 1.00 / 1.00 | ends at 136 k, training hit 0.007 | | | |
 | 588 = 582 + born-laid guns | sides 500–1000 m, guns born laid | 1.00 / 1.00 | 1.00 / 1.00 (216 k) | 1.00 / 1.00 (297 k) | | free half 1.00 / 1.00 (540 k, F0) |
 | 590 = 588 in small sides | sides 250–445 m, guns born laid | 1.00 / 0.99 | 1.00 / 0.99 (216 k) | 1.00 / 0.99 (297 k) | | |
+| 591 = 582 in small sides | sides 250–445 m, guns north | 0.73 / 0.83 | 0.43 / 0.59 (216 k) | 0.69 / 0.78 (297 k) | | |
 
 - Every run empties its reserve at 135 k. The curriculum runs then learn to keep it; 580 does so under HEAD's
   reward and episode end, later than 570: no lasting gap between 570 and 580 on the reserve. What lasts between
   them is the one-way fast turret sweep, in 579 from 135 k (`K570/matches/save_5_save_7.md`,
   `K580/matches/save_19_save_26.md`).
 - 580 → 588 nets two differences (`git diff 66e9a1a0 d7bac787`; reward, episode end, network, observation and
-  action equal): the spawn side law (`965f9d26`, `68a4918a`) and the born-laid guns (`68a4918a`). Each is isolated
-  at 135 k only, where every run empties, and 582 never learned to hit.
-- Run 590, 588's training in sides of 250–445 m, never leaves 588's level (`K590/matches/`). Its test is void
-  under the guard (Decided): 0.09 / 0.12 / 0.13 hit per shell in a match at side 500 at saves 5 / 8 / 11, and it
-  names neither the sides nor the born-laid guns. In training it hits as 580 does (0.37 against 0.38 per shell at
-  270–300 k) and its episodes do not lengthen (`ep` 13.9 s against 26.7 s).
+  action equal): the spawn side law (`965f9d26`, `68a4918a`) and the born-laid guns (`68a4918a`).
+- Test D, 591 against 590, the born-laid guns the one variable, both in sides of 250–445 m: 590 never leaves
+  588's level; 591 stands under 0.80 at 297 k and hits in a match as 580 does (0.26 / 0.22 hit per shell at side
+  500, saves 8 / 11; 0.07 at save_5) ⟹ by the rule's letter the born-laid guns make a run empty its reserve at
+  135–297 k. One seed. Thin margin: side 500 at 0.78 ± 0.08; the reading went back up from save_8 beyond the sd
+  of both saves, and stands above 580 at side 500 beyond the sd (0.78 ± 0.08 against 0.58 ± 0.18).
+- 591's guns: armed gun under −5° 0.58 / 0.50 of the time and a one-way turret sweep (0.74 / 0.69) at save_8, as
+  580; both gone at save_11 (0.14 / 0.16, 0.62 / 0.60).
+- Guns north learn to hit in sides of 250–445 m without a curriculum: 591's training hit per shell 0.24 at
+  135 k, 0.32 at 297 k (590 0.37, 580 0.38); in sides of 500–1000 m 582 stood at 0.007 at 136 k.
 - The guard and the reserve reading move together in every run played: hit per shell in a match at side 500
-  0.08–0.13 where every living tank is dry at 10 s (588, 590), 0.19–0.25 where 0.37–0.65 are (570, 580). A run
-  that empties its reserve does not meet the guard.
+  0.08–0.13 where every living tank is dry at 10 s (588, 590), 0.19–0.26 where 0.37–0.78 are (570, 580, 591
+  from save_8). 590's own test is void under the guard (Decided).
 - 582's code (`952d78a9`) starts guns north and takes `--min_spawn_side` / `--max_spawn_side`; its settings equal
   590's but for the born-laid guns. Its training binary: `cmake-build-582/` (untracked), run with
-  `LD_LIBRARY_PATH=cmake-build-582`.
+  `LD_LIBRARY_PATH=cmake-build-582`; its match binary: `outputs/train_591_ppo_liquid/match_bin/`.
 - Training columns at 135 k → 300 k: `dry` does not separate 580 from 588 (0.61 → 0.59 against 0.60 → 0.58); the
-  episode length `ep` does (17 → 27 s against 10 → 10 s), flat in 580 before 135 k. Run 584 had `ep` 9 s at 135 k
+  episode length `ep` separates them (17 → 27 s against 10 → 10 s, flat in 580 before 135 k) and does not
+  separate 591 from 590 (15.5 against 13.9 s at 270–300 k). Run 584 had `ep` 9 s at 135 k
   and 0.64 / 0.77 in game at 162 k.
 - The all-dry end and its value cut to 0 exist since `4ef77141` (2026-12-01), 570 included; `66e9a1a0` shortens
   the wait after the last armed tank (13–20 s on 579 save_5, 0.2–3.3 s on 580 save_7, 0.0 / 0.1 s on 588 save_5).
@@ -115,8 +122,8 @@ By construction, any world: a hit pays 0.44–0.48 and no term charges a shell, 
 Never measured:
 
 - what, in the curriculum's world, teaches 570, 579 and 580 to keep their reserve after 135 k;
-- 582 past 136 k; 587 in a game match (saves to 351 k on disk); 588 ungated past 297 k (saves 12–20 on disk); a
-  second seed of any run;
+- 591 past 297 k (training running at 300 k on 2026-12-25); 582 past 136 k; 587 in a game match (saves to 351 k on
+  disk); 588 ungated past 297 k (saves 12–20 on disk); a second seed of any run;
 - what one tank with an imposed selective trigger earns among 31 free ones, the case of a tank that deviates
   alone during training (needs a share other than one half in `--fire_under`);
 - the price of a kept shell on 588 by the return actually played;
@@ -156,30 +163,25 @@ Never measured:
 | piece | gate | options |
 |---|---|---|
 | the standing refusals | — | none re-opened · the ones the developer names |
-| the control training | training | 582's code with sides drawn in 250–445 m, the born-laid guns the one variable against 590, rule of test D, stop at save_11 · another control the developer names · none |
-| the born-laid guns, if test D names them | formulation (`docs/decisions.md` row 2026-12-21: « keeping or reverting the born-laid spawn open ») | revert · keep · the developer's own |
+| the born-laid guns, named by test D | formulation (`docs/decisions.md` row 2026-12-21: « keeping or reverting the born-laid spawn open ») | revert · keep · the developer's own |
+| the training sides, if the guns go back north: hits did not start in 500–1000 m (582) | formulation | 250–445 m as 591 · 580's curriculum · the developer's own |
+| run 591 past 297 k | training | continued to 513 k, read against 580 (0.40 / 0.42) · stopped |
 | the restatement | formulation, one question per piece | the developer's own · one of the four designs of `KF` (break-even world · lay earned · shell at half a hit · pay booked to the shot), each on a base of unweighted events without the aim potential · leave |
 | the fire rank read by training | shared surface, boundary of 2026-08-17 | needed by « pay booked to the shot » only |
 
 ## Steps left
 
-1. **→** The control training through the training gate; the developer launches, 590 stopped first:
-   `LD_LIBRARY_PATH=cmake-build-582 ./cmake-build-582/arenai_agent_train --output_folder outputs/train_591_ppo_liquid
-   --resources_folder resources --cuda --min_spawn_side 250 --max_spawn_side 445 ppo_liquid`. Read under test D:
-   game match at saves 5, 8 and 11 with a match binary built at `952d78a9` (skill `game-match` § 1, launch gate);
-   notes in the run's archive folder (`run_identity.py`), `.claude/knowledge/INDEX.md`.
-2. By test D's branch. The born-laid guns ⟹ that piece to the developer. Neither alone or void ⟹ a second seed
-   of 580 (training gate; a second seed of 579 / 580 was declined on 2026-12-18). Undecided ⟹ the control
-   continued to 513 k (training gate).
-3. The developer states the restatement whole — their own, one of the four designs, or leave; none of the four is
+1. **→** The born-laid guns to the developer (formulation gate), then the training sides if the guns go back
+   north, and whether 591 runs on; one row per decision in `docs/decisions.md`.
+2. The developer states the restatement whole — their own, one of the four designs, or leave; none of the four is
    conclusive on its measurement. Agent `archivist` on each piece; the formulation gate per piece; one row per
    decision in `docs/decisions.md`. Never shown for lack of an isolating measurement: the credit horizon, the fire
    button's birth.
-4. F1 on the stated restatement, before training code wherever it replays on recorded exports
+3. F1 on the stated restatement, before training code wherever it replays on recorded exports
    (`.claude/skills/rl-hypothesis/scripts/`).
-5. Code (skill `design-gate` where a shared surface moves), tests, `final-check`, smoke run in the scratchpad;
+4. Code (skill `design-gate` where a shared surface moves), tests, `final-check`, smoke run in the scratchpad;
    `docs/ARCHITECTURE.md`, `docs/USAGE.md` in the same commit.
-6. The training gate; the developer launches. F2, game match, the developer plays, label in
+5. The training gate; the developer launches. F2, game match, the developer plays, label in
    `.claude/knowledge/game_labels.md`.
 
 ## Tests
@@ -188,12 +190,6 @@ Written before any code; launches through the launch gate.
 
 - **Known answer of an instrument**, before any reading, stop if not met: a quantity rebuilt from an export equals
   the exported one; shuffled labels read zero within the stated se.
-- **D — control run**, 582's code in sides of 250–445 m, game match at saves 5, 8 and 11 (135, 216, 297 k), sides
-  1000 / 500, 8 matches, against 590 at the same saves (1.00 / 0.99) and 580 (0.72 / 0.65 at 135 k, 0.53 / 0.58
-  at 297 k). Living tanks dry at 10 s under 0.80 by 297 k ⟹ the born-laid guns are the cause; 0.95 or more ⟹
-  neither the sides nor the guns alone, 580's own result is to repeat; between ⟹ undecided. Valid only if the
-  control hits in a match as 580 does (0.19–0.25 hit per shell at side 500): a control that empties its reserve
-  is void as 590 is, one that keeps it stands beside a void 590.
 - **F1 — replay of the stated restatement** on the 588 exports, both spawns, sides 550 and 1000, at its limit value
   then at its proposed value: firing minus holding 20° or more off turns negative beyond 2 se and stays positive
   beyond 2 se under 5° (the method of `K589/probes/save_3_fire_vs_hold.md`). A piece that changes the world or the

@@ -312,6 +312,7 @@ episode's end, or landing after its tank's death, has no row.
 | `--fire_within` | `0` (off) | fire blocked while the nearest living enemy is beyond N metres |
 | `--fire_under` | `0` (off) | a random half of the tanks, drawn per episode, has its fire blocked while its gun is N degrees or more off the launch direction on its best enemy; `fire_gated` column |
 | `--fire_under_tanks` | `0` (half) | number of tanks `--fire_under` acts on, drawn per episode |
+| `--fire_hold_seconds` | empty (the whole episode) | how long `--fire_under` acts on its tanks, in seconds, one or several values dealt in turn to them (`0.5 1 2 5`): the hold opens on a tank's first shot at N degrees or more, blocks its shots at N degrees or more until its time is up, and never opens again in the episode; columns `fire_hold_seconds` (`-1`: no timed hold) and `fire_blocked` (a shot held back at that decision) |
 | `--fire_draw_every` | `0` (off) | sampled play: a tank fires iff its fire probability exceeds a uniform number redrawn every N decisions per tank (`1`: a fresh draw per decision; N at or above the episode's decisions: one draw per tank per episode), exported as column `fire_draw` (`-1` when off) |
 | `--max_steps` | `0` (off) | the episode stops after N decisions |
 | `--vision_num_threads` | CPU threads | vision rendering threads |

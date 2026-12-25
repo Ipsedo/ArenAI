@@ -94,6 +94,10 @@ int main(const int argc, char **argv) {
     parser.add_argument("--fire_within").scan<'g', float>().default_value(0.f);
     parser.add_argument("--fire_under").scan<'g', float>().default_value(0.f);
     parser.add_argument("--fire_under_tanks").scan<'i', int>().default_value(0);
+    parser.add_argument("--fire_hold_seconds")
+        .scan<'g', float>()
+        .nargs(argparse::nargs_pattern::at_least_one)
+        .default_value(std::vector<float>{});
     parser.add_argument("--fire_draw_every").scan<'i', int>().default_value(0);
     parser.add_argument("--spawn")
         .default_value(std::string("built"))
@@ -132,6 +136,7 @@ int main(const int argc, char **argv) {
     const float fire_within = parser.get<float>("--fire_within");
     const float fire_under = parser.get<float>("--fire_under") * std::numbers::pi_v<float> / 180.f;
     const int fire_under_tanks = parser.get<int>("--fire_under_tanks");
+    const auto fire_hold_seconds = parser.get<std::vector<float>>("--fire_hold_seconds");
     const int fire_draw_every = parser.get<int>("--fire_draw_every");
     const auto spawn = parser.get<std::string>("--spawn");
     const int max_steps = parser.get<int>("--max_steps");
@@ -402,7 +407,8 @@ int main(const int argc, char **argv) {
     for (const auto &name: action_names) csv << ";shadow_sigma_" << name;
     for (const auto &name: action_names) csv << ";cross_sigma_" << name;
     for (const auto &name: action_names) csv << ";shadow_cross_sigma_" << name;
-    csv << ";nearest_x;nearest_z;value_one_shell_less;fire_draw;fire_gated\n";
+    csv << ";nearest_x;nearest_z;value_one_shell_less;fire_draw;fire_gated;"
+           "fire_hold_seconds;fire_blocked\n";
 
     std::ofstream shots_csv(output.parent_path() / (output.stem().string() + "_shots.csv"));
     shots_csv
@@ -459,12 +465,19 @@ int main(const int argc, char **argv) {
 
         // --fire_under_tanks tanks (0: half), drawn per episode, fire only under --fire_under
         std::vector<bool> fire_gated(nb_tanks, false);
+        // the one hold of each gated tank: its length (-1: the whole episode), its first decision
+        std::vector<float> hold_seconds(nb_tanks, -1.f);
+        std::vector<int> hold_start(nb_tanks, -1);
         if (fire_under > 0.f) {
             std::vector<int> order(nb_tanks);
             std::iota(order.begin(), order.end(), 0);
             std::ranges::shuffle(order, gate_rng);
             const int nb_gated = fire_under_tanks > 0 ? fire_under_tanks : nb_tanks / 2;
-            for (int k = 0; k < std::min(nb_gated, nb_tanks); k++) fire_gated[order[k]] = true;
+            for (int k = 0; k < std::min(nb_gated, nb_tanks); k++) {
+                fire_gated[order[k]] = true;
+                if (!fire_hold_seconds.empty())
+                    hold_seconds[order[k]] = fire_hold_seconds[k % fire_hold_seconds.size()];
+            }
         }
 
         auto state = TorchState(
@@ -667,10 +680,26 @@ int main(const int argc, char **argv) {
                         discrete_action[i][0] = 0.f;
 
             // gated tanks: fire blocked while the gun is fire_under or more off its best enemy
+            std::vector<bool> fire_blocked(nb_tanks, false);
             if (fire_under > 0.f)
-                for (int i = 0; i < nb_tanks; i++)
-                    if (fire_gated[i] && geometry[i].best_angle >= fire_under)
-                        discrete_action[i][0] = 0.f;
+                for (int i = 0; i < nb_tanks; i++) {
+                    if (!fire_gated[i] || geometry[i].best_angle < fire_under) continue;
+
+                    const bool shot = geometry[i].alive && discrete_action[i][0].item<float>() > 0.f
+                                      && state.get_fire_mask()[i][0].item<float>() > 0.f;
+                    if (hold_start[i] < 0 && shot) hold_start[i] = step;
+
+                    // a timed hold opens on the first shot it blocks and never opens again
+                    const float held_seconds = static_cast<float>(step - hold_start[i])
+                                               * static_cast<float>(action_repeat)
+                                               * wanted_frequency;
+                    if (hold_seconds[i] >= 0.f
+                        && (hold_start[i] < 0 || held_seconds > hold_seconds[i] - 1e-3f))
+                        continue;
+
+                    fire_blocked[i] = shot;
+                    discrete_action[i][0] = 0.f;
+                }
 
             // idle tanks (index multiple of idle_every): no drive, no aim, no fire, like the game's player
             if (idle_every > 0) {
@@ -763,7 +792,7 @@ int main(const int argc, char **argv) {
                     << (value_one_shell_less.defined() ? value_one_shell_less[i].item<float>()
                                                        : 0.f)
                     << ';' << (fire_draws.defined() ? fire_draws[i].item<float>() : -1.f) << ';'
-                    << fire_gated[i] << '\n';
+                    << fire_gated[i] << ';' << hold_seconds[i] << ';' << fire_blocked[i] << '\n';
 
                 if (features_out.is_open() && features.defined()) {
                     const float header[3] = {

@@ -154,6 +154,11 @@ Never measured:
   (12-01) · any network change (12-13) · supervision of any kind (12-16) · a learning signal of its own for one head
   or a subset of heads (12-23). None covers the curriculum or the spawn.
 - A price on a shell is re-opened (row 2026-12-23).
+- The born-laid guns stay (formulation gate, 2026-12-25, « Garder nés pointés », against going back north and
+  against deciding at 513 k; `docs/decisions.md` row 2026-12-25): the emptied reserve they bring is treated in
+  the restatement.
+- Run 591 continues to 513 k (2026-12-25, « Continuer jusqu'à 513 k »): game match of save_19 against 580
+  (0.40 / 0.42).
 - Refuted or dropped, not offered again: death at an empty reserve (run 585), 3 shells per hit (586), the distance
   potential (583), a cost on the missed shell and a muzzle-judged shot (removal tests), one hidden fire draw per
   tank (588 save_5), fire button born at 0.1 with starting reserves 1–19 (589).
@@ -163,18 +168,16 @@ Never measured:
 | piece | gate | options |
 |---|---|---|
 | the standing refusals | — | none re-opened · the ones the developer names |
-| the born-laid guns, named by test D | formulation (`docs/decisions.md` row 2026-12-21: « keeping or reverting the born-laid spawn open ») | revert · keep · the developer's own |
-| the training sides, if the guns go back north: hits did not start in 500–1000 m (582) | formulation | 250–445 m as 591 · 580's curriculum · the developer's own |
-| run 591 past 297 k | training | continued to 513 k, read against 580 (0.40 / 0.42) · stopped |
 | the restatement | formulation, one question per piece | the developer's own · one of the four designs of `KF` (break-even world · lay earned · shell at half a hit · pay booked to the shot), each on a base of unweighted events without the aim potential · leave |
 | the fire rank read by training | shared surface, boundary of 2026-08-17 | needed by « pay booked to the shot » only |
 
 ## Steps left
 
-1. **→** The born-laid guns to the developer (formulation gate), then the training sides if the guns go back
-   north, and whether 591 runs on; one row per decision in `docs/decisions.md`.
-2. The developer states the restatement whole — their own, one of the four designs, or leave; none of the four is
-   conclusive on its measurement. Agent `archivist` on each piece; the formulation gate per piece; one row per
+1. Run 591 save_19 (513 k, written around 20:10 on 2026-12-25): game match, sides 1000 / 500, 8 matches, binary
+   `outputs/train_591_ppo_liquid/match_bin/` (launch gate), against 580 save_19; note in `K591/matches/`,
+   `K591/run.md`, `.claude/knowledge/INDEX.md`.
+2. **→** The developer states the restatement whole — their own, one of the four designs, or leave; none of the four
+   is conclusive on its measurement. Agent `archivist` on each piece; the formulation gate per piece; one row per
    decision in `docs/decisions.md`. Never shown for lack of an isolating measurement: the credit horizon, the fire
    button's birth.
 3. F1 on the stated restatement, before training code wherever it replays on recorded exports

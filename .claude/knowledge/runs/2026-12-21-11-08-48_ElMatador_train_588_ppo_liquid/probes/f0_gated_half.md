@@ -110,3 +110,23 @@ Held decisions per cell at 20° or more: 118 – 190 (fired 751 – 1 195).
 - One gated tank per episode among free ones, train rules, same saves: what a lone deviating tank earns (needs a
   share other than one half in `--fire_under`).
 - The match at side 1000 with more matches if the game's count there is to be decided.
+
+## Correction, 2026-12-25
+
+The table of « A shot against a held shell in these episodes » is void.
+The fire probability follows the situation inside an angle band, and the mean difference between fired and held decisions reads that: on 588 save_5 (550, born laid) it gives +0.40 ± 0.06 under 5° for shots
+redrawn at random with the same probability, which have no consequence. The shuffled labels did not catch it: they
+erase the link between the situation and the probability. Read from the shot's own draw (`fire_vs_hold.py`, repaired;
+method in `comparisons/2026-12-25_opening-fire-and-trigger-push.md`):
+
+| fire − hold | < 5° | 5–20° | 20° or more |
+|---|---|---|---|
+| save_5, 550 | +0.095 ± 0.079 | −0.079 ± 0.081 | −0.029 ± 0.091 |
+| save_5, 1000 | +0.119 ± 0.075 | +0.012 ± 0.033 | −0.152 ± 0.097 |
+| save_20, 550 | −0.009 ± 0.101 | +0.004 ± 0.054 | +0.010 ± 0.086 |
+| save_20, 1000 | −0.050 ± 0.096 | −0.066 ± 0.074 | +0.056 ± 0.092 |
+
+- Stands: the free tanks' shot at 20° or more reads within 2 se of a held shell in the four cells. The shot under 5°
+  does too.
+- The gated − free readings and the verdict of this note are untouched: the gate is drawn at random.
+- The lone gated tank listed under « Next worth running » is read in `lone_selective_tank.md`.

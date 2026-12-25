@@ -35,3 +35,4 @@
   loses nothing measurable against a held shell; 589 s3's aligned shot earns nothing measurable either. The all-dry
   end pays 0.49 / 0.53 per living tank on the last step, 0.88 / 1.00 of the reward collected in the probe. The climb
   from 0.12 to 0.5 (0–60 k) is not measured. `ev=8372b4cf on=reward,episode,physics,action,network,distribution,probe chk=815b2b51`
+- 2026-12-25 22:10, [measured] (`probes/save_3_fire_vs_hold.md`, correction): the fire − hold figures of 2026-12-22 18:30 are void, their difference reads the situation and not the shot; read from the shot's own draw, 589 s3 at 20° or more −0.003 ± 0.005 (side 550) / −0.009 ± 0.006 (side 1000): a shot off target still earns the same as a held shell; 588's aligned shot no longer reads above it on those exports. `ev=e22cc523 on=reward,episode,action,probe`

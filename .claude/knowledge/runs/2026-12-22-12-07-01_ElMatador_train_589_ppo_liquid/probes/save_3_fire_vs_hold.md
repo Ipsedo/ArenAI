@@ -44,3 +44,24 @@ Reading:
   training's own spawn and reserves (saves 0–2 not probed); the entropy bonus's push on the fire logit at 0.1; a
   gradient attribution on the fire head. A lead, not a cause: « a shot never loses, an aligned shot pays, so the
   level rises at every angle ».
+
+## Correction, 2026-12-25
+
+The table « fire − hold » above is void.
+The fire probability follows the situation inside an angle band, and the mean difference between fired and held decisions reads that: on 588 save_5 (550, born laid) it gives +0.40 ± 0.06 under 5° for shots
+redrawn at random with the same probability, which have no consequence. The shuffled labels did not catch it: they
+erase the link between the situation and the probability. Read from the shot's own draw (`fire_vs_hold.py`, repaired;
+method in `comparisons/2026-12-25_opening-fire-and-trigger-push.md`):
+
+| fire − hold | < 5° | 5–20° | 20° or more |
+|---|---|---|---|
+| 589 s3, side 550 | −0.016 ± 0.018 | −0.003 ± 0.009 | −0.003 ± 0.005 |
+| 589 s3, side 1000 | −0.003 ± 0.009 | +0.001 ± 0.007 | −0.009 ± 0.006 |
+| 588 s3, side 550 | −0.017 ± 0.047 | −0.103 ± 0.047 | +0.004 ± 0.027 |
+| 588 s5, side 550 | +0.000 ± 0.050 | −0.025 ± 0.045 | +0.017 ± 0.037 |
+| 588 s5, side 1000 | −0.026 ± 0.033 | +0.007 ± 0.010 | −0.001 ± 0.018 |
+
+- Stands: at 20° or more a shot earns the same as a held shell, in the five cells.
+- Falls: « in 588 the aligned shot earns +0.21 to +0.62 ». On these exports it reads within 1 se of a held shell; on
+  256 episodes at the training's spawn, +0.06 ± 0.02.
+- The table « what a tank collects » is untouched.

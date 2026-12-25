@@ -86,7 +86,6 @@ wait, the sides without curriculum, the born-laid spawn.
 - A price on a shell is re-opened (row 2026-12-23).
 - The born-laid guns stay (formulation gate, 2026-12-25, « Garder nés pointés »; `docs/decisions.md` row
   2026-12-25): the emptied reserve they bring is treated in step 1's solution.
-- Run 591 trains on to 513 k (2026-12-25, « Continuer jusqu'à 513 k »).
 - Validity guard: a reserve reading counts only if the run hits in a match as 580 does, 0.19–0.25 hit per shell at
   side 500 (training gate, 2026-12-25, « Touche en match, tel qu'écrit »).
 - A save goes to the developer's play for the reserve when its living tanks dry at 10 s read under 0.30 at both
@@ -145,33 +144,40 @@ What the developer called emptied reads 0.30–0.48. No checkpoint carries a lab
   | 582 = 580 − curriculum | sides 500–1000 m, guns north | 1.00 / 1.00 | ends at 136 k, training hit 0.007 | | | |
   | 588 = 582 + born-laid guns | sides 500–1000 m | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | | free half 1.00 / 1.00 (540 k) |
   | 590 = 588 in small sides | sides 250–445 m, born laid | 1.00 / 0.99 | 1.00 / 0.99 | 1.00 / 0.99 | | |
-  | 591 = 582 in small sides | sides 250–445 m, guns north | 0.73 / 0.83 | 0.43 / 0.59 | 0.69 / 0.78 | | |
+  | 591 = 582 in small sides | sides 250–445 m, guns north | 0.73 / 0.83 | 0.43 / 0.59 | 0.69 / 0.78 | match not played | stopped at 533 k |
 
   Every run empties at 135 k. The born-laid guns are the one variable between 590 and 591 (shot pairing and drawn
   reserves equal by value, unmeasured); one seed; side 500 at 0.78 ± 0.08.
 - The opening salvo is in every run: each save of 570 and 571 fires its ≈ 10 starting shells in 10 s at side 500
   (`comparisons/2026-12-11_shell-economy-dump-timeline.md`). What moves is where the shells go, then the reserve
   holds by refunds (584 save_1 → save_4: 10th shell at 2.4 → 2.2 s, emptied 0.91 → 0.71, hit per shell 0.22 →
-  0.30). Side-500 match exports, `opening_fire.py`, read 2026-12-25, pooled, no sd, not in the archive:
-
-  | checkpoint | shells per second on target / in the void | tanks firing 8+ shells in 10 s | tanks whose first 5 shells hit |
-  |---|---|---|---|
-  | 588 save_5 | 5.40 / 5.22 | 1.00 | 0.12 |
-  | 591 save_8 | 4.62 / 0.46 | 0.66 | 0.50 |
-  | 580 save_26 | 4.05 / 0.07 | 0.61 | 0.69 |
-  | 570 save_36 | 2.51 / 0.09 | 0.52 | 0.68 |
-
+  0.30).
+- The emptied reserve is the fire off target (`comparisons/2026-12-25_opening-fire-and-trigger-push.md`, first 10 s
+  of a match, side 500, sd over matches): on an enemy every run fires 3 to 6 shells per second; in the void 588 and
+  590 fire 5.2–5.3, the cooldown's ceiling, 591 1.2–1.8, 580 1.5 → 0.4 and 570 1.0 → 0.3 over their saves. No tank
+  of 588 or 590 holds its fire when it finds nobody, a third do on 570 save_36 and 580 save_26.
+- Hits per shell do not decide whether the trigger learns to hold (same note, training curves): 590 lands 0.35–0.37
+  and never leaves the dump (episodes of 12–14 s to 405 k); 591 leaves it at 0.32–0.35 (351–405 k; episodes of 51 s
+  at 513 k); 587 at 0.23–0.27.
+- The push of the played return on the trigger, all angles, × 1000 (same note, the shot's own draw): 591 −5.8 ± 1.3 and
+  570 −8.0 ± 2.4, the runs that learn to hold; 588 +1.2 ± 0.6 and 590 −1.0 ± 1.3, those that do not. The price of a
+  shot at 20° or more does not separate 590 (−0.086 ± 0.043) from 591 (−0.112 ± 0.022).
+- With the trigger near its ceiling (588, 590: 0.86–0.92 at 20° or more past save_5) a held shell leaves 0.1 s later,
+  still off target in 0.90–0.96 of the cases; an off-target decision weighs 3 to 4 times less in the lesson than on 591.
+- One tank alone that holds its shots at 5° or more, among 31 free ones, 588, side 550
+  (`R588/probes/lone_selective_tank.md`): return +0.54 ± 0.21 at save_5, +0.35 ± 0.26 at save_20 (undecided), in hits
+  and kills, none of it the payment at the episode's end.
 - The fire button off an enemy (armed fire probability 20° or more off, sampled probes): the curriculum runs go
   from 0.5 to selective over 0.2–0.6 M (580: 0.32 / 0.37 at 189 k, 0.21 / 0.13 at 297 k; 570: 0.05 at 513 k); 588
-  stays at 0.86 / 0.79 (135 k) and 0.88 (540 k). The critic's price of a shell: +0.018–0.028 (580), +0.005–0.019
-  (570), −0.0001 with sd 0.0016 (588).
+  stays at 0.86 / 0.79 (135 k) and 0.88 (540 k); 570 0.45 (108 k), 0.25 (243 k), 0.06 (513 k). The critic's price
+  of a shell: +0.018–0.028 (580), +0.005–0.019 (570), −0.0001 with sd 0.0016 (588).
 - 588's trigger: its rise is done by 27 k; the fire head reads the part of the cell output common to all armed
   decisions (+1.71 of +1.81 logit), so a push on-axis moves the off-axis logit by 0.83–1.02 of its own move
-  (`R588/run.md`).
+  (`R588/run.md`). That rise is the fire head's own lesson, carried by the shots within 5° of an enemy; with guns
+  north the same push is null at birth (`R588/probes/saves_0_1_trigger_birth.md`).
 - On HEAD's formulation, 588 save_5, sides 550 / 1000, the game's spawn:
-  - A shell has no price. Firing minus holding, discounted reward to the episode end: +0.623 ± 0.064 /
-    +0.211 ± 0.036 under 5° of an enemy, +0.034 ± 0.032 / +0.010 ± 0.020 at 20° or more
-    (`R589/probes/save_3_fire_vs_hold.md`).
+  - One shot against one held shell, discounted reward to the episode end: nothing at 20° or more off (−0.021 ± 0.015,
+    saves 5 and 20 at the training's spawn, side 550), +0.057 ± 0.019 under 5°.
   - Nothing is left to buy with a kept shell: 0.968 / 0.883 of a tank's own hit and kill pay arrives before its
     first dry decision, the episode ends 0.0 / 0.1 s after the last armed living tank, training episodes last 10 s
     (`KT`). The cut pays 0.477 / 0.481 per living tank, 0.35 / 0.78 of all collected reward.
@@ -198,20 +204,18 @@ What the developer called emptied reads 0.30–0.48. No checkpoint carries a lab
 
 | missing | tool | cost |
 |---|---|---|
-| 591 at 513 k (save_19), against 580 save_19's 0.40 / 0.42 | its game match, by the session that holds run 591: note in `R591/matches/save_19.md`, its row added to the two tables above | launched |
-| the opening fire of every reference with its sd per match, in the archive | `opening_fire.py`, `void_fire.py` on the `_tanks.csv` on disk | free |
-| what a tank that alone holds its off-axis shots earns among 31 free ones: the pay a deviating policy meets | to build: a share other than one half for `--fire_under` in the probe and `match.cpp`; then `gated_vs_free.py` | measurement code, then a probe (launch gate) |
-| where 570 turned selective: no probe of it between 108 k and 513 k | probes of 570 saves 4–19 with a binary at its commit (worktree build), read by skill `probe-timeline`: fire probability off an enemy, the critic's shell price, hit per shell at the save where the reserve starts to hold | build 2 min + probes (launch gate) |
-| the price of a kept shell on 588 by the return actually played | `fire_vs_hold.py`, `shell_price_by_cell.py` on the 588 exports | free |
-| why 588's trigger is at its level by 27 k: save_1, the cell against the encoders | `fire_logit_parts.py`, `fire_bias_gradient.py` on a save_1 export | a probe (launch gate) |
+| 591 at 513 k (save_19), against 580 save_19's 0.40 / 0.42 | its game match, by the session that holds run 591: note in `R591/matches/save_19.md`, its row added to the two tables above; bundled in the game as « PPO Liquid (debug) » for the developer to play | not played |
+| from what duration a hold pays: 0.1 s earns nothing measurable, a whole episode +0.54 ± 0.21 | to build: the lone gated tank's hold lasting N seconds, then released (`--fire_under` lasts the episode) | measurement code, then probes (launch gate) |
 
 No tool on existing saves reads: a second seed of any run; what the curriculum's world itself teaches, apart from
-the policies it left.
+the policies it left; whether a trigger kept off its ceiling learns to hold, which only a training shows.
 
-**Decision rule of the cause.** The lone selective tank earns more beyond 2 se ⟹ the pay already asks for the
-selective trigger and the chain goes on into how the trigger learns (its birth, the common reading); within 2 se ⟹
-the chain ends on the reward and the episode end, which do not ask for it. 570's timeline names the quantity that
-moved first where its reserve starts to hold. Both read, or reported as not found, the solution is the developer's.
+**Cause, one link unmeasured.** The reserve empties by the fire in the void ← the trigger sits near its ceiling at
+every angle, lifted as one block by the on-axis hits before 27 k when the guns are born laid ← there, one decision to
+hold delays the shell by 0.1 s and shows no gain, while holding all through the episode pays (save_5; undecided at
+save_20) ← **the fire button is drawn afresh at every decision and learned one decision at a time.** Unmeasured: from
+what duration a hold pays. A solution meets two archived results: one hidden fire draw per tank per match gives the
+off-target shot no price (`R588/probes/save_5_fire_draw_held.md`), and a button born at 0.1 climbs back to 0.86 (589).
 
 **Solution.** The developer's: their own, one of the four designs, or leave. In game: under 0.30 dry at 10 s at
 both sides on ≥ 3 saves, the guard met, then the developer plays.
@@ -405,8 +409,8 @@ Written before any code; launches through the launch gate.
   not is fixed before it judges a run.
 - **Removal test of a stated solution** on recorded exports, at its limit value then at its proposed value, on
   every population where the problem is observed (skill `rl-hypothesis`). Step 1: firing minus holding 20° or more
-  off turns negative beyond 2 se and stays positive beyond 2 se under 5° (the method of
-  `R589/probes/save_3_fire_vs_hold.md`). A piece that changes the world or the episode end does not replay: it is
+  off turns negative beyond 2 se and stays positive beyond 2 se under 5° (`fire_vs_hold.py`; as trained, 588 save_5
+  reads −0.021 ± 0.021 and +0.061 ± 0.023 on 256 episodes). A piece that changes the world or the episode end does not replay: it is
   read on an export played under it. A passed replay did not predict learning on run 577.
 - **Training of a stated solution**, rule through the training gate, against the step's reference at equal index:
   the step's game reading on ≥ 3 saves beyond the match-to-match sd of both, the validity guard met, no row of an

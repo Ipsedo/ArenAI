@@ -93,6 +93,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--idle_every").scan<'i', int>().default_value(0);
     parser.add_argument("--fire_within").scan<'g', float>().default_value(0.f);
     parser.add_argument("--fire_under").scan<'g', float>().default_value(0.f);
+    parser.add_argument("--fire_under_tanks").scan<'i', int>().default_value(0);
     parser.add_argument("--fire_draw_every").scan<'i', int>().default_value(0);
     parser.add_argument("--spawn")
         .default_value(std::string("built"))
@@ -130,6 +131,7 @@ int main(const int argc, char **argv) {
     const int idle_every = parser.get<int>("--idle_every");
     const float fire_within = parser.get<float>("--fire_within");
     const float fire_under = parser.get<float>("--fire_under") * std::numbers::pi_v<float> / 180.f;
+    const int fire_under_tanks = parser.get<int>("--fire_under_tanks");
     const int fire_draw_every = parser.get<int>("--fire_draw_every");
     const auto spawn = parser.get<std::string>("--spawn");
     const int max_steps = parser.get<int>("--max_steps");
@@ -455,13 +457,14 @@ int main(const int argc, char **argv) {
 
         const auto shell_economies = sample_shell_economies(shell_economy, nb_tanks, reserve_rng);
 
-        // a random half of the tanks, drawn per episode, fires only under --fire_under
+        // --fire_under_tanks tanks (0: half), drawn per episode, fire only under --fire_under
         std::vector<bool> fire_gated(nb_tanks, false);
         if (fire_under > 0.f) {
             std::vector<int> order(nb_tanks);
             std::iota(order.begin(), order.end(), 0);
             std::ranges::shuffle(order, gate_rng);
-            for (int k = 0; k < nb_tanks / 2; k++) fire_gated[order[k]] = true;
+            const int nb_gated = fire_under_tanks > 0 ? fire_under_tanks : nb_tanks / 2;
+            for (int k = 0; k < std::min(nb_gated, nb_tanks); k++) fire_gated[order[k]] = true;
         }
 
         auto state = TorchState(

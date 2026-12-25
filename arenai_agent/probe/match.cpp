@@ -327,6 +327,7 @@ int main(const int argc, char **argv) {
 
     parser.add_argument("--hold_fire_seconds").scan<'g', float>().default_value(0.f);
     parser.add_argument("--fire_under").scan<'g', float>().default_value(0.f);
+    parser.add_argument("--held_tanks").scan<'i', int>().default_value(0);
 
     parser.parse_args(argc, argv);
 
@@ -343,6 +344,7 @@ int main(const int argc, char **argv) {
     const float approach_stop_distance = parser.get<float>("--approach_stop_distance");
     const float hold_fire_seconds = parser.get<float>("--hold_fire_seconds");
     const float fire_under = parser.get<float>("--fire_under");
+    const int held_tanks = parser.get<int>("--held_tanks");
 
     // the game's loading path: deterministic agent built by the public factory
     nlohmann::json config;
@@ -383,14 +385,15 @@ int main(const int argc, char **argv) {
         auto states =
             env.reset(spawn_side, spawn_side, std::vector(nb_tanks, model::GAME_SHELL_ECONOMY));
 
-        // a random half of the tanks, drawn per match: --hold_fire_seconds and --fire_under act on it
+        // --held_tanks tanks (0: half), drawn per match: --hold_fire_seconds and --fire_under act on them
         std::vector<int> order(nb_tanks);
         std::iota(order.begin(), order.end(), 0);
         std::ranges::shuffle(
             order, std::mt19937(static_cast<unsigned int>(parser.get<int>("--seed") + match)));
         std::vector<bool> fire_held(nb_tanks, false);
         if (hold_fire_seconds > 0.f || fire_under > 0.f)
-            for (int k = 0; k < nb_tanks / 2; k++) fire_held[order[k]] = true;
+            for (int k = 0; k < std::min(held_tanks > 0 ? held_tanks : nb_tanks / 2, nb_tanks); k++)
+                fire_held[order[k]] = true;
         std::vector<core::Action> held_actions;
 
         // events summed over the frames of one decision

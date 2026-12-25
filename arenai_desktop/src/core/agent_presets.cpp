@@ -8,6 +8,11 @@ namespace arenai::desktop {
              .algorithm = AiAlgorithm::PpoLiquid,
              .config = resources_folder / "trained_models" / "ppo_liquid" / "config.json",
              .folder = resources_folder / "trained_models" / "ppo_liquid" / "save_3"},
+            {.name = "PPO Liquid (debug)",
+             .algorithm = AiAlgorithm::PpoLiquid,
+             .config =
+                 resources_folder / "trained_models" / "ppo_liquid" / "save_19" / "config.json",
+             .folder = resources_folder / "trained_models" / "ppo_liquid" / "save_19"},
         };
     }
 

@@ -65,7 +65,7 @@ wait, the sides without curriculum, the born-laid spawn.
   étape par pb). Si il te manque des informations […] tu dois chercher des outils pour »): the five problems, one
   step each (« Ces cinq »); order reserve → flank turn → far aim → sweep → low gun (« Réserve d'abord »); the cause
   of a problem is searched on saves already on disk, a training tests only a solution the developer stated
-  (« Checkpoints existants »).
+  (« Checkpoints existants »). One exception, accepted by the developer on 2026-12-26: the idle duel of step 0.
 - Scope of any solution (formulation gate, 2026-12-24), the developer's principles verbatim: « tout sauf mes
   principes : que du rl, pas de magie noire avec du supervisé, que de la vision et proprioception en guise
   d'observation. En gros les memes input et action que le joueur si possible. Le jeu doit ne pas bouger de tel qu'il
@@ -114,7 +114,38 @@ wait, the sides without curriculum, the born-laid spawn.
 
 ## Steps left
 
-### → 1. The reserve emptied in the first seconds
+### → 0. Can the learner reach a known optimum? (the idle duel)
+
+One tank with 10 shells against one motionless target that never fires, trained from zero to 100 k index:
+`outputs/idle_duel_001_ppo_liquid`, launched by the developer on 2026-12-26. It comes before the five problems
+because its outcome says whether training can be counted on to solve them. Rule, references and the reading of each
+save: `.claude/knowledge/comparisons/2026-12-26_idle-duel.md`.
+
+```mermaid
+flowchart TD
+    R["Idle duel, up to 100 k index<br/>hit per shell, gun born 30° or more off"]
+    R --> P["Passed: hit ≥ 0.80 and killed ≥ 0.80<br/>on two consecutive saves"]
+    R --> B["Between: anything else at 100 k"]
+    R --> F["Failed: hit ≤ 0.60 at 100 k"]
+    P --> PM["Same test, moving target"]
+    B --> BS["Split the missed shells"]
+    F --> FL["Look for the fault in the learner"]
+    PM -.->|passed| P1["Target that fires back"]
+    PM -.->|failed| P2["The wall is aiming at a mover"]
+    BS -.->|fired too early| B1["The wall is the trigger"]
+    BS -.->|aimed off| B2["The wall is the gun"]
+    FL -.-> F1["1. Bug: fix, relaunch"]
+    F1 -.->|none found| F2["2. Settings: one changed at a time"]
+    F2 -.->|no effect| F3["3. Network: a standing refusal,<br/>the developer alone re-opens it"]
+```
+
+- Solid arrows: the rule the developer validated. Dotted arrows: a proposal, not decided; each new training passes
+  its own training gate.
+- Proposal: a run that ends at 0.60 or under while still rising is read as « learns too slowly », and the settings
+  come right after the search for a bug.
+- One seed, a motionless target: passing says nothing about a match.
+
+### 1. The reserve emptied in the first seconds
 
 **In game.** « il vide sa réserve tout de suite » (575 save_41), « il a l'air de vider sa reserve très vite »
 (567 save_32). Living tanks dry at 10 s (`match_metrics.py`: living tank rows at the sample nearest 10 s with an

@@ -44,9 +44,9 @@ words. An answer validates exactly what was asked.
 | **shared surface** | a non-private element of a type or function referenced by ≥ 2 files, or a new shared type | skill `design-gate`: the exact signatures |
 | **behaviour** | a feature or option, a default behaviour or value, an API restructured, a training metric | the change and its alternatives |
 | **formulation** | network, encoder, head, loss, credit signal, input, reward, action space, curriculum rule | the technical detail first (figure, formulas, any flaw of the soundness check), then one question per piece; a yes to a direction validates the principle only |
-| **training** | any training meant to decide something, however short | hypothesis, the single variable, reference run, decision rule, stopping point, cost |
+| **training** | any training meant to decide something, however short | hypothesis, the single variable, reference run, decision rule, what is done next on each outcome, stopping point, cost |
 | **confound** | a test that cannot isolate one variable | no button: say what is confounded and the isolating alternative; proceed only when the developer types that they impose it |
-| **launch** | a probe, match, bench, script or build expected over 1 min | what it measures (prediction if true, if false), duration and clock end time, GPU sharing; one question may cover a named batch |
+| **launch** | a probe, match, bench, script or build expected over 1 min | what it measures (prediction if true, if false), what is done next on each outcome, duration and clock end time, GPU sharing; one question may cover a named batch |
 
 The developer launches every real training themself: hand them the binary or branch and the
 command. A default changed to test a lever is provisional until a game match validates its run;

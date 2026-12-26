@@ -77,8 +77,16 @@ Reference of skill `rl-hypothesis` and of the instrument skills (`analyze-run`, 
  the developer playing                    —           the verdict
 ```
 
-A hypothesis is sent to the cheapest loop whose outcome can refute it. A scope limit of a fast
-evaluator (one checkpoint, a policy not retrained) is stated with its verdict.
+A hypothesis is sent to the cheapest loop whose outcome can refute it.
+
+A measurement is worth the decision it can change (value of information, Howard):
+- its rule names, before it runs, the next action on each outcome, undecided included, in terms of
+  the game problem; the same action everywhere means it is not run;
+- each clause, validity condition included, is first read on the exports at hand: one already met,
+  or out of reach of the planned sample or of a run that has the symptom, decides nothing;
+- a scope limit that could excuse an outcome afterwards (one checkpoint, a policy not retrained)
+  is settled before the launch: the outcome stands in spite of it, or the test cannot decide;
+- the rule is then applied as written: a reading found false is struck, the clauses left decide.
 
 ## Instruments
 

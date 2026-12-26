@@ -60,7 +60,8 @@ The remedy is the developer's: their idea, or the candidate they picked and rewo
    removes. A piece that touches the formulation is drawn where it plugs in, with its gradient
    path. Its soundness check (`method.md`) comes with it: a flaw is the first line of the answer.
 3. **Removal test** (`method.md`), on every recorded symptom and every population where each is
-   observed: limit value, proposed value. One table.
+   observed: limit value, proposed value. One table. Its launches follow steps 5 and 6 of
+   § Finding the cause.
 4. **Verdict first.** Passed: the gates below. Failed: « ne supprime pas la cause », with the
    failing cells and what remains at the limit; a remedy that failed is reported, not offered as
    an option of a question. The developer decides what comes next.

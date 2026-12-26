@@ -38,10 +38,10 @@ Vocabulary, loops, instruments, reading discipline: `method.md`, beside this fil
    clock end time; the verdict that ends the investigation and the budget after which it stops
    undecided; per evaluator, the predicted effect against the standard error of the planned n —
    an evaluator whose predicted effect is under 2 standard errors is resized or replaced.
-6. **Run the launches**, cheapest loop first. A new or patched instrument first returns a known
-   answer on a short case (`save_0` as random reference, a synthetic input, an all-oracle episode,
-   a placebo); that known-answer run is the first item of the launch question, with « stop if not
-   met ». A probe shares the GPU with a running training: background, cost stated.
+6. **Run the launches**, cheapest loop first. The known answer of a new or patched instrument
+   (`method.md`), on a short case (`save_0` as random reference, a synthetic input, an all-oracle
+   episode), is the first item of the launch question, with « stop if not met ». A probe shares the
+   GPU with a running training: background, cost stated.
 7. **Report**: per candidate, established / within noise / undecided, with counts. A refuted
    candidate leaves the next ones standing. A chain ends on a piece of the code or of the
    formulation, taken apart: each of its parts at its limit value (`method.md`) on the exports at

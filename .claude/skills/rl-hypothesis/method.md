@@ -108,6 +108,16 @@ A measurement is worth the decision it can change (value of information, Howard)
 Measurement code lives with the probes (`arenai_agent/probe/`) or with the skills' scripts
 (`.claude/skills/*/scripts/`), outside trainer and environment classes.
 
+**Known answer.** A reading that is new, patched or put to a new question, a free script included,
+proves itself before its figure is said or archived:
+- a comparison returns, within its own spread, nothing where the effect is removed and the effect
+  where it is imposed, through the whole reading: same exports, selection and grouping;
+- what could fool it is named, and shown intact in the control: a control that breaks it too
+  passes by construction;
+- a count is checked by hand on one case.
+
+The answers stand beside the figure; without them the figure is a lead.
+
 ## Reading discipline
 
 - Compare at equal D first, equal index second; tank-steps or wall-clock when `nb_tanks`

@@ -16,6 +16,13 @@ Reference of skill `rl-hypothesis` and of the instrument skills (`analyze-run`, 
 - **Fast evaluator**: an evaluator that needs no training.
 - **Remedy**: a change that removes the cause, established by the removal test. A change that only
   moves the symptom is a compensation (rule `compensation`).
+- **Soundness check**: the change written into the learner's equations as the code holds them
+  (sampling, log-probability of an action given everything already drawn, advantage, loss),
+  before any measurement: does the update still follow the gradient of the return in the training
+  environment, as much as it does today? An approximation the learner already makes does not
+  count. A step that stops holding is a **flaw**, named with its published correction when one
+  exists for this kind of action and keeps the change; the correction then belongs to the design.
+  No probe outcome repairs a flaw.
 - **Removal test**: the remedy's fast evaluator, read on every population where the symptom is
   observed inside the training distribution, beyond a noise floor written before the reading:
   1. at the **limit value** — the change pushed to its extreme ($\gamma = 1$, a coefficient at 0

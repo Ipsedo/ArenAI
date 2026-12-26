@@ -58,7 +58,7 @@ The remedy is the developer's: their idea, or the candidate they picked and rewo
    dropped, whether that evidence still holds in the current code.
 2. **State it whole**: the full formula or structure after the change, what it replaces, what it
    removes. A piece that touches the formulation is drawn where it plugs in, with its gradient
-   path.
+   path. Its soundness check (`method.md`) comes with it: a flaw is the first line of the answer.
 3. **Removal test** (`method.md`), on every recorded symptom and every population where each is
    observed: limit value, proposed value. One table.
 4. **Verdict first.** Passed: the gates below. Failed: « ne supprime pas la cause », with the
@@ -87,14 +87,15 @@ established and refuted, each with its figure, those saves, those principles, ea
 words, and the rules of the world (actions, sensors, episode, economy, and the current solution
 outside the piece); it holds neither the current form of the piece, nor the remedies tried, nor
 the developer's belief about the cause: that belief is a hypothesis of its own, tested beside the
-candidates. Each candidate it returns then goes to the archivist. One under a standing refusal of
-the developer, or at its edge, stops there: the developer gets one line, what the candidate is in
-the refusal's words, and nothing of it is replayed, drawn or offered; the developer alone re-opens
-a refusal. The others go to their removal test (`method.md`) on recorded exports when a script
-under 1 min can run it. The developer sees each of them drawn as a proposal (rule `answers`), then
-one table for all: the precedent of each, the condition of the brief it lifts, what the archivist
-found and its removal test (failing cells, passed, or not run); picks, and says it in their own
-words: that statement is the remedy to test.
+candidates. Each candidate it returns first gets its soundness check (`method.md`), the scout's
+own doubts included; one with an uncorrected flaw stops there: one line, the flaw. The others go
+to the archivist. One under a standing refusal of the developer, or at its edge, stops there: the
+developer gets one line, what the candidate is in the refusal's words, and nothing of it is
+replayed, drawn or offered; the developer alone re-opens a refusal. The others go to their removal
+test (`method.md`) on recorded exports when a script under 1 min can run it. The developer sees
+each of them drawn as a proposal (rule `answers`), then one table for all: the precedent of each,
+the condition of the brief it lifts, what the archivist found and its removal test (failing cells,
+passed, or not run); picks, and says it in their own words: that statement is the remedy to test.
 
 ## After the answer
 

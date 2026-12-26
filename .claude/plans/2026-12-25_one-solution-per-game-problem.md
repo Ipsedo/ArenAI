@@ -121,6 +121,10 @@ One tank with 10 shells against one motionless target that never fires, trained 
 because its outcome says whether training can be counted on to solve them. Rule, references and the reading of each
 save: `.claude/knowledge/comparisons/2026-12-26_idle-duel.md`.
 
+**Outcome: failed**, 0.54 ± 0.02 hit per shell and 0.63 killed at 100 k, one seed. Next, by the rule: look for the
+fault in the learner. It starts with the sort of `save_10`'s missed shells (fired before the gun reaches the target,
+gun settled off the target, gun not going toward it), which says where to look.
+
 ```mermaid
 flowchart TD
     R["Idle duel, up to 100 k index<br/>hit per shell, gun born 30° or more off"]
@@ -134,7 +138,8 @@ flowchart TD
     PM -.->|failed| P2["The wall is aiming at a mover"]
     BS -.->|fired too early| B1["The wall is the trigger"]
     BS -.->|aimed off| B2["The wall is the gun"]
-    FL -.-> F1["1. Bug: fix, relaunch"]
+    FL --> FS["Sort the missed shells of save_10"]
+    FS -.-> F1["1. Bug: fix, relaunch"]
     F1 -.->|none found| F2["2. Settings: one changed at a time"]
     F2 -.->|no effect| F3["3. Network: a standing refusal,<br/>the developer alone re-opens it"]
 ```

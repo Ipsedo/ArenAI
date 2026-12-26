@@ -71,6 +71,7 @@ Executables:
 | `arenai_agent_train` | `arenai_agent/src/main.cpp` | trains an agent, writes checkpoints and `metrics.csv` |
 | `arenai_agent_probe` | `arenai_agent/probe/probe.cpp` | measures a checkpoint's behaviour in the training environment |
 | `arenai_agent_match` | `arenai_agent/probe/match.cpp` | plays a checkpoint under the game's rules, without a window |
+| `arenai_agent_idle_duel` | `arenai_agent/probe/idle_duel.cpp` | trains or plays the agent against a motionless target, one arena per shooter |
 | `arenai_agent_sigma_gradients` | `arenai_agent/probe/sigma_gradients.cpp` | gradient diagnostic on a checkpoint |
 | `arenai_agent_trigger_gradients` | `arenai_agent/probe/trigger_gradients.cpp` | per-term actor gradient effect on the fire logit and on the canon σ and μ |
 | `arenai_agent_panorama_gradients` | `arenai_agent/probe/panorama_gradients.cpp` | per-head policy gradient into chosen actor parameter groups (panorama encoder by default), projected on turning the gun toward the nearest enemy |

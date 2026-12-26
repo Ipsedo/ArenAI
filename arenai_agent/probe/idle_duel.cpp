@@ -1,0 +1,370 @@
+#include <algorithm>
+#include <atomic>
+#include <chrono>
+#include <cmath>
+#include <filesystem>
+#include <fstream>
+#include <functional>
+#include <future>
+#include <iostream>
+#include <memory>
+#include <numbers>
+#include <random>
+#include <string>
+#include <tuple>
+#include <vector>
+
+#include <argparse/argparse.hpp>
+#include <ATen/Context.h>
+#include <nlohmann/json.hpp>
+
+#include <arenai_model/constants.h>
+#include <arenai_model/shell_economy.h>
+#include <arenai_view/backend.h>
+
+#include "./agents/agent_cli.h"
+#include "./agents/ppo_liquid/liquid_ppo_agent.h"
+#include "./core/lay_offset.h"
+#include "./core/train_environment.h"
+#include "./metrics/metric_saver.h"
+#include "./networks_utils/torch_saver.h"
+
+using namespace arenai;
+using namespace arenai::agent;
+
+namespace {
+    constexpr float WANTED_FREQUENCY = 1.f / 30.f;
+    constexpr int ACTION_REPEAT = 3;
+    constexpr float TO_DEGREES = 180.f / std::numbers::pi_v<float>;
+
+    constexpr int SHOOTER = 0;
+    constexpr int TARGET = 1;
+    constexpr int TANKS_PER_ARENA = 2;
+
+    // m, the target's distance at the start
+    constexpr float MIN_DISTANCE = 30.f;
+    constexpr float MAX_DISTANCE = 60.f;
+
+    constexpr int NB_WORKERS = 16;
+
+    // an empty reserve: the arena ends once the shooter is dry and its last shell landed
+    constexpr model::ShellEconomy TARGET_ECONOMY{
+        .initial_shells = 0,
+        .shells_per_hit = 0,
+        .max_shells = 0};
+
+    constexpr core::Action IDLE{
+        .left_joystick = {.x = 0.f, .y = 0.f},
+        .right_joystick = {.x = 0.f, .y = 0.f},
+        .fire_button = {false},
+        .zoom_button = {false}};
+
+    typedef std::tuple<core::State, core::Reward, core::IsDone, core::IsTruncated> TankStep;
+
+    struct DuelResult {
+        float distance;
+        float offset;
+        int fired;
+        int hits;
+        bool killed;
+        bool lost;
+        bool dry;
+        int decisions;
+    };
+
+    // one shooter and one motionless target alone in their arena
+    class IdleDuel {
+    public:
+        IdleDuel(
+            const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend,
+            const std::filesystem::path &resources_folder, const int max_episode_steps,
+            const float discount_factor)
+            : env(graphics_backend, TANKS_PER_ARENA, resources_folder, WANTED_FREQUENCY,
+                  max_episode_steps, TANKS_PER_ARENA, ACTION_REPEAT, discount_factor),
+              over(false), result() {}
+
+        // redraws the arena until the target stands in range on a clear line of fire
+        core::State reset(const float side, const float lay_offset) {
+            std::vector<core::State> states;
+            AimGeometry geometry{};
+            do {
+                states = env.reset_laid(
+                    side, side, {model::GAME_SHELL_ECONOMY, TARGET_ECONOMY}, {lay_offset, 0.f});
+                geometry = env.aim_geometry()[SHOOTER];
+            } while (geometry.distance < MIN_DISTANCE || geometry.distance > MAX_DISTANCE
+                     || !is_laid(geometry, lay_offset));
+
+            over = false;
+            result = {.distance = geometry.distance, .offset = lay_offset};
+            last_state = states[SHOOTER];
+            return last_state;
+        }
+
+        // a duel already over returns its last state, done, without reward
+        TankStep step(const core::Action &action) {
+            if (over) return {last_state, 0.f, true, false};
+
+            const auto steps = env.step(WANTED_FREQUENCY, {action, IDLE});
+            const auto &[state, reward, lost, dry] = steps[SHOOTER];
+            const auto detail = env.last_step_reward_details()[SHOOTER];
+
+            last_state = state;
+            result.decisions++;
+            result.fired += detail.nb_fired_shells;
+            result.hits += static_cast<int>(std::ranges::count_if(
+                detail.landed_shells, [](const auto &shell) { return shell.has_hit; }));
+            result.killed = std::get<2>(steps[TARGET]);
+            result.lost = lost;
+            result.dry = dry;
+
+            // nothing can be earned after the target's death or an empty reserve
+            over = result.killed || lost || dry;
+            return {last_state, reward, over, false};
+        }
+
+        // turns the gun on the target, fires once within the tolerance
+        core::Action perfect_action() {
+            if (over) return IDLE;
+
+            constexpr float gain = 0.3f;
+            constexpr float tolerance = 0.5f / TO_DEGREES;
+            constexpr float decision_seconds = ACTION_REPEAT * WANTED_FREQUENCY;
+
+            const auto geometry = env.aim_geometry()[SHOOTER];
+            const float yaw = geometry.yaw;
+            const float pitch = geometry.pitch
+                                + std::atan(
+                                    model::GRAVITY * geometry.distance
+                                    / (2.f * model::SHELL_SPEED * model::SHELL_SPEED));
+
+            const auto command = [&](const float error, const float radial_velocity) {
+                return std::clamp(-gain * error / (radial_velocity * decision_seconds), -1.f, 1.f);
+            };
+
+            auto action = IDLE;
+            action.right_joystick = {
+                .x = command(yaw, model::ENEMY_TURRET_RADIAL_VELOCITY),
+                .y = command(pitch, model::ENEMY_CANON_RADIAL_VELOCITY)};
+            action.fire_button.pressed = std::abs(yaw) < tolerance && std::abs(pitch) < tolerance;
+            return action;
+        }
+
+        bool is_over() { return over || env.is_episode_terminated(); }
+
+        const DuelResult &get_result() const { return result; }
+
+        void stop_drawing() const { env.stop_drawing(); }
+
+    private:
+        TrainTankEnvironment env;
+        bool over;
+        DuelResult result;
+        core::State last_state;
+
+        // the environment lays a gun only on a target its shells can reach
+        static bool is_laid(const AimGeometry &geometry, const float lay_offset) {
+            constexpr float tolerance = 1.f / TO_DEGREES;
+            const float bearing = std::atan2(
+                geometry.nearest_x - geometry.position_x, geometry.nearest_z - geometry.position_z);
+            return std::abs(
+                       std::remainder(
+                           geometry.canon_heading - bearing - lay_offset,
+                           2.f * std::numbers::pi_v<float>))
+                   < tolerance;
+        }
+    };
+
+    // runs the task of every duel on NB_WORKERS threads
+    void for_each_duel(
+        const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend, const int nb_duels,
+        const std::function<void(int)> &task) {
+        std::atomic next = 0;
+        std::vector<std::future<void>> workers;
+        for (int w = 0; w < NB_WORKERS; w++)
+            workers.push_back(std::async(std::launch::async, [&] {
+                for (int i = next++; i < nb_duels; i = next++) task(i);
+                graphics_backend->release_thread();
+            }));
+        for (auto &worker: workers) worker.get();
+    }
+
+    double seconds_since(const std::chrono::steady_clock::time_point start) {
+        return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
+    }
+}// namespace
+
+// Idle duel: the current learner against a motionless target that never fires.
+int main(const int argc, char **argv) {
+    // declared before the parser: add_subparser keeps references on the subparsers
+    const auto algorithms = make_agent_clis();
+
+    argparse::ArgumentParser parser("arenai_agent_idle_duel");
+    parser.add_argument("--output_folder").required();
+    parser.add_argument("--resources_folder").required();
+    parser.add_argument("--shooter")
+        .default_value(std::string("learning"))
+        .choices("learning", "saved", "untrained", "perfect");
+    parser.add_argument("--save").default_value(std::string());
+    parser.add_argument("--nb_duels").scan<'i', int>().default_value(32);
+    parser.add_argument("--spawn_side").scan<'g', float>().default_value(60.f);
+    parser.add_argument("--min_offset_deg").scan<'g', float>().default_value(0.f);
+    parser.add_argument("--max_episode_steps").scan<'i', int>().default_value(30 * 30);
+    parser.add_argument("--nb_steps").scan<'i', int>().default_value(100000);
+    parser.add_argument("--save_every").scan<'i', int>().default_value(10000);
+    parser.add_argument("--seed").scan<'i', int>().default_value(1337);
+    parser.add_argument("--cuda").default_value(false).implicit_value(true);
+    for (const auto &[name, subparser, create_agent]: algorithms) parser.add_subparser(*subparser);
+    parser.parse_args(argc, argv);
+
+    const AgentCli *selected_algorithm = &algorithms.front();
+    for (const auto &algorithm: algorithms)
+        if (parser.is_subcommand_used(algorithm.name)) selected_algorithm = &algorithm;
+
+    const std::filesystem::path output_folder(parser.get<std::string>("--output_folder"));
+    const std::filesystem::path resources_folder(parser.get<std::string>("--resources_folder"));
+    const auto shooter = parser.get<std::string>("--shooter");
+    const bool learning = shooter == "learning";
+    const int nb_duels = parser.get<int>("--nb_duels");
+    const float spawn_side = parser.get<float>("--spawn_side");
+    const float min_offset = parser.get<float>("--min_offset_deg") / TO_DEGREES;
+    if (min_offset >= std::numbers::pi_v<float>)
+        throw std::runtime_error("--min_offset_deg must be under 180");
+    const int max_episode_steps = parser.get<int>("--max_episode_steps");
+    const int nb_steps = parser.get<int>("--nb_steps");
+    const int seed = parser.get<int>("--seed");
+
+    // a save is loaded, and played, on the CPU
+    const auto device = parser.get<bool>("--cuda") && shooter != "saved"
+                            ? torch::Device(torch::kCUDA)
+                            : torch::Device(torch::kCPU);
+    if (device.is_cuda()) at::globalContext().setBenchmarkCuDNN(true);
+    torch::manual_seed(seed);
+
+    const auto factory = selected_algorithm->create_factory(device);
+    const auto agent = factory->get_agent();
+    const auto collector = factory->get_collector();
+    const auto trainer = factory->get_trainer();
+
+    if (shooter == "saved") {
+        const auto loadable = std::dynamic_pointer_cast<TorchLiquidPpoAgent>(agent);
+        if (!loadable) throw std::runtime_error("--shooter saved plays ppo_liquid saves only");
+        loadable->load(parser.get<std::string>("--save"));
+    }
+
+    std::filesystem::create_directories(output_folder);
+    if (std::filesystem::exists(output_folder / "duels.csv"))
+        throw std::runtime_error((output_folder / "duels.csv").string() + " already exists");
+
+    const nlohmann::json config = {
+        {"train",
+         {{"output_folder", output_folder.string()},
+          {"resources_folder", resources_folder.string()},
+          {"max_episode_steps", max_episode_steps},
+          {"nb_steps", nb_steps},
+          {"save_every", parser.get<int>("--save_every")},
+          {"cuda", device.is_cuda()}}},
+        {"environment",
+         {{"wanted_frequency", WANTED_FREQUENCY},
+          {"action_repeat", ACTION_REPEAT},
+          {"nb_tanks", nb_duels},
+          {"idle_duel", true},
+          {"min_spawn_side", spawn_side},
+          {"max_spawn_side", spawn_side},
+          {"min_offset_deg", parser.get<float>("--min_offset_deg")}}},
+        {"shooter", shooter},
+        {"seed", seed},
+        {"agent", factory->get_config()}};
+    std::ofstream(output_folder / "config.json") << config.dump(4) << std::endl;
+
+    const std::shared_ptr graphics_backend = view::make_vulkan_backend();
+    std::vector<std::unique_ptr<IdleDuel>> duels;
+    for (int i = 0; i < nb_duels; i++)
+        duels.push_back(
+            std::make_unique<IdleDuel>(
+                graphics_backend, resources_folder, max_episode_steps, factory->discount_factor()));
+
+    auto metrics = trainer->get_metrics();
+    const auto csv_only_metrics = trainer->get_csv_only_metrics();
+    metrics.insert(metrics.end(), csv_only_metrics.begin(), csv_only_metrics.end());
+    std::unique_ptr<MetricCsvSaver> metric_csv_saver;
+    std::unique_ptr<AgentSaver> saver;
+    if (learning) {
+        metric_csv_saver = std::make_unique<MetricCsvSaver>(output_folder, metrics, 900);
+        saver =
+            std::make_unique<AgentSaver>(trainer, output_folder, parser.get<int>("--save_every"));
+    }
+
+    std::ofstream duels_csv(output_folder / "duels.csv");
+    duels_csv << "index;episode;duel;distance;offset_deg;fired;hits;killed;lost;dry;decisions\n";
+
+    std::mt19937 lay_rng(seed);
+    const auto start = std::chrono::steady_clock::now();
+    double reset_seconds = 0.;
+
+    int step = 0;
+    for (int episode = 0; step < nb_steps; episode++) {
+        const auto reset_start = std::chrono::steady_clock::now();
+        std::vector<float> lay_offsets(nb_duels);
+        for (auto &lay_offset: lay_offsets) do
+                lay_offset = sample_lay_offset(lay_rng);
+            while (std::abs(lay_offset) < min_offset);
+        std::vector<core::State> first_states(nb_duels);
+        // the first reset fills the shared shape caches alone
+        if (episode == 0) duels[0]->reset(spawn_side, lay_offsets[0]);
+        for_each_duel(graphics_backend, nb_duels, [&](const int i) {
+            first_states[i] = duels[i]->reset(spawn_side, lay_offsets[i]);
+        });
+        reset_seconds += seconds_since(reset_start);
+
+        TorchState state(first_states);
+        const auto is_over = [](const auto &duel) { return duel->is_over(); };
+
+        while (!std::ranges::all_of(duels, is_over)) {
+            std::vector<core::Action> actions;
+            if (shooter == "perfect")
+                for (const auto &duel: duels) actions.push_back(duel->perfect_action());
+            else actions = agent->act(state.to(device), learning).to_actions();
+
+            std::vector<TankStep> steps(nb_duels);
+            for_each_duel(graphics_backend, nb_duels, [&](const int i) {
+                steps[i] = duels[i]->step(actions[i]);
+            });
+            const TorchStep torch_step(steps);
+            state = torch_step.get_states();
+
+            step++;
+            if (!learning) continue;
+
+            collector->on_transition(
+                torch_step.get_rewards(), torch_step.get_is_done(), torch_step.get_is_truncated());
+            trainer->step();
+            saver->attempt_save();
+            metric_csv_saver->attempt_append_to_csv();
+        }
+
+        // re-draws the recurrent states too
+        collector->on_episode_end(state);
+
+        int fired = 0, hits = 0, killed = 0;
+        for (int i = 0; i < nb_duels; i++) {
+            const auto &result = duels[i]->get_result();
+            fired += result.fired;
+            hits += result.hits;
+            killed += result.killed;
+            duels_csv << step << ';' << episode << ';' << i << ';' << result.distance << ';'
+                      << result.offset * TO_DEGREES << ';' << result.fired << ';' << result.hits
+                      << ';' << result.killed << ';' << result.lost << ';' << result.dry << ';'
+                      << result.decisions << '\n';
+            duels[i]->stop_drawing();
+        }
+        duels_csv.flush();
+
+        std::cout << "index " << step << " episode " << episode << " hit/shell "
+                  << static_cast<float>(hits) / static_cast<float>(std::max(fired, 1)) << " killed "
+                  << killed << '/' << nb_duels << " elapsed "
+                  << static_cast<int>(seconds_since(start)) << " s (resets "
+                  << static_cast<int>(reset_seconds) << " s)" << std::endl;
+    }
+
+    return 0;
+}

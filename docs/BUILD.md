@@ -93,6 +93,7 @@ rm -rf build && ./build_linux.sh
 | `arenai_agent_train` | `build/arenai_agent/arenai_agent_train` |
 | `arenai_agent_probe` | `build/arenai_agent/arenai_agent_probe` |
 | `arenai_agent_match` | `build/arenai_agent/arenai_agent_match` |
+| `arenai_agent_idle_duel` | `build/arenai_agent/arenai_agent_idle_duel` |
 | `arenai_agent_sigma_gradients` | `build/arenai_agent/arenai_agent_sigma_gradients` |
 | `arenai_agent_drive_cut_replay` | `build/arenai_agent/arenai_agent_drive_cut_replay` |
 | `arenai_agent_chunk_reset_check` | `build/arenai_agent/arenai_agent_chunk_reset_check` |

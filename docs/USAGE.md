@@ -433,6 +433,36 @@ sequential and chunk value, and whether an episode started inside the chunk befo
 | `--vision_num_threads` | CPU threads | vision rendering threads |
 | `--cuda` | off | agent on GPU |
 
+### Idle duel
+
+Trains the agent, or plays a save, against a motionless target that never fires, 30-60 m away on
+a clear line: a diagnostic of the learner, not a training of the game. Each of the 32 shooters has
+its own arena, 10 shells and 30 s; a duel ends at the target's death or on an empty reserve.
+
+```bash
+./build/arenai_agent/arenai_agent_idle_duel \
+    --output_folder outputs/idle_duel_001_ppo_liquid \
+    --resources_folder resources \
+    --cuda \
+    ppo_liquid
+```
+
+Writes `duels.csv` (one row per duel), `config.json`, and in training `metrics.csv` and `save_K/`.
+
+| option | default | meaning |
+|---|---|---|
+| `--output_folder` | required | folder written, refused when it already holds a `duels.csv` |
+| `--shooter` | `learning` | `learning` trains; `saved` plays `--save` deterministically (ppo_liquid); `untrained` and `perfect` are the two references |
+| `--save <save_K>` | none | folder of the save to play |
+| `--nb_steps` | `100000` | decisions per shooter, the episode under way is finished |
+| `--save_every` | `10000` | decisions between two `save_K/` |
+| `--nb_duels` | `32` | shooters |
+| `--min_offset_deg` | `0` | smallest angle between the gun at birth and the target |
+| `--spawn_side` | `60` | side of the square the two tanks are drawn in, metres |
+| `--max_episode_steps` | `900` | step cap per duel, physics frames |
+| `--seed` | `1337` | seed of the actions and gun offsets; the arenas are not seeded |
+| `--cuda` | off | networks on GPU; a save is played on the CPU |
+
 ### Render bench
 
 ```bash

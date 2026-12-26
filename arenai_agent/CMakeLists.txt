@@ -96,6 +96,12 @@ target_link_libraries(arenai_agent_render_bench PRIVATE arenai_agent ${ARENAI_AG
 target_include_directories(arenai_agent_render_bench PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")
 arenai_copy_runtime_dlls(arenai_agent_render_bench TORCH)
 
+# Idle duel: the learner against a motionless target that never fires
+add_executable(arenai_agent_idle_duel "${CMAKE_CURRENT_SOURCE_DIR}/probe/idle_duel.cpp")
+target_link_libraries(arenai_agent_idle_duel PRIVATE arenai_agent ${ARENAI_AGENT_LINK_LIBS})
+target_include_directories(arenai_agent_idle_duel PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")
+arenai_copy_runtime_dlls(arenai_agent_idle_duel TORCH)
+
 add_executable(arenai_agent_sigma_gradients "${CMAKE_CURRENT_SOURCE_DIR}/probe/sigma_gradients.cpp")
 target_link_libraries(arenai_agent_sigma_gradients PRIVATE arenai_agent ${ARENAI_AGENT_LINK_LIBS})
 target_include_directories(arenai_agent_sigma_gradients PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/include" "${CMAKE_CURRENT_SOURCE_DIR}/src")

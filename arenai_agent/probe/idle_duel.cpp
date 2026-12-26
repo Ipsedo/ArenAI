@@ -9,6 +9,7 @@
 #include <iostream>
 #include <memory>
 #include <numbers>
+#include <optional>
 #include <random>
 #include <string>
 #include <tuple>
@@ -72,6 +73,27 @@ namespace {
         int decisions;
     };
 
+    // the gun as it stands when a decision starts, which is when that decision's shell leaves
+    struct GunPose {
+        // m
+        float distance;
+        // rad, from the gun to the launch toward the target
+        float yaw;
+        float pitch;
+    };
+
+    struct Decision {
+        GunPose gun;
+        core::Action action;
+        int fired;
+    };
+
+    struct Shot {
+        int decision;
+        // empty when the duel ended before the shell landed
+        std::optional<model::LandedShell> landed;
+    };
+
     // one shooter and one motionless target alone in their arena
     class IdleDuel {
     public:
@@ -96,6 +118,9 @@ namespace {
 
             over = false;
             result = {.distance = geometry.distance, .offset = lay_offset};
+            last_action = IDLE;
+            decisions.clear();
+            shots.clear();
             last_state = states[SHOOTER];
             return last_state;
         }
@@ -104,9 +129,16 @@ namespace {
         TankStep step(const core::Action &action) {
             if (over) return {last_state, 0.f, true, false};
 
+            const auto gun = gun_pose();
             const auto steps = env.step(WANTED_FREQUENCY, {action, IDLE});
             const auto &[state, reward, lost, dry] = steps[SHOOTER];
             const auto detail = env.last_step_reward_details()[SHOOTER];
+
+            for (int k = 0; k < detail.nb_fired_shells; k++)
+                shots.push_back({.decision = result.decisions, .landed = std::nullopt});
+            for (const auto &shell: detail.landed_shells) shots.at(shell.fire_rank).landed = shell;
+            decisions.push_back({.gun = gun, .action = action, .fired = detail.nb_fired_shells});
+            last_action = action;
 
             last_state = state;
             result.decisions++;
@@ -119,6 +151,8 @@ namespace {
 
             // nothing can be earned after the target's death or an empty reserve
             over = result.killed || lost || dry;
+            if (!result.killed && (over || env.is_episode_terminated()))
+                decisions.push_back({.gun = gun_pose(), .action = IDLE, .fired = 0});
             return {last_state, reward, over, false};
         }
 
@@ -132,10 +166,7 @@ namespace {
 
             const auto geometry = env.aim_geometry()[SHOOTER];
             const float yaw = geometry.yaw;
-            const float pitch = geometry.pitch
-                                + std::atan(
-                                    model::GRAVITY * geometry.distance
-                                    / (2.f * model::SHELL_SPEED * model::SHELL_SPEED));
+            const float pitch = geometry.pitch + shell_drop(geometry.distance);
 
             const auto command = [&](const float error, const float radial_velocity) {
                 return std::clamp(-gain * error / (radial_velocity * decision_seconds), -1.f, 1.f);
@@ -153,6 +184,12 @@ namespace {
 
         const DuelResult &get_result() const { return result; }
 
+        // the last one holds the gun at the end of the duel, when the target outlived it
+        const std::vector<Decision> &get_decisions() const { return decisions; }
+
+        // in firing order
+        const std::vector<Shot> &get_shots() const { return shots; }
+
         void stop_drawing() const { env.stop_drawing(); }
 
     private:
@@ -160,6 +197,32 @@ namespace {
         bool over;
         DuelResult result;
         core::State last_state;
+        core::Action last_action{IDLE};
+        std::vector<Decision> decisions;
+        std::vector<Shot> shots;
+
+        // rad, how far above a target the gun points to hit it
+        static float shell_drop(const float distance) {
+            return std::atan(
+                model::GRAVITY * distance / (2.f * model::SHELL_SPEED * model::SHELL_SPEED));
+        }
+
+        // the geometry read is one frame late: that frame's aim command is added
+        GunPose gun_pose() {
+            const auto geometry = env.aim_geometry()[SHOOTER];
+            const auto turned = [](const float command, const float radial_velocity) {
+                return std::clamp(command, -1.f, 1.f) * radial_velocity * WANTED_FREQUENCY;
+            };
+            return {
+                .distance = geometry.distance,
+                .yaw = std::remainder(
+                    geometry.yaw
+                        + turned(last_action.right_joystick.x, model::ENEMY_TURRET_RADIAL_VELOCITY),
+                    2.f * std::numbers::pi_v<float>),
+                .pitch =
+                    geometry.pitch + shell_drop(geometry.distance)
+                    + turned(last_action.right_joystick.y, model::ENEMY_CANON_RADIAL_VELOCITY)};
+        }
 
         // the environment lays a gun only on a target its shells can reach
         static bool is_laid(const AimGeometry &geometry, const float lay_offset) {
@@ -187,6 +250,44 @@ namespace {
             }));
         for (auto &worker: workers) worker.get();
     }
+
+    // the gun at every decision and the outcome of every shell, of the duels a shooter only plays
+    class AimCsv {
+    public:
+        explicit AimCsv(const std::filesystem::path &output_folder)
+            : aim(output_folder / "aim.csv"), shots(output_folder / "shots.csv") {
+            aim << "episode;duel;decision;distance;yaw_deg;pitch_deg;aim_x;aim_y;fired\n";
+            shots << "episode;duel;offset_deg;rank;decision;distance;yaw_deg;pitch_deg;landed;hit;"
+                     "miss_distance\n";
+        }
+
+        void append(const int episode, const int duel_index, const IdleDuel &duel) {
+            const auto &decisions = duel.get_decisions();
+            for (int d = 0; d < decisions.size(); d++) {
+                const auto &[gun, action, fired] = decisions[d];
+                aim << episode << ';' << duel_index << ';' << d << ';' << gun.distance << ';'
+                    << gun.yaw * TO_DEGREES << ';' << gun.pitch * TO_DEGREES << ';'
+                    << action.right_joystick.x << ';' << action.right_joystick.y << ';' << fired
+                    << '\n';
+            }
+
+            for (int rank = 0; rank < duel.get_shots().size(); rank++) {
+                const auto &[decision, landed] = duel.get_shots()[rank];
+                const auto &gun = decisions[decision].gun;
+                shots << episode << ';' << duel_index << ';'
+                      << duel.get_result().offset * TO_DEGREES << ';' << rank << ';' << decision
+                      << ';' << gun.distance << ';' << gun.yaw * TO_DEGREES << ';'
+                      << gun.pitch * TO_DEGREES << ';' << landed.has_value() << ';'
+                      << (landed && landed->has_hit) << ';';
+                if (landed) shots << landed->miss_distance;
+                shots << '\n';
+            }
+        }
+
+    private:
+        std::ofstream aim;
+        std::ofstream shots;
+    };
 
     double seconds_since(const std::chrono::steady_clock::time_point start) {
         return std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count();
@@ -297,6 +398,9 @@ int main(const int argc, char **argv) {
     std::ofstream duels_csv(output_folder / "duels.csv");
     duels_csv << "index;episode;duel;distance;offset_deg;fired;hits;killed;lost;dry;decisions\n";
 
+    std::unique_ptr<AimCsv> aim_csv;
+    if (!learning) aim_csv = std::make_unique<AimCsv>(output_folder);
+
     std::mt19937 lay_rng(seed);
     const auto start = std::chrono::steady_clock::now();
     double reset_seconds = 0.;
@@ -355,6 +459,7 @@ int main(const int argc, char **argv) {
                       << result.offset * TO_DEGREES << ';' << result.fired << ';' << result.hits
                       << ';' << result.killed << ';' << result.lost << ';' << result.dry << ';'
                       << result.decisions << '\n';
+            if (aim_csv) aim_csv->append(episode, i, *duels[i]);
             duels[i]->stop_drawing();
         }
         duels_csv.flush();

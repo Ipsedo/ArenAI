@@ -447,7 +447,15 @@ its own arena, 10 shells and 30 s; a duel ends at the target's death or on an em
     ppo_liquid
 ```
 
-Writes `duels.csv` (one row per duel), `config.json`, and in training `metrics.csv` and `save_K/`.
+Writes `duels.csv` (one row per duel), `config.json`, in training `metrics.csv` and `save_K/`, and for the
+other shooters:
+
+- `aim.csv`, one row per decision: `distance` (m), `yaw_deg` and `pitch_deg` from the gun to the launch that
+  hits the target, on the pose a shell fired by that decision leaves from; `aim_x`, `aim_y` the gun command;
+  `fired`. A last row holds the gun at the end of the duel when the target is still alive.
+- `shots.csv`, one row per shell: `offset_deg` the angle at birth, `rank` the firing order, `decision` and
+  the gun's angles at the shot, `landed` (`0`: still in flight at the end of the duel), `hit`,
+  `miss_distance` (m, closest pass to the target's centre, empty when not landed).
 
 | option | default | meaning |
 |---|---|---|

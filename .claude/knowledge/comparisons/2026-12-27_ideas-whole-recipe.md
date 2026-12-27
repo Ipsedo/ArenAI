@@ -89,10 +89,10 @@ to the target faster; the trigger still ignores the angle.** The 0.60 limit is w
 
 - save_9: 0.57 / 0.60 / 0.61 hit per shell, 0.73 / 0.80 / 0.81 killed. save_1 to save_8 were not read by the 128 duels;
   the training duels born 30° or more off never pass 0.62 hit per shell, on any seed, at any index.
-- The trigger fires at the most the cooldown allows (0.5) in every class of angle. The push the idealised duel gives
-  against a shot at 18–60° (−0.105 of the duel's value) did not make it wait: that lead is not confirmed.
+- The trigger fires at the most the cooldown allows (0.5) in every class of angle. The push of the idealised duel
+  against a shot at 18–60° (−0.105 of the duel's value) exists on the agent and does not make it wait:
+  `2026-12-27_idle-duel-trigger.md`.
 - Those training duels gain 0.02–0.03 hit per shell from 60–70 k to 90–100 k: a slow rise, on the gun's side.
-- Not measured: which of the two changes (0.9 per shell, 0.99 per decision) sped up the gun; the advantage the learner
-  computes for a shot by angle; the probability of the trigger (the deterministic agent shows only which side of 0.5).
+- Not measured: which of the two changes (0.9 per shell, 0.99 per decision) sped up the gun.
 
 `ev=56b6d13d on=reward,probe`

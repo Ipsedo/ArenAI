@@ -466,6 +466,7 @@ other shooters:
 | `--save_every` | `10000` | decisions between two `save_K/` |
 | `--nb_duels` | `32` | shooters |
 | `--min_offset_deg` | `0` | smallest angle between the gun at birth and the target |
+| `--given_angle` | off | `ppo_liquid`: the learner gets the angle from the gun to the launch that hits as numbers, beside a scaled state vector, and no image; to pass again to play its saves. `perfect` then reads those numbers only |
 | `--spawn_side` | `60` | side of the square the two tanks are drawn in, metres |
 | `--max_episode_steps` | `900` | step cap per duel, physics frames |
 | `--seed` | `1337` | seed of the actions and gun offsets; the arenas are not seeded |

@@ -22,9 +22,11 @@
 #include <arenai_model/constants.h>
 #include <arenai_model/shell_economy.h>
 #include <arenai_view/backend.h>
+#include <arenai_view/renderer.h>
 
 #include "./agents/agent_cli.h"
 #include "./agents/ppo_liquid/liquid_ppo_agent.h"
+#include "./agents/ppo_liquid/liquid_ppo_factory.h"
 #include "./core/lay_offset.h"
 #include "./core/train_environment.h"
 #include "./metrics/metric_saver.h"
@@ -94,6 +96,24 @@ namespace {
         std::optional<model::LandedShell> landed;
     };
 
+    // gain and tolerance of the perfect shooter, on the angle left to the launch
+    core::Action aim_action(const float yaw, const float pitch) {
+        constexpr float gain = 0.3f;
+        constexpr float tolerance = 0.5f / TO_DEGREES;
+        constexpr float decision_seconds = ACTION_REPEAT * WANTED_FREQUENCY;
+
+        const auto command = [&](const float error, const float radial_velocity) {
+            return std::clamp(-gain * error / (radial_velocity * decision_seconds), -1.f, 1.f);
+        };
+
+        auto action = IDLE;
+        action.right_joystick = {
+            .x = command(yaw, model::ENEMY_TURRET_RADIAL_VELOCITY),
+            .y = command(pitch, model::ENEMY_CANON_RADIAL_VELOCITY)};
+        action.fire_button.pressed = std::abs(yaw) < tolerance && std::abs(pitch) < tolerance;
+        return action;
+    }
+
     // one shooter and one motionless target alone in their arena
     class IdleDuel {
     public:
@@ -160,25 +180,12 @@ namespace {
         core::Action perfect_action() {
             if (over) return IDLE;
 
-            constexpr float gain = 0.3f;
-            constexpr float tolerance = 0.5f / TO_DEGREES;
-            constexpr float decision_seconds = ACTION_REPEAT * WANTED_FREQUENCY;
-
             const auto geometry = env.aim_geometry()[SHOOTER];
-            const float yaw = geometry.yaw;
-            const float pitch = geometry.pitch + shell_drop(geometry.distance);
-
-            const auto command = [&](const float error, const float radial_velocity) {
-                return std::clamp(-gain * error / (radial_velocity * decision_seconds), -1.f, 1.f);
-            };
-
-            auto action = IDLE;
-            action.right_joystick = {
-                .x = command(yaw, model::ENEMY_TURRET_RADIAL_VELOCITY),
-                .y = command(pitch, model::ENEMY_CANON_RADIAL_VELOCITY)};
-            action.fire_button.pressed = std::abs(yaw) < tolerance && std::abs(pitch) < tolerance;
-            return action;
+            return aim_action(geometry.yaw, geometry.pitch + shell_drop(geometry.distance));
         }
+
+        // the gun at the coming decision, or as the duel left it
+        GunPose current_gun() { return over ? decisions.back().gun : gun_pose(); }
 
         bool is_over() { return over || env.is_episode_terminated(); }
 
@@ -235,6 +242,194 @@ namespace {
                            2.f * std::numbers::pi_v<float>))
                    < tolerance;
         }
+    };
+
+    // draws nothing: black frames of the asked size
+    class BlindRenderer final : public view::AbstractOffscreenRenderer {
+    public:
+        BlindRenderer(const int width, const int height) : width(width), height(height) {}
+
+        void add_drawable(const std::string &, std::unique_ptr<view::AbstractDrawable>) override {}
+        void remove_drawable(const std::string &) override {}
+        void draw(const std::vector<std::tuple<std::string, glm::mat4>> &) override {}
+
+        int get_width() const override { return width; }
+        int get_height() const override { return height; }
+
+        void make_current() const override {}
+        void release_current() const override {}
+
+        glm::mat4 last_view_projection() const override { return glm::mat4(1.f); }
+
+        view::image<uint8_t>
+        draw_and_get_frame(const std::vector<std::tuple<std::string, glm::mat4>> &) override {
+            return {std::vector<uint8_t>(3 * width * height, 0)};
+        }
+
+    private:
+        int width;
+        int height;
+    };
+
+    class BlindContext final : public view::AbstractRenderContext {
+    public:
+        void make_current() override {}
+        void release_current() override {}
+    };
+
+    class BlindDrawableFactory final : public view::AbstractDrawableFactory {
+    public:
+        std::shared_ptr<view::AbstractMesh>
+        make_mesh(const std::vector<std::tuple<float, float, float>> &) override {
+            return nullptr;
+        }
+        std::shared_ptr<view::AbstractCubeTexture> make_cube_texture(
+            const std::shared_ptr<utils::AbstractResourceFileReader> &,
+            const std::filesystem::path &) override {
+            return nullptr;
+        }
+        std::unique_ptr<view::AbstractDrawable>
+        make_cube_map(const std::shared_ptr<view::AbstractCubeTexture> &) override {
+            return nullptr;
+        }
+        std::unique_ptr<view::AbstractDrawable>
+        make_diffuse(const std::shared_ptr<view::AbstractMesh> &, glm::vec4) override {
+            return nullptr;
+        }
+        std::unique_ptr<view::AbstractDrawable>
+        make_hatched(const std::shared_ptr<view::AbstractMesh> &, glm::vec4) override {
+            return nullptr;
+        }
+    };
+
+    class BlindBackend final : public view::AbstractGraphicBackend {
+    public:
+        std::shared_ptr<view::AbstractRenderContext> render_context() override {
+            return std::make_shared<BlindContext>();
+        }
+        std::unique_ptr<view::AbstractOffscreenRenderer> make_offscreen_renderer(
+            const int width, const int height, glm::vec3,
+            const std::shared_ptr<view::AbstractCamera> &) override {
+            return std::make_unique<BlindRenderer>(width, height);
+        }
+        std::shared_ptr<view::AbstractDrawableFactory> drawable_factory() override {
+            return std::make_shared<BlindDrawableFactory>();
+        }
+        std::string renderer_info() override { return "blind"; }
+        void release_thread() override {}
+    };
+
+    // the learner's input when the angle is given: [scaled state vector, angle columns], no image
+    class GivenAngle {
+    public:
+        static constexpr int NB_COLUMNS = 5;
+
+        GivenAngle() {
+            std::vector<float> usual, spread;
+            const auto add = [&](const std::vector<float> &values, const float block_spread) {
+                usual.insert(usual.end(), values.begin(), values.end());
+                spread.insert(spread.end(), values.size(), block_spread);
+            };
+
+            // chassis: velocity (m/s), forward and up (half length), angular velocity (rad/s)
+            add({0.f, 0.f, 0.f}, 2.f);
+            add({0.f, 0.f, 0.f}, 0.3f);
+            add({0.f, 0.5f, 0.f}, 0.1f);
+            add({0.f, 0.f, 0.f}, 0.15f);
+
+            // part relative to the chassis: position (m) and its spread
+            const auto add_part = [&](const std::vector<float> &position,
+                                      const float position_spread, const float spin_spread) {
+                add(position, position_spread);
+                add({0.f, 0.f, 0.f}, 0.5f);
+                add({0.f, 0.f, 0.f}, 0.8f);
+                add({0.f, 0.f, 0.f}, 0.8f);
+                add({0.f, 0.f, 0.f}, spin_spread);
+            };
+            for (const float z: {6.f, 0.f, -6.f})
+                for (const float x: {-5.4f, 5.4f}) add_part({x, -2.25f, z}, 0.15f, 2.f);
+            add_part({0.f, 2.6f, 2.4f}, 0.15f, 0.8f);
+            add_part({0.f, 3.6f, 2.4f}, 2.4f, 0.8f);
+
+            // life ratios, hit direction
+            add(std::vector(9, 1.f), 1.f);
+            add({0.f, 0.f, 0.f}, 1.f);
+
+            // shells left and cooldown ratios
+            add({0.2f}, 0.2f);
+            add({0.8f}, 0.2f);
+
+            TORCH_CHECK(usual.size() == model::ENEMY_STATE_VECTOR_SIZE, "state vector layout");
+            usual_state = torch::tensor(usual);
+            state_spread = torch::tensor(spread);
+        }
+
+        TorchState observe(const TorchState &seen, const std::vector<GunPose> &guns) const {
+            const auto nb_duels = static_cast<int64_t>(guns.size());
+
+            std::vector<float> columns;
+            for (const auto &gun: guns)
+                columns.insert(
+                    columns.end(),
+                    {std::sin(gun.yaw), std::cos(gun.yaw), std::tanh(gun.yaw / NEAR_ANGLE),
+                     gun.pitch / PITCH_SPREAD, std::tanh(gun.pitch / NEAR_ANGLE)});
+
+            const auto no_image = torch::zeros({nb_duels, 3, 1, 1}, torch::kUInt8);
+            return {
+                no_image, no_image,
+                torch::cat(
+                    {(seen.get_state() - usual_state) / state_spread,
+                     torch::tensor(columns).reshape({nb_duels, NB_COLUMNS})},
+                    1),
+                seen.get_fire_mask()};
+        }
+
+        // the perfect shooter, on the learner's columns alone
+        static std::vector<core::Action> perfect_actions(const TorchState &state) {
+            const auto columns = state.get_state().slice(1, -NB_COLUMNS).contiguous();
+            const auto values = columns.accessor<float, 2>();
+
+            std::vector<core::Action> actions;
+            for (int i = 0; i < columns.size(0); i++)
+                actions.push_back(aim_action(
+                    std::atan2(values[i][0], values[i][1]), values[i][3] * PITCH_SPREAD));
+            return actions;
+        }
+
+        // ppo_liquid with the wider input, its image encoders cut down to one 1x1 channel
+        static std::unique_ptr<AbstractTorchAgentFactory>
+        create_factory(const argparse::ArgumentParser &parser, const torch::Device device) {
+            // halvings from the vision and the panorama down to 1x1
+            constexpr int vision_layers = 8;
+            constexpr int panorama_layers = 10;
+
+            const auto channels = [](const int nb_layers) {
+                std::vector<std::tuple<int, int>> result(nb_layers, {1, 1});
+                result.front() = {3, 1};
+                return result;
+            };
+
+            auto params = read_cli_fields(parser, liquid_ppo_cli_fields());
+            params.vision_channels = channels(vision_layers);
+            params.group_norm_nums = std::vector(vision_layers, 1);
+            params.panorama_channels = channels(panorama_layers);
+            params.panorama_group_norm_nums = std::vector(panorama_layers, 1);
+            params.panorama_output_channels = 1;
+
+            return std::make_unique<LiquidPpoTorchAgentFactory>(
+                model::ENEMY_STATE_VECTOR_SIZE + NB_COLUMNS, model::ENEMY_NB_CONTINUOUS_ACTION,
+                model::ENEMY_NB_DISCRETE_ACTION, device, params);
+        }
+
+    private:
+        // rad, the angle past which a shell starts to miss
+        static constexpr float NEAR_ANGLE = 4.f / TO_DEGREES;
+        // rad
+        static constexpr float PITCH_SPREAD = 0.15f;
+
+        // [ENEMY_STATE_VECTOR_SIZE]
+        torch::Tensor usual_state;
+        torch::Tensor state_spread;
     };
 
     // runs the task of every duel on NB_WORKERS threads
@@ -313,6 +508,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--nb_steps").scan<'i', int>().default_value(100000);
     parser.add_argument("--save_every").scan<'i', int>().default_value(10000);
     parser.add_argument("--seed").scan<'i', int>().default_value(1337);
+    parser.add_argument("--given_angle").default_value(false).implicit_value(true);
     parser.add_argument("--cuda").default_value(false).implicit_value(true);
     for (const auto &[name, subparser, create_agent]: algorithms) parser.add_subparser(*subparser);
     parser.parse_args(argc, argv);
@@ -341,7 +537,16 @@ int main(const int argc, char **argv) {
     if (device.is_cuda()) at::globalContext().setBenchmarkCuDNN(true);
     torch::manual_seed(seed);
 
-    const auto factory = selected_algorithm->create_factory(device);
+    std::optional<GivenAngle> given_angle;
+    if (parser.get<bool>("--given_angle")) {
+        if (selected_algorithm->name != "ppo_liquid")
+            throw std::runtime_error("--given_angle trains and plays ppo_liquid only");
+        given_angle.emplace();
+    }
+
+    const auto factory = given_angle
+                             ? GivenAngle::create_factory(*selected_algorithm->parser, device)
+                             : selected_algorithm->create_factory(device);
     const auto agent = factory->get_agent();
     const auto collector = factory->get_collector();
     const auto trainer = factory->get_trainer();
@@ -356,7 +561,7 @@ int main(const int argc, char **argv) {
     if (std::filesystem::exists(output_folder / "duels.csv"))
         throw std::runtime_error((output_folder / "duels.csv").string() + " already exists");
 
-    const nlohmann::json config = {
+    nlohmann::json config = {
         {"train",
          {{"output_folder", output_folder.string()},
           {"resources_folder", resources_folder.string()},
@@ -375,9 +580,12 @@ int main(const int argc, char **argv) {
         {"shooter", shooter},
         {"seed", seed},
         {"agent", factory->get_config()}};
+    if (given_angle) config["environment"]["given_angle"] = true;
     std::ofstream(output_folder / "config.json") << config.dump(4) << std::endl;
 
-    const std::shared_ptr graphics_backend = view::make_vulkan_backend();
+    std::shared_ptr<view::AbstractGraphicBackend> graphics_backend;
+    if (given_angle) graphics_backend = std::make_shared<BlindBackend>();
+    else graphics_backend = view::make_vulkan_backend();
     std::vector<std::unique_ptr<IdleDuel>> duels;
     for (int i = 0; i < nb_duels; i++)
         duels.push_back(
@@ -401,6 +609,13 @@ int main(const int argc, char **argv) {
     std::unique_ptr<AimCsv> aim_csv;
     if (!learning) aim_csv = std::make_unique<AimCsv>(output_folder);
 
+    const auto observe = [&](const TorchState &seen) {
+        if (!given_angle) return seen;
+        std::vector<GunPose> guns;
+        for (const auto &duel: duels) guns.push_back(duel->current_gun());
+        return given_angle->observe(seen, guns);
+    };
+
     std::mt19937 lay_rng(seed);
     const auto start = std::chrono::steady_clock::now();
     double reset_seconds = 0.;
@@ -420,12 +635,13 @@ int main(const int argc, char **argv) {
         });
         reset_seconds += seconds_since(reset_start);
 
-        TorchState state(first_states);
+        auto state = observe(TorchState(first_states));
         const auto is_over = [](const auto &duel) { return duel->is_over(); };
 
         while (!std::ranges::all_of(duels, is_over)) {
             std::vector<core::Action> actions;
-            if (shooter == "perfect")
+            if (shooter == "perfect" && given_angle) actions = GivenAngle::perfect_actions(state);
+            else if (shooter == "perfect")
                 for (const auto &duel: duels) actions.push_back(duel->perfect_action());
             else actions = agent->act(state.to(device), learning).to_actions();
 
@@ -434,7 +650,7 @@ int main(const int argc, char **argv) {
                 steps[i] = duels[i]->step(actions[i]);
             });
             const TorchStep torch_step(steps);
-            state = torch_step.get_states();
+            state = observe(torch_step.get_states());
 
             step++;
             if (!learning) continue;

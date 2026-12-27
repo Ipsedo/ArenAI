@@ -22,7 +22,8 @@ existing plan on the same subject is rewritten. A session with nothing but the f
 
 - **Goal**: what must be true when this file is deleted.
 - **Decided**: the developer's answers that bind the work left, each with the gate it answered.
-- **Open**: the pieces still to put to the developer, each with its gate and its options.
+- **Open**: the pieces still to put to the developer and those they have put in doubt, in their
+  words, each with its gate and its options; a step that rests on a doubted piece says so.
 - **Steps left**: ordered, a marker on the current one; each with the area it touches and how it
   is verified. Public docs to update are steps.
 - **Tests**: the evaluators and their decision rule, written before the code exists.

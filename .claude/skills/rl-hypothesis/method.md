@@ -33,9 +33,11 @@ Reference of skill `rl-hypothesis` and of the instrument skills (`analyze-run`, 
   the next step is its measurement.
 - **Tactical training**: a training launched to decide a remedy, whatever its length (training
   gate).
-- **Confound**: two or more differences between the compared conditions: several code changes,
-  code and config, another binary, another `nb_tanks`, a redefined metric, uncommitted code, a
-  reused run folder (confound gate).
+- **Confound**: an outcome that fits two causes with different next actions (confound gate).
+  Between compared conditions: two or more differences (several code changes, code and config,
+  another binary, another `nb_tanks`, a redefined metric, uncommitted code, a reused run folder).
+  Without a reference run: a piece held fixed (reward, training population, setting) that alone
+  could give that outcome. The seed is the noise floor, not a cause.
 - **Noise floor**: variability between identical configurations (one seed per run). Known orders:
   curriculum milestone D ±30k index, emptied reserve ×2, hit/shell ±1 point, a probe ratio
   unreliable under ~300 aligned-and-close decisions.
@@ -80,8 +82,8 @@ Reference of skill `rl-hypothesis` and of the instrument skills (`analyze-run`, 
 A hypothesis is sent to the cheapest loop whose outcome can refute it.
 
 A measurement is worth the decision it can change (value of information, Howard):
-- its rule names, before it runs, the next action on each outcome, undecided included, in terms of
-  the game problem; the same action everywhere means it is not run;
+- its rule names, before it runs, on each outcome, undecided included, the causes that give it and
+  the next action, in terms of the game problem; the same action everywhere means it is not run;
 - each clause, validity condition included, is first read on the exports at hand: one already met,
   or out of reach of the planned sample or of a run that has the symptom, decides nothing;
 - a scope limit that could excuse an outcome afterwards (one checkpoint, a policy not retrained)

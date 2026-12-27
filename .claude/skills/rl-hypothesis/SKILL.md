@@ -72,7 +72,7 @@ The remedy is the developer's: their idea, or the candidate they picked and rewo
 | it changes a default, an option, a hyperparameter default | behaviour gate |
 | it changes a shared surface | skill `design-gate` |
 | only a training can decide a remedy that passed its removal test | training gate |
-| the test cannot isolate one variable | confound gate; a typed imposition is recorded in the run's `analysis.md` with the attribution lost |
+| an outcome of the test fits two causes with different next actions | confound gate; a typed imposition is recorded in the run's `analysis.md` with the attribution lost |
 
 ## Ideas on command
 

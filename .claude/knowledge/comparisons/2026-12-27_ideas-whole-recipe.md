@@ -1,12 +1,13 @@
 # Idea round on the whole recipe, inputs and actions alone fixed (2026-12-27)
 
 Agent `idea-scout`, web access, blind to the current form, for step 1 of `.claude/plans/2026-12-27_baseline-first.md`; then
-soundness, agent `archivist`, exact values on an idealised duel. Nothing trained.
+soundness, agent `archivist`, exact values on an idealised duel, and a trial of three seeds.
 
 ## Verdict
 
 **The developer picked the shortened future: a hit pays 1, each shell fired multiplies what is left to earn by 0.9, each
-decision by 0.99, nothing else is paid; first trial on the idle duel as it is.** The other designs are not refuted.
+decision by 0.99, nothing else is paid; first trial on the idle duel as it is: 0.59 / 0.61 / 0.62 hit per shell
+against 0.48 / 0.48 / 0.51, the trigger still blind to the angle (« Trial, readings »).** The other designs are not refuted.
 
 | design | pay | what carries restraint | outcome |
 |---|---|---|---|
@@ -68,3 +69,30 @@ both ≥ 0.80 on two consecutive saves.
 | passed | 2 seeds of 3 pass | step 2 of the plan, the real images |
 | failed | 2 seeds of 3 at 0.60 hit per shell or under at 100 k | the pay was not the wall: learner and network |
 | between | anything else | shells per decision over 18° off against under 3°, before any extension |
+
+## Trial, readings
+
+2026-12-27, `outputs/idle_duel_005`–`007_ppo_liquid`, save_10 (100 k), 128 duels each, deterministic agent; 002–004 read
+again the same day by the same program. ± is one standard error over duels.
+
+**Between by the rule: 0.59 / 0.61 / 0.62 hit per shell, one seed of three at 0.60 or under, none at 0.80. The gun comes
+to the target faster; the trigger still ignores the angle.** The 0.60 limit is within one standard error of all three.
+
+| run | hit per shell | killed | shells per decision, under 3° | 18–60° | over 60° | gun nearer per decision, 18–60° | missed shells fired over 18° off |
+|---|---|---|---|---|---|---|---|
+| 002 | 0.48 | 0.64 | 0.48 | 0.50 | 0.53 | 5.2° | 0.55 |
+| 003 | 0.48 | 0.71 | 0.51 | 0.51 | 0.53 | 6.3° | 0.52 |
+| 004 | 0.51 | 0.69 | 0.52 | 0.51 | 0.52 | 5.5° | 0.60 |
+| 005 | 0.59 ± 0.02 | 0.73 | 0.49 | 0.52 | 0.54 | 6.8° | 0.68 |
+| 006 | 0.61 ± 0.02 | 0.81 | 0.49 | 0.52 | 0.54 | 7.6° | 0.70 |
+| 007 | 0.62 ± 0.02 | 0.80 | 0.49 | 0.53 | 0.53 | 7.6° | 0.74 |
+
+- save_9: 0.57 / 0.60 / 0.61 hit per shell, 0.73 / 0.80 / 0.81 killed. save_1 to save_8 were not read by the 128 duels;
+  the training duels born 30° or more off never pass 0.62 hit per shell, on any seed, at any index.
+- The trigger fires at the most the cooldown allows (0.5) in every class of angle. The push the idealised duel gives
+  against a shot at 18–60° (−0.105 of the duel's value) did not make it wait: that lead is not confirmed.
+- Those training duels gain 0.02–0.03 hit per shell from 60–70 k to 90–100 k: a slow rise, on the gun's side.
+- Not measured: which of the two changes (0.9 per shell, 0.99 per decision) sped up the gun; the advantage the learner
+  computes for a shot by angle; the probability of the trigger (the deterministic agent shows only which side of 0.5).
+
+`ev=56b6d13d on=reward,probe`

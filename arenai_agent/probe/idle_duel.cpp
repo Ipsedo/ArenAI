@@ -73,6 +73,8 @@ namespace {
         bool lost;
         bool dry;
         int decisions;
+        // sum of the rewards given to the shooter
+        float paid;
     };
 
     // the gun as it stands when a decision starts, which is when that decision's shell leaves
@@ -120,10 +122,10 @@ namespace {
         IdleDuel(
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend,
             const std::filesystem::path &resources_folder, const int max_episode_steps,
-            const float discount_factor)
+            const float discount_factor, const std::optional<float> shell_discount)
             : env(graphics_backend, TANKS_PER_ARENA, resources_folder, WANTED_FREQUENCY,
                   max_episode_steps, TANKS_PER_ARENA, ACTION_REPEAT, discount_factor),
-              over(false), result() {}
+              shell_discount(shell_discount), over(false), result() {}
 
         // redraws the arena until the target stands in range on a clear line of fire
         core::State reset(const float side, const float lay_offset) {
@@ -151,8 +153,10 @@ namespace {
 
             const auto gun = gun_pose();
             const auto steps = env.step(WANTED_FREQUENCY, {action, IDLE});
-            const auto &[state, reward, lost, dry] = steps[SHOOTER];
+            const auto &[state, game_reward, lost, dry] = steps[SHOOTER];
             const auto detail = env.last_step_reward_details()[SHOOTER];
+            const float reward =
+                shell_discount ? discounted_hits(detail, *shell_discount) : game_reward;
 
             for (int k = 0; k < detail.nb_fired_shells; k++)
                 shots.push_back({.decision = result.decisions, .landed = std::nullopt});
@@ -168,6 +172,7 @@ namespace {
             result.killed = std::get<2>(steps[TARGET]);
             result.lost = lost;
             result.dry = dry;
+            result.paid += reward;
 
             // nothing can be earned after the target's death or an empty reserve
             over = result.killed || lost || dry;
@@ -201,12 +206,22 @@ namespace {
 
     private:
         TrainTankEnvironment env;
+        // empty: the shooter gets the environment's reward
+        std::optional<float> shell_discount;
         bool over;
         DuelResult result;
         core::State last_state;
         core::Action last_action{IDLE};
         std::vector<Decision> decisions;
         std::vector<Shot> shots;
+
+        // 1 per hit, times the discount once per shell fired before the one that hits
+        static float discounted_hits(const model::RewardDetail &detail, const float discount) {
+            float paid = 0.f;
+            for (const auto &shell: detail.landed_shells)
+                if (shell.has_hit) paid += std::pow(discount, static_cast<float>(shell.fire_rank));
+            return paid;
+        }
 
         // rad, how far above a target the gun points to hit it
         static float shell_drop(const float distance) {
@@ -509,6 +524,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--save_every").scan<'i', int>().default_value(10000);
     parser.add_argument("--seed").scan<'i', int>().default_value(1337);
     parser.add_argument("--given_angle").default_value(false).implicit_value(true);
+    parser.add_argument("--shell_discount").scan<'g', float>();
     parser.add_argument("--cuda").default_value(false).implicit_value(true);
     for (const auto &[name, subparser, create_agent]: algorithms) parser.add_subparser(*subparser);
     parser.parse_args(argc, argv);
@@ -529,6 +545,9 @@ int main(const int argc, char **argv) {
     const int max_episode_steps = parser.get<int>("--max_episode_steps");
     const int nb_steps = parser.get<int>("--nb_steps");
     const int seed = parser.get<int>("--seed");
+    const auto shell_discount = parser.present<float>("--shell_discount");
+    if (shell_discount && (*shell_discount <= 0.f || *shell_discount > 1.f))
+        throw std::runtime_error("--shell_discount must be in ]0, 1]");
 
     // a save is loaded, and played, on the CPU
     const auto device = parser.get<bool>("--cuda") && shooter != "saved"
@@ -581,6 +600,7 @@ int main(const int argc, char **argv) {
         {"seed", seed},
         {"agent", factory->get_config()}};
     if (given_angle) config["environment"]["given_angle"] = true;
+    if (shell_discount) config["environment"]["shell_discount"] = *shell_discount;
     std::ofstream(output_folder / "config.json") << config.dump(4) << std::endl;
 
     std::shared_ptr<view::AbstractGraphicBackend> graphics_backend;
@@ -590,7 +610,8 @@ int main(const int argc, char **argv) {
     for (int i = 0; i < nb_duels; i++)
         duels.push_back(
             std::make_unique<IdleDuel>(
-                graphics_backend, resources_folder, max_episode_steps, factory->discount_factor()));
+                graphics_backend, resources_folder, max_episode_steps, factory->discount_factor(),
+                shell_discount));
 
     auto metrics = trainer->get_metrics();
     const auto csv_only_metrics = trainer->get_csv_only_metrics();
@@ -604,7 +625,8 @@ int main(const int argc, char **argv) {
     }
 
     std::ofstream duels_csv(output_folder / "duels.csv");
-    duels_csv << "index;episode;duel;distance;offset_deg;fired;hits;killed;lost;dry;decisions\n";
+    duels_csv
+        << "index;episode;duel;distance;offset_deg;fired;hits;killed;lost;dry;decisions;paid\n";
 
     std::unique_ptr<AimCsv> aim_csv;
     if (!learning) aim_csv = std::make_unique<AimCsv>(output_folder);
@@ -674,7 +696,7 @@ int main(const int argc, char **argv) {
             duels_csv << step << ';' << episode << ';' << i << ';' << result.distance << ';'
                       << result.offset * TO_DEGREES << ';' << result.fired << ';' << result.hits
                       << ';' << result.killed << ';' << result.lost << ';' << result.dry << ';'
-                      << result.decisions << '\n';
+                      << result.decisions << ';' << result.paid << '\n';
             if (aim_csv) aim_csv->append(episode, i, *duels[i]);
             duels[i]->stop_drawing();
         }

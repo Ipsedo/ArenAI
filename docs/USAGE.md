@@ -467,6 +467,7 @@ other shooters:
 | `--nb_duels` | `32` | shooters |
 | `--min_offset_deg` | `0` | smallest angle between the gun at birth and the target |
 | `--given_angle` | off | `ppo_liquid`: the learner gets the angle from the gun to the launch that hits as numbers, beside a scaled state vector, and no image; to pass again to play its saves. `perfect` then reads those numbers only |
+| `--shell_discount <x>` | off | the shooter's reward is 1 per hit, times x once per shell fired before the one that hits, and nothing else; without it, the game's training reward |
 | `--spawn_side` | `60` | side of the square the two tanks are drawn in, metres |
 | `--max_episode_steps` | `900` | step cap per duel, physics frames |
 | `--seed` | `1337` | seed of the actions and gun offsets; the arenas are not seeded |

@@ -70,10 +70,26 @@ shown unable to make the trigger wait.
 001 differs from the others by the images, the unscaled state vector, a cell fed by 576 numbers against 66, the seed, and
 the off-target share. The first shows earlier in the cell (row « late »), the last weighs more: both go the right way.
 
-What separates them is a training: 005–007 again with guns born 30° or more off (`--min_offset_deg 30`), the one
-variable. That spawn gives 0.43 of off-target armed decisions at 10 k, 0.28 at 100 k. Read at 40 k, where 001 had turned:
-probability over 18° at the same moment of the duel.
-Falling: the weight of the off-target decisions is the cause. Rising as before: the input is.
+The share alone is put to the test by a training: `outputs/idle_duel_008`–`010_ppo_liquid`, the command of 005–007 (seeds
+1, 2, 3, same binary) with `--min_offset_deg 30` as the one variable. That spawn gives 0.43 of off-target armed decisions
+at 10 k, 0.28 at 100 k, played by the saves of 005–007. Protocol validated by the developer before the launch.
+
+Reading: 128 duels per save, births at any angle as for the reference, sampled play, decisions over 18° off.
+
+| | 20 k → 40 k, decisions 4–9 | log-odds gap on / off target at the same moment, 40 k |
+|---|---|---|
+| 001 | 0.67 → 0.55 | 2.03 |
+| 005–007 | 0.77–0.79 → 0.82–0.87 | 0.15–0.19 |
+
+- A seed waits: the probability falls by 0.05 or more and the gap reaches 1.0. The gap sets aside a trigger that waits by
+  the time since birth.
+- A seed counts if its off-target share at 10 k, under its own births, is 0.18 or more.
+
+| outcome at 40 k | says | next |
+|---|---|---|
+| 2 or 3 seeds wait | the rarity of the off-target decisions is the cause | ask the developer how the game's training makes them more frequent |
+| no seed waits, every gap under 0.5 | the rarity is ruled out; the input is not shown by it | measure what the agent receives, one difference with 001 at a time |
+| between | undecided | run on to 100 k, same rule, stop there |
 
 ## Known answers
 

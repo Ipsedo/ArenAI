@@ -123,6 +123,32 @@ Bench: 005 and 008–010 read the same day; 006, 007 from `2026-12-27_ideas-whol
 - 001 waits with a share of 0.18: which share is enough is not measured, nor the effect with images or in the game.
 - Python replay against the played probabilities: within 2e-7 on the 30 batches.
 
+## Next training: guns born in any direction
+
+`outputs/idle_duel_011`–`013_ppo_liquid`: the command of 005–007, seeds 1, 2, 3, guns born uniformly over the circle, the one
+variable. The bench draws them so from the commit of this section; 001–010 were trained by the log-uniform draw, half of
+the guns within about 4°. Expected births: 0.10 within 18°, 0.83 at 30° or more, 0.02 within 3°. Protocol validated by the
+developer before the launch: does the trigger wait for the angle without waiting by the time since birth?
+
+Reading at 100 k only, then stop: 128 duels per save, sampled play, births by the log-uniform draw as for the references
+(export tool, not the bench).
+
+| | gap at the same moment | fire on target, first 4 decisions |
+|---|---|---|
+| 005–007 | 0.37–0.39 | 0.78–0.85 |
+| 008–010 | 1.01–1.53 | 0.07–0.08 |
+| a seed waits | ≥ 1.0 | |
+| it waits without the clock | ≥ 1.0 | ≥ 0.5 |
+
+| outcome | says | next |
+|---|---|---|
+| 2 or 3 seeds wait without the clock | these births suit | propose them to the developer for the game's training |
+| 2 or 3 wait, fewer than 2 without the clock | too few guns born on target | ask the developer for a mix with the log-uniform draw |
+| fewer than 2 wait | not enough in 100 k | not carried to the game; 30° or more off stays the lead |
+
+Hit per shell and killed are given beside, without deciding. The bench's `--min_offset_deg 30` readings from this commit on
+draw uniformly above 30°: not comparable with the archived ones.
+
 ## Known answers
 
 - Python replay of the network: probabilities within 2e-7 of the played ones on 78 batches; pushes equal to the C++ export

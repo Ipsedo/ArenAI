@@ -1,6 +1,7 @@
 # Idle duel: the archived cause of the trigger that does not wait, put to the test
 
-2026-12-28, `outputs/idle_duel_001`–`007_ppo_liquid`, then the training `008`–`010` (§ Result of the training). 78 batches of 64
+2026-12-28, `outputs/idle_duel_001`–`007_ppo_liquid`, then the trainings `008`–`010` (§ Result of the training) and `011`–`013`
+(§ Guns born in any direction). 78 batches of 64
 duels, births as in training, sampled play: 001 (images) saves 1, 2, 4, 7, 10; 002–004 (angle as numbers, game reward)
 saves 1, 2, 4, 10; 005–007 (angle as numbers, shortened future) saves 0, 1, 2, 4, 10. save_K = K × 10 k index. One seed
 for 001.
@@ -10,7 +11,8 @@ for 001.
 **The archived cause does not hold as the cause. The spill of the on-target shots is real, but 001 has the same one at
 10 k (0.68 against 0.57–0.72) and learns to wait. The cause is the rarity of the off-target
 decisions: with guns born 30° or more off, three seeds of three wait at 100 k, and hit 0.88–0.89 per shell against
-0.59–0.62.** Shown for the agents given the angle as numbers, on the idle duel.
+0.59–0.62. Guns born in any direction do the same, 3 of 3. Both waits are partly a clock: a gun born on target holds its fire too.**
+Shown for the agents given the angle as numbers, on the idle duel.
 
 Second fact: in the runs given numbers, more than half of what looked like a trigger reading the angle is a trigger
 reading the time since birth.
@@ -123,31 +125,41 @@ Bench: 005 and 008–010 read the same day; 006, 007 from `2026-12-27_ideas-whol
 - 001 waits with a share of 0.18: which share is enough is not measured, nor the effect with images or in the game.
 - Python replay against the played probabilities: within 2e-7 on the 30 batches.
 
-## Next training: guns born in any direction
+## Guns born in any direction
 
 `outputs/idle_duel_011`–`013_ppo_liquid`: the command of 005–007, seeds 1, 2, 3, guns born uniformly over the circle, the one
-variable. The bench draws them so from the commit of this section; 001–010 were trained by the log-uniform draw, half of
-the guns within about 4°. Expected births: 0.10 within 18°, 0.83 at 30° or more, 0.02 within 3°. Protocol validated by the
-developer before the launch: does the trigger wait for the angle without waiting by the time since birth?
+variable (0.82 at 30° or more on each seed). 001–010 were trained by the log-uniform draw, half of the guns within about 4°,
+cut below 30° for 008–010. Question: does the trigger wait for the angle without waiting by the time since birth?
 
-Reading at 100 k only, then stop: 128 duels per save, sampled play, births by the log-uniform draw as for the references
-(export tool, not the bench).
+Read at 100 k only, 128 duels per save (seeds 9101, 9102), sampled play, births by the log-uniform draw. Rule written before
+the launch: a seed waits when its gap at the same moment is ≥ 1.0, without the clock when it also fires on target at ≥ 0.5 in
+the first 4 decisions.
 
-| | gap at the same moment | fire on target, first 4 decisions |
-|---|---|---|
-| 005–007 | 0.37–0.39 | 0.78–0.85 |
-| 008–010 | 1.01–1.53 | 0.07–0.08 |
-| a seed waits | ≥ 1.0 | |
-| it waits without the clock | ≥ 1.0 | ≥ 0.5 |
+| 100 k | gap at the same moment | on target, first 4 decisions | over 18°, first 4 | on / over 18°, decisions 10–19 | waits | without the clock |
+|---|---|---|---|---|---|---|
+| 011 | 1.27 ± 0.24 | 0.06 | 0.05 | 0.58 / 0.08 | yes | no |
+| 012 | 1.37 ± 0.25 | 0.10 | 0.08 | 0.53 / 0.14 | yes | no |
+| 013 | 2.79 ± 0.44 | 0.07 | 0.04 | 0.59 / 0.03 | yes | no |
+| 008–010 | 1.01–1.53 | 0.07–0.08 | 0.04 | 0.56–0.67 / 0.14–0.23 | yes | no |
+| 005–007 | 0.37–0.39 | 0.78–0.85 | 0.75–0.82 | 0.93–0.96 / 0.89–0.94 | no | — |
+| 001 | 4.40 ± 0.25 | 0.88 | 0.59 | 0.97 / 0.31 | yes | yes |
 
-| outcome | says | next |
-|---|---|---|
-| 2 or 3 seeds wait without the clock | these births suit | propose them to the developer for the game's training |
-| 2 or 3 wait, fewer than 2 without the clock | too few guns born on target | ask the developer for a mix with the log-uniform draw |
-| fewer than 2 wait | not enough in 100 k | not carried to the game; 30° or more off stays the lead |
+**Second row of the rule: 3 of 3 wait, none without the clock; next, ask the developer for a mix with the log-uniform draw.**
 
-Hit per shell and killed are given beside, without deciding. The bench's `--min_offset_deg 30` readings from this commit on
-draw uniformly above 30°: not comparable with the archived ones.
+- The clock is in the trigger, not in the turret: guns born on target and still on it fire at 0.06–0.10 in the first 4
+  decisions, 0.48–0.52 at 10–14, 0.61–0.78 at 15–19; guns born over 18° off that have reached the target fire at 0.25–0.42,
+  then 0.59–0.68.
+- Too few guns born on target is the reading the rule gives to this row, not a measured cause. 012's cell separates on from
+  off target poorly in the first 4 decisions (AUC 0.56; 011 0.65, 013 0.59; 0.94–0.96 once settled): the
+  late cell can feed the same silence, and a mix does not remove it.
+
+| hit per shell / killed at 100 k | 011 | 012 | 013 | 008–010 | 005 |
+|---|---|---|---|---|---|
+| bench, born 30° or more off by the log-uniform draw, deterministic | 0.91 / 0.95 | 0.87 / 0.91 | 0.89 / 0.92 | 0.88–0.89 / 0.91–0.94 | 0.61 / 0.82 |
+| births by the log-uniform draw, sampled | 0.86 / 0.95 | 0.80 / 0.89 | 0.86 / 0.95 | 0.82–0.85 / 0.90–0.98 | 0.78 / 0.89 |
+
+The bench's `--min_offset_deg 30` readings from `5c2cc7e0` on draw uniformly above 30°: not comparable with these, played by
+the binary before it. Controls: labels shuffled −0.23 to +0.10; Python replay within 2e-7 on the 6 batches.
 
 ## Known answers
 

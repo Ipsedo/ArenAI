@@ -107,8 +107,11 @@ A redesign round:
    machine, an instructor who builds drills. The developer may name others.
 4. **Pool**: candidates that no measurement separates are one. The mechanisms are laid on the
    dimensions on which they differ, the cells left empty named (Zwicky).
-5. **Check each**: its soundness check (`method.md`) first, the scout's own doubts included; one
-   with an uncorrected flaw stops there: one line, the flaw. The others go to the archivist. One
+5. **Check each**: agent `design-checker` receives the scouts' reports whole and unedited, and
+   reads the code of the piece and the exports: per candidate, its soundness check
+   (`method.md`), its mechanism walked step by step until it works or breaks, the recorded facts
+   it contradicts, and an answer to each doubt its scout wrote. One with an uncorrected flaw
+   stops there: one line, the flaw, in the checker's words. The others go to the archivist. One
    under a standing refusal of the developer, or at its edge, stops there: the developer gets
    one line, what the candidate is in the refusal's words, and nothing of it is replayed, drawn
    or offered; the developer alone re-opens a refusal. The others go to their removal test

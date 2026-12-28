@@ -105,19 +105,22 @@ A redesign round:
    told of the others, each given one practitioner's viewpoint: a control engineer, an animal
    trainer, a programmer of scripted game bots, a roboticist moving from simulation to the real
    machine, an instructor who builds drills. The developer may name others.
-4. **Pool**: candidates that no measurement separates are one. The developer is told the count,
-   scouts → candidates → distinct mechanisms, and the dimensions on which the mechanisms differ
-   with the cells left empty (Zwicky).
+4. **Pool**: candidates that no measurement separates are one. The mechanisms are laid on the
+   dimensions on which they differ, the cells left empty named (Zwicky).
 5. **Check each**: its soundness check (`method.md`) first, the scout's own doubts included; one
    with an uncorrected flaw stops there: one line, the flaw. The others go to the archivist. One
    under a standing refusal of the developer, or at its edge, stops there: the developer gets
    one line, what the candidate is in the refusal's words, and nothing of it is replayed, drawn
    or offered; the developer alone re-opens a refusal. The others go to their removal test
    (`method.md`) on recorded exports when a script under 1 min can run it.
-6. **Show**: each of them drawn as a proposal (rule `answers`), then one table for all: the
-   precedent of each, the condition of the brief it lifts, what the archivist found and its
-   removal test (failing cells, passed, or not run). The developer picks, and says it in their
-   own words: that statement is the remedy to test.
+6. **Second tour**, once, when fewer than two candidates stand: agent `idea-scout` again in one
+   message, one scout per empty cell, five at most, each given the brief, a viewpoint and that
+   cell as the place to design in. Its candidates are pooled and checked like the first.
+7. **Show**: each of them drawn as a proposal (rule `answers`), then one table for all, opened
+   on the count, scouts → candidates → distinct mechanisms → standing: the precedent of each,
+   the condition of the brief it lifts, what the archivist found and its removal test (failing
+   cells, passed, or not run). The developer picks, and says it in their own words: that
+   statement is the remedy to test.
 
 ## After the answer
 

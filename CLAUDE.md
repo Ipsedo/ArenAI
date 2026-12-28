@@ -83,7 +83,7 @@ Rationale: φcontext-economics, φexperiment-memory, φattractors, φsession-sta
 |---|---|
 | `archivist` | a lead, a remedy or a measurement is about to be put forward; « a-t-on déjà essayé », « qu'est-ce qu'on sait sur X » |
 | `comparator` | « compare 502 503 », « est-ce que le changement X a servi » |
-| `idea-scout` | the developer asks for ideas: « je sèche », « des idées », « propose des solutions » |
+| `idea-scout` | by skill `rl-hypothesis`, § Ideas on command |
 | `cleaner`, then `cleaner-fix` | the developer asks for it: « nettoyeur », « nettoie X » |
 
 ## Project

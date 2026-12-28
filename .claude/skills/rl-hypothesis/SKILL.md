@@ -1,6 +1,6 @@
 ---
 name: rl-hypothesis
-description: A learning problem of the agent, a cause to find, an idea of a fix to test — the agent does not aim, wastes its shells, a metric is flat, a regression after a peak. « pourquoi il n'apprend pas », « quel est le vrai problème », « quelle piste », « comment vérifier que X marche », « teste mon idée », « et si on… », and before any change to reward, network, loss, input, credit signal, action space, curriculum or hyperparameter.
+description: A learning problem of the agent, a cause to find, an idea of a fix to test — the agent does not aim, wastes its shells, a metric is flat, a regression after a peak. « pourquoi il n'apprend pas », « quel est le vrai problème », « quelle piste », « comment vérifier que X marche », « teste mon idée », « et si on… », « je sèche », « des idées », « propose des solutions », and before any change to reward, network, loss, input, credit signal, action space, curriculum or hyperparameter.
 ---
 
 # Hypothesis, refuting test, the game judges
@@ -76,13 +76,18 @@ The remedy is the developer's: their idea, or the candidate they picked and rewo
 
 ## Ideas on command
 
-The developer asks for ideas (« je sèche », « des idées », « propose des solutions »): dispatch
-agent `idea-scout`. It redesigns the piece the cause chain ends on, whole as the code holds it,
-named in the brief by what it is for in the game; with no chain ended, the whole solution. The
-archivist is asked first for the facts measured on the symptoms' mechanism (about the agent and
-the world, never about a design), for the saves where the wanted behaviour was learned (from which
-index, in which world, what the agent did before), and for the developer's principles: every
-standing refusal of principle on the agent's formulation. The brief holds the objective in the
+The developer asks for ideas (« je sèche », « des idées », « propose des solutions »). What is
+owed depends on where the cause search stands:
+- a chain ended on a piece, or the developer names the piece: agent `idea-scout` redesigns it,
+  whole as the code holds it, named in the brief by what it is for in the game;
+- neither: rival causes. The answer opens on « aucune cause établie », then § Finding the cause
+  runs on every recorded symptom.
+
+For a redesign, the archivist is asked first for the facts measured on the symptoms' mechanism
+(about the agent and the world, never about a design), for the saves where the wanted behaviour
+was learned (from which index, in which world, what the agent did before), and for the
+developer's principles: every standing refusal of principle on the agent's formulation. The
+brief holds the objective in the
 game (the developer's criteria), every recorded symptom in the game's words, those facts,
 established and refuted, each with its figure, those saves, those principles, each in its row's
 words, and the rules of the world (actions, sensors, episode, economy, and the current solution

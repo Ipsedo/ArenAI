@@ -9,8 +9,8 @@
 harder than the shots off target lower theirs, through the fire head.** Rule written before the run: cost real (2 standard
 errors), seen by the learner's advantage, on-axis push larger.
 
-This is a step at two saves, not the cause: `idle_duel_001` has the same spill at 10 k and learns to wait
-(`2026-12-28_trigger-cause-retested.md`).
+This is a step at two saves, not the cause: `idle_duel_001` has the same spill at 10 k and learns to wait. The cause is
+the rarity of the off-target decisions (`2026-12-28_trigger-cause-retested.md`).
 
 | gun over 18° off | save_1 | save_10 |
 |---|---|---|

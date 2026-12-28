@@ -1,14 +1,16 @@
 # Idle duel: the archived cause of the trigger that does not wait, put to the test
 
-2026-12-28, `outputs/idle_duel_001`–`007_ppo_liquid`, no training. 78 batches of 64 duels, births as in training, sampled
-play: 001 (images) saves 1, 2, 4, 7, 10; 002–004 (angle as numbers, game reward) saves 1, 2, 4, 10; 005–007 (angle as
-numbers, shortened future) saves 0, 1, 2, 4, 10. save_K = K × 10 k index. One seed for 001.
+2026-12-28, `outputs/idle_duel_001`–`007_ppo_liquid`, then the training `008`–`010` (§ Result at 40 k). 78 batches of 64
+duels, births as in training, sampled play: 001 (images) saves 1, 2, 4, 7, 10; 002–004 (angle as numbers, game reward)
+saves 1, 2, 4, 10; 005–007 (angle as numbers, shortened future) saves 0, 1, 2, 4, 10. save_K = K × 10 k index. One seed
+for 001.
 
 ## Verdict
 
 **The archived cause does not hold as the cause. The spill of the on-target shots is real, but 001 has the same one at
-10 k (0.68 against 0.57–0.72) and learns to wait. No rival is established in its place. The lead is the weight of the
-off-target decisions: at 10 k they are 0.18 of the armed decisions in 001 against 0.08–0.10 in the six others.**
+10 k (0.68 against 0.57–0.72) and learns to wait. No rival is established in its place. The rarity of the
+off-target decisions is ruled out by a training: guns born 30° or more off lower the trigger at every angle alike, and it
+still barely reads the angle.**
 
 Second fact: in the runs given numbers, more than half of what looked like a trigger reading the angle is a trigger
 reading the time since birth.
@@ -44,7 +46,7 @@ At 100 k, over 18° off, 005 fires at 0.82 in the first 4 decisions and 0.94–0
 | bug in how the angle enters | a small network reads on / off target from the five columns at AUC 1.00 | refuted |
 | the older pay | 002–004 and 005–007 differ by the pay, neither waits | refuted as the cause |
 | the memory cell is late | AUC on / off target of its output, decisions 0–3 / 4–9 / 10+, 10 k: 005–007 0.48 / 0.57 / 0.85; same cell left to settle on the same input 0.88 / 0.82 / 0.88; 001 0.71 / 0.86 / 0.93 | established as a fact; not enough alone: a cell that sees one second per decision still ends at +3.4 log-odds in the replay |
-| too few off-target decisions | share over 18° at 10 k: 001 0.18, 002–004 0.08–0.10, 005–007 0.09–0.10. Expected push replayed with 001's share: 005–007 go under 0 at 100 k on 3 seeds and 9 draws of 9 | **undecided**: the replay failed its validity test |
+| too few off-target decisions | share over 18° at 10 k: 001 0.18, 002–004 0.08–0.10, 005–007 0.09–0.10; training 008–010 at 0.37–0.58 | **ruled out**: gap on / off target 0.10–0.17 at 40 k, as in 005–007 (0.15–0.19) |
 | not trained long enough | expected push over four trainings: under 0 on 1 seed of 3 | undecided |
 | saturation | removing the slope p(1−p) makes the replay diverge | not measured |
 
@@ -68,7 +70,7 @@ shown unable to make the trigger wait.
 ## Not separated, and the next measurement
 
 001 differs from the others by the images, the unscaled state vector, a cell fed by 576 numbers against 66, the seed, and
-the off-target share. The first shows earlier in the cell (row « late »), the last weighs more: both go the right way.
+the off-target share. The training below takes the off-target share out of the list.
 
 The share alone is put to the test by a training: `outputs/idle_duel_008`–`010_ppo_liquid`, the command of 005–007 (seeds
 1, 2, 3, same binary) with `--min_offset_deg 30` as the one variable. That spawn gives 0.43 of off-target armed decisions
@@ -90,6 +92,26 @@ Reading: 128 duels per save, births at any angle as for the reference, sampled p
 | 2 or 3 seeds wait | the rarity of the off-target decisions is the cause | ask the developer how the game's training makes them more frequent |
 | no seed waits, every gap under 0.5 | the rarity is ruled out; the input is not shown by it | measure what the agent receives, one difference with 001 at a time |
 | between | undecided | run on to 100 k, same rule, stop there |
+
+### Result at 40 k
+
+2026-12-28, 128 duels per save (seeds 9101, 9102), 6 batches per seed of training, runs still under way.
+
+| | share at 10 k, own births | 20 k → 40 k, decisions 4–9, over 18° | under 3°, same | gap at the same moment, 40 k | waits |
+|---|---|---|---|---|---|
+| 008 | 0.37 | 0.52 → 0.41 | 0.54 → 0.48 | 0.17 ± 0.04 | no |
+| 009 | 0.47 | 0.51 → 0.51 | 0.52 → 0.56 | 0.16 ± 0.04 | no |
+| 010 | 0.58 | 0.53 → 0.41 | 0.55 → 0.44 | 0.10 ± 0.03 | no |
+
+**Second row of the rule: no seed waits, every gap under 0.5, the rarity is ruled out.**
+
+- What the births move is the height of the trigger, not its sorting: 0.41–0.51 over 18° at decisions 4–9 against 0.82–0.87
+  in 005–007, and 0.44–0.56 under 3° against 0.85–0.89.
+- What is left of waiting follows the time since birth: over 18°, 0.36–0.40 in the first 4 decisions, 0.41–0.51 at 4–9,
+  0.45–0.58 at 10–19.
+- The cell is late here too: AUC on / off target in the first 4 decisions 0.41–0.49, 0.91–0.96 once left to settle.
+- Not saturation: the triggers stand near one half, where 001 at 20 k already had a gap of 0.50.
+- Python replay against the played probabilities: within 1e-7 on the 18 batches.
 
 ## Known answers
 

@@ -6,8 +6,11 @@
 ## Verdict
 
 **Firing off target costs, and the learner sees it. The shots on target raise the trigger at every angle, about three times
-harder than the shots off target lower theirs: the fire head reads what all angles share.** Rule written before the
-run: cost real (2 standard errors), seen by the learner's advantage, on-axis push larger.
+harder than the shots off target lower theirs, through the fire head.** Rule written before the run: cost real (2 standard
+errors), seen by the learner's advantage, on-axis push larger.
+
+This is a step at two saves, not the cause: `idle_duel_001` has the same spill at 10 k and learns to wait
+(`2026-12-28_trigger-cause-retested.md`).
 
 | gun over 18° off | save_1 | save_10 |
 |---|---|---|
@@ -34,15 +37,16 @@ Move of the trigger's logit at 18–60° (×1000 per unit of plain gradient, 12 
 - 0.90–0.92 of that push goes through the weights of the fire head (one linear layer on the cell's output), 0.05–0.09
   through the cell, 0.01–0.03 through the head's bias (4 rollouts). Same block move as run 588 in the game
   (`fire_logit_parts.md`).
-- The angle is not ignored: the logit at 18–60° falls behind the one under 3° as training goes on. It stays above 0, and
-  the deterministic agent fires as soon as it is.
+- The logit at 18–60° falls behind the one under 3° as training goes on, more than half of it because the off-target decisions
+  come early in the duel (gap 0.9 raw, 0.4 at the same moment, save_10). It stays above 0, and the deterministic agent
+  fires as soon as it is.
 - The real cost at 18–60° (−10.7 ± 1.8 %) is the one the idealised duel gave (−10.5 %).
 
 ## Not established
 
 - The push is read at two saves, one step at a time. That it alone made the climb from 0.5, and that the trigger
   would wait without the shared part, needs a training.
-- Turret and drive at save_10: too noisy to have a sign.
+- Turret and drive: in the real update, clipped, within noise (−0.1 ± 1.0 ×1000 per update at save_10).
 - The runs under the game's reward (002–004) were not read this way.
 
 ## Known answers

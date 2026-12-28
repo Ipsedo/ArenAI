@@ -12,6 +12,8 @@ target, whichever side » as numbers, the same step brings the spill to 0 at bot
 
 Spill R: move of the trigger's log-odds at 18–60° over its move under 3°, for a push made only by the decisions at 6° or
 less, equal pull each. Rule written before the reading: passed at |R| ≤ 0.10, failed above half of today's.
+« Failed » speaks of the spill only: `idle_duel_001` learns to wait with R at 0.68 at 10 k and 0.23–0.33 from 40 k on
+(`2026-12-28_trigger-cause-retested.md`).
 
 | design (one for every action head) | R save_1 | R save_10 | outcome |
 |---|---|---|---|
@@ -73,7 +75,8 @@ between decisions, no separation (+0.061 / +0.059). An oracle read-out per side 
 
 ## Not established
 
-- Why the cell does not unfold the angle for the trigger: **lead**, not measured (its memory, its width, the training).
+- Why the cell does not unfold the angle for the trigger: its memory is late (AUC 0.48 in the first 4 decisions at save_1,
+  0.88 once settled on the same input); a faster cell alone does not make the replayed trigger wait.
 - That a trigger rid of the spill would wait: needs a training.
 - The part of the spill through the cell's weights (0.05–0.09) is outside every design above.
 

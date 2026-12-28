@@ -27,11 +27,16 @@ Vocabulary, loops, instruments, reading discipline: `method.md`, beside this fil
 2. **Ask the archivist**, per symptom: where it was already seen, what was measured on it, what
    was varied without moving it. A symptom present on several runs is a circle to name before any
    measurement: what was removed and never restored, which runs varied only what was left.
-3. **Rival causes**, in one table: each candidate chain, the recorded symptoms it reaches, and the
-   measurement whose outcome differs from its rivals', at the cheapest loop that can run it
-   (`method.md`). The boring ones are candidates too: bug, metric artefact, code/binary mismatch,
-   curriculum effect, the economy of the reward at the random floor. A cause that reaches every
-   symptom outranks one cause per symptom.
+3. **Rival causes**: agent `cause-scout` once per class of explanation, in one message, none
+   told of the others, each given the pinned symptoms, the archivist's answers and the run's
+   code and exports to read: an implementation bug; a measurement artefact (metric, code/binary
+   mismatch); what the world gives the agent to live (births, encounters, curriculum, the
+   economy of the reward at the random floor); the learning signal (reward, credit, horizon);
+   what the agent can perceive and do; the optimisation (step, entropy, representation). Chains
+   that no measurement separates are one. One table, opened on the count, classes → chains →
+   distinct causes: each candidate chain, the recorded symptoms it reaches, and the measurement
+   whose outcome differs from its rivals', at the cheapest loop that can run it (`method.md`).
+   A cause that reaches every symptom outranks one cause per symptom.
 4. **Free loops first**: every test a free loop can run, in the same turn as the table, the
    rivals side by side. A launch or a training is put to the developer once they have run.
 5. **Budget**, in chat before the first launch: every launch the plan needs, summed, with its
@@ -78,30 +83,41 @@ The remedy is the developer's: their idea, or the candidate they picked and rewo
 
 The developer asks for ideas (« je sèche », « des idées », « propose des solutions »). What is
 owed depends on where the cause search stands:
-- a chain ended on a piece, or the developer names the piece: agent `idea-scout` redesigns it,
-  whole as the code holds it, named in the brief by what it is for in the game;
+- a chain ended on a piece, or the developer names the piece: a redesign round on that piece,
+  whole as the code holds it;
 - neither: rival causes. The answer opens on « aucune cause établie », then § Finding the cause
   runs on every recorded symptom.
 
-For a redesign, the archivist is asked first for the facts measured on the symptoms' mechanism
-(about the agent and the world, never about a design), for the saves where the wanted behaviour
-was learned (from which index, in which world, what the agent did before), and for the
-developer's principles: every standing refusal of principle on the agent's formulation. The
-brief holds the objective in the
-game (the developer's criteria), every recorded symptom in the game's words, those facts,
-established and refuted, each with its figure, those saves, those principles, each in its row's
-words, and the rules of the world (actions, sensors, episode, economy, and the current solution
-outside the piece); it holds neither the current form of the piece, nor the remedies tried, nor
-the developer's belief about the cause: that belief is a hypothesis of its own, tested beside the
-candidates. Each candidate it returns first gets its soundness check (`method.md`), the scout's
-own doubts included; one with an uncorrected flaw stops there: one line, the flaw. The others go
-to the archivist. One under a standing refusal of the developer, or at its edge, stops there: the
-developer gets one line, what the candidate is in the refusal's words, and nothing of it is
-replayed, drawn or offered; the developer alone re-opens a refusal. The others go to their removal
-test (`method.md`) on recorded exports when a script under 1 min can run it. The developer sees
-each of them drawn as a proposal (rule `answers`), then one table for all: the precedent of each,
-the condition of the brief it lifts, what the archivist found and its removal test (failing cells,
-passed, or not run); picks, and says it in their own words: that statement is the remedy to test.
+A redesign round:
+
+1. **Ask the archivist** for the facts measured on the symptoms' mechanism (about the agent and
+   the world, never about a design), for the saves where the wanted behaviour was learned (from
+   which index, in which world, what the agent did before), and for the developer's principles:
+   every standing refusal of principle on the agent's formulation.
+2. **One brief**: the piece, named by what it is for in the game; the objective in the game (the
+   developer's criteria); every recorded symptom in the game's words; those facts, established
+   and refuted, each with its figure; those saves; those principles, each in its row's words;
+   the rules of the world (actions, sensors, episode, economy, and the current solution outside
+   the piece). It holds neither the current form of the piece, nor the remedies tried, nor the
+   developer's belief about the cause: that belief is a hypothesis of its own, tested beside
+   the candidates.
+3. **Five scouts, one message**: agent `idea-scout` five times in parallel on that brief, none
+   told of the others, each given one practitioner's viewpoint: a control engineer, an animal
+   trainer, a programmer of scripted game bots, a roboticist moving from simulation to the real
+   machine, an instructor who builds drills. The developer may name others.
+4. **Pool**: candidates that no measurement separates are one. The developer is told the count,
+   scouts → candidates → distinct mechanisms, and the dimensions on which the mechanisms differ
+   with the cells left empty (Zwicky).
+5. **Check each**: its soundness check (`method.md`) first, the scout's own doubts included; one
+   with an uncorrected flaw stops there: one line, the flaw. The others go to the archivist. One
+   under a standing refusal of the developer, or at its edge, stops there: the developer gets
+   one line, what the candidate is in the refusal's words, and nothing of it is replayed, drawn
+   or offered; the developer alone re-opens a refusal. The others go to their removal test
+   (`method.md`) on recorded exports when a script under 1 min can run it.
+6. **Show**: each of them drawn as a proposal (rule `answers`), then one table for all: the
+   precedent of each, the condition of the brief it lifts, what the archivist found and its
+   removal test (failing cells, passed, or not run). The developer picks, and says it in their
+   own words: that statement is the remedy to test.
 
 ## After the answer
 

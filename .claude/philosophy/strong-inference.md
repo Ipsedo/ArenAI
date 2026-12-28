@@ -6,7 +6,7 @@
 
 A claim says what would contradict it (Popper): the prediction if true and the prediction if false are written before the measurement, with the noise floor that separates them. A claim that no outcome can contradict is not a proposal.
 
-A lone hypothesis collects its own confirmations; Chamberlin's remedy is multiple working hypotheses, so that none gets the author's affection. Platt's strong inference adds the choice of experiment: among possible tests, run the one for which the rivals predict different results. A test every rival passes teaches nothing, whatever it costs.
+A lone hypothesis collects its own confirmations; Chamberlin's remedy is multiple working hypotheses, so that none gets the author's affection. Platt's strong inference adds the choice of experiment: among possible tests, run the one for which the rivals predict different results. A test every rival passes teaches nothing, whatever it costs. The rivals are supplied by separate contexts, one class of explanation each: the context that ran the investigation already holds its favourite, and a class nobody was sent to look at stays empty.
 
 ## Cheapest refuting test first
 

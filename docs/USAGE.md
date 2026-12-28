@@ -437,7 +437,8 @@ sequential and chunk value, and whether an episode started inside the chunk befo
 
 Trains the agent, or plays a save, against a motionless target that never fires, 30-60 m away on
 a clear line: a diagnostic of the learner, not a training of the game. Each of the 32 shooters has
-its own arena, 10 shells and 30 s; a duel ends at the target's death or on an empty reserve.
+its own arena, 10 shells and 30 s, its gun born in any direction around the target, all equally
+likely; a duel ends at the target's death or on an empty reserve.
 
 ```bash
 ./build/arenai_agent/arenai_agent_idle_duel \

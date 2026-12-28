@@ -27,7 +27,6 @@
 #include "./agents/agent_cli.h"
 #include "./agents/ppo_liquid/liquid_ppo_agent.h"
 #include "./agents/ppo_liquid/liquid_ppo_factory.h"
-#include "./core/lay_offset.h"
 #include "./core/train_environment.h"
 #include "./metrics/metric_saver.h"
 #include "./networks_utils/torch_saver.h"
@@ -639,6 +638,8 @@ int main(const int argc, char **argv) {
     };
 
     std::mt19937 lay_rng(seed);
+    std::uniform_real_distribution lay_distribution(
+        -std::numbers::pi_v<float>, std::numbers::pi_v<float>);
     const auto start = std::chrono::steady_clock::now();
     double reset_seconds = 0.;
 
@@ -647,7 +648,7 @@ int main(const int argc, char **argv) {
         const auto reset_start = std::chrono::steady_clock::now();
         std::vector<float> lay_offsets(nb_duels);
         for (auto &lay_offset: lay_offsets) do
-                lay_offset = sample_lay_offset(lay_rng);
+                lay_offset = lay_distribution(lay_rng);
             while (std::abs(lay_offset) < min_offset);
         std::vector<core::State> first_states(nb_duels);
         // the first reset fills the shared shape caches alone

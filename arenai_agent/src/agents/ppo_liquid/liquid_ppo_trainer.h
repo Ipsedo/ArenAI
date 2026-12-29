@@ -131,6 +131,9 @@ namespace arenai::agent {
         std::shared_ptr<AbstractMetric> ratio_gap_metric;
         std::shared_ptr<AbstractMetric> opening_ratio_gap_metric;
 
+        // mean advantage of the rollout's live transitions before normalisation, once per rollout
+        std::shared_ptr<AbstractMetric> raw_advantage_mean_metric;
+
         float gamma;
         CreditLambdas credit_lambdas;
         float clip_epsilon;

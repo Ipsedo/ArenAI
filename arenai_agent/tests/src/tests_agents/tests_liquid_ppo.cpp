@@ -64,10 +64,10 @@ TEST_F(LiquidPpoAgentTest, MetricsNotEmpty) {
     const auto factory = make_factory(cfg);
 
     ASSERT_EQ(factory->get_trainer()->get_metrics().size(), 8);
-    // CSV only: one alpha per action, then the two ratio gaps
+    // CSV only: one alpha per action, then the two ratio gaps and the mean raw advantage
     ASSERT_EQ(
         factory->get_trainer()->get_csv_only_metrics().size(),
-        cfg.nb_continuous_actions + cfg.nb_discrete_actions + 2);
+        cfg.nb_continuous_actions + cfg.nb_discrete_actions + 3);
 }
 
 TEST_P(LiquidPpoActShapeParamTest, ActOutputShapes) {

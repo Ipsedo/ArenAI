@@ -86,12 +86,12 @@ namespace arenai::agent {
           skip_fraction_metric(std::make_shared<MeanMetric>("skip", metric_window_size)),
           ratio_gap_metric(std::make_shared<LastMetric>("ratio_gap", 2, true)),
           opening_ratio_gap_metric(std::make_shared<LastMetric>("ratio_gap_open", 2, true)),
-          gamma(gamma), credit_lambdas(credit_lambdas), clip_epsilon(clip_epsilon),
-          target_kl(target_kl), grad_norm_max(grad_norm_max), actor_epochs(actor_epochs),
-          critic_epochs(critic_epochs), rollout_size(rollout_size),
-          actor_batch_size(actor_batch_size), actor_gpu_batch_size(actor_gpu_batch_size),
-          critic_batch_size(critic_batch_size), critic_gpu_batch_size(critic_gpu_batch_size),
-          chunk_size(chunk_size) {
+          raw_advantage_mean_metric(std::make_shared<LastMetric>("adv_mean")), gamma(gamma),
+          credit_lambdas(credit_lambdas), clip_epsilon(clip_epsilon), target_kl(target_kl),
+          grad_norm_max(grad_norm_max), actor_epochs(actor_epochs), critic_epochs(critic_epochs),
+          rollout_size(rollout_size), actor_batch_size(actor_batch_size),
+          actor_gpu_batch_size(actor_gpu_batch_size), critic_batch_size(critic_batch_size),
+          critic_gpu_batch_size(critic_gpu_batch_size), chunk_size(chunk_size) {
         to(device);
 
         set_train(false);
@@ -669,6 +669,11 @@ namespace arenai::agent {
         const auto [advantages, returns] =
             value_targets(deltas, segment_ends, values, valids, gamma, credit_lambdas);
 
+        const auto raw_advantages =
+            generalized_advantages(deltas, segment_ends, gamma * credit_lambdas.advantage);
+        raw_advantage_mean_metric->add(
+            (torch::sum(raw_advantages * valids) / valids.sum().clamp_min(1.f)).item<float>());
+
         return {.advantages = advantages, .returns = returns};
     }
 
@@ -688,6 +693,7 @@ namespace arenai::agent {
         auto metrics = alphas->get_metrics();
         metrics.push_back(ratio_gap_metric);
         metrics.push_back(opening_ratio_gap_metric);
+        metrics.push_back(raw_advantage_mean_metric);
         return metrics;
     }
 

@@ -326,7 +326,9 @@ TEST_F(LiquidPpoTrainingTest, EachNetworkTrainsItsOwnPanoramaEncoder) {
     ASSERT_FALSE(torch::equal(actor_after, critic_after)) << "two instances, not one shared";
 }
 
-void LiquidPpoRatioGapTest::SetUp() {
+void LiquidPpoUpdateCheckTest::SetUp() { build_trainer(); }
+
+void LiquidPpoUpdateCheckTest::build_trainer() {
     const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
     const std::vector group_norm_nums{2};
     const std::vector<std::tuple<int, int>> panorama_channels{{3, 4}};
@@ -345,36 +347,68 @@ void LiquidPpoRatioGapTest::SetUp() {
         actor, rollout_buffer, CONFIG.nb_continuous_actions, CONFIG.nb_discrete_actions,
         CONFIG.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
         panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
-        device, 10, 0.99f, CreditLambdas{.advantage = 0.95f, .critic = 0.95f}, 0.2f, 0.f, 1.f,
-        0.001f, 3e-4f, std::vector(CONFIG.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
-        nb_rollout_rows, nb_rollout_rows, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
+        device, 10, GAMMA, CreditLambdas{.advantage = GAE_LAMBDA, .critic = GAE_LAMBDA}, 0.2f, 0.f,
+        1.f, 0.001f, 3e-4f, std::vector(CONFIG.nb_continuous_actions, -1.f), 0.05f, 2, 2,
+        ROLLOUT_SIZE, nb_rollout_rows, nb_rollout_rows, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
 }
 
-float LiquidPpoRatioGapTest::csv_only_metric(const std::string &name) const {
-    for (const auto &metric: trainer->get_csv_only_metrics())
-        if (metric->get_name() == name) return metric->last_value();
-    throw std::runtime_error("no CSV-only metric named " + name);
-}
-
-TEST_F(LiquidPpoRatioGapTest, NoGapOnRolloutNoUpdatePrecedes) {
+void LiquidPpoUpdateCheckTest::play_rollout(
+    const std::function<torch::Tensor(int)> &reward_at_step) const {
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
     const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
     const auto agent =
         std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
 
-    // the trainer triggers once, on the last step
     for (int t = 0; t < ROLLOUT_SIZE + 1; t++) {
         agent->act(make_state(CONFIG, NB_TANKS), true);
         collector->on_transition(
-            torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
+            reward_at_step(t), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
         trainer->step();
     }
+}
+
+float LiquidPpoUpdateCheckTest::csv_only_metric(const std::string &name) const {
+    for (const auto &metric: trainer->get_csv_only_metrics())
+        if (metric->get_name() == name) return metric->last_value();
+    throw std::runtime_error("no CSV-only metric named " + name);
+}
+
+TEST_F(LiquidPpoUpdateCheckTest, NoRatioGapOnRolloutNoUpdatePrecedes) {
+    play_rollout([](int) { return torch::randn({NB_TANKS, 1}); });
 
     ASSERT_LT(csv_only_metric("ratio_gap"), 1e-4f);
     ASSERT_LT(csv_only_metric("ratio_gap_open"), 1e-4f);
 }
 
-TEST_F(LiquidPpoRatioGapTest, LogProbsShiftedOutsideFirstChunkShowInTheirColumnOnly) {
+TEST_F(LiquidPpoUpdateCheckTest, RawAdvantageMeanFollowsTheScaledRewards) {
+    const auto reward_at_step = [](const int t) {
+        return 0.5f * static_cast<float>(t + 1)
+               * torch::arange(1, NB_TANKS + 1).to(torch::kFloat).reshape({NB_TANKS, 1});
+    };
+
+    // twin rollouts but for their rewards: the critic's share of the advantage cancels
+    torch::manual_seed(0);
+    build_trainer();
+    play_rollout([](int) { return torch::zeros({NB_TANKS, 1}); });
+    const auto without_rewards = csv_only_metric("adv_mean");
+
+    torch::manual_seed(0);
+    build_trainer();
+    play_rollout(reward_at_step);
+    const auto with_rewards = csv_only_metric("adv_mean");
+
+    std::vector<torch::Tensor> rewards;
+    for (int t = 0; t < ROLLOUT_SIZE; t++) rewards.push_back(reward_at_step(t));
+    const auto no_cut = torch::zeros({ROLLOUT_SIZE, NB_TANKS, 1});
+    const auto scaled_rewards =
+        ReturnScaler(GAMMA).scale(torch::stack(rewards, 0), no_cut, torch::ones_like(no_cut));
+    const auto reward_share =
+        generalized_advantages(scaled_rewards, no_cut, GAMMA * GAE_LAMBDA).mean().item<float>();
+
+    ASSERT_NEAR(with_rewards - without_rewards, reward_share, 1e-4f);
+}
+
+TEST_F(LiquidPpoUpdateCheckTest, LogProbsShiftedOutsideFirstChunkShowInTheirRatioGapOnly) {
     constexpr float shift = 0.1f;
 
     {

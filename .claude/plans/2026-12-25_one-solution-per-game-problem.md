@@ -166,6 +166,7 @@ empty reserve, mean over matches):
 | 588 save_11 | 1.00 / 1.00 | 0.01 / 0.11 | not played |
 | 590 save_11 | 1.00 / 0.99 | 0.01 / 0.13 | not played |
 | 591 save_11 | 0.69 / 0.78 | 0.04 / 0.22 | not played |
+| 591 save_19 | 0.34 / 0.33 | 0.17 / 0.34 | not played |
 
 What the developer called emptied reads 0.30–0.48. No checkpoint carries a label saying the reserve is kept.
 
@@ -180,7 +181,7 @@ What the developer called emptied reads 0.30–0.48. No checkpoint carries a lab
   | 582 = 580 − curriculum | sides 500–1000 m, guns north | 1.00 / 1.00 | ends at 136 k, training hit 0.007 | | | |
   | 588 = 582 + born-laid guns | sides 500–1000 m | 1.00 / 1.00 | 1.00 / 1.00 | 1.00 / 1.00 | | free half 1.00 / 1.00 (540 k) |
   | 590 = 588 in small sides | sides 250–445 m, born laid | 1.00 / 0.99 | 1.00 / 0.99 | 1.00 / 0.99 | | |
-  | 591 = 582 in small sides | sides 250–445 m, guns north | 0.73 / 0.83 | 0.43 / 0.59 | 0.69 / 0.78 | match not played | stopped at 533 k |
+  | 591 = 582 in small sides | sides 250–445 m, guns north | 0.73 / 0.83 | 0.43 / 0.59 | 0.69 / 0.78 | 0.34 / 0.33 | stopped at 533 k |
 
   Every run empties at 135 k. The born-laid guns are the one variable between 590 and 591 (shot pairing and drawn
   reserves equal by value, unmeasured); one seed; side 500 at 0.78 ± 0.08.
@@ -240,12 +241,6 @@ What the developer called emptied reads 0.30–0.48. No checkpoint carries a lab
   keeps its lead, its own shooting nets a loss in four cells) · pay booked to the shot (credit window equal beyond
   250 m at side 550, undecided at side 1000).
 
-**Missing, and its tool.**
-
-| missing | tool | cost |
-|---|---|---|
-| 591 at 513 k (save_19), against 580 save_19's 0.40 / 0.42 | its game match, by the session that holds run 591: note in `R591/matches/save_19.md`, its row added to the two tables above; bundled in the game as « PPO Liquid (debug) » for the developer to play | not played |
-
 No tool on existing saves reads: a second seed of any run; what the curriculum's world itself teaches, apart from
 the policies it left; whether a trigger kept off its ceiling learns to hold, which only a training shows.
 
@@ -257,8 +252,10 @@ three archived results: one hold of 5 s or less does not show that restraint pay
 hidden fire draw per tank per match gives the off-target shot no price (`R588/probes/save_5_fire_draw_held.md`), and a
 button born at 0.1 climbs back to 0.86 (589).
 
-**Solution.** The developer's: their own, one of the four designs, or leave. In game: under 0.30 dry at 10 s at
-both sides on ≥ 3 saves, the guard met, then the developer plays.
+**Solution.** The developer's: their own, one of the four designs of `KF`, one of the two left open in
+`comparisons/2026-12-26_ideas-reserve.md`, or leave;
+`comparisons/2026-12-26_ideas-whole-solution.md` adds none. In game: under 0.30
+dry at 10 s at both sides on ≥ 3 saves, the guard met, then the developer plays.
 
 ### 2. No turn toward an enemy on the flank (the panorama)
 

@@ -333,12 +333,10 @@ namespace {
         void release_thread() override {}
     };
 
-    // the learner's input when the angle is given: [scaled state vector, angle columns], no image
-    class GivenAngle {
+    // the state vector, each component centred on its usual value and divided by its usual spread
+    class StateScale {
     public:
-        static constexpr int NB_COLUMNS = 5;
-
-        GivenAngle() {
+        StateScale() {
             std::vector<float> usual, spread;
             const auto add = [&](const std::vector<float> &values, const float block_spread) {
                 usual.insert(usual.end(), values.begin(), values.end());
@@ -378,6 +376,27 @@ namespace {
             state_spread = torch::tensor(spread);
         }
 
+        torch::Tensor scale(const torch::Tensor &state) const {
+            return (state - usual_state) / state_spread;
+        }
+
+        TorchState observe(const TorchState &seen) const {
+            return {
+                seen.get_vision(), seen.get_panorama(), scale(seen.get_state()),
+                seen.get_fire_mask()};
+        }
+
+    private:
+        // [ENEMY_STATE_VECTOR_SIZE]
+        torch::Tensor usual_state;
+        torch::Tensor state_spread;
+    };
+
+    // the learner's input when the angle is given: [scaled state vector, angle columns], no image
+    class GivenAngle {
+    public:
+        static constexpr int NB_COLUMNS = 5;
+
         TorchState observe(const TorchState &seen, const std::vector<GunPose> &guns) const {
             const auto nb_duels = static_cast<int64_t>(guns.size());
 
@@ -392,7 +411,7 @@ namespace {
             return {
                 no_image, no_image,
                 torch::cat(
-                    {(seen.get_state() - usual_state) / state_spread,
+                    {state_scale.scale(seen.get_state()),
                      torch::tensor(columns).reshape({nb_duels, NB_COLUMNS})},
                     1),
                 seen.get_fire_mask()};
@@ -441,9 +460,7 @@ namespace {
         // rad
         static constexpr float PITCH_SPREAD = 0.15f;
 
-        // [ENEMY_STATE_VECTOR_SIZE]
-        torch::Tensor usual_state;
-        torch::Tensor state_spread;
+        StateScale state_scale;
     };
 
     // runs the task of every duel on NB_WORKERS threads
@@ -523,6 +540,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--save_every").scan<'i', int>().default_value(10000);
     parser.add_argument("--seed").scan<'i', int>().default_value(1337);
     parser.add_argument("--given_angle").default_value(false).implicit_value(true);
+    parser.add_argument("--scaled_state").default_value(false).implicit_value(true);
     parser.add_argument("--shell_discount").scan<'g', float>();
     parser.add_argument("--cuda").default_value(false).implicit_value(true);
     for (const auto &[name, subparser, create_agent]: algorithms) parser.add_subparser(*subparser);
@@ -562,6 +580,12 @@ int main(const int argc, char **argv) {
         given_angle.emplace();
     }
 
+    std::optional<StateScale> state_scale;
+    if (parser.get<bool>("--scaled_state")) {
+        if (given_angle) throw std::runtime_error("--given_angle already scales the state vector");
+        state_scale.emplace();
+    }
+
     const auto factory = given_angle
                              ? GivenAngle::create_factory(*selected_algorithm->parser, device)
                              : selected_algorithm->create_factory(device);
@@ -599,6 +623,7 @@ int main(const int argc, char **argv) {
         {"seed", seed},
         {"agent", factory->get_config()}};
     if (given_angle) config["environment"]["given_angle"] = true;
+    if (state_scale) config["environment"]["scaled_state"] = true;
     if (shell_discount) config["environment"]["shell_discount"] = *shell_discount;
     std::ofstream(output_folder / "config.json") << config.dump(4) << std::endl;
 
@@ -631,6 +656,7 @@ int main(const int argc, char **argv) {
     if (!learning) aim_csv = std::make_unique<AimCsv>(output_folder);
 
     const auto observe = [&](const TorchState &seen) {
+        if (state_scale) return state_scale->observe(seen);
         if (!given_angle) return seen;
         std::vector<GunPose> guns;
         for (const auto &duel: duels) guns.push_back(duel->current_gun());

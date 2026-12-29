@@ -11,12 +11,12 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 
 ## Decided
 
-- Groups 1 to 4 are landed: `2c52abcf`, `3b2d862a`, `369dedec`, `2ba44023`.
+- Groups 1 to 4 are landed: `2c52abcf`, `3b2d862a`, `369dedec`, `2ba44023`. Piece A of group 5
+  is landed in `feat(harness): count what the idea rounds yield`; its reference count is
+  `.claude/knowledge/comparisons/2026-12-29_idea-rounds-baseline.md`.
 - Group 4, two gaps seen at its replay, « Laisser tel quel »: the frame of `design-checker` has
   no state for a design given without a formula; it cites published corrections from memory,
   labelled as such.
-- Group 5, piece A, « Tableau + script » (kaizen round): the count kept round after round, without
-  the column of the developer's bet.
 - Group 5, piece B, « Oui, 3 tirages » (launch gate): the one-off known-answer replay of the
   cause search, three draws per arm, as specified under Tests. The developer first read its
   40 min as a cost per idea: it is a single test of the harness, and the question said so.
@@ -60,48 +60,29 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
   belief about the cause is tested; the closing line of `idea-scout` needs two ideas while one
   or none is allowed. Group 3 was not replayed on its own.
 - Piece B was specified for a machine without the raw exports (agents read the code and the
-  notes' figures, run no script). Giving both arms the exports of the idle-duel runs of the time
-  is a change of the launch: put again before it is done.
+  notes' figures, run no script). `ElMatador` holds `outputs/idle_duel_001`–`013`. Giving both
+  arms the exports of the runs of the time (`001`–`007`; `008`–`013` are withheld) is a change of
+  the launch: put again before it is done.
 
 ## Steps left
 
-1. ▶ **Piece A.** `rl-hypothesis/SKILL.md`, § Ideas on command, new step after **Show**:
-
-   ```
-   8. **Record**: the round's note (`comparisons/<date>_ideas-<piece>.md`) closes on one table,
-      one row per candidate:
-      | viewpoint | mechanism | stopped at | picked | run | game |
-      `stopped at`: the flaw, the refusal, the archive, the removal test, or « standing »; `run`
-      and `game` are filled when they come. `scripts/idea_rounds.py` counts the notes: rounds →
-      candidates → standing → picked → trained → validated by a game match, per viewpoint.
-   ```
-
-   `rl-hypothesis/scripts/idea_rounds.py` and `rl-hypothesis/tests/test_idea_rounds.py`
-   (`.venv/bin/python -m pytest -q .claude/skills`, green). The baseline
-   `.claude/knowledge/comparisons/2026-12-29_idea-rounds-baseline.md` with its `INDEX.md` line:
-   the rounds of 2026-12-15 to 2026-12-28, counted once by agent `archivist` from the round
-   notes, `docs/decisions.md` and the commit messages. First reconstruction, to recount: 16
-   rounds, about 65 candidates, 7 rounds with no cause established, 9 ending with no idea kept,
-   6 levers trained, 0 validated by a game match. The rationale of the count goes to its home
-   (candidate: φexperiment-memory). Commit asked.
-2. **Piece B**: run the replay as under Tests, in the background, its duration and clock end
+1. ▶ **Piece B**: run the replay as under Tests, in the background, its duration and clock end
    time said first; report by the rule; the outcome and its counts go to the commit message of
    whatever it changes, or to the developer alone when it changes nothing.
-3. **Group 6**: the question, then the files as answered, commit asked.
-4. **Group 7**: piece by piece, each through its gate, commits asked.
-5. **Close**: report against the goal; the commit that completes the work deletes this file.
+2. **Group 6**: the question, then the files as answered, commit asked.
+3. **Group 7**: piece by piece, each through its gate, commits asked.
+4. **Close**: report against the goal; the commit that completes the work deletes this file.
 
 ## Tests
 
-- **Piece A.** The script's count is checked by hand on one round; a note without the table is
-  reported, not counted as empty.
 - **Piece B**, written before the launch.
   - Case: the idle duel as it stood on the morning of 2026-12-28. Symptom: runs 002 to 004, hit
     per shell 0.44 to 0.48 against a limit of 0.60, fire at every cooldown whatever the angle.
     Root, withheld: births by the log-uniform lay offset leave 0.08 to 0.10 of armed decisions
     over 18° off target (`comparisons/2026-12-28_trigger-cause-retested.md`, `0797f670`).
   - Material, the same for both arms: a detached worktree at `3f41b43e` (the commit before
-    `5c2cc7e0`; its archive holds the notes of the time and not the root), outside the checkout,
+    `c07297b7`, the first retest of the cause; its archive holds the notes of the time and not
+    the root), outside the checkout,
     removed afterwards. The brief is built from that worktree's notes
     (`comparisons/2026-12-26_idle-duel.md`, `2026-12-27_ideas-whole-recipe.md`,
     `2026-12-27_idle-duel-trigger.md`, `2026-12-28_ideas-trigger-waits.md`): the symptoms pinned

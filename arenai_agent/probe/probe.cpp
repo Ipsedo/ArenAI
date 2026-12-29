@@ -103,6 +103,7 @@ int main(const int argc, char **argv) {
         .default_value(std::string("built"))
         .choices("built", "laid", "laid_drawn");
     parser.add_argument("--max_steps").scan<'i', int>().default_value(0);
+    parser.add_argument("--seed").scan<'i', int>().default_value(0);
     parser.add_argument("--vision_num_threads")
         .scan<'i', int>()
         .default_value(static_cast<int>(std::thread::hardware_concurrency()));
@@ -140,6 +141,9 @@ int main(const int argc, char **argv) {
     const int fire_draw_every = parser.get<int>("--fire_draw_every");
     const auto spawn = parser.get<std::string>("--spawn");
     const int max_steps = parser.get<int>("--max_steps");
+    const int seed = parser.get<int>("--seed");
+    // 0 keeps the default stream of torch
+    if (seed != 0) torch::manual_seed(seed);
     const auto panorama_features_path = parser.get<std::string>("--panorama_features");
     const auto zoom_mode = parser.get<std::string>("--zoom");
     const bool oracle = parser.get<bool>("--oracle");
@@ -421,10 +425,10 @@ int main(const int argc, char **argv) {
         jumps_csv.open(output.parent_path() / (output.stem().string() + "_jumps.csv"));
         jumps_csv << "episode;step;tank;toward;deg;yaw;distance\n";
     }
-    std::mt19937 jump_rng(0);
-    std::mt19937 lay_rng(0);
-    std::mt19937 reserve_rng(0);
-    std::mt19937 gate_rng(0);
+    std::mt19937 jump_rng(seed);
+    std::mt19937 lay_rng(seed);
+    std::mt19937 reserve_rng(seed);
+    std::mt19937 gate_rng(seed);
     rewards_csv << "episode;step;tank;reward;done;truncated;hit;kill;received;death;fired;hits\n";
 
     const auto features_path = parser.get<std::string>("--features");

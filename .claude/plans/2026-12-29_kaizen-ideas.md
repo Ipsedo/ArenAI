@@ -25,10 +25,13 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
   developer's command only » of `.claude/philosophy/transmission-belt.md` and the lines of
   `rl-hypothesis/SKILL.md` that carry it stand; loosening them is dropped on purpose.
 - Group 7, the standing dashboard of training-signal shapes, three answers:
-  - form, « Le script l'affiche »: `analyze-run/scripts/analyze_run.py` prints each signal beside
-    its normal band, read at every run analysis;
-  - normal band, « Mesurée sur nos runs »: read on the runs the developer designates as
-    references; nothing is taken from the literature;
+  - form, « Le script l'affiche »: `analyze-run/scripts/analyze_run.py` prints it, read at every
+    run analysis;
+  - normal form, « Seulement le certain »: the script judges only the signals whose right value
+    is known without any run (the probability ratio at the first minibatch is 1, the mean
+    advantage is near 0); the others print without judgement, beside the runs the developer
+    names. No run is a reference, « y'a jamais eu d'entrainement concluant », and nothing is
+    taken from the literature;
   - signals added to the training CSV, the four families: update checks (probability ratio at
     the first minibatch of the first epoch, mean advantage, correlation of the value with the
     final reward at the last and the last-but-one step); entropy per action head; episodes
@@ -42,7 +45,8 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 
 ## Open
 
-- The reference runs of the dashboard's normal band: which ones, the developer designates.
+- The signals the dashboard script judges, each with its certain value: the list, to put to the
+  developer once the update checks are CSV columns.
 - **Group 7**, ideas that come from observation; the developer brought it in. Two pieces are
   left, nothing drafted, each decided by them:
   - a declared exploration mode without hypothesis: cheap looks, a note of salient facts,
@@ -73,21 +77,24 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 
 ## Steps left
 
-1. ▶ **Group 7, dashboard script**: the reference runs asked; `analyze_run.py` prints the band
-   per signal; `analyze-run/SKILL.md` (§ Numeric summary, the line « Regimes to recognise »)
-   reworked on it; `.venv/bin/python -m pytest -q .claude/skills` green; commit asked.
-2. **Group 7, signals added to the CSV**: one family per change, in the order update checks,
-   entropy per head, episodes, network health. Each: behaviour gate on the exact definitions,
-   skill `design-gate`, skill `final-check`, the column table of `analyze-run/SKILL.md`, the
-   dashboard script reading the new columns; commits asked.
-3. **Group 7, exploration mode**, then **the catalogue of failure modes**: each through its gate,
+1. ▶ **Group 7, update checks in the CSV**: probability ratio at the first minibatch of the first
+   epoch, mean advantage, correlation of the value with the final reward at the last and the
+   last-but-one step. Behaviour gate on the exact definitions, skill `design-gate`, skill
+   `final-check`, the column table of `analyze-run/SKILL.md`; commit asked.
+2. **Group 7, dashboard script**: the judged signals asked; `analyze_run.py` judges them against
+   their certain value and prints the others beside the named runs; `analyze-run/SKILL.md`
+   (§ Numeric summary, the line « Regimes to recognise ») reworked on it;
+   `.venv/bin/python -m pytest -q .claude/skills` green; commit asked.
+3. **Group 7, the other signals in the CSV**: one family per change, entropy per head, episodes,
+   network health, each as step 1; commits asked.
+4. **Group 7, exploration mode**, then **the catalogue of failure modes**: each through its gate,
    commits asked. The catalogue's rows (signature, cheap test, standard remedy) are not in this
    file.
-4. **Close**: report against the goal; the commit that completes the work deletes this file.
+5. **Close**: report against the goal; the commit that completes the work deletes this file.
 
 ## Tests
 
-- Dashboard script: on each reference run, every signal prints inside its band; on a run the
-  archive records as broken on one signal, that signal prints outside, the others inside.
+- Dashboard script: a synthetic CSV holding each judged signal at its certain value prints no
+  failure; one departing on a single signal prints that signal alone.
 - Each signal added to the CSV: its known answer at `save_0` or on a synthetic rollout, written
   in its behaviour gate before the code.

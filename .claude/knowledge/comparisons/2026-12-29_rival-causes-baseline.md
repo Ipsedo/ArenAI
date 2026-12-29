@@ -74,3 +74,40 @@ probability shuffled together 0 within spread at 5 saves; late pay at 5 s 0.047 
 - Lead 13: no untrained match, no trained save probed at 16 tanks with today's options, no standard match beyond 8.
 
 `ev=8c59bda3 on=reward,episode,curriculum,network,loss,probe,match`
+
+## Batch of four probes, rules written before the launch
+
+2026-12-29, 12:57–13:53, binaries of `787a5fe1`, GPU alone. 588 probed through run views (16 tanks; reserves 10 / 10
+added to `config.json` for the gradient probe). Standard error unless said; hit per shell = hits / shells fired.
+
+**One lead dropped (8), one present by its rule with its known answer failed (7, the shared budget), two undecided by
+the letter (3, 13). Three floors of the game instrument are new.**
+
+| probe | rule | figures | outcome |
+|---|---|---|---|
+| what the heads read (lead 8): participation ratio of the cell's output, 588 save_20 against 591 save_19, both worlds | not what blocks: 591 ≤ 1.5 × 588 in both; supports: ≥ 2 × | side 550 laid: 588 4.9 ± 0.1, 591 3.0 ± 0.1; side 350 built: 5.8 ± 0.1, 3.3 ± 0.1; first component follows the armed fire logit at 0.96–0.99 in all four | **not what blocks**: the run that keeps shells reads fewer dimensions (× 0.57–0.61) |
+| the gun's share of the policy change (lead 7): real update replayed, 16 steps, side 550, 7–8 rollouts per save | present: turret + canon ≥ 0.75 of the summed per-action KL at the last record, both saves; absent: < 0.50 | save_5 0.888 ± 0.008 (turret 0.45, canon 0.44), save_20 0.869 ± 0.009 (0.34, 0.53); drive 0.11 / 0.13, fire 0.001, zoom 0.001; 0.85–0.91 at every record | **present**, as a lead: known answer failed, summed KL 0.066 / 0.070 against the CSV's 0.027 / 0.020 (× 2.4 / × 3.5); the replay's sampled KL 0.051 / 0.022 |
+| untrained game match (lead 13): 588 save_0, 8 matches a side | dry at 10 s ≥ 0.90: 588 and 590 sit on the floor; ≤ 0.50: their 1.00 is learned | 0.58 ± 0.05 (side 500), 0.57 ± 0.04 (side 1000) | **undecided** by the letter; the floor is not 1.00 (6–9 se under 0.90): 588's 1.00 is 0.42 above the untrained level |
+| game density, mean play (lead 3): 588 save_5, 16 tanks, guns north | whole gap: ≤ 0.114 at side 500 and ≤ 0.015 at side 1000; elsewhere: ≥ 0.14 and ≥ 0.025 | side 500 0.120 ± 0.007 (match 0.087, 32 tanks 0.152); side 1000 0.0091 ± 0.0017 (match 0.008, 32 tanks 0.031) | **undecided**: side 1000 equals the match, side 500 misses the bound by 0.006 |
+| game density, births (lead 3): 588 save_20, 16 tanks, laid, side 1000 | present: refund < 1 shell and dry by 5 s ≥ 0.9; absent: refund ≥ 5 | refund 1.86 ± 0.09, emptied by 5 s 0.98; guns north 0.23 and 1.00 | **undecided**: refund between the bounds |
+
+Beside the rules:
+
+- Untrained in the game, sides 500 / 1000: armed gun under −5° on 0.65 ± 0.06 / 0.59 ± 0.09 of the armed time, median
+  elevation −13°; one-direction share of the turret 0.76 / 0.79 with a net turn of 0.5°/s; first target under 5° of the
+  gun 0.10 / 0.07 of the armed time; 9.5 / 9.3 shells fired per tank, matches run to the 300 s limit (14 of 16).
+- Hence: the low gun of early saves (580 save_11 0.74 / 0.64, 591 save_8 0.58 / 0.50, 575 save_11 0.65) is the
+  untrained level; the one-direction share cannot see a sweep (591 save_19's 0.78 / 0.72 is the untrained level), the
+  net turn does: 0.5°/s untrained, 5 (588 save_11, side 500), 61–71 (591 save_19).
+- 588 save_20 at 16 tanks: side 500 laid, refund 11.1 ± 0.3 and emptied by 5 s 0.59; side 500 north, 4.4 and 0.86; side
+  1000 north, first empty reserve 2.0 s (p90 2.4 s), hit per shell 0.011 ± 0.002. Sampled play, save_5 north: 0.097 ±
+  0.007 / 0.0025 ± 0.0005.
+- Known answers: untrained at 16 tanks, side 550, new seed, 0.038 hits per tank-episode (0.035 ± 0.006 archived); the
+  dimension reading 28.4 / 3.2 / 3.6 on the exports behind 28.3 / 3.3 / 3.5; net turn of 591 save_19 61–71°/s (52–70).
+- Timed slice, not a result: an arena reset costs 1.5 s per episode in the probe (32 tanks, laid), against the 8.5 s
+  per episode of lead 14, read on 591's training.
+- Left out before the launch: a hold of 20–80 s (every outcome gave the same next action); the turn's pay by credit
+  rule (measured at noise level on 588 save_5, `save_5_turret_signal_apart.md`); 32 matches on saves 5 and 11
+  (predicted effect 0.75 se).
+
+`ev=787a5fe1 on=reward,episode,curriculum,network,loss,probe,match`

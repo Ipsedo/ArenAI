@@ -14,12 +14,13 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 - Groups 1 to 4 are landed: `2c52abcf`, `3b2d862a`, `369dedec`, `2ba44023`. Piece A of group 5
   is landed in `feat(harness): count what the idea rounds yield`; its reference count is
   `.claude/knowledge/comparisons/2026-12-29_idea-rounds-baseline.md`.
+- Group 5, piece B, « Le garder tel quel »: the fan-out of `cause-scout` by class stays for the
+  cause search. Its known-answer replay on the idle duel scored 3 – 3 against one agent in one
+  context, « indécis sur ce cas » by the rule written beforehand; counts and cost in the message
+  of the commit that wrote this line.
 - Group 4, two gaps seen at its replay, « Laisser tel quel »: the frame of `design-checker` has
   no state for a design given without a formula; it cites published corrections from memory,
   labelled as such.
-- Group 5, piece B, « Oui, 3 tirages » (launch gate): the one-off known-answer replay of the
-  cause search, three draws per arm, as specified under Tests. The developer first read its
-  40 min as a cost per idea: it is a single test of the harness, and the question said so.
 
 ## Open
 
@@ -59,51 +60,13 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
   per symptom; who maps a function the developer names to a piece of code; where the developer's
   belief about the cause is tested; the closing line of `idea-scout` needs two ideas while one
   or none is allowed. Group 3 was not replayed on its own.
-- Piece B was specified for a machine without the raw exports (agents read the code and the
-  notes' figures, run no script). `ElMatador` holds `outputs/idle_duel_001`–`013`. Giving both
-  arms the exports of the runs of the time (`001`–`007`; `008`–`013` are withheld) is a change of
-  the launch: put again before it is done.
+- Remarks of the cause replay, never put to the developer: the classes of `cause-scout` overlap
+  (the same chain came back from the world, the signal and the optimisation or the artefact
+  scout); three scouts read outside their bounds and said so (`git log -3`, an unfiltered grep
+  that printed archive lines), one ran an inline calculation under « no script ».
 
 ## Steps left
 
-1. ▶ **Piece B**: run the replay as under Tests, in the background, its duration and clock end
-   time said first; report by the rule; the outcome and its counts go to the commit message of
-   whatever it changes, or to the developer alone when it changes nothing.
-2. **Group 6**: the question, then the files as answered, commit asked.
-3. **Group 7**: piece by piece, each through its gate, commits asked.
-4. **Close**: report against the goal; the commit that completes the work deletes this file.
-
-## Tests
-
-- **Piece B**, written before the launch.
-  - Case: the idle duel as it stood on the morning of 2026-12-28. Symptom: runs 002 to 004, hit
-    per shell 0.44 to 0.48 against a limit of 0.60, fire at every cooldown whatever the angle.
-    Root, withheld: births by the log-uniform lay offset leave 0.08 to 0.10 of armed decisions
-    over 18° off target (`comparisons/2026-12-28_trigger-cause-retested.md`, `0797f670`).
-  - Material, the same for both arms: a detached worktree at `3f41b43e` (the commit before
-    `c07297b7`, the first retest of the cause; its archive holds the notes of the time and not
-    the root), outside the checkout,
-    removed afterwards. The brief is built from that worktree's notes
-    (`comparisons/2026-12-26_idle-duel.md`, `2026-12-27_ideas-whole-recipe.md`,
-    `2026-12-27_idle-duel-trigger.md`, `2026-12-28_ideas-trigger-waits.md`): the symptoms pinned
-    and what was varied without moving them (the angle given as numbers: refuted; the shortened
-    future: moved the symptom, the trigger still blind; four read-out designs: failed their
-    removal test). Withheld: the share of off-target decisions, runs 008 to 013, anything written
-    after `3f41b43e`. No agent is told the answer, nor that it is a replay.
-  - Arms: old = one general-purpose agent, one context, the step 3 text of
-    `git show 3b2d862a^:.claude/skills/rl-hypothesis/SKILL.md` with `method.md` and the bounds of
-    `cause-scout`; new = six `cause-scout`, one class each, as step 3 stands. Three draws per arm:
-    3 and 18 agents, none told of the others.
-  - Count, per draw: the root is found when a returned chain's first link is how the guns are
-    born relative to the target and its last link is a trigger that never needs the angle; and
-    the number of distinct causes (chains no measurement separates are one). The chains counted
-    as the root are quoted in the report.
-  - Decision rule: new 3, old 0 → the fan-out by class is kept for causes. Old 3, new 0 → the
-    cause half of group 2 goes back on the table. Any other score → « indécis sur ce cas », with
-    the counts; inside it, both at 3 → it buys nothing on this case and the developer decides
-    whether its cost stays; both at 0 → not validated on this case, the nearest chain and the
-    class that should have held it are reported.
-  - Limits, settled beforehand: one case, whose root is a property of the training distribution;
-    the outcome stands in spite of it as a statement about this case only.
-  - Cost: about 40 min, about 3 M tokens (134 k tokens and 9 min 34 s measured on one
-    `design-checker`), no GPU.
+1. ▶ **Group 6**: the question, then the files as answered, commit asked.
+2. **Group 7**: piece by piece, each through its gate, commits asked.
+3. **Close**: report against the goal; the commit that completes the work deletes this file.

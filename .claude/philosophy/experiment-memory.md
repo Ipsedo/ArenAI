@@ -37,6 +37,10 @@ The last line is what keeps a negative result honest. Evidence is about the syst
 
 Because the sub-agent's context dies with it (φcontext-economics), the session receives the answer to its question and none of the neighbouring dead leads.
 
+## The yield of ideation is an event too
+
+An idea round is an experiment as a run is: its candidates, where each one stopped, and what became of the one picked are events. Closed on one table per round, they make the yield of ideation a count a script reads from the archive: rounds → candidates → standing → picked → trained → validated by a game match. A change to how ideas are produced is judged on that count (φkaizen), as a run is judged on a match and not on its training curves (φstrong-inference). The script returns numbers per viewpoint, so the session loads neither the rounds nor their dead candidates (φattractors).
+
 ## Related
 
 - Why a negative result is a result, and what a confound is: φstrong-inference.

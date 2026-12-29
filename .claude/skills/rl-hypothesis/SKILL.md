@@ -124,6 +124,13 @@ A redesign round:
    the condition of the brief it lifts, what the archivist found and its removal test (failing
    cells, passed, or not run). The developer picks, and says it in their own words: that
    statement is the remedy to test.
+8. **Record**: the round's note (`comparisons/<date>_ideas-<piece>.md`) closes on one table,
+   one row per candidate:
+   | viewpoint | mechanism | stopped at | picked | run | game |
+   `stopped at`: the flaw, the refusal, the archive, the removal test, or « standing »; `run`
+   and `game` are filled when they come, `game` with « validated » or « rejected ».
+   `scripts/idea_rounds.py` counts the notes: rounds → candidates → standing → picked → trained
+   → validated by a game match, per viewpoint.
 
 ## After the answer
 

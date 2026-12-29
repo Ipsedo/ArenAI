@@ -21,16 +21,12 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 - Group 4, two gaps seen at its replay, « Laisser tel quel »: the frame of `design-checker` has
   no state for a design given without a formula; it cites published corrections from memory,
   labelled as such.
+- Group 6, « Garder la règle »: the posture « Belt, not gear » of `CLAUDE.md`, the row « on the
+  developer's command only » of `.claude/philosophy/transmission-belt.md` and the lines of
+  `rl-hypothesis/SKILL.md` that carry it stand; loosening them is dropped on purpose.
 
 ## Open
 
-- **Group 6**, the posture « the developer holds the concept; Claude carries it »: keep or
-  loosen, one question of its own, neither assumed. It sits in `CLAUDE.md` (« Belt, not gear »),
-  `.claude/philosophy/transmission-belt.md` (§ Why solution ideas come from the developer, and
-  the row « on the developer's command only »), `rl-hypothesis/SKILL.md` (last doctrine line,
-  opening of § Testing a remedy). The research of 2026-12-28 counts it among three structural
-  causes of weak ideation, and says none of the mechanisms landed needs it loosened. The question
-  carries what each answer changes in those files.
 - **Group 7**, ideas that come from observation; the developer brought it in, nothing is
   drafted. Three pieces, each decided by them:
   - a standing dashboard of healthy training-signal shapes. It adds training metrics (behaviour
@@ -54,7 +50,8 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 
   The research report (§ 3, § 6 rows 7 to 9, Annex A, sources per row) is on the machine
   `the-voyager`, outside the repo:
-  `~/.claude/projects/-home-samuel-CLionProjects-ArenAI/research/harness-ideation-2026-12-28/report.md`.
+  `~/.claude/projects/-home-samuel-CLionProjects-ArenAI/research/harness-ideation-2026-12-28/report.md`;
+  `ElMatador` does not hold it.
 - Remarks of the earlier replays, never put to the developer: « whole as the code holds it »
   reads two ways (the scope of the piece, or the piece handed as coded); how many archivist calls
   per symptom; who maps a function the developer names to a piece of code; where the developer's
@@ -67,6 +64,5 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 
 ## Steps left
 
-1. ▶ **Group 6**: the question, then the files as answered, commit asked.
-2. **Group 7**: piece by piece, each through its gate, commits asked.
-3. **Close**: report against the goal; the commit that completes the work deletes this file.
+1. ▶ **Group 7**: piece by piece, each through its gate, commits asked.
+2. **Close**: report against the goal; the commit that completes the work deletes this file.

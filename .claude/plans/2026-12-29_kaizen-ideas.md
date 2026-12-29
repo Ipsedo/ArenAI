@@ -28,45 +28,33 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
   - form, « Le script l'affiche »: `analyze-run/scripts/analyze_run.py` prints it, read at every
     run analysis;
   - normal form, « Seulement le certain »: the script judges only the signals whose right value
-    is known without any run (the probability ratio at the first minibatch is 1, the mean
-    advantage is near 0); the others print without judgement, beside the runs the developer
+    is known without any run; the others print without judgement, beside the runs the developer
     names. No run is a reference, « y'a jamais eu d'entrainement concluant », and nothing is
     taken from the literature;
-  - signals added to the training CSV, the four families: update checks (probability ratio at
-    the first minibatch of the first epoch, mean advantage, correlation of the value with the
-    final reward at the last and the last-but-one step); entropy per action head; episodes
-    (min / max return and length, resets per time step); network health (pre-activation norm,
-    feature rank, dead units). The answer validates the principle: each family is a code change
-    of its own, its definitions through the behaviour gate and skill `design-gate`.
+  - signals added to the training CSV, the four families: update checks; entropy per action
+    head; episodes (min / max return and length, resets per time step); network health
+    (pre-activation norm, feature rank, dead units). The answer validates the principle: each
+    family is a code change of its own, its definitions through the behaviour gate and skill
+    `design-gate`.
 
   Of the research's list the training already writes `kl`, `ev` and, through the probe, the
   value trace (`value`); entropy as means only (`Hc`, `Hd`), the ratio as `clip` only, the
   episode as mean durations only (`ep`, `s`).
-- Group 7, first update check, « Deux colonnes »: the gap to 1 of the probability ratio at the
-  first minibatch of the first actor epoch, before any optimizer step, as two CSV columns of
-  `ppo_liquid`: one over the rows outside each rollout's first chunk, certain value 0, judged
-  by the script; one over the first chunk's rows, printed without judgement. The ratio is not 1
-  by construction on that chunk: the last decision acted stays pending at an update and opens
-  the next rollout (`train.cpp`, `LiquidPpoRolloutBuffer::nb_complete_steps`), so row 0 was
-  acted by the weights of before the previous update, and the chunk's other rows are
-  recomputed from a liquid state the update derives again from row 0
-  (`LiquidActor::act_sequence`). The archive holds neither a note nor a measurement of it; the
-  CSV prints six decimals.
+- Group 7, update checks: the family is closed. Its columns are CSV-only columns of
+  `ppo_liquid`, defined in the column table of `analyze-run/SKILL.md`:
+  - `ratio_gap`, certain value 0: the one signal of the CSV the script can judge;
+  - `ratio_gap_open` and `adv_mean`, no certain value: printed without judgement;
+  - the value against the final reward, « Abandonner ce contrôle »: dropped on purpose. A
+    tank's final reward is not a function of its last state (the death lands during the
+    decision), so the correlation does not tend to 1 under a perfect critic, and `ev` already
+    follows the targets on every decision.
 
 ## Open
 
-- The signals the dashboard script judges, each with its certain value: the list, to put to the
-  developer once the update checks are CSV columns.
-- Second update check, the mean advantage. The advantages the trainer holds are normalised,
-  mean 0 by construction (`ppo_objective.cpp`, `normalized`); the raw ones exist only inside
-  `value_targets`, shared by the three trainers, three probes and a test (skill `design-gate`).
-  Their mean is the critic's mean bias and has no certain value. To put: the raw mean printed
-  without judgement, or the check dropped.
-- Third update check, the value against the final reward. No value is collected at act time:
-  the critic passes over the rollout at update time, before its steps. Its target equals the
-  final scaled reward only at a cut end (a death, every tank dry); a time limit is
-  bootstrapped; the only terminal term is the death penalty. How many tanks end per rollout is
-  not established. To put: its definition and its pooling over a window, or the check dropped.
+- The dashboard script's judgement of `ratio_gap`: the tolerance around 0. The float noise of
+  the real network is not established; the unit test of the column holds under 1e-4 on a
+  16-neuron network, and the CSV prints six decimals.
+- The runs the script prints the unjudged signals beside: how the developer names them.
 - **Group 7**, ideas that come from observation; the developer brought it in. Two pieces are
   left, nothing drafted, each decided by them:
   - a declared exploration mode without hypothesis: cheap looks, a note of salient facts,
@@ -97,28 +85,23 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 
 ## Steps left
 
-1. ▶ **Group 7, update checks in the CSV**. The first as decided: it stays private to
-   `LiquidPpoTrainer` (`run_actor_epochs`, `accumulate_actor_gradients`, `backward_actor`);
-   `tests_liquid_ppo.cpp` counts the trainer's metrics; skill `final-check`; the column table of
-   `analyze-run/SKILL.md`; commit asked. The second and the third: their questions first, then
-   skill `design-gate` where a shared function changes.
-2. **Group 7, dashboard script**: the judged signals asked; `analyze_run.py` judges them against
-   their certain value and prints the others beside the named runs; `analyze-run/SKILL.md`
-   (§ Numeric summary, the line « Regimes to recognise ») reworked on it;
+1. ▶ **Group 7, dashboard script**: the two open pieces asked; `analyze_run.py` judges
+   `ratio_gap` against 0 and prints the other signals beside the named runs;
+   `analyze-run/SKILL.md` (§ Numeric summary, the line « Regimes to recognise ») reworked on it;
    `.venv/bin/python -m pytest -q .claude/skills` green; commit asked.
-3. **Group 7, the other signals in the CSV**: one family per change, entropy per head, episodes,
-   network health, each as step 1; commits asked.
-4. **Group 7, exploration mode**, then **the catalogue of failure modes**: each through its gate,
+2. **Group 7, the other signals in the CSV**: one family per change, entropy per head, episodes,
+   network health. Each: its definition, its window and its known answer in the question of its
+   behaviour gate, skill `design-gate` where a shared function changes, a unit test in
+   `tests_liquid_ppo_training.cpp`, skill `final-check`, its row in the column table of
+   `analyze-run/SKILL.md`, commit asked.
+3. **Group 7, exploration mode**, then **the catalogue of failure modes**: each through its gate,
    commits asked. The catalogue's rows (signature, cheap test, standard remedy) are not in this
    file.
-5. **Close**: report against the goal; the commit that completes the work deletes this file.
+4. **Close**: report against the goal; the commit that completes the work deletes this file.
 
 ## Tests
 
 - Dashboard script: a synthetic CSV holding each judged signal at its certain value prints no
   failure; one departing on a single signal prints that signal alone.
-- First update check, in a unit test: a rollout that no update precedes gives both columns
-  under 1e-4; stored log-probabilities shifted by a known amount on the rows outside the first
-  chunk give that amount in their column and leave the other unchanged.
-- Each other signal added to the CSV: its known answer at `save_0` or on a synthetic rollout,
-  written in its behaviour gate before the code.
+- Each signal added to the CSV: its known answer on a synthetic rollout, written in its
+  behaviour gate before the code.

@@ -21,9 +21,12 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 - Group 4, two gaps seen at its replay, « Laisser tel quel »: the frame of `design-checker` has
   no state for a design given without a formula; it cites published corrections from memory,
   labelled as such.
-- Group 6, « Garder la règle »: the posture « Belt, not gear » of `CLAUDE.md`, the row « on the
-  developer's command only » of `.claude/philosophy/transmission-belt.md` and the lines of
-  `rl-hypothesis/SKILL.md` that carry it stand; loosening them is dropped on purpose.
+- Group 6, « on fait sauter le verrou 1 »: an idea Claude comes to while working is said to the
+  developer, then dug by agent `idea-digger` outside the session, « À mon oui ». Landed in the
+  posture « Belt, not gear » of `CLAUDE.md`, `rl-hypothesis/SKILL.md`, `.claude/agents/idea-digger.md`
+  and `.claude/philosophy/transmission-belt.md`. The redesign round stays on the developer's
+  command, and a request for ideas with no cause established still gets rival causes: the
+  developer named the first lock only.
 - Group 7, the standing dashboard of training-signal shapes, three answers:
   - form, « Le script l'affiche »: `analyze-run/scripts/analyze_run.py` prints it, read at every
     run analysis;
@@ -51,10 +54,22 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 
 ## Open
 
-- The dashboard script's judgement of `ratio_gap`: the tolerance around 0. The float noise of
-  the real network is not established; the unit test of the column holds under 1e-4 on a
-  16-neuron network, and the CSV prints six decimals.
-- The runs the script prints the unjudged signals beside: how the developer names them.
+- **Group 7 as a whole**, put in doubt by the developer: « tu me perds depuis 3-4 sessions je pige
+  plus rien depuis l'étape 4 ou 5 du kaizen ». Every decision of groups 5 and 7 above was
+  answered in those sessions; every step left rests on it. To settle first: group 7 explained
+  again from its start, or stopped there and the kaizen closed.
+- The dashboard script, asked in that same dialog and not applied: the tolerance of `ratio_gap`,
+  « 1e-4, provisoire », the unit test's bound, asked again at the first training that writes
+  the column; the runs printed beside, « Dans la commande », an option `--beside` without
+  default. Left unanswered: whether « Seulement le certain » reaches the eight thresholds
+  `arenai_run.signals()` already judges (`ev` < 0.2, `skip` > 0.1, `kl` > `target_kl`, `Hc` < 0,
+  an `alpha_*` off its floor, `fire` < 0.05, `hit` and `kill` under 70 % of their peak, `D` stuck).
+- The line of `CLAUDE.md` § Context that asks the archivist « when a lead is about to be
+  proposed » stands beside « said at once » of the posture: for an idea of Claude's the archive
+  is asked by `idea-digger`. Not put to the developer.
+- The float noise of `ratio_gap` on the real network is not established: no run of `outputs/`
+  holds the column; the unit test holds under 1e-4 on a 16-neuron network, and the CSV prints
+  six decimals.
 - **Group 7**, ideas that come from observation; the developer brought it in. Two pieces are
   left, nothing drafted, each decided by them:
   - a declared exploration mode without hypothesis: cheap looks, a note of salient facts,
@@ -85,7 +100,7 @@ the harness files are rewritten accordingly, their rationale consistent, each ch
 
 ## Steps left
 
-1. ▶ **Group 7, dashboard script**: the two open pieces asked; `analyze_run.py` judges
+1. ▶ **Group 7, dashboard script**, once the doubt on group 7 is settled: `analyze_run.py` judges
    `ratio_gap` against 0 and prints the other signals beside the named runs;
    `analyze-run/SKILL.md` (§ Numeric summary, the line « Regimes to recognise ») reworked on it;
    `.venv/bin/python -m pytest -q .claude/skills` green; commit asked.

@@ -35,4 +35,23 @@ protected:
     make_state(const LiquidPpoTrainingTestConfig &cfg, int nb_tanks);
 };
 
+// one actor minibatch holds the whole rollout: the first one sees every row
+class LiquidPpoRatioGapTest : public LiquidPpoTrainingTest {
+protected:
+    static constexpr int NB_TANKS = 2;
+    static constexpr LiquidPpoTrainingTestConfig CONFIG{
+        .nb_sensors = 3,
+        .nb_continuous_actions = 2,
+        .nb_discrete_actions = 2};
+
+    void SetUp() override;
+
+    // last value added to a CSV-only metric of the trainer
+    float csv_only_metric(const std::string &name) const;
+
+    std::shared_ptr<arenai::agent::LiquidActor> actor;
+    std::shared_ptr<arenai::agent::LiquidPpoRolloutBuffer> rollout_buffer;
+    std::shared_ptr<arenai::agent::LiquidPpoTrainer> trainer;
+};
+
 #endif//ARENAI_TESTS_LIQUID_PPO_TRAINING_H

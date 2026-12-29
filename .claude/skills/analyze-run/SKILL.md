@@ -93,6 +93,7 @@ unknown or suspicious column, its definition at the effective commit. **Game she
 | `Hd` | discrete entropy; fire masked outside armed states ⟹ ≈ H(zoom) |
 | `clip`, `kl`, `skip` | clipped fraction, KL per rollout, fraction of minibatches skipped by `target_kl` |
 | `alpha_*` | entropy temperature per action dimension (CSV only) |
+| `ratio_gap`, `ratio_gap_open` | `ppo_liquid`, CSV only: mean $\lvert \rho - 1 \rvert$ over the first actor minibatch of the last update, before any optimizer step ($\rho$ = probability ratio of the policy to the one that acted). `ratio_gap`: rows outside the rollout's first chunk, 0 by construction. `ratio_gap_open`: rows of that chunk, not 0 by construction (its first row was acted before the previous update) |
 
 ## Cross-reading
 

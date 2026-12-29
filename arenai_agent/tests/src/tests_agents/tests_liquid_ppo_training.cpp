@@ -1,4 +1,8 @@
+#include <cmath>
 #include <filesystem>
+
+#include <distributions/bernoulli.h>
+#include <distributions/gaussian_tanh.h>
 
 #include <arenai_agent_tests/tests_agents/tests_liquid_ppo_training.h>
 #include <arenai_agent_tests/tests_utils/saved_parameter.h>
@@ -320,4 +324,97 @@ TEST_F(LiquidPpoTrainingTest, EachNetworkTrainsItsOwnPanoramaEncoder) {
     ASSERT_FALSE(torch::equal(actor_before, actor_after)) << "the policy loss trains the actor's";
     ASSERT_FALSE(torch::equal(critic_before, critic_after)) << "the value loss trains the critic's";
     ASSERT_FALSE(torch::equal(actor_after, critic_after)) << "two instances, not one shared";
+}
+
+void LiquidPpoRatioGapTest::SetUp() {
+    const std::vector<std::tuple<int, int>> vision_channels{{3, 4}};
+    const std::vector group_norm_nums{2};
+    const std::vector<std::tuple<int, int>> panorama_channels{{3, 4}};
+    const std::vector panorama_group_norm_nums{2};
+    constexpr int panorama_output_channels = 2;
+    constexpr int nb_rollout_rows = ROLLOUT_SIZE * NB_TANKS;
+
+    actor = std::make_shared<LiquidActor>(
+        CONFIG.nb_sensors, CONFIG.nb_continuous_actions, CONFIG.nb_discrete_actions, 8,
+        vision_channels, group_norm_nums, panorama_channels, panorama_group_norm_nums,
+        panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f,
+        std::vector(CONFIG.nb_discrete_actions, 0.2f));
+    rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
+    // target_kl = 0 : early stop disabled
+    trainer = std::make_shared<LiquidPpoTrainer>(
+        actor, rollout_buffer, CONFIG.nb_continuous_actions, CONFIG.nb_discrete_actions,
+        CONFIG.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
+        panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
+        device, 10, 0.99f, CreditLambdas{.advantage = 0.95f, .critic = 0.95f}, 0.2f, 0.f, 1.f,
+        0.001f, 3e-4f, std::vector(CONFIG.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
+        nb_rollout_rows, nb_rollout_rows, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
+}
+
+float LiquidPpoRatioGapTest::csv_only_metric(const std::string &name) const {
+    for (const auto &metric: trainer->get_csv_only_metrics())
+        if (metric->get_name() == name) return metric->last_value();
+    throw std::runtime_error("no CSV-only metric named " + name);
+}
+
+TEST_F(LiquidPpoRatioGapTest, NoGapOnRolloutNoUpdatePrecedes) {
+    const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
+    const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
+    const auto agent =
+        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
+
+    // the trainer triggers once, on the last step
+    for (int t = 0; t < ROLLOUT_SIZE + 1; t++) {
+        agent->act(make_state(CONFIG, NB_TANKS), true);
+        collector->on_transition(
+            torch::randn({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}), torch::zeros({NB_TANKS, 1}));
+        trainer->step();
+    }
+
+    ASSERT_LT(csv_only_metric("ratio_gap"), 1e-4f);
+    ASSERT_LT(csv_only_metric("ratio_gap_open"), 1e-4f);
+}
+
+TEST_F(LiquidPpoRatioGapTest, LogProbsShiftedOutsideFirstChunkShowInTheirColumnOnly) {
+    constexpr float shift = 0.1f;
+
+    {
+        torch::NoGradGuard no_grad;
+
+        auto x = actor->initial_state(NB_TANKS);
+        for (int t = 0; t < ROLLOUT_SIZE + 1; t++) {
+            const auto state = make_state(CONFIG, NB_TANKS);
+            const auto out =
+                actor->act(state.get_vision(), state.get_panorama(), state.get_state(), x);
+
+            const auto [continuous_action, continuous_pre_tanh] =
+                gaussian_tanh_sample(out.mu, out.sigma);
+            const auto discrete_action = bernoulli_sample(out.discrete);
+            const auto discrete_log_prob = (bernoulli_log_proba(discrete_action, out.discrete)
+                                            * state.get_discrete_action_mask(out.discrete.size(-1)))
+                                               .sum(-1, true);
+
+            rollout_buffer->add(
+                {.state = state,
+                 .action =
+                     {.continuous_action = continuous_action, .discrete_action = discrete_action},
+                 .continuous_pre_tanh = continuous_pre_tanh,
+                 .continuous_log_prob =
+                     gaussian_tanh_log_pdf(continuous_pre_tanh, out.mu, out.sigma),
+                 .discrete_log_prob =
+                     t < CHUNK_SIZE ? discrete_log_prob : discrete_log_prob + shift,
+                 .reward = torch::randn({NB_TANKS, 1}),
+                 .done = torch::zeros({NB_TANKS, 1}),
+                 .truncated = torch::zeros({NB_TANKS, 1}),
+                 .actor_hidden = x,
+                 .episode_start = t == 0});
+
+            x = out.next_x;
+        }
+    }
+
+    trainer->step();
+
+    // stored log-probabilities raised by the shift: ratio = exp(-shift) on those rows
+    ASSERT_NEAR(csv_only_metric("ratio_gap"), 1.f - std::exp(-shift), 1e-4f);
+    ASSERT_LT(csv_only_metric("ratio_gap_open"), 1e-4f);
 }

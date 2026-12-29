@@ -6,6 +6,7 @@
 
 #include "../../distributions/bernoulli.h"
 #include "../../distributions/gaussian_tanh.h"
+#include "../../metrics/last_metric.h"
 #include "../../metrics/mean_metric.h"
 #include "../../networks/constants.h"
 #include "../../networks_utils/print_module.h"
@@ -31,6 +32,14 @@ namespace arenai::agent {
             dump_module_tree(module, oss, 0, name);
             std::ofstream file(output_folder / (name + "_repr.txt"));
             file << oss.str();
+        }
+
+        // adds the mean of the selected rows; a selection without a row adds nothing
+        void add_selected_mean(
+            const std::shared_ptr<AbstractMetric> &metric, const torch::Tensor &values,
+            const torch::Tensor &selection) {
+            const auto selected = values.masked_select(selection);
+            if (selected.numel() > 0) metric->add(selected.mean().item<float>());
         }
 
     }// namespace
@@ -75,6 +84,8 @@ namespace arenai::agent {
           clip_fraction_metric(std::make_shared<MeanMetric>("clip", metric_window_size)),
           kl_metric(std::make_shared<MeanMetric>("kl", metric_window_size, 2, true)),
           skip_fraction_metric(std::make_shared<MeanMetric>("skip", metric_window_size)),
+          ratio_gap_metric(std::make_shared<LastMetric>("ratio_gap", 2, true)),
+          opening_ratio_gap_metric(std::make_shared<LastMetric>("ratio_gap_open", 2, true)),
           gamma(gamma), credit_lambdas(credit_lambdas), clip_epsilon(clip_epsilon),
           target_kl(target_kl), grad_norm_max(grad_norm_max), actor_epochs(actor_epochs),
           critic_epochs(critic_epochs), rollout_size(rollout_size),
@@ -114,7 +125,8 @@ namespace arenai::agent {
             .valids = chunked(valids),
             .actor_hiddens = chunked(actor_hiddens),
             .critic_hiddens = chunked(critic_hiddens),
-            .episode_starts = chunked(episode_starts)};
+            .episode_starts = chunked(episode_starts),
+            .rollout_openings = chunked(rollout_openings)};
     }
 
     LiquidPpoTrainer::ChunkIndex::ChunkIndex(
@@ -202,7 +214,10 @@ namespace arenai::agent {
             .actor_hiddens = flat(rollout.actor_hiddens),
             .critic_hiddens = flat(critic_pass.critic_hiddens),
             .episode_starts =
-                flat(rollout.episode_starts.unsqueeze(1).expand({-1, rollout.rewards.size(1)}))};
+                flat(rollout.episode_starts.unsqueeze(1).expand({-1, rollout.rewards.size(1)})),
+            .rollout_openings = flat((torch::arange(rollout.rewards.size(0)) < chunk_size)
+                                         .unsqueeze(1)
+                                         .expand({-1, rollout.rewards.size(1)}))};
     }
 
     LiquidSigmaGradients LiquidPpoTrainer::sigma_gradients() {
@@ -348,7 +363,7 @@ namespace arenai::agent {
             for (const auto &blocks: shuffled_batches(
                      chunks.valid_units, chunks.units_per_batch(actor_batch_size),
                      chunks.units_per_batch(actor_gpu_batch_size))) {
-                const auto sampled_kl = accumulate_actor_gradients(rows, chunks, blocks);
+                const auto sampled_kl = accumulate_actor_gradients(rows, chunks, blocks).kl;
 
                 torch::nn::utils::clip_grad_norm_(actor->parameters(), grad_norm_max);
                 actor_optim->step();
@@ -399,6 +414,7 @@ namespace arenai::agent {
 
     void LiquidPpoTrainer::run_actor_epochs(const FlatRows &rows, const ChunkIndex &chunks) const {
         KlStop kl_stop(target_kl);
+        bool policy_moved = false;
 
         for (int e = 0; e < actor_epochs; e++) {
             const auto batches = shuffled_batches(
@@ -409,8 +425,15 @@ namespace arenai::agent {
             for (const auto &blocks: batches) {
                 if (kl_stop.stopped()) break;
 
-                const auto kl = accumulate_actor_gradients(rows, chunks, blocks);
+                const auto [kl, ratio_gap, rollout_openings] =
+                    accumulate_actor_gradients(rows, chunks, blocks);
                 kl_metric->add(kl);
+
+                // the policy that acted is still the one evaluated: its ratio is 1
+                if (!policy_moved) {
+                    add_selected_mean(ratio_gap_metric, ratio_gap, rollout_openings.logical_not());
+                    add_selected_mean(opening_ratio_gap_metric, ratio_gap, rollout_openings);
+                }
 
                 if (kl_stop.stop_exceeded(kl)) break;
 
@@ -418,13 +441,14 @@ namespace arenai::agent {
                 actor_optim->step();
                 alphas->step();
                 kl_stop.on_step();
+                policy_moved = true;
             }
         }
 
         skip_fraction_metric->add(kl_stop.skip_fraction());
     }
 
-    float LiquidPpoTrainer::accumulate_actor_gradients(
+    LiquidPpoTrainer::ActorBatch LiquidPpoTrainer::accumulate_actor_gradients(
         const FlatRows &rows, const ChunkIndex &chunks,
         const std::vector<torch::Tensor> &blocks) const {
         actor_optim->zero_grad();
@@ -432,14 +456,20 @@ namespace arenai::agent {
 
         const auto batch_rows = chunks.batch_live_rows(blocks);
 
-        std::vector<torch::Tensor> row_kls;
+        std::vector<torch::Tensor> row_kls, ratio_gaps, rollout_openings;
         for (const auto &units: blocks) {
             const auto unit_rows = chunks.rows(units);
-            row_kls.push_back(backward_actor(
-                rows.select_chunks(unit_rows, chunk_size), chunks.live_rows(units) / batch_rows));
+            const auto block = backward_actor(
+                rows.select_chunks(unit_rows, chunk_size), chunks.live_rows(units) / batch_rows);
+            row_kls.push_back(block.kl);
+            ratio_gaps.push_back(block.ratio_gap);
+            rollout_openings.push_back(block.rollout_openings);
         }
 
-        return trimmed_kl(row_kls);
+        return {
+            .kl = trimmed_kl(row_kls),
+            .ratio_gap = torch::cat(ratio_gaps),
+            .rollout_openings = torch::cat(rollout_openings)};
     }
 
     void LiquidPpoTrainer::run_critic_epochs(const FlatRows &rows, const ChunkIndex &chunks) const {
@@ -513,7 +543,7 @@ namespace arenai::agent {
             .discrete_bonus = alphas->discrete().detach() * discrete_entropy};
     }
 
-    torch::Tensor
+    LiquidPpoTrainer::ActorRows
     LiquidPpoTrainer::backward_actor(const FlatRows &block, const float batch_fraction) const {
         const auto terms = actor_terms(block);
 
@@ -535,10 +565,15 @@ namespace arenai::agent {
             (terms.discrete_entropy.sum() / terms.discrete_mask.sum().clamp_min(1.f))
                 .item<float>());
 
+        const auto ratio_gap = (terms.ratio - 1.f).abs().detach().flatten();
         clip_fraction_metric->add(
-            ((terms.ratio - 1.f).abs() > clip_epsilon).to(torch::kFloat).mean().item<float>());
+            (ratio_gap > clip_epsilon).to(torch::kFloat).mean().item<float>());
 
-        return terms.kl;
+        return {
+            .kl = terms.kl,
+            .ratio_gap = ratio_gap,
+            .rollout_openings =
+                block.rollout_openings.flatten(0, 1).index_select(0, terms.valid_idx)};
     }
 
     LiquidPpoTrainer::CriticBlock
@@ -650,7 +685,10 @@ namespace arenai::agent {
     }
 
     std::vector<std::shared_ptr<AbstractMetric>> LiquidPpoTrainer::get_csv_only_metrics() {
-        return alphas->get_metrics();
+        auto metrics = alphas->get_metrics();
+        metrics.push_back(ratio_gap_metric);
+        metrics.push_back(opening_ratio_gap_metric);
+        return metrics;
     }
 
     void LiquidPpoTrainer::save(const std::filesystem::path &output_folder) {

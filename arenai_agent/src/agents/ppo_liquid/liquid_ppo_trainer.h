@@ -126,6 +126,11 @@ namespace arenai::agent {
         // share of the planned actor steps the KL threshold cut, once per rollout
         std::shared_ptr<AbstractMetric> skip_fraction_metric;
 
+        // mean |ratio - 1| of the first actor minibatch, before any optimizer step, once per
+        // rollout: over the rows outside the rollout's first chunk, then over the rows inside it
+        std::shared_ptr<AbstractMetric> ratio_gap_metric;
+        std::shared_ptr<AbstractMetric> opening_ratio_gap_metric;
+
         float gamma;
         CreditLambdas credit_lambdas;
         float clip_epsilon;
@@ -161,6 +166,8 @@ namespace arenai::agent {
             torch::Tensor actor_hiddens;
             torch::Tensor critic_hiddens;
             torch::Tensor episode_starts;
+            // whether the row sits in the rollout's first chunk
+            torch::Tensor rollout_openings;
 
             FlatRows select_chunks(const torch::Tensor &rows, int64_t chunk_size) const;
         };
@@ -227,13 +234,30 @@ namespace arenai::agent {
         void run_actor_epochs(const FlatRows &rows, const ChunkIndex &chunks) const;
         void run_critic_epochs(const FlatRows &rows, const ChunkIndex &chunks) const;
 
-        // batch gradient; returns the KL of the policy it starts from
-        float accumulate_actor_gradients(
+        // per live row of a device block, the policy evaluated against the one that acted
+        struct ActorRows {
+            // [N]
+            torch::Tensor kl;
+            // [N] |ratio - 1|
+            torch::Tensor ratio_gap;
+            // [N] bool, the row sits in the rollout's first chunk
+            torch::Tensor rollout_openings;
+        };
+
+        // the policy a batch gradient starts from against the one that acted
+        struct ActorBatch {
+            float kl;
+            // [N] over the live rows of the batch, as in ActorRows
+            torch::Tensor ratio_gap;
+            torch::Tensor rollout_openings;
+        };
+
+        ActorBatch accumulate_actor_gradients(
             const FlatRows &rows, const ChunkIndex &chunks,
             const std::vector<torch::Tensor> &blocks) const;
 
-        // accumulates a device block's share of its optimizer batch gradient; returns its row KLs
-        torch::Tensor backward_actor(const FlatRows &block, float batch_fraction) const;
+        // accumulates a device block's share of its optimizer batch gradient
+        ActorRows backward_actor(const FlatRows &block, float batch_fraction) const;
 
         struct CriticBlock {
             torch::Tensor returns;

@@ -13,8 +13,8 @@ description: A learning problem of the agent, a cause to find, an idea of a fix 
 - A remedy removes the cause: pushed to its limit, the symptom vanishes.
 - One variable against a clean reference.
 - Only the game judges.
-- The developer holds the idea of the solution; Claude holds its test. "Refuted" and "nothing
-  found" are results, said first.
+- The developer chooses the solution and states it; Claude holds its test. "Refuted" and
+  "nothing found" are results, said first.
 
 Vocabulary, loops, instruments, reading discipline: `method.md`, beside this file, read first.
 
@@ -56,8 +56,8 @@ Vocabulary, loops, instruments, reading discipline: `method.md`, beside this fil
 
 ## Testing a remedy
 
-The remedy is the developer's: their idea, or the candidate they picked and reworded from
-`idea-scout`. Claude carries it as stated.
+The remedy is the developer's: their idea, or one they picked and reworded, from `idea-scout` or
+from an idea of Claude's dug by `idea-digger`. Claude carries it as stated.
 
 1. **Ask the archivist** whether it, or something close, was tried: conditions, result, why it was
    dropped, whether that evidence still holds in the current code.

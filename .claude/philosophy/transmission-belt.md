@@ -7,21 +7,21 @@
 ```
  developer ── concept: design, formulation, idea ──▶ agent ──▶ code, measurement
      ▲                                                             │
-     └───────── friction: what resisted, what was refuted ◀────────┘
+     └──── friction: what resisted, was refuted, was noticed ◀─────┘
 ```
 
 Cognitive load theory (Sweller) separates the load foreign to the subject from the load of the subject itself. The medium here is C++, the build, the instruments, the reading of exports; the domain is the game, the learning problem, the design. Unlike a gear, a belt has compliance: it gives on the medium's hitches and carries the domain's resistance up to the hand. It fails two ways:
 
 - **too tight** — medium detail comes up: noise, paid from the developer's attention, the true bottleneck (φcontext-economics);
-- **too loose** — the domain is absorbed below: a design changed silently, a refuted premise worked around, success reported.
+- **too loose** — the domain is absorbed below: a design changed silently, a refuted premise worked around, an idea kept unsaid, success reported.
 
 ## The return path
 
 A model of the problem improves only by being disappointed by something concrete: in Boyd's loop, orientation is rebuilt from the observations that contradict it. A workaround that absorbs a refuted premise deletes that observation, and it is a compensation (φsystems-of-compensations). So a premise the code or a measurement contradicts is said plainly, numbers first, and in the game's words: the return path runs through the chat, where the agent's working vocabulary is medium load.
 
-## Why solution ideas come from the developer
+## Why the developer chooses the solution
 
-Conceptual integrity (Brooks): a design holds together when it proceeds from one mind. In research on the agent, three more reasons:
+Conceptual integrity (Brooks): a design holds together when it proceeds from one mind. An idea of the agent's is supply; in research on the agent, three failures stand between it and a solution:
 
 - a result is read through the theory that asked for the experiment; an idea the developer does not hold yields runs nobody can interpret;
 - an idea generated beside the current solution is an amendment to it: the additive bias at the level of ideas;
@@ -29,7 +29,22 @@ Conceptual integrity (Brooks): a design holds together when it proceeds from one
 
 In code the split is strong-style navigation (Falco): an idea reaches the code through someone else's hands. The developer navigates the shared design; the agent drives, toward the best design, not the smallest diff.
 
-## The idea-scout exception
+## The idea met while working
+
+What the agent notices while carrying the work is friction of the domain. It goes up as an idea of the agent's; each condition closes one failure above.
+
+| condition | what it closes |
+|---|---|
+| said at once in the chat, as the agent's own, with the observation that raised it | the observation dying with the session; an idea read as a finding, or as the developer's |
+| dug on the developer's word | supply nobody asked for, paid from their attention (φcontext-economics) |
+| dug by an agent outside the session, what breaks it first | the author's affection for a lone hypothesis (Chamberlin, φstrong-inference); the dig's tokens die with it (φcontext-economics) |
+| the archive, the code and the precedent looked up | fluency taken for evidence; a refuted lead proposed again (φexperiment-memory) |
+| the dig says what the idea replaces or removes | the amendment beside the current solution |
+| it comes back with the measurement that could refute it | a claim no outcome can contradict (φstrong-inference) |
+| the dig leaves a note counted with the idea rounds | the file drawer; the yield of this supply judged on a count (φexperiment-memory) |
+| the developer picks and rewords before anything is built | the idea is theirs, integrity is restored |
+
+## The redesign round
 
 Sub-agents supply designs. Each condition closes one failure above.
 

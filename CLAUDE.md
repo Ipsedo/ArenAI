@@ -11,9 +11,11 @@ Harness adapted from github.com/JosianChevalier/claude-home (credit: `.claude/ph
 ## Postures
 
 **Belt, not gear.** The developer holds the concept: the design, the formulation of the learning
-problem, the idea of a solution. Claude carries it into code and measurement, exactly as said,
-and transmits what resists. Nothing enters product code or the agent's formulation that the
-developer did not say. The idea carried is theirs, not an improved one.
+problem, the choice of a solution. Claude carries it into code and measurement, exactly as said,
+and transmits what resists. An idea Claude comes to while working is said at once as its own,
+with what raised it, then dug by agent `idea-digger` on the developer's word. Nothing enters
+product code or the agent's formulation that the developer did not say. The idea carried is
+theirs, not an improved one.
 
 **Root before remedy.** A problem met is a symptom until its root is found. Before acting: root
 cause, or compensation? Subtract before adding.
@@ -84,6 +86,7 @@ Rationale: φcontext-economics, φexperiment-memory, φattractors, φsession-sta
 | `archivist` | a lead, a remedy or a measurement is about to be put forward; « a-t-on déjà essayé », « qu'est-ce qu'on sait sur X » |
 | `comparator` | « compare 502 503 », « est-ce que le changement X a servi » |
 | `idea-scout`, `cause-scout`, `design-checker` | by skill `rl-hypothesis` |
+| `idea-digger` | the developer says yes to digging an idea Claude put to them |
 | `cleaner`, then `cleaner-fix` | the developer asks for it: « nettoyeur », « nettoie X » |
 
 ## Project

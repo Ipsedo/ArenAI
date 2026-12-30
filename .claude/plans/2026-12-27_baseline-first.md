@@ -60,8 +60,9 @@ memory and the turret command does not read it (`2026-12-30_idle-duel-camera-pan
 
 - Lead, not established: the memory holds a target behind as the opposite of one ahead on the same side, so the turn learned ahead
   is wrong behind. To separate: the lesson learned ahead makes the mirror by itself, or the pay received behind does.
-- Idea round on the turn: incomplete, one viewpoint of five covered, five designs, none stands. The other four were stopped by the
-  model's safety filter; suspected, not verified: « Reason step by step, in writing » in `.claude/agents/idea-scout.md` (kaizen).
+- Idea round on the turn, five viewpoints, 22 designs, 6 mechanisms (`2026-12-30_ideas-turn-to-target-behind.md`, same folder). Two
+  stand, neither tested: a turret gesture held 1 s (to test by playing saves), births that open outward from the gun axis (only a
+  training tests it; it would make things worse if the lead above is true).
 - Then the developer's choice of the piece to change, through the formulation gate, and a training of the duel with images, one
   variable, against 014 and 015.
 

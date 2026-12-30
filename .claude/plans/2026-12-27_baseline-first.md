@@ -34,8 +34,9 @@ The developer's message of 2026-12-27.
 | Sight alone may not be enough | small network given a noisy angle, event reward, 5 seeds: 0.44 hit per shell and within 1° for 0.10 of the time; a denser reward doubles that time. Its undertraining was not ruled out | `comparisons/2026-12-14_turret_bench_rewards.md` |
 | With images, 100 k is not enough, scaled vector or not | hit per shell / killed at save_10: 0.70 / 0.65 raw (`idle_duel_014`), 0.71 / 0.77 scaled (`015`); 0.86–0.93 / 0.90–0.95 with the angle as numbers; one seed each, the scaling's effect within noise | `.claude/knowledge/comparisons/2026-12-30_idle-duel-scaled-state.md` |
 | With images, the turret does not turn to a target behind it | target over 90° off: the side is readable at the memory's output (0.80 / 0.79, chance 0.5), the turret command is at 0.52 / 0.54, up from 0.31 / 0.39 at save_5; one control failed, no conclusion by its rule | `.claude/knowledge/comparisons/2026-12-30_idle-duel-target-side.md` |
+| Turning to the target behind pays only as a whole | save_10, 2304 duels: whole turn +0.100 ± 0.012 of the pay left on arrival, a shift of 0.3 toward the side −0.003 ± 0.014 | `.claude/knowledge/comparisons/2026-12-30_idle-duel-turn-pay.md` |
 
-Not established: what holds the duel with images under 0.80. Step 2 looks for it.
+Not established: what makes the image agent turn one way when the same pay teaches the right side to the agents given the angle.
 
 ## Open
 
@@ -49,20 +50,13 @@ Not established: what holds the duel with images under 0.80. Step 2 looks for it
 
 ## Steps left
 
-### → 2. Why the turret does not turn to the target behind
+### → 2. How the turn to the target behind is tried and paid
 
-The rule on 014 and 015 gave « undecided, more index »: hit per shell up by 0.093 from save_8 to save_10 for 015, all of it
-before save_9, standard error 0.044. Two explanations are left, with different next actions:
+With images, save_10 of 014 and 015, target over 90° off: the whole turn to the right side pays, a little more command toward
+it does not, so more index does not lead there (`.claude/knowledge/comparisons/2026-12-30_idle-duel-turn-pay.md`).
 
-| explanation | next action |
-|---|---|
-| the command is still being learned | more index: 200 k from zero, about 17 h, a duel training cannot be resumed |
-| turning to the right side pays too little to be learned: the wrong side reaches the target too, later | what the learner is paid, or how the pay reaches the turret; a formulation gate |
-
-Measure that separates them, without training, on the saves of 014 and 015: with the target over 90° off, does the
-learner's update push the turret command toward the target's side, and how hard against its own noise and against the push
-at 18–90° and in `idle_duel_011`–`013`? To do first: agent `archivist`, then the final form with its rule, then the launch
-gate. Claude's idea, taken up by the developer; the rule is not written yet.
+Left: the developer's choice of the piece to change, through the formulation gate. Then a training of the duel with images, one
+variable, against 014 and 015.
 
 ### 3. The bare baseline
 

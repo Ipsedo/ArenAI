@@ -4,6 +4,9 @@
 `2026-12-30_idle-duel-target-side.md` through the actor run by hand from its saved weights, 10 passes per frame; the bench duels of the
 day as a check in play. Readings: `outputs/idle_duel_camera_panorama_2026-12-30/`.
 
+**Corrected the same day** by `2026-12-30_idle-duel-scenery.md`: what pushes the turret and what the memory holds beyond 110° is the relief of the single
+birth site, not the target. The figures below stand, their cause does not.
+
 ## Verdict
 
 **The lead is refuted: with the target out of the camera, the panorama alone turns the turret to the right side, as strongly at 68° as

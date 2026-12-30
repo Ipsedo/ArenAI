@@ -33,12 +33,13 @@ The developer's message of 2026-12-27.
 | Never varied | opponents other than the learning policy itself (frozen, scripted, past); memory cell against none, all else equal | agent `archivist` |
 | Sight alone may not be enough | small network given a noisy angle, event reward, 5 seeds: 0.44 hit per shell and within 1° for 0.10 of the time; a denser reward doubles that time. Its undertraining was not ruled out | `comparisons/2026-12-14_turret_bench_rewards.md` |
 | With images, 100 k is not enough, scaled vector or not | hit per shell / killed at save_10: 0.70 / 0.65 raw (`idle_duel_014`), 0.71 / 0.77 scaled (`015`); 0.86–0.93 / 0.90–0.95 with the angle as numbers; one seed each, the scaling's effect within noise | `.claude/knowledge/comparisons/2026-12-30_idle-duel-scaled-state.md` |
-| With images, the turret does not turn to a target behind it | target over 90° off: the side is readable at the memory's output (0.80 / 0.79, chance 0.5), the turret command is at 0.52 / 0.54, up from 0.31 / 0.39 at save_5; one control failed, no conclusion by its rule | `.claude/knowledge/comparisons/2026-12-30_idle-duel-target-side.md` |
+| With images, the turret does not turn to a target behind it | target over 90° off: a side is readable at the memory's output (0.80 / 0.79, chance 0.5; the relief's, two rows below), the turret command is at 0.52 / 0.54, up from 0.31 / 0.39 at save_5; one control failed, no conclusion by its rule | `.claude/knowledge/comparisons/2026-12-30_idle-duel-target-side.md` |
 | Turning to the target behind pays only as a whole | save_10, 2304 duels: whole turn +0.100 ± 0.012 of the pay left on arrival, a shift of 0.3 toward the side −0.003 ± 0.014 | `.claude/knowledge/comparisons/2026-12-30_idle-duel-turn-pay.md` |
-| With images, 50–100° off, the panorama does turn the turret to the right side; a turn always made the same way covers it | 60–80° off, save_10: push of the panorama +0.33 / +0.23, one-way turn −0.45 / +0.45, larger by 0.21 / 0.15 when the target is not in the camera | `.claude/knowledge/comparisons/2026-12-30_idle-duel-camera-panorama.md` |
-| With images, over 110° off, the turret command does not read a side the memory holds | side at the memory's output 0.90 / 0.89, at the command 0.48 / 0.47 (chance 0.5) | same note |
+| With images, the panorama turns the turret by the relief, not by the tank | tank wiped out: same push (+0.42 → +0.40 at 45°, −0.28 → −0.29 at 135°, `014` save_5); tank alone: +0.06 | `.claude/knowledge/comparisons/2026-12-30_idle-duel-scenery.md` |
+| The single 60 m birth square makes that false cue: open sky toward the target and half a turn away, hence the wrong turn behind | births moved over the map: push +0.31 → +0.04, contrast of the relief +8.3 → +0.2 | same note |
 
-Not established: what makes the image agent turn one way when the same pay teaches the right side to the agents given the angle.
+Not established: what makes the image agent turn one way; whether the camera, too, reads the relief; the 0.80 bar of the angle agents
+on drawn sites.
 
 ## Open
 
@@ -52,19 +53,15 @@ Not established: what makes the image agent turn one way when the same pay teach
 
 ## Steps left
 
-### → 2. Why the turret does not learn the side of a target behind
+### → 2. A duel whose site does not point at the target
 
-With images, save_10 of 014 and 015: over 90° off, the whole turn to the right side pays and a little more command toward it
-does not, so more index does not lead there (`.claude/knowledge/comparisons/2026-12-30_idle-duel-turn-pay.md`). The side reaches the
-memory and the turret command does not read it (`2026-12-30_idle-duel-camera-panorama.md`, same folder): the learning signal of the turn.
+With images, the turret does not learn the side of a target behind because it reads the relief of the single birth square, which is open toward
+the target and as open half a turn away (`.claude/knowledge/comparisons/2026-12-30_idle-duel-scenery.md`).
 
-- Lead, not established: the memory holds a target behind as the opposite of one ahead on the same side, so the turn learned ahead
-  is wrong behind. To separate: the lesson learned ahead makes the mirror by itself, or the pay received behind does.
-- Idea round on the turn, five viewpoints, 22 designs, 6 mechanisms (`2026-12-30_ideas-turn-to-target-behind.md`, same folder). Two
-  stand, neither tested: a turret gesture held 1 s (to test by playing saves), births that open outward from the gun axis (only a
-  training tests it; it would make things worse if the lead above is true).
-- Then the developer's choice of the piece to change, through the formulation gate, and a training of the duel with images, one
-  variable, against 014 and 015.
+- Proposed, the developer's choice (training gate): the duel with its site drawn over the map at each birth, one variable, against `014` and `015`. Question: does the agent then
+  read the tank in the panorama? Needs an option of the idle duel (behaviour gate).
+- Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): a turret gesture held 1 s;
+  births that open outward from the gun axis, which would teach the false cue first on the single square.
 
 ### 3. The bare baseline
 

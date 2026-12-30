@@ -484,10 +484,11 @@ int main(const int argc, char **argv) {
             }
         }
 
+        const core::SpawnArea spawn_area{
+            .center = {0.f, 0.f}, .width = spawn_side, .height = spawn_side};
         auto state = TorchState(
-            spawn == "built"
-                ? env->reset(spawn_side, spawn_side, shell_economies)
-                : env->reset_laid(spawn_side, spawn_side, shell_economies, lay_offsets));
+            spawn == "built" ? env->reset(spawn_area, shell_economies)
+                             : env->reset_laid(spawn_area, shell_economies, lay_offsets));
 
         int step = 0;
         bool is_done = false;

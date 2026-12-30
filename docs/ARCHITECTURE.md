@@ -401,7 +401,7 @@ classDiagram
 
     class BaseTanksEnvironment {
         <<abstract>>
-        +reset(spawn_width, spawn_height, shell_economies) State[]
+        +reset(spawn_area, shell_economies) State[]
         +step(time_delta, actions) Step[]
         +seed(seed)
         +stop_drawing()
@@ -522,7 +522,7 @@ enemy tank:
 
 `reset()` stops the workers, empties the physics world, then rebuilds it: the height-map
 terrain, N enemy tanks, each built with its own `ShellEconomy`, at random positions in the
-spawn rectangle $w \times h$, at least $0.6\sqrt{wh/N}$ apart (dart throwing,
+spawn rectangle (`SpawnArea`: centre, $w \times h$), at least $0.6\sqrt{wh/N}$ apart (dart throwing,
 `spawn_placement`), random props, and whatever the subclass adds in `on_reset_physics` (the game
 adds the player's tank). It lets the world settle for a few physics frames, restarts the workers
 and renders twice so that the first `State`s are valid.
@@ -723,7 +723,7 @@ sequenceDiagram
 
     loop every episode
         Note over Main: spawn side ~ U[min_spawn_side, max_spawn_side],<br/>one yaw offset per tank (sample_lay_offset),<br/>one economy per tank (sample_shell_economies)
-        Main->>Env: reset_laid(side, side, shell_economies, yaw_offsets)
+        Main->>Env: reset_laid(spawn_area, shell_economies, yaw_offsets)
         Note over Env: reset, then 3 s of aim commands<br/>(advance_frame) turning each gun
         Env-->>Main: first states
 

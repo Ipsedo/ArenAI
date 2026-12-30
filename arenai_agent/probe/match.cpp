@@ -382,8 +382,9 @@ int main(const int argc, char **argv) {
             parser.get<bool>("--cuda"));
         agent->load(run_folder / parser.get<std::string>("--save"));
 
-        auto states =
-            env.reset(spawn_side, spawn_side, std::vector(nb_tanks, model::GAME_SHELL_ECONOMY));
+        auto states = env.reset(
+            {.center = {0.f, 0.f}, .width = spawn_side, .height = spawn_side},
+            std::vector(nb_tanks, model::GAME_SHELL_ECONOMY));
 
         // --held_tanks tanks (0: half), drawn per match: --hold_fire_seconds and --fire_under act on them
         std::vector<int> order(nb_tanks);

@@ -87,8 +87,9 @@ int main(const int argc, char **argv) {
         1.f);
     env.seed(static_cast<unsigned int>(parser.get<int>("--seed")));
 
-    const auto reset_states =
-        env.reset(spawn_side, spawn_side, std::vector(nb_tanks, model::GAME_SHELL_ECONOMY));
+    const auto reset_states = env.reset(
+        {.center = {0.f, 0.f}, .width = spawn_side, .height = spawn_side},
+        std::vector(nb_tanks, model::GAME_SHELL_ECONOMY));
     const double startup_ms = elapsed_ms(start);
 
     if (const auto frames_path = parser.get<std::string>("--frames"); !frames_path.empty()) {

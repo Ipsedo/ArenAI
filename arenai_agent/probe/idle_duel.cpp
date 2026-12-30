@@ -121,18 +121,23 @@ namespace {
         IdleDuel(
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend,
             const std::filesystem::path &resources_folder, const int max_episode_steps,
-            const float discount_factor, const std::optional<float> shell_discount)
+            const float discount_factor, const std::optional<float> shell_discount,
+            const float site_reach)
             : env(graphics_backend, TANKS_PER_ARENA, resources_folder, WANTED_FREQUENCY,
                   max_episode_steps, TANKS_PER_ARENA, ACTION_REPEAT, discount_factor),
-              shell_discount(shell_discount), over(false), result() {}
+              shell_discount(shell_discount), site_rng(std::random_device{}()),
+              site_distribution(-site_reach, site_reach), over(false), result() {}
 
-        // redraws the arena until the target stands in range on a clear line of fire
+        // redraws the arena and its site until the target stands in range on a clear line of fire
         core::State reset(const float side, const float lay_offset) {
             std::vector<core::State> states;
             AimGeometry geometry{};
             do {
                 states = env.reset_laid(
-                    side, side, {model::GAME_SHELL_ECONOMY, TARGET_ECONOMY}, {lay_offset, 0.f});
+                    {.center = {site_distribution(site_rng), site_distribution(site_rng)},
+                     .width = side,
+                     .height = side},
+                    {model::GAME_SHELL_ECONOMY, TARGET_ECONOMY}, {lay_offset, 0.f});
                 geometry = env.aim_geometry()[SHOOTER];
             } while (geometry.distance < MIN_DISTANCE || geometry.distance > MAX_DISTANCE
                      || !is_laid(geometry, lay_offset));
@@ -207,6 +212,9 @@ namespace {
         TrainTankEnvironment env;
         // empty: the shooter gets the environment's reward
         std::optional<float> shell_discount;
+        std::mt19937 site_rng;
+        // m, from the centre of the map to the centre of the spawn square, on each axis
+        std::uniform_real_distribution<float> site_distribution;
         bool over;
         DuelResult result;
         core::State last_state;
@@ -534,6 +542,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--save").default_value(std::string());
     parser.add_argument("--nb_duels").scan<'i', int>().default_value(32);
     parser.add_argument("--spawn_side").scan<'g', float>().default_value(60.f);
+    parser.add_argument("--site_reach").scan<'g', float>().default_value(0.f);
     parser.add_argument("--min_offset_deg").scan<'g', float>().default_value(0.f);
     parser.add_argument("--max_episode_steps").scan<'i', int>().default_value(30 * 30);
     parser.add_argument("--nb_steps").scan<'i', int>().default_value(100000);
@@ -556,6 +565,8 @@ int main(const int argc, char **argv) {
     const bool learning = shooter == "learning";
     const int nb_duels = parser.get<int>("--nb_duels");
     const float spawn_side = parser.get<float>("--spawn_side");
+    const float site_reach = parser.get<float>("--site_reach");
+    if (site_reach < 0.f) throw std::runtime_error("--site_reach must not be negative");
     const float min_offset = parser.get<float>("--min_offset_deg") / TO_DEGREES;
     if (min_offset >= std::numbers::pi_v<float>)
         throw std::runtime_error("--min_offset_deg must be under 180");
@@ -618,6 +629,7 @@ int main(const int argc, char **argv) {
           {"idle_duel", true},
           {"min_spawn_side", spawn_side},
           {"max_spawn_side", spawn_side},
+          {"site_reach", site_reach},
           {"min_offset_deg", parser.get<float>("--min_offset_deg")}}},
         {"shooter", shooter},
         {"seed", seed},
@@ -635,7 +647,7 @@ int main(const int argc, char **argv) {
         duels.push_back(
             std::make_unique<IdleDuel>(
                 graphics_backend, resources_folder, max_episode_steps, factory->discount_factor(),
-                shell_discount));
+                shell_discount, site_reach));
 
     auto metrics = trainer->get_metrics();
     const auto csv_only_metrics = trainer->get_csv_only_metrics();

@@ -96,7 +96,10 @@ TEST(AgentInputEndToEnd, AgentReceivesValidStates) {
     InterceptorAgent agent;
 
     run_act_step_loop(
-        *env, agent, env->reset(100.f, 100.f, std::vector(NB_TANKS, model::GAME_SHELL_ECONOMY)));
+        *env, agent,
+        env->reset(
+            {.center = {0.f, 0.f}, .width = 100.f, .height = 100.f},
+            std::vector(NB_TANKS, model::GAME_SHELL_ECONOMY)));
 
     ASSERT_EQ(static_cast<int>(agent.received_states.size()), NB_STEPS + 1);
 
@@ -133,7 +136,10 @@ TEST(AgentInputEndToEnd, AgentInputMatchesGoldenImages) {
     InterceptorAgent agent;
 
     run_act_step_loop(
-        *env, agent, env->reset(100.f, 100.f, std::vector(NB_TANKS, model::GAME_SHELL_ECONOMY)));
+        *env, agent,
+        env->reset(
+            {.center = {0.f, 0.f}, .width = 100.f, .height = 100.f},
+            std::vector(NB_TANKS, model::GAME_SHELL_ECONOMY)));
 
     const auto root = repository_root();
 

@@ -20,8 +20,9 @@ namespace arenai::desktop {
           enemy_(load_agent(agent_selection(settings_), settings_.cuda)) {
         env_ = std::make_shared<DesktopGameEnvironment>(
             options_.resources_folder, backend_, settings_, enemy_.wanted_frequency);
+        const auto spawn_side = static_cast<float>(settings_.spawn_side);
         states_ = env_->reset(
-            static_cast<float>(settings_.spawn_side), static_cast<float>(settings_.spawn_side),
+            {.center = {0.f, 0.f}, .width = spawn_side, .height = spawn_side},
             std::vector(settings_.nb_tanks, model::GAME_SHELL_ECONOMY));
 
         agent::DesktopAssetFileReader asset_reader(options_.resources_folder);

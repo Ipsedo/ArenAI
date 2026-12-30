@@ -431,7 +431,8 @@ int main(const int argc, char **argv) {
 
     for (int episode = 0; episode < nb_episodes; episode++) {
         auto state = TorchState(env->reset(
-            spawn_side, spawn_side, sample_shell_economies(shell_economy, nb_tanks, reserve_rng)));
+            {.center = {0.f, 0.f}, .width = spawn_side, .height = spawn_side},
+            sample_shell_economies(shell_economy, nb_tanks, reserve_rng)));
         bool is_done = false;
         while (!is_done) {
             geometries.push_back(env->aim_geometry());

@@ -502,10 +502,9 @@ namespace arenai::agent {
     }
 
     std::vector<core::State> TrainTankEnvironment::reset_laid(
-        const float new_spawn_width, const float new_spawn_height,
-        const std::vector<model::ShellEconomy> &shell_economies,
+        const core::SpawnArea &spawn_area, const std::vector<model::ShellEconomy> &shell_economies,
         const std::vector<float> &yaw_offsets) {
-        reset(new_spawn_width, new_spawn_height, shell_economies);
+        reset(spawn_area, shell_economies);
 
         // the policy's own aim commands turn the guns, the wheels idle
         const auto targets = lay_targets();

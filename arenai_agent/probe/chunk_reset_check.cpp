@@ -184,10 +184,11 @@ int main(const int argc, char **argv) {
     int64_t global_step = 0;
     int episode = 0;
     while (global_step < nb_steps) {
-        auto state = TorchState(env->reset(
-                                    spawn_side, spawn_side,
-                                    sample_shell_economies(shell_economy, nb_tanks, reserve_rng)))
-                         .to(device);
+        auto state =
+            TorchState(env->reset(
+                           {.center = {0.f, 0.f}, .width = spawn_side, .height = spawn_side},
+                           sample_shell_economies(shell_economy, nb_tanks, reserve_rng)))
+                .to(device);
         actor_x = actor->initial_state(nb_tanks).to(device);
         critic_x = critic->initial_state(nb_tanks).to(device);
         int episode_step = 0;

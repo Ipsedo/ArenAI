@@ -5,7 +5,8 @@
 namespace arenai::core {
 
     std::vector<glm::vec2>
-    spaced_positions(const int count, const float width, const float height, std::mt19937 &rng) {
+    spaced_positions(const int count, const SpawnArea &area, std::mt19937 &rng) {
+        const auto &[center, width, height] = area;
         const float min_distance =
             count > 0 ? SPACING_FRACTION * std::sqrt(width * height / static_cast<float>(count))
                       : 0.f;
@@ -19,7 +20,7 @@ namespace arenai::core {
 
         int rejections = 0;
         while (static_cast<int>(positions.size()) < count) {
-            const glm::vec2 candidate(x_dist(rng), z_dist(rng));
+            const glm::vec2 candidate = center + glm::vec2(x_dist(rng), z_dist(rng));
 
             bool accepted = true;
             for (const auto &position: positions)

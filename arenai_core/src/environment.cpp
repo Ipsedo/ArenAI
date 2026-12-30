@@ -112,8 +112,7 @@ namespace arenai::core {
     }
 
     void BaseTanksEnvironment::reset_physics(
-        const float new_spawn_width, const float new_spawn_height,
-        const std::vector<model::ShellEconomy> &shell_economies) {
+        const SpawnArea &spawn_area, const std::vector<model::ShellEconomy> &shell_economies) {
         physic_engine->remove_bodies_and_constraints();
         tanks.clear();
 
@@ -127,7 +126,7 @@ namespace arenai::core {
         std::uniform_real_distribution<float> mass_u_dist(3, 100);
 
         // add tanks
-        const auto positions = spaced_positions(nb_tanks, new_spawn_width, new_spawn_height, rng);
+        const auto positions = spaced_positions(nb_tanks, spawn_area, rng);
         const float terrain_floor_y = arena_terrain_.position.y - arena_terrain_.scale.y / 2.f;
         for (int i = 0; i < nb_tanks; i++) {
             const float x = positions[i].x, z = positions[i].y;
@@ -201,11 +200,10 @@ namespace arenai::core {
     }
 
     std::vector<State> BaseTanksEnvironment::reset(
-        const float new_spawn_width, const float new_spawn_height,
-        const std::vector<model::ShellEconomy> &shell_economies) {
+        const SpawnArea &spawn_area, const std::vector<model::ShellEconomy> &shell_economies) {
         if (drawing_started_) stop_drawing();
 
-        reset_physics(new_spawn_width, new_spawn_height, shell_economies);
+        reset_physics(spawn_area, shell_economies);
         reset_drawables();
         drawing_started_ = true;
 

@@ -15,6 +15,7 @@
 #include <arenai_view/renderer.h>
 
 #include "./arena_terrain.h"
+#include "./spawn_area.h"
 #include "./thread_pool.h"
 #include "./types.h"
 
@@ -33,9 +34,8 @@ namespace arenai::core {
         step(float time_delta, const std::vector<Action> &actions);
 
         // shell_economies[i]: the economy tank i is built with
-        std::vector<State> reset(
-            float new_spawn_width, float new_spawn_height,
-            const std::vector<model::ShellEconomy> &shell_economies);
+        std::vector<State>
+        reset(const SpawnArea &spawn_area, const std::vector<model::ShellEconomy> &shell_economies);
 
         void seed(unsigned int seed);
         void stop_drawing() const;
@@ -65,8 +65,7 @@ namespace arenai::core {
         std::shared_ptr<view::AbstractRenderContext> gl_context;
 
         void reset_physics(
-            float new_spawn_width, float new_spawn_height,
-            const std::vector<model::ShellEconomy> &shell_economies);
+            const SpawnArea &spawn_area, const std::vector<model::ShellEconomy> &shell_economies);
         void reset_drawables();
 
         float ground_height(float x, float z) const;

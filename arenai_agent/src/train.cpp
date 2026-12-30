@@ -156,7 +156,7 @@ namespace arenai::agent {
             bool is_done = false;
 
             auto state = TorchState(env->reset_laid(
-                spawn_side, spawn_side,
+                {.center = {0.f, 0.f}, .width = spawn_side, .height = spawn_side},
                 sample_shell_economies(
                     environment_options.shell_economy, environment_options.nb_tanks, reserve_rng),
                 lay_offsets));

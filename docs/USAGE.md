@@ -472,6 +472,7 @@ other shooters:
 | `--scaled_state` | off | each component of the state vector is centred on its usual value and divided by its usual spread, the images unchanged; to pass again to play its saves; refused with `--given_angle`, which already scales |
 | `--shell_discount <x>` | off | the shooter's reward is 1 per hit, times x once per shell fired before the one that hits, and nothing else; without it, the game's training reward |
 | `--spawn_side` | `60` | side of the square the two tanks are drawn in, metres |
+| `--site_reach` | `0` | the centre of that square is drawn uniformly within ± this distance of the map's centre on each axis, for each duel, metres; `0`: every duel on the same square. A tank dies past 2000 m, the props stop at 1000 m |
 | `--max_episode_steps` | `900` | step cap per duel, physics frames |
 | `--seed` | `1337` | seed of the actions and gun offsets; the arenas are not seeded |
 | `--cuda` | off | networks on GPU; a save is played on the CPU |

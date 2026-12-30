@@ -35,7 +35,8 @@ The developer's message of 2026-12-27.
 | With images, 100 k is not enough, scaled vector or not | hit per shell / killed at save_10: 0.70 / 0.65 raw (`idle_duel_014`), 0.71 / 0.77 scaled (`015`); 0.86–0.93 / 0.90–0.95 with the angle as numbers; one seed each, the scaling's effect within noise | `.claude/knowledge/comparisons/2026-12-30_idle-duel-scaled-state.md` |
 | With images, the turret does not turn to a target behind it | target over 90° off: the side is readable at the memory's output (0.80 / 0.79, chance 0.5), the turret command is at 0.52 / 0.54, up from 0.31 / 0.39 at save_5; one control failed, no conclusion by its rule | `.claude/knowledge/comparisons/2026-12-30_idle-duel-target-side.md` |
 | Turning to the target behind pays only as a whole | save_10, 2304 duels: whole turn +0.100 ± 0.012 of the pay left on arrival, a shift of 0.3 toward the side −0.003 ± 0.014 | `.claude/knowledge/comparisons/2026-12-30_idle-duel-turn-pay.md` |
-| With images, the side is lost at 50–60° off, about where the target leaves the camera | command toward a target 60–80° off, on the side the run does not usually turn to: 0.38 / 0.20 of the duels (save_8 to save_10, 9 to 50 duels per cell), 0.94 or more with the angle as numbers | `.claude/knowledge/comparisons/2026-12-30_ideas-turn-to-target-behind.md` |
+| With images, 50–100° off, the panorama does turn the turret to the right side; a turn always made the same way covers it | 60–80° off, save_10: push of the panorama +0.33 / +0.23, one-way turn −0.45 / +0.45, larger by 0.21 / 0.15 when the target is not in the camera | `.claude/knowledge/comparisons/2026-12-30_idle-duel-camera-panorama.md` |
+| With images, over 110° off, the turret command does not read a side the memory holds | side at the memory's output 0.90 / 0.89, at the command 0.48 / 0.47 (chance 0.5) | same note |
 
 Not established: what makes the image agent turn one way when the same pay teaches the right side to the agents given the angle.
 
@@ -51,13 +52,14 @@ Not established: what makes the image agent turn one way when the same pay teach
 
 ## Steps left
 
-### → 2. Why the turret stops following a target that leaves the camera
+### → 2. Why the turret does not learn the side of a target behind
 
 With images, save_10 of 014 and 015: over 90° off, the whole turn to the right side pays and a little more command toward it
-does not, so more index does not lead there (`.claude/knowledge/comparisons/2026-12-30_idle-duel-turn-pay.md`). The side is
-already lost at 50–60° (`2026-12-30_ideas-turn-to-target-behind.md`, same folder).
+does not, so more index does not lead there (`.claude/knowledge/comparisons/2026-12-30_idle-duel-turn-pay.md`). The side reaches the
+memory and the turret command does not read it (`2026-12-30_idle-duel-camera-panorama.md`, same folder): the learning signal of the turn.
 
-- Lead, not established: the command follows the side in the camera image and not in the panorama. Its measurement is not designed.
+- Lead, not established: the memory holds a target behind as the opposite of one ahead on the same side, so the turn learned ahead
+  is wrong behind. To separate: the lesson learned ahead makes the mirror by itself, or the pay received behind does.
 - Idea round on the turn: incomplete, one viewpoint of five covered, five designs, none stands. The other four were stopped by the
   model's safety filter; suspected, not verified: « Reason step by step, in writing » in `.claude/agents/idea-scout.md` (kaizen).
 - Then the developer's choice of the piece to change, through the formulation gate, and a training of the duel with images, one

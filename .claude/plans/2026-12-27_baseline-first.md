@@ -37,8 +37,9 @@ The developer's message of 2026-12-27.
 | Turning to the target behind pays only as a whole | save_10, 2304 duels: whole turn +0.100 ± 0.012 of the pay left on arrival, a shift of 0.3 toward the side −0.003 ± 0.014 | `.claude/knowledge/comparisons/2026-12-30_idle-duel-turn-pay.md` |
 | With images, the panorama turns the turret by the relief, not by the tank | tank wiped out: same push (+0.42 → +0.40 at 45°, −0.28 → −0.29 at 135°, `014` save_5); tank alone: +0.06 | `.claude/knowledge/comparisons/2026-12-30_idle-duel-scenery.md` |
 | The single 60 m birth square makes that false cue: open sky toward the target and half a turn away, hence the wrong turn behind | births moved over the map: push +0.31 → +0.04, contrast of the relief +8.3 → +0.2 | same note |
+| Without that false cue, the panorama does not learn the tank | `idle_duel_016`, births drawn over ± 700 m, one seed, 100 k: right side 0.49 ± 0.03 behind, tank alone +0.01, flat from save_5; hit per shell 0.71 | `.claude/knowledge/comparisons/2026-12-31_idle-duel-drawn-sites.md` |
 
-Not established: what makes the image agent turn one way; whether the camera, too, reads the relief; the 0.80 bar of the angle agents
+Not established: why the panorama does not learn the tank; what makes the image agent turn one way; whether the camera, too, reads the relief; the 0.80 bar of the angle agents
 on drawn sites.
 
 ## Open
@@ -53,30 +54,16 @@ on drawn sites.
 
 ## Steps left
 
-### → 2. A duel whose site does not point at the target
+### → 2. A panorama that learns the tank
 
-With images, the turret does not learn the side of a target behind because it reads the relief of the single birth square, which is open toward
-the target and as open half a turn away (`.claude/knowledge/comparisons/2026-12-30_idle-duel-scenery.md`).
+On births drawn over the map the turret steers by the camera and hardly listens to the panorama: a target behind gets a turn to the right side one time in two
+(`.claude/knowledge/comparisons/2026-12-31_idle-duel-drawn-sites.md`).
 
-- Training `idle_duel_016`, launched by the developer: `idle_duel_014` with `--site_reach 700`, the one difference; seed 1, 100 k index, about 5 h.
-  Question: does the agent then read the tank in the panorama and turn to a target behind it?
-- Read at save_9 and save_10, 128 duels each on drawn sites (`--shooter saved`, seeds 9101–9104, `--min_offset_deg 30`), `014` read again on
-  the same kind of sites. Right side = share of the duels born 90–170° off whose turret turns toward the target over the first 10 decisions, mean of
-  the two sides (`014` 0.50 ± 0.04, `015` 0.54 ± 0.03, `011`–`013` 0.99–1.00, on the single square). Tank alone = push of the panorama
-  toward the target at 45–68°, only the tank's window shown (`014` save_10: +0.05 on moved sites).
-
-| in this order | says | next |
-|---|---|---|
-| under 0.40 hit per shell at save_10 | it did not learn to aim, nothing is said on the turn | where the missed shells come from |
-| right side ≥ 0.80 | it reads the tank | seeds 2 and 3, drawn sites kept for the ladder |
-| right side ≤ 0.60, tank alone ≥ +0.10 | it sees the tank on its flank, not the turn behind | how the turn is tried and paid (formulation gate) |
-| right side ≤ 0.60, tank alone < +0.10 | the panorama does not learn the tank, even without the relief | push up by ≥ 0.05 from save_5 to save_10: same run to 200 k; else the learning signal the panorama gets (formulation gate) |
-| right side between 0.60 and 0.80 | undecided | seed 2 |
-
-- Drawn ground is flatter (slope 9° against 23°, median): a yes may come from it too, with the same next action; hits do not compare from one kind of site to the other.
-- Reading scripts, outside the repo: `~/.config/Claude/side-session-notes/local_b4bd716c-098c-41fd-a6b7-043a57ccbf3b/drawn-site-scripts/`.
-- Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): a turret gesture held 1 s;
-  births that open outward from the gun axis, which would teach the false cue first on the single square.
+- Next by the rule of `idle_duel_016`: the learning signal the panorama gets. What it is, measured on the existing saves, before any
+  change is put to the developer (formulation gate).
+- Not to be read as a cause: the signal has not been measured.
+- Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): a turret gesture held 1 s; births that open outward
+  from the gun axis, which would teach the false cue first on the single square.
 
 ### 3. The bare baseline
 

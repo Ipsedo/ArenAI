@@ -12,8 +12,7 @@ layout(location = 0) out vec4 fragColor;
 
 // radiance of the painted sun, whose image saturates at 1
 const float SUN_RADIANCE = 12.0;
-// cosines of the angles to the light where the boost ends and is full: the
-// disc is painted 8 degrees away from the light direction
+// cosines to the light where the boost ends and is full (the disc is painted 8 degrees off)
 const float SUN_EDGE = 0.940;
 const float SUN_CORE = 0.974;
 

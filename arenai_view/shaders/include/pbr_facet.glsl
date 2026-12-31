@@ -15,12 +15,10 @@ layout(set = 1, binding = 0, std140) uniform Material {
 
 const float PI = 3.14159265;
 
-// linear light, 1 = display white before exposure; the sun is given as the
-// radiance leaving a white matte facet that faces it
+// linear radiance leaving a white matte facet that faces the sun
 const vec3 SUN_LIGHT = vec3(1.35, 1.23, 1.02);
 
-// hemisphere ambient: cool from the sky, warm from the ground bounce, so the
-// unlit facets keep a colour instead of going black
+// hemisphere ambient: cool from the sky, warm from the ground
 const vec3 SKY_AMBIENT = vec3(0.13, 0.16, 0.28);
 const vec3 GROUND_AMBIENT = vec3(0.13, 0.11, 0.09);
 
@@ -34,8 +32,7 @@ const vec3 DIELECTRIC_F0 = vec3(0.04);
 
 vec3 linear_from_display(vec3 color) { return pow(color, vec3(2.2)); }
 
-// the surroundings seen along a direction of height up in [-1, 1], blurred by
-// the roughness
+// surroundings along a direction of height up in [-1, 1], blurred by the roughness
 vec3 mirrored_surroundings(float up, float roughness) {
     vec3 sky = mix(HORIZON_MIRROR, ZENITH_MIRROR, smoothstep(0.0, 0.8, up));
     float softness = mix(0.05, 0.9, roughness);
@@ -44,8 +41,7 @@ vec3 mirrored_surroundings(float up, float roughness) {
 
 // linear radiance of a flat facet; sun_visibility: 0 in cast shadow, 1 in the sun
 vec3 facet_radiance(vec3 position, float sun_visibility) {
-    // face normal from the screen-space derivatives; dFdy follows Vulkan's
-    // downward window y, hence the operand order
+    // dFdy follows Vulkan's downward window y, hence the operand order
     vec3 normal = normalize(cross(dFdy(position), dFdx(position)));
     vec3 view = normalize(-position);
     vec3 sun = u_sun_dir.xyz;

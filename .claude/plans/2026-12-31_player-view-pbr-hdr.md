@@ -80,23 +80,16 @@ Nothing.
 
 ## Steps left
 
-6. **← current. Grading.** Recalibrate exposure, saturation, tints and bloom strength in `post_fs.glsl`; the
-   brightness setting keeps 0 as neutral.
-   Verified by: the developer, in game.
-7. **Cleanup and docs.** Delete `normal_map_vs.glsl` and `normal_map_fs.glsl`, loaded by no code.
-   `docs/ARCHITECTURE.md`: `make_pbr`, the player's HDR scene, the effects. One row in
-   `docs/decisions.md`. Skill `final-check`.
-
-Each step is one commit and leaves the game playable.
+1. **← current. Verdict in game.** The developer plays; the constants to move are those at the top of
+   `post_fs.glsl` (exposure, saturation, bloom, scattered sunlight) and of `include/pbr_facet.glsl`
+   (sun, ambient, mirrored surroundings), and the metalness and roughness in `game_environment.cpp`.
+   The slopes of the terrain contrast less than under the light that followed the camera.
+   The commit that follows the verdict deletes this file.
 
 ## Tests
 
 | evaluator | rule |
 |---|---|
-| goldens of `arenai_view`, `arenai_core`, `arenai_agent`, `arenai_desktop` (all agent vision) | pass without regeneration at every step; a difference is a bug, never a new golden |
-| new test, PBR | same mesh and light: a low roughness gives a brighter glint than a high one; a metal's glint takes its colour, a matte object's stays white |
-| new test, bloom | a pixel above 1 spreads light around it; a uniform scene below the threshold gives none |
-| new test, volumetric | a fully shadowed ray receives less light than a lit one; the result is not zero with the sun behind the camera |
-| `test_post_process` | passes in HDR, including the resize, and with each effect turned off |
-| GPU time per frame against step 1, same poses, all effects on | ≤ 2 ms more; above, lower the resolution of the volumetric light first, then its number of steps |
+| goldens of the agents' vision, `scripts/goldens_docker.sh` | pass without regeneration |
+| GPU time per frame, all effects on, 4K | at most 2 ms more than `59b722e4` |
 | the developer playing | final verdict on the look: still low poly, tanks readable against the terrain |

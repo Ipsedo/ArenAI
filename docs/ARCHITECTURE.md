@@ -264,6 +264,11 @@ classDiagram
   post-processing driven by `PlayerRendererSettings`. Its scene holds linear HDR light and is made
   of `make_pbr` drawables (metalness and roughness per object); the agents' renderers draw
   `make_diffuse` and `make_hatched` drawables in display colours.
+- `VulkanPostProcess` runs the player's effects in order: ambient occlusion, bloom over six scales,
+  sunlight marched through the fog and the shadow map, then the composite that tonemaps and grades.
+  `VulkanRenderer` hands them the light of the frame as one `SceneLighting` value.
+- The agents' diffuse shaders read the sun's world position as a view-space one: their light follows
+  the camera, unlike the player's.
 - `AbstractWindow` receives the callbacks of `arenai_controller`: the view owns the devices, the
   controller module owns their meaning.
 - `CollisionCamera` decorates another camera and pulls it forward when an obstacle hides the

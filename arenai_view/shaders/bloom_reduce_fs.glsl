@@ -2,8 +2,7 @@
 
 layout(set = 1, binding = 0) uniform sampler2D u_source;
 
-// luminance removed from the source: the glow threshold on the first
-// reduction, 0 on the next ones
+// luminance removed from the source
 layout(push_constant) uniform Push { float u_threshold; };
 
 layout(location = 0) in vec2 v_uv;

@@ -149,6 +149,7 @@ The folder is exactly `--output_folder`; `train_NNN_<agent>` is only a naming co
 | `--initial_alpha` | `0.001` | initial entropy coefficient |
 | `--alpha_learning_rate` | `3e-4` | entropy coefficient learning rate |
 | `--continuous_target_entropy` | `[-1,-1,-1,-1]` | target entropy per continuous action |
+| `--noise_persistence` | `[0,0,0,0]` | share of its previous exploration draw each continuous action keeps, in $[0, 1[$ (`ppo_liquid`); sampled probes other than sigma gradients draw independently |
 | `--discrete_target_proba` | `0.01` | discrete entropy target |
 | `--hidden_size_sensors` | `64` | proprioception encoder width |
 | `--actor_hidden_sizes` | `[256,128]` | actor MLP (`ppo`, `ppg`) |

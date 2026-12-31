@@ -33,6 +33,7 @@ namespace arenai::agent {
             {.name = "--alpha_learning_rate", .member = &LiquidPpoHyperParams::alpha_learning_rate},
             {.name = "--continuous_target_entropy",
              .member = &LiquidPpoHyperParams::continuous_target_entropy},
+            {.name = "--noise_persistence", .member = &LiquidPpoHyperParams::noise_persistence},
             {.name = "--discrete_target_proba",
              .member = &LiquidPpoHyperParams::discrete_target_proba},
             {.name = "--actor_epochs", .member = &LiquidPpoHyperParams::actor_epochs},

@@ -8,6 +8,7 @@
 #include "./liquid_ppo_hyperparams.h"
 #include "./liquid_ppo_rollout_buffer.h"
 #include "./liquid_ppo_trainer.h"
+#include "./noise_memory.h"
 
 namespace arenai::agent {
 
@@ -27,9 +28,10 @@ namespace arenai::agent {
 
     private:
         nlohmann::json config;
-        // triad built once, sharing actor + hidden state + rollout_buffer
+        // triad built once, sharing actor + hidden state + noise memory + rollout_buffer
         std::shared_ptr<LiquidActor> actor;
         std::shared_ptr<LiquidHiddenState> hidden_state;
+        std::shared_ptr<NoiseMemory> noise_memory;
 
         std::shared_ptr<LiquidPpoRolloutBuffer> rollout_buffer;
         std::shared_ptr<LiquidPpoStepCollector> collector;

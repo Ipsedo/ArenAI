@@ -38,6 +38,8 @@ namespace arenai::agent {
         float alpha_learning_rate = 3e-4f;
         // entropy of the squashed normal per dir_x, dir_y, canon_x, canon_y
         std::vector<float> continuous_target_entropy = {-1.f, -1.f, -1.f, -1.f};
+        // share of its previous exploration draw kept by dir_x, dir_y, canon_x, canon_y
+        std::vector<float> noise_persistence = {0.f, 0.f, 0.f, 0.f};
         // per discrete action, the Bernoulli whose entropy is the target
         float discrete_target_proba = 0.01f;
         int actor_epochs = 4;

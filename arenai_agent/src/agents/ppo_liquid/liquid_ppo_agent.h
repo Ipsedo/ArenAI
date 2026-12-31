@@ -7,6 +7,7 @@
 #include "../torch_agent.h"
 #include "./liquid_hidden_state.h"
 #include "./liquid_ppo_collector.h"
+#include "./noise_memory.h"
 
 namespace arenai::agent {
 
@@ -15,7 +16,8 @@ namespace arenai::agent {
     public:
         TorchLiquidPpoAgent(
             const std::shared_ptr<LiquidActor> &actor,
-            const std::shared_ptr<LiquidHiddenState> &hidden_state, torch::Device device,
+            const std::shared_ptr<LiquidHiddenState> &hidden_state,
+            const std::shared_ptr<NoiseMemory> &noise_memory, torch::Device device,
             std::optional<std::shared_ptr<LiquidPpoStepCollector>> collector = std::nullopt);
 
         TorchAction act(const TorchState &state, bool sample) override;
@@ -26,6 +28,7 @@ namespace arenai::agent {
     private:
         std::shared_ptr<LiquidActor> actor;
         std::shared_ptr<LiquidHiddenState> hidden_state;
+        std::shared_ptr<NoiseMemory> noise_memory;
         std::optional<std::shared_ptr<LiquidPpoStepCollector>> collector;
     };
 

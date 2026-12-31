@@ -7,6 +7,7 @@
 #include "../torch_types.h"
 #include "./liquid_hidden_state.h"
 #include "./liquid_ppo_rollout_buffer.h"
+#include "./noise_memory.h"
 
 namespace arenai::agent {
 
@@ -14,7 +15,8 @@ namespace arenai::agent {
     public:
         LiquidPpoStepCollector(
             std::shared_ptr<LiquidPpoRolloutBuffer> rollout_buffer,
-            std::shared_ptr<LiquidHiddenState> hidden_state);
+            std::shared_ptr<LiquidHiddenState> hidden_state,
+            std::shared_ptr<NoiseMemory> noise_memory);
 
         // concrete act-time channel, called by TorchLiquidPpoAgent::act
         void on_act(
@@ -31,6 +33,7 @@ namespace arenai::agent {
     private:
         std::shared_ptr<LiquidPpoRolloutBuffer> rollout_buffer;
         std::shared_ptr<LiquidHiddenState> hidden_state;
+        std::shared_ptr<NoiseMemory> noise_memory;
 
         TorchState last_state;
         TorchAction last_action;

@@ -27,6 +27,7 @@ LiquidPpoTrainingTest::make_factory(const LiquidPpoTrainingTestConfig &cfg) cons
         .gae_lambda = 0.95f,
         .clip_epsilon = 0.2f,
         .continuous_target_entropy = std::vector(cfg.nb_continuous_actions, 0.f),
+        .noise_persistence = std::vector(cfg.nb_continuous_actions, 0.f),
         .actor_epochs = 2,
         .critic_epochs = 2,
         .rollout_size = ROLLOUT_SIZE,
@@ -95,10 +96,13 @@ TEST_F(LiquidPpoTrainingTest, HiddenStateAdvancesAndResetsAcrossEpisodes) {
         group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
         NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
+    const LastingNoise noise(std::vector(cfg.nb_continuous_actions, 0.f));
+    const auto noise_memory = std::make_shared<NoiseMemory>(noise);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
-    const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
+    const auto collector =
+        std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state, noise_memory);
     const auto agent =
-        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
+        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, noise_memory, device, collector);
 
     // first episode: two steps
     agent->act(make_state(cfg, nb_tanks), true);
@@ -142,14 +146,17 @@ TEST_F(LiquidPpoTrainingTest, TrainingUpdatesActorParameters) {
         group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
         NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
+    const LastingNoise noise(std::vector(cfg.nb_continuous_actions, 0.f));
+    const auto noise_memory = std::make_shared<NoiseMemory>(noise);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
-    const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
+    const auto collector =
+        std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state, noise_memory);
     const auto agent =
-        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
+        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, noise_memory, device, collector);
     // target_kl = 0 : early stop disabled so every optimizer batch applies its update
     const auto trainer = std::make_shared<LiquidPpoTrainer>(
-        actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions, cfg.nb_sensors,
-        1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
+        actor, rollout_buffer, noise, cfg.nb_continuous_actions, cfg.nb_discrete_actions,
+        cfg.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
         panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
         device, 10, 0.99f, CreditLambdas{.advantage = 0.95f, .critic = 0.95f}, 0.2f, 0.f, 1.f,
         0.001f, 3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
@@ -200,14 +207,17 @@ TEST_F(LiquidPpoTrainingTest, MaskedFireReceivesNoUpdate) {
         group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
         NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
+    const LastingNoise noise(std::vector(cfg.nb_continuous_actions, 0.f));
+    const auto noise_memory = std::make_shared<NoiseMemory>(noise);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
-    const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
+    const auto collector =
+        std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state, noise_memory);
     const auto agent =
-        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
+        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, noise_memory, device, collector);
     // target_kl = 0 : early stop disabled so every optimizer batch applies its update
     const auto trainer = std::make_shared<LiquidPpoTrainer>(
-        actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions, cfg.nb_sensors,
-        1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
+        actor, rollout_buffer, noise, cfg.nb_continuous_actions, cfg.nb_discrete_actions,
+        cfg.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
         panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
         device, 10, 0.99f, CreditLambdas{.advantage = 0.95f, .critic = 0.95f}, 0.2f, 0.f, 1.f,
         0.001f, 3e-4f, std::vector(cfg.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE,
@@ -257,13 +267,16 @@ TEST_F(LiquidPpoTrainingTest, TrainedCheckpointReloads) {
         group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
         NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, 0.1f, std::vector(cfg.nb_discrete_actions, 0.2f));
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
+    const LastingNoise noise(std::vector(cfg.nb_continuous_actions, 0.f));
+    const auto noise_memory = std::make_shared<NoiseMemory>(noise);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
-    const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
+    const auto collector =
+        std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state, noise_memory);
     const auto agent =
-        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
+        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, noise_memory, device, collector);
     const auto make_trainer = [&] {
         return std::make_shared<LiquidPpoTrainer>(
-            actor, rollout_buffer, cfg.nb_continuous_actions, cfg.nb_discrete_actions,
+            actor, rollout_buffer, noise, cfg.nb_continuous_actions, cfg.nb_discrete_actions,
             cfg.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
             panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS,
             DELTA_T, device, 10, 0.99f, CreditLambdas{.advantage = 0.95f, .critic = 0.95f}, 0.2f,
@@ -344,20 +357,23 @@ void LiquidPpoUpdateCheckTest::build_trainer() {
     rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
     // target_kl = 0 : early stop disabled
     trainer = std::make_shared<LiquidPpoTrainer>(
-        actor, rollout_buffer, CONFIG.nb_continuous_actions, CONFIG.nb_discrete_actions,
-        CONFIG.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels, group_norm_nums, panorama_channels,
-        panorama_group_norm_nums, panorama_output_channels, NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T,
-        device, 10, GAMMA, CreditLambdas{.advantage = GAE_LAMBDA, .critic = GAE_LAMBDA}, 0.2f, 0.f,
-        1.f, 0.001f, 3e-4f, std::vector(CONFIG.nb_continuous_actions, -1.f), 0.05f, 2, 2,
-        ROLLOUT_SIZE, nb_rollout_rows, nb_rollout_rows, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
+        actor, rollout_buffer, LastingNoise(noise_persistence), CONFIG.nb_continuous_actions,
+        CONFIG.nb_discrete_actions, CONFIG.nb_sensors, 1e-3f, 1e-3f, 8, vision_channels,
+        group_norm_nums, panorama_channels, panorama_group_norm_nums, panorama_output_channels,
+        NEURON_NUMBER, UNFOLDING_STEPS, DELTA_T, device, 10, GAMMA,
+        CreditLambdas{.advantage = GAE_LAMBDA, .critic = GAE_LAMBDA}, 0.2f, 0.f, 1.f, 0.001f, 3e-4f,
+        std::vector(CONFIG.nb_continuous_actions, -1.f), 0.05f, 2, 2, ROLLOUT_SIZE, nb_rollout_rows,
+        nb_rollout_rows, MINIBATCH_SIZE, MINIBATCH_SIZE, CHUNK_SIZE);
 }
 
 void LiquidPpoUpdateCheckTest::play_rollout(
     const std::function<torch::Tensor(int)> &reward_at_step) const {
     const auto hidden_state = std::make_shared<LiquidHiddenState>(actor);
-    const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
+    const auto noise_memory = std::make_shared<NoiseMemory>(LastingNoise(noise_persistence));
+    const auto collector =
+        std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state, noise_memory);
     const auto agent =
-        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector);
+        std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, noise_memory, device, collector);
 
     for (int t = 0; t < ROLLOUT_SIZE + 1; t++) {
         agent->act(make_state(CONFIG, NB_TANKS), true);
@@ -374,6 +390,15 @@ float LiquidPpoUpdateCheckTest::csv_only_metric(const std::string &name) const {
 }
 
 TEST_F(LiquidPpoUpdateCheckTest, NoRatioGapOnRolloutNoUpdatePrecedes) {
+    play_rollout([](int) { return torch::randn({NB_TANKS, 1}); });
+
+    ASSERT_LT(csv_only_metric("ratio_gap"), 1e-4f);
+    ASSERT_LT(csv_only_metric("ratio_gap_open"), 1e-4f);
+}
+
+TEST_F(LiquidPpoUpdateCheckTest, LastingNoiseIsScoredUnderTheLawThatPlayed) {
+    noise_persistence = {0.f, 0.82f};
+    build_trainer();
     play_rollout([](int) { return torch::randn({NB_TANKS, 1}); });
 
     ASSERT_LT(csv_only_metric("ratio_gap"), 1e-4f);

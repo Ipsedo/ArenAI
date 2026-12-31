@@ -136,6 +136,11 @@ $580 \to 256 \to 128$ ([SAC](#sac)).
 - **Continuous actions** (direction joystick, canon joystick): $u \sim \mathcal{N}(\mu, \sigma)$,
   $a = \tanh(u) \in [-1, 1]^4$. $\log \sigma$ goes through a `SoftClamp` (a sigmoid between the
   bounds) on $[-5, -0.357]$, so $\sigma \in [0.0067, 0.70]$.
+- **Exploration draws** (`ppo_liquid`, `noise_persistence` $\rho$ per continuous action, 0 by default): with
+  $z_t = (u_t - \mu_t)/\sigma_t$, $z_t = \rho z_{t-1} + \sqrt{1-\rho^2}\,\varepsilon_t$, drawn afresh at each episode start. The
+  command is scored under $\mathcal{N}(\mu_t + \rho\sigma_t z_{t-1},\ \sigma_t^2(1-\rho^2))$, $z_{t-1}$ found again from the updated
+  $\mu_{t-1}, \sigma_{t-1}$, gradient included. A command with $\rho > 0$ that opens a chunk without opening an episode is
+  not scored. The entropy bonus stays the one of $\mathcal{N}(\mu_t, \sigma_t)$ through $\tanh$.
 - **Discrete actions** (fire, zoom): independent Bernoulli with probability $p$. With
   $m \in \lbrace 0, 1\rbrace^2$ the effect mask ($m_{fire} = 1$ iff the tank can fire, $m_{zoom} = 1$), a fire
   without effect carries no log-probability, no entropy and no gradient; `sac` also samples it

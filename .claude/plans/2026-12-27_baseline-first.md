@@ -68,7 +68,7 @@ On births drawn over the map the turret steers by the camera and hardly listens 
 - It appears when the turret noise swings the gun further, by lasting 1 s or by being 3 times wider (`2026-12-31_idle-duel-held-noise.md`, same
   folder). The form for the training is the developer's, `docs/decisions.md` row 2026-12-31; left-right alone, it brings
   the credit without training; on the elevation too, it costs the duel (same note).
-  Left: its code in the learner (gate shared surface), then a training from zero (training gate). The wider noise comes second.
+  Left: a training from zero with `--noise_persistence "[0,0,0.82,0]"` (training gate). The wider noise comes second.
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.
 

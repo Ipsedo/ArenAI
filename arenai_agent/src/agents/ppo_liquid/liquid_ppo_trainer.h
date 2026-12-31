@@ -1,6 +1,7 @@
 #ifndef ARENAI_LIQUID_PPO_TRAINER_H
 #define ARENAI_LIQUID_PPO_TRAINER_H
 
+#include "../../distributions/lasting_noise.h"
 #include "../../networks/entropy.h"
 #include "../../networks/recurrent/liquid_actor.h"
 #include "../../networks/recurrent/liquid_critic.h"
@@ -62,9 +63,9 @@ namespace arenai::agent {
         LiquidPpoTrainer(
             const std::shared_ptr<LiquidActor> &actor,
             const std::shared_ptr<LiquidPpoRolloutBuffer> &rollout_buffer,
-            int nb_continuous_actions, int nb_discrete_actions, int nb_sensors,
-            float actor_learning_rate, float critic_learning_rate, int hidden_size_sensors,
-            const std::vector<std::tuple<int, int>> &vision_channels,
+            const LastingNoise &noise, int nb_continuous_actions, int nb_discrete_actions,
+            int nb_sensors, float actor_learning_rate, float critic_learning_rate,
+            int hidden_size_sensors, const std::vector<std::tuple<int, int>> &vision_channels,
             const std::vector<int> &group_norm_nums,
             const std::vector<std::tuple<int, int>> &panorama_channels,
             const std::vector<int> &panorama_group_norm_nums, int panorama_output_channels,
@@ -96,6 +97,7 @@ namespace arenai::agent {
     private:
         std::shared_ptr<LiquidActor> actor;
         std::shared_ptr<LiquidPpoRolloutBuffer> rollout_buffer;
+        LastingNoise noise;
 
         // one learned entropy temperature per action
         std::unique_ptr<EntropyAlphas> alphas;
@@ -201,6 +203,8 @@ namespace arenai::agent {
         struct ActorTerms {
             // live rows of the block, in its [units, chunk_size] flattening
             torch::Tensor valid_idx;
+            // [units, chunk_size, nb_continuous_actions] policy sigma, dead rows included
+            torch::Tensor sequence_sigma;
             torch::Tensor mu;
             torch::Tensor sigma;
             torch::Tensor discrete_mask;
@@ -220,8 +224,9 @@ namespace arenai::agent {
         ActorTerms actor_terms(const FlatRows &block) const;
 
         struct PolicyRows {
-            torch::Tensor mu;
-            torch::Tensor sigma;
+            // law each command is scored under, and whether it is scored
+            NormalLaw law;
+            torch::Tensor known;
             torch::Tensor discrete_proba;
             torch::Tensor discrete_mask;
         };

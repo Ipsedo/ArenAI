@@ -18,12 +18,17 @@ namespace arenai::agent {
                   params.delta_t, params.initial_sigma,
                   std::vector{params.initial_fire_proba, params.initial_zoom_proba})),
           hidden_state(std::make_shared<LiquidHiddenState>(actor)),
+          noise_memory(std::make_shared<NoiseMemory>(LastingNoise(params.noise_persistence))),
           rollout_buffer(std::make_shared<LiquidPpoRolloutBuffer>()),
-          collector(std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state)),
-          agent(std::make_shared<TorchLiquidPpoAgent>(actor, hidden_state, device, collector)),
+          collector(
+              std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state, noise_memory)),
+          agent(
+              std::make_shared<TorchLiquidPpoAgent>(
+                  actor, hidden_state, noise_memory, device, collector)),
           trainer(
               std::make_shared<LiquidPpoTrainer>(
-                  actor, rollout_buffer, nb_continuous_actions, nb_discrete_actions, nb_sensors,
+                  actor, rollout_buffer, LastingNoise(params.noise_persistence),
+                  nb_continuous_actions, nb_discrete_actions, nb_sensors,
                   params.actor_learning_rate, params.critic_learning_rate,
                   params.hidden_size_sensors, params.vision_channels, params.group_norm_nums,
                   params.panorama_channels, params.panorama_group_norm_nums,

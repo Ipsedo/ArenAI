@@ -12,9 +12,11 @@ namespace arenai::agent {
 
     TorchLiquidPpoAgent::TorchLiquidPpoAgent(
         const std::shared_ptr<LiquidActor> &actor,
-        const std::shared_ptr<LiquidHiddenState> &hidden_state, const torch::Device device,
+        const std::shared_ptr<LiquidHiddenState> &hidden_state,
+        const std::shared_ptr<NoiseMemory> &noise_memory, const torch::Device device,
         std::optional<std::shared_ptr<LiquidPpoStepCollector>> collector)
-        : actor(actor), hidden_state(hidden_state), collector(std::move(collector)) {
+        : actor(actor), hidden_state(hidden_state), noise_memory(noise_memory),
+          collector(std::move(collector)) {
         actor->to(device);
     }
 
@@ -35,8 +37,8 @@ namespace arenai::agent {
             x_t = hidden_state->get(state.get_vision().size(0));
             const auto out =
                 actor->act(state.get_vision(), state.get_panorama(), state.get_state(), x_t);
-            const auto &mu = out.mu;
-            const auto &sigma = out.sigma;
+            const NormalLaw policy_law{.mu = out.mu, .sigma = out.sigma};
+            const auto [mu, sigma] = noise_memory->coming(policy_law);
             const auto &discrete_proba = out.discrete;
             hidden_state->set(out.next_x);
 
@@ -45,10 +47,12 @@ namespace arenai::agent {
                     gaussian_tanh_sample(mu, sigma);
                 action.discrete_action = bernoulli_sample(discrete_proba);
             } else {
-                continuous_pre_tanh = mu;
-                action.continuous_action = gaussian_tanh_mode(mu);
+                continuous_pre_tanh = policy_law.mu;
+                action.continuous_action = gaussian_tanh_mode(policy_law.mu);
                 action.discrete_action = bernoulli_max_action(discrete_proba);
             }
+
+            noise_memory->remember(policy_law, continuous_pre_tanh);
 
             // old log-probabilities per continuous action, kept for the PPO importance ratios
             continuous_log_prob = gaussian_tanh_log_pdf(continuous_pre_tanh, mu, sigma);

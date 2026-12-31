@@ -7,8 +7,9 @@ namespace arenai::agent {
 
     LiquidPpoStepCollector::LiquidPpoStepCollector(
         std::shared_ptr<LiquidPpoRolloutBuffer> rollout_buffer,
-        std::shared_ptr<LiquidHiddenState> hidden_state)
-        : rollout_buffer(std::move(rollout_buffer)), hidden_state(std::move(hidden_state)) {}
+        std::shared_ptr<LiquidHiddenState> hidden_state, std::shared_ptr<NoiseMemory> noise_memory)
+        : rollout_buffer(std::move(rollout_buffer)), hidden_state(std::move(hidden_state)),
+          noise_memory(std::move(noise_memory)) {}
 
     void LiquidPpoStepCollector::on_act(
         const TorchState &state, const TorchAction &action,
@@ -42,8 +43,9 @@ namespace arenai::agent {
     void LiquidPpoStepCollector::on_episode_end(const TorchState &final_state) {
         rollout_buffer->finish_episode(final_state);
 
-        // the environment resets every tank: re-draw the liquid states
+        // the environment resets every tank: re-draw the liquid states and the exploration draws
         hidden_state->reset();
+        noise_memory->reset();
         next_episode_start = true;
     }
 

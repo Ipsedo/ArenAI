@@ -27,6 +27,7 @@ LiquidPpoAgentTest::make_factory(const LiquidPpoTestConfig &cfg) const {
         .clip_epsilon = 0.2f,
         .grad_norm_max = 1.f,
         .continuous_target_entropy = std::vector(cfg.nb_continuous_actions, 0.f),
+        .noise_persistence = std::vector(cfg.nb_continuous_actions, 0.f),
         .actor_epochs = 1,
         .critic_epochs = 1,
         .rollout_size = 8,

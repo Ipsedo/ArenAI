@@ -46,7 +46,7 @@ namespace arenai::agent {
 
     LiquidPpoTrainer::LiquidPpoTrainer(
         const std::shared_ptr<LiquidActor> &actor,
-        const std::shared_ptr<LiquidPpoRolloutBuffer> &rollout_buffer,
+        const std::shared_ptr<LiquidPpoRolloutBuffer> &rollout_buffer, const LastingNoise &noise,
         const int nb_continuous_actions, const int nb_discrete_actions, const int nb_sensors,
         const float actor_learning_rate, const float critic_learning_rate,
         const int hidden_size_sensors, const std::vector<std::tuple<int, int>> &vision_channels,
@@ -61,7 +61,7 @@ namespace arenai::agent {
         const int actor_epochs, const int critic_epochs, const int rollout_size,
         const int actor_batch_size, const int actor_gpu_batch_size, const int critic_batch_size,
         const int critic_gpu_batch_size, const int chunk_size)
-        : actor(actor), rollout_buffer(rollout_buffer),
+        : actor(actor), rollout_buffer(rollout_buffer), noise(noise),
           alphas(
               std::make_unique<EntropyAlphas>(
                   nb_continuous_actions, nb_discrete_actions, initial_alpha, alpha_learning_rate,
@@ -249,19 +249,19 @@ namespace arenai::agent {
             const auto block = rows.select_chunks(unit_rows, chunk_size);
             const auto terms = actor_terms(block);
 
-            // per row: d(row term)/d(sigma) * sigma = d(row term)/d(log sigma)
+            // per row: d(sum of the terms)/d(sigma) * sigma = d(sum of the terms)/d(log sigma)
             const auto d_surrogate = torch::autograd::grad(
-                {terms.surrogate.sum()}, {terms.sigma}, {}, /*retain_graph=*/true)[0];
+                {terms.surrogate.sum()}, {terms.sequence_sigma}, {}, /*retain_graph=*/true)[0];
             const auto d_entropy =
-                torch::autograd::grad({terms.continuous_bonus.sum()}, {terms.sigma})[0];
+                torch::autograd::grad({terms.continuous_bonus.sum()}, {terms.sequence_sigma})[0];
 
             const auto valid_rows = [&](const torch::Tensor &tensor) {
                 return tensor.flatten(0, 1).index_select(0, terms.valid_idx).detach().cpu();
             };
 
             row_ids.push_back(unit_rows.index_select(0, terms.valid_idx).cpu());
-            surrogates.push_back((d_surrogate * terms.sigma).detach().cpu());
-            entropies.push_back((d_entropy * terms.sigma).detach().cpu());
+            surrogates.push_back(valid_rows(d_surrogate * terms.sequence_sigma));
+            entropies.push_back(valid_rows(d_entropy * terms.sequence_sigma));
             mus.push_back(terms.mu.detach().cpu());
             sigmas.push_back(terms.sigma.detach().cpu());
             pre_tanhs.push_back(valid_rows(block.continuous_pre_tanh));
@@ -289,13 +289,16 @@ namespace arenai::agent {
     LiquidPpoTrainer::policy_rows(const FlatRows &rows, const ChunkIndex &chunks) const {
         torch::NoGradGuard no_grad;
 
-        std::vector<torch::Tensor> mus, sigmas, probas, masks;
+        std::vector<torch::Tensor> mus, sigmas, knowns, probas, masks;
         for (const auto &units:
              chunks.valid_units.split(chunks.units_per_batch(actor_gpu_batch_size))) {
             const auto unit_rows = chunks.rows(units);
             const auto block = rows.select_chunks(unit_rows, chunk_size);
             const auto out = actor->act_sequence(
                 block.vision, block.panorama, block.proprioception, block.actor_hiddens,
+                block.episode_starts);
+            const auto [law, known] = noise.along(
+                {.mu = out.mu, .sigma = out.sigma}, block.continuous_pre_tanh,
                 block.episode_starts);
 
             const auto valid_idx =
@@ -305,16 +308,17 @@ namespace arenai::agent {
             };
 
             const auto proba = live(out.discrete);
-            mus.push_back(live(out.mu));
-            sigmas.push_back(live(out.sigma));
+            mus.push_back(live(law.mu));
+            sigmas.push_back(live(law.sigma));
+            knowns.push_back(live(known));
             probas.push_back(proba);
             masks.push_back(
                 TorchState::discrete_action_mask(live(block.fire_masks), proba.size(-1)));
         }
 
         return {
-            .mu = torch::cat(mus),
-            .sigma = torch::cat(sigmas),
+            .law = {.mu = torch::cat(mus), .sigma = torch::cat(sigmas)},
+            .known = torch::cat(knowns),
             .discrete_proba = torch::cat(probas),
             .discrete_mask = torch::cat(masks)};
     }
@@ -377,16 +381,16 @@ namespace arenai::agent {
 
                 record_steps.push_back(static_cast<float>(step));
                 sampled_kls.push_back(sampled_kl);
+                const auto &old_law = old_policy.law;
+                const auto &law = policy.law;
+                const auto scored_mean = [&](const torch::Tensor &values) {
+                    return ((values * policy.known).sum(0) / policy.known.sum(0)).cpu();
+                };
                 continuous_kls.push_back(
-                    gaussian_tanh_kl(old_policy.mu, old_policy.sigma, policy.mu, policy.sigma)
-                        .mean(0)
-                        .cpu());
-                continuous_mean_kls.push_back(
-                    (torch::pow(old_policy.mu - policy.mu, 2) / (2.f * torch::pow(policy.sigma, 2)))
-                        .mean(0)
-                        .cpu());
-                continuous_mean_shifts.push_back(
-                    ((policy.mu - old_policy.mu) / policy.sigma).mean(0).cpu());
+                    scored_mean(gaussian_tanh_kl(old_law.mu, old_law.sigma, law.mu, law.sigma)));
+                continuous_mean_kls.push_back(scored_mean(
+                    torch::pow(old_law.mu - law.mu, 2) / (2.f * torch::pow(law.sigma, 2))));
+                continuous_mean_shifts.push_back(scored_mean((law.mu - old_law.mu) / law.sigma));
                 discrete_kls.push_back(
                     ((old_proba * torch::log(old_proba / proba)
                       + (1.f - old_proba) * torch::log((1.f - old_proba) / (1.f - proba)))
@@ -514,12 +518,19 @@ namespace arenai::agent {
         const auto discrete_mask =
             TorchState::discrete_action_mask(rows(block.fire_masks), discrete_proba.size(-1));
 
+        // a command whose previous draw is out of the sequence is not scored
+        const auto [law, known] = noise.along(
+            {.mu = out.mu, .sigma = out.sigma}, block.continuous_pre_tanh, block.episode_starts);
+        const auto scored = rows(known);
+
         const auto log_probs =
-            gaussian_tanh_log_pdf(rows(block.continuous_pre_tanh), mu, sigma).sum(-1, true)
+            (gaussian_tanh_log_pdf(rows(block.continuous_pre_tanh), rows(law.mu), rows(law.sigma))
+             * scored)
+                .sum(-1, true)
             + (bernoulli_log_proba(rows(block.discrete_actions), discrete_proba) * discrete_mask)
                   .sum(-1, true);
-        const auto old_log_probs =
-            rows(block.old_continuous_log_probs).sum(-1, true) + rows(block.old_discrete_log_probs);
+        const auto old_log_probs = (rows(block.old_continuous_log_probs) * scored).sum(-1, true)
+                                   + rows(block.old_discrete_log_probs);
 
         const auto [surrogate, log_ratio, ratio, kl] =
             clipped_surrogate(log_probs, old_log_probs, rows(block.advantages), clip_epsilon);
@@ -530,6 +541,7 @@ namespace arenai::agent {
         // the alphas are constants for the actor: they learn from their own dual loss
         return {
             .valid_idx = valid_idx,
+            .sequence_sigma = out.sigma,
             .mu = mu,
             .sigma = sigma,
             .discrete_mask = discrete_mask,

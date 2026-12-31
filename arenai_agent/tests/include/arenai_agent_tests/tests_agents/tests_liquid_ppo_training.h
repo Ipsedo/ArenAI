@@ -3,6 +3,7 @@
 
 #include <functional>
 #include <memory>
+#include <vector>
 
 #include <agents/ppo_liquid/liquid_ppo_factory.h>
 #include <gtest/gtest.h>
@@ -58,6 +59,7 @@ protected:
     // last value added to a CSV-only metric of the trainer
     float csv_only_metric(const std::string &name) const;
 
+    std::vector<float> noise_persistence = std::vector(CONFIG.nb_continuous_actions, 0.f);
     std::shared_ptr<arenai::agent::LiquidActor> actor;
     std::shared_ptr<arenai::agent::LiquidPpoRolloutBuffer> rollout_buffer;
     std::shared_ptr<arenai::agent::LiquidPpoTrainer> trainer;

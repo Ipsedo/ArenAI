@@ -211,10 +211,14 @@ int main(const int argc, char **argv) {
     }
 
     const auto hidden_state = std::make_shared<LiquidHiddenState>(behaviour);
+    // the rows below are scored one by one: independent draws, whatever the run kept
+    const LastingNoise noise(std::vector(model::ENEMY_NB_CONTINUOUS_ACTION, 0.f));
+    const auto noise_memory = std::make_shared<NoiseMemory>(noise);
     const auto rollout_buffer = std::make_shared<LiquidPpoRolloutBuffer>();
-    const auto collector = std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state);
-    const auto agent =
-        std::make_shared<TorchLiquidPpoAgent>(behaviour, hidden_state, device, collector);
+    const auto collector =
+        std::make_shared<LiquidPpoStepCollector>(rollout_buffer, hidden_state, noise_memory);
+    const auto agent = std::make_shared<TorchLiquidPpoAgent>(
+        behaviour, hidden_state, noise_memory, device, collector);
 
     auto graphics_backend = view::make_vulkan_backend();
     std::cout << "Vulkan device : " << graphics_backend->renderer_info() << std::endl;

@@ -73,7 +73,9 @@ namespace arenai::agent {
             std::vector{0.5f, 0.5f});
 
         return std::make_shared<TorchLiquidPpoAgent>(
-            actor, std::make_shared<LiquidHiddenState>(actor), cuda ? torch::kCUDA : torch::kCPU);
+            actor, std::make_shared<LiquidHiddenState>(actor),
+            std::make_shared<NoiseMemory>(LastingNoise(std::vector(nb_continuous_actions, 0.f))),
+            cuda ? torch::kCUDA : torch::kCPU);
     }
 
     std::shared_ptr<AbstractAgent> AgentFactory::create_ppg_agent(

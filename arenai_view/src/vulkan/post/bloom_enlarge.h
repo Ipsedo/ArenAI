@@ -1,13 +1,13 @@
-#ifndef ARENAI_VK_BLOOM_BRIGHT_H
-#define ARENAI_VK_BLOOM_BRIGHT_H
+#ifndef ARENAI_VK_BLOOM_ENLARGE_H
+#define ARENAI_VK_BLOOM_ENLARGE_H
 
 #include "./effect.h"
 
 namespace arenai::view {
 
-    class BloomBrightEffect final : public VulkanPostEffect {
+    class BloomEnlargeEffect final : public VulkanPostEffect {
     public:
-        BloomBrightEffect(
+        BloomEnlargeEffect(
             const std::shared_ptr<VulkanDevice> &device, DescriptorAllocator *descriptors,
             int width, int height);
 
@@ -16,4 +16,4 @@ namespace arenai::view {
 
 }// namespace arenai::view
 
-#endif// ARENAI_VK_BLOOM_BRIGHT_H
+#endif// ARENAI_VK_BLOOM_ENLARGE_H

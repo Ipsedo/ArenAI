@@ -18,10 +18,20 @@ using namespace arenai::view;
 namespace {
 
     constexpr int WIDTH = 64, HEIGHT = 64;
+    constexpr int SQUARE = 8;
+
+    // one row above the bright square, by its middle
+    int beside_square(const std::vector<uint8_t> &pixels) {
+        constexpr int row = HEIGHT / 2 - SQUARE / 2 - 6;
+        return pixels[(static_cast<size_t>(row) * WIDTH + WIDTH / 2) * 4 + 1];
+    }
+
+    // the grain spans +-2 levels of the 8-bit output
+    constexpr int GRAIN = 5;
 
     class PostProcessHarness {
     public:
-        PostProcessHarness()
+        explicit PostProcessHarness(const PostProcessSettings &settings = {})
             : backend_(std::make_unique<VulkanBackend>()),
               device_(
                   std::dynamic_pointer_cast<VulkanRenderContext>(backend_->render_context())
@@ -29,16 +39,20 @@ namespace {
               descriptors_(device_), pool_(device_->make_command_pool()),
               post_process_(
                   device_, &descriptors_, WIDTH, HEIGHT,
-                  make_default_post_processing_effects(device_, &descriptors_, WIDTH, HEIGHT),
+                  make_default_post_processing_effects(
+                      device_, &descriptors_, WIDTH, HEIGHT, settings),
                   SceneFormat{
-                      .color = VK_FORMAT_R8G8B8A8_UNORM,
+                      .color = VK_FORMAT_R16G16B16A16_SFLOAT,
                       .depth = device_->find_depth_format(true),
                       .samples = device_->clamp_sample_count(4)}) {}
 
         VulkanPostProcess &post_process() { return post_process_; }
 
-        // records one full frame and returns the sum of the output pixels
-        long run_frame(const int width, const int height) {
+        // records one full frame over a scene of the given radiance, with a bright square at its
+        // centre when lit above it; returns the output pixels, RGBA rows
+        std::vector<uint8_t> render(
+            const int width, const int height, const float radiance = 1.f,
+            const float square_radiance = 1.f) {
             const glm::mat4 proj_matrix = glm::perspectiveRH_ZO(
                 glm::quarter_pi<float>(), static_cast<float>(width) / static_cast<float>(height),
                 1.f, 2000.f * std::sqrt(3.f));
@@ -53,8 +67,12 @@ namespace {
                 device_, static_cast<size_t>(width) * height * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
 
             device_->immediate_submit(pool_, [&](const VkCommandBuffer &cmd) {
-                // scene pass: the red clear alone feeds the effect chain
                 post_process_.begin_scene_pass(cmd);
+                fill(cmd, {{0, 0}, extent(width, height)}, radiance);
+                fill(
+                    cmd,
+                    {{width / 2 - SQUARE / 2, height / 2 - SQUARE / 2}, extent(SQUARE, SQUARE)},
+                    square_radiance);
                 post_process_.run_effects(cmd, proj_matrix, sun_dir_view);
 
                 record_image_barrier(
@@ -116,9 +134,12 @@ namespace {
 
             readback.invalidate();
             const auto *pixels = static_cast<const uint8_t *>(readback.data());
-            return std::accumulate(
-                pixels, pixels + static_cast<size_t>(width) * height * 4, 0L,
-                [](const long acc, const uint8_t p) { return acc + static_cast<long>(p); });
+            return {pixels, pixels + static_cast<size_t>(width) * height * 4};
+        }
+
+        long run_frame(const int width, const int height) {
+            const auto pixels = render(width, height);
+            return std::accumulate(pixels.begin(), pixels.end(), 0L);
         }
 
         ~PostProcessHarness() {
@@ -127,6 +148,19 @@ namespace {
         }
 
     private:
+        static VkExtent2D extent(const int width, const int height) {
+            return {static_cast<uint32_t>(width), static_cast<uint32_t>(height)};
+        }
+
+        static void fill(const VkCommandBuffer &cmd, const VkRect2D &area, const float radiance) {
+            const VkClearAttachment clear{
+                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+                .colorAttachment = 0,
+                .clearValue = {.color = {{radiance, radiance, radiance, 1.f}}}};
+            const VkClearRect rect{.rect = area, .baseArrayLayer = 0, .layerCount = 1};
+            vkCmdClearAttachments(cmd, 1, &clear, 1, &rect);
+        }
+
         std::unique_ptr<VulkanBackend> backend_;
         std::shared_ptr<VulkanDevice> device_;
         DescriptorAllocator descriptors_;
@@ -150,4 +184,33 @@ TEST(TestPostProcess, SurvivesResize) {
     constexpr int NEW_WIDTH = 32, NEW_HEIGHT = 48;
     harness.post_process().resize(NEW_WIDTH, NEW_HEIGHT);
     ASSERT_GT(harness.run_frame(NEW_WIDTH, NEW_HEIGHT), 0L);
+}
+
+TEST(TestPostProcess, EachEffectCanBeLeftOut) {
+    for (const auto &settings:
+         {PostProcessSettings{.ambient_occlusion = false}, PostProcessSettings{.bloom = false},
+          PostProcessSettings{.sun_rays = false},
+          PostProcessSettings{.ambient_occlusion = false, .bloom = false, .sun_rays = false}}) {
+        PostProcessHarness harness(settings);
+        ASSERT_GT(harness.run_frame(WIDTH, HEIGHT), 0L);
+    }
+}
+
+TEST(TestPostProcess, PixelAboveOneGlowsAround) {
+    PostProcessHarness with({.sun_rays = false}), without({.bloom = false, .sun_rays = false});
+
+    const int glow = beside_square(with.render(WIDTH, HEIGHT, 0.2f, 12.f));
+    const int dark = beside_square(without.render(WIDTH, HEIGHT, 0.2f, 12.f));
+
+    ASSERT_GT(glow, dark + 2 * GRAIN);
+}
+
+TEST(TestPostProcess, SceneBelowOneDoesNotGlow) {
+    PostProcessHarness with({.sun_rays = false}), without({.bloom = false, .sun_rays = false});
+
+    const auto a = with.render(WIDTH, HEIGHT, 0.7f, 0.9f);
+    const auto b = without.render(WIDTH, HEIGHT, 0.7f, 0.9f);
+
+    // same frame index, same grain
+    ASSERT_EQ(a, b);
 }

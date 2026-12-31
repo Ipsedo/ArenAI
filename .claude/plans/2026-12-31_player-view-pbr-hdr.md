@@ -80,11 +80,7 @@ Nothing.
 
 ## Steps left
 
-4. **← current. Bloom.** Replace `bloom_bright` and `bloom_blur` with `BloomReduceEffect` and
-   `BloomEnlargeEffect`, exchanging `FrameContext::bloom_levels` (validated, shared surface): a chain of
-   successive half-size reductions, then enlargements added back, in a floating-point format.
-   Verified by: tests below, screenshots.
-5. **Volumetric light.** Replace `god_rays`. Half-resolution march along the view ray, shadow map
+5. **← current. Volumetric light.** Replace `god_rays`. Half-resolution march along the view ray, shadow map
    read at each step, start offset per pixel to hide the banding, then a depth-aware enlargement.
    It adds only the sunlight scattered by the fog, with the fog density of the facet shader: the
    facet shader already applies the extinction. The shadow map covers 500 units around the camera:

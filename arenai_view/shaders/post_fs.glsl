@@ -32,7 +32,8 @@ const vec3 HIGHLIGHT_TONE = vec3(1.06, 1.01, 0.94);
 // radial RGB split, growing quadratically toward the corners
 const float ABERRATION = 0.004;
 
-const float BLOOM_STRENGTH = 0.6;
+// the glow sums six scales
+const float BLOOM_STRENGTH = 0.08;
 const vec3 SUN_COLOR = vec3(1.0, 0.92, 0.75);
 
 const float VIGNETTE = 0.22;

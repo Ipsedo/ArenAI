@@ -18,11 +18,10 @@
 namespace arenai::view {
 
     enum class PostTexture {
-        ao_raw,      // SsaoEffect -> AoBlurEffect
-        ao,          // AoBlurEffect -> CompositeEffect
-        bloom_bright,// BloomBrightEffect -> BloomBlurEffect
-        bloom,       // BloomBlurEffect -> CompositeEffect
-        god_rays,    // GodRaysEffect -> CompositeEffect
+        ao_raw,  // SsaoEffect -> AoBlurEffect
+        ao,      // AoBlurEffect -> CompositeEffect
+        bloom,   // BloomEnlargeEffect -> CompositeEffect
+        god_rays,// GodRaysEffect -> CompositeEffect
     };
 
     enum class PostScalar {
@@ -44,6 +43,8 @@ namespace arenai::view {
 
             std::unordered_map<PostTexture, const Target *> textures;
             std::unordered_map<PostScalar, float> scalars;
+            // half size first; BloomReduceEffect -> BloomEnlargeEffect
+            std::vector<const Target *> bloom_levels;
 
             VkFormat output_format;
             VkSampleCountFlagBits output_samples;

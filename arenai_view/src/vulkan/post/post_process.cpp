@@ -4,8 +4,8 @@
 #include <utility>
 
 #include "./ao_blur.h"
-#include "./bloom_blur.h"
-#include "./bloom_bright.h"
+#include "./bloom_enlarge.h"
+#include "./bloom_reduce.h"
 #include "./composite.h"
 #include "./god_rays.h"
 #include "./ssao.h"
@@ -22,9 +22,9 @@ namespace arenai::view {
         }
         if (settings.bloom) {
             effects.push_back(
-                std::make_shared<BloomBrightEffect>(device, descriptors, width, height));
+                std::make_shared<BloomReduceEffect>(device, descriptors, width, height));
             effects.push_back(
-                std::make_shared<BloomBlurEffect>(device, descriptors, width, height));
+                std::make_shared<BloomEnlargeEffect>(device, descriptors, width, height));
         }
         if (settings.sun_rays)
             effects.push_back(std::make_shared<GodRaysEffect>(device, descriptors, width, height));
@@ -251,6 +251,7 @@ namespace arenai::view {
             .frame = frame_,
             .textures = {},
             .scalars = {},
+            .bloom_levels = {},
             .output_format = VK_FORMAT_UNDEFINED,
             .output_samples = VK_SAMPLE_COUNT_1_BIT,
             .output_width = 0,

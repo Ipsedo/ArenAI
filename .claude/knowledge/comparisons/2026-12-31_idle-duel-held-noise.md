@@ -1,9 +1,9 @@
 # Idle duel with images: a turret noise that swings the gun further brings the credit of the turn
 
-2026-12-31, `idle_duel_016` (births drawn over the map), save_2 and save_5 (20 k and 50 k index), 15 232 duels born over 90° off, sampled
+2026-12-31, `idle_duel_016` (births drawn over the map), save_2 and save_5 (20 k and 50 k index), 18 816 duels born over 90° off, sampled
 play, no training: a diagnostic, not a remedy. Rule written before the launch, reading repaired on the way (below):
-`outputs/idle_duel_held_noise_2026-12-31/rule.md`, raw data beside it; arms W and L, each with its own rule, in
-`outputs/idle_duel_wide_noise_2026-12-31/` and `outputs/idle_duel_lasting_noise_2026-12-31/`.
+`outputs/idle_duel_held_noise_2026-12-31/rule.md`, raw data beside it; arms W, L and Y, each with its own rule, in
+`outputs/idle_duel_wide_noise_2026-12-31/`, `idle_duel_lasting_noise_2026-12-31/` and `idle_duel_yaw_lasting_noise_2026-12-31/`.
 
 ## Verdict
 
@@ -12,8 +12,10 @@ trained, the strength of the agent that gets the angle as numbers and learns the
 redrawn at each decision, swings the gun as far and brings the credit too, weaker: +22.5 / +12.6 ± 3.2. With the trigger held the two are
 equal (+16.0 and +18.1 told, ± 2.1). By the rules: the turret noise is the piece, the hold first, the width second (formulation gate).**
 
-**The form a training can score (L: each draw keeps 0.82 of the previous one, on left-right and elevation) brings the credit: +23.1 / +17.8 ± 3.3,
-at both saves. By its rule: next, its code in the learner. Its duels earn less than with today's noise: 0.161 against 0.246 at save_5 (3 se).**
+**The form a training can score (L: each draw keeps 0.82 of the previous one, on left-right and elevation) brings the credit, +23.1 / +17.8 ± 3.3,
+but its duels earn less than with today's noise. The elevation is why: lasting on left-right alone (Y), the credit is there, +28.1 / +21.5 ± 3.3, and the
+duel earns 0.155 against 0.094 for L (4.8 se), level with today's 0.145. Left-right alone is the form chosen for the training
+(`docs/decisions.md`, 2026-12-31).**
 
 ## Credit
 
@@ -30,14 +32,15 @@ noise, divided by the square root of the live decisions. Each draw is one term, 
 | **F: held 1 s, learned spread** | free | **+32.5** | **+27.3** | 3.3 | 0.14 | 3584 |
 | W: redrawn at each decision, spread × 3 | free | +22.5 | +12.6 | 3.2 | 0.12 | 3584 |
 | **L: AR(1), ρ 0.818, learned spread, left-right and elevation** | free | +23.1 | +17.8 | 3.3 | 0.11 | 3584 |
+| **Y: AR(1), ρ 0.818, learned spread, left-right only** | free | +28.1 | +21.5 | 3.3 | 0.13 | 3584 |
 | 012, angle as numbers, redrawn at each decision | free | +32.3 | +18.2 | 5.4 | 0.70 | 832 |
 | 012, held 1 s | free | +62.0 | +49.4 | 7.0 | 0.68 | 512 |
 
 By save, told / paid: A +14.1 / +12.5 and +17.9 / +7.7 (± 3.0); C +14.1 / +11.9 and +22.0 / +9.8 (± 3.0); F +27.7 / +22.2 and
 +37.4 / +32.4 (± 4.6); W +4.5 / −3.5 and +39.8 / +28.0 (± 4.6);
-L +20.0 / +14.7 and +26.2 / +20.8 (± 4.7).
+L +20.0 / +14.7 and +26.2 / +20.8 (± 4.7); Y +14.2 / +12.0 and +42.0 / +30.9 (± 4.7).
 
-In L a term is the fresh part of the left-right draw, the only part the exact score of a steady push counts; the other arms' term is the whole draw.
+In L and Y a term is the fresh part of the left-right draw, the only part the exact score of a steady push counts; the other arms' term is the whole draw.
 
 | rule, in this order: passes at told ≥ 15, paid ≥ 8 and beyond 2 se | read | |
 |---|---|---|
@@ -58,8 +61,15 @@ In L a term is the fresh part of the left-right draw, the only part the exact sc
 | null control beyond 2.5 se: test at fault | −1.6, 0.5 se | no |
 | told ≥ 15 and beyond 2 se: the form brings the credit | +23.1, 7.0 se | **yes** |
 
+| rule of Y, written before its launch, in this order | read | |
+|---|---|---|
+| null control beyond 2.5 se, or the elevation's noise lasting: test at fault | +3.4, 1.0 se; correlation ≤ 0.012 | no |
+| told + 2 se < 15: left-right alone loses the credit | +34.7 | no |
+| Y − L beyond 2 se in the duel's reward, told ≥ 15: the lasting elevation costs and is not needed | +0.061, 4.8 se | **yes** |
+
 Duel's discounted reward at save_2 / save_5: learned noise 0.045 / 0.246, F 0.056 / 0.339, W 0.029 / 0.244 (± 0.01 / 0.02),
-L 0.028 / 0.161 (± 0.005 / 0.015): under the learned noise by 1.7 / 3.0 se of the difference.
+L 0.028 / 0.161 (± 0.005 / 0.015), Y 0.054 / 0.256 (± 0.008 / 0.018). Mean of the two saves: learned noise 0.145 ± 0.013, F 0.198 ± 0.011, L 0.094 ± 0.008,
+Y 0.155 ± 0.010; Y differs from L by the elevation alone.
 
 The learned spread is 0.14 to 0.15 (0.08 to 0.09 at save_5, trigger held). A and C swing the gun as far over 1 s, by construction.
 
@@ -73,9 +83,9 @@ C and F were played after the repair. The two earlier notes of the day are read 
 
 - Advantage + critic value = scale × the duel's own discounted reward, to 1e-14.
 - A reward of known size paid on draw × side: strength read 50.8 / 43.5 / 52.9 / 67.9, by hand 50.7 / 44.5 / 52.9 / 68.7 (A twice, B, 012).
-- Null control, the critic's value before the draw acts in place of the advantage: A +3.0, B +4.2, C +1.4, F +0.3, W +5.9 (save_2 alone +13.4 ± 4.7), L −1.6.
-- Standard error by redrawing whole duels: 2.1–2.2 for A, 3.1 for F, 3.6–3.7 for L.
-- L: the draws found again from the commands alone, as a learner would, to 4e-5; correlation from one decision to the next 0.82.
+- Null control, the critic's value before the draw acts in place of the advantage: A +3.0, B +4.2, C +1.4, F +0.3, W +5.9 (save_2 alone +13.4 ± 4.7), L −1.6, Y +3.4.
+- Standard error by redrawing whole duels: 2.1–2.2 for A, 3.1 for F, 3.6–3.7 for L, 3.4–3.5 for Y.
+- L and Y: the left-right draws found again from the commands alone, as a learner would, to 6e-5; correlation from one decision to the next 0.82.
 
 ## Limits
 
@@ -83,8 +93,8 @@ C and F were played after the repair. The two earlier notes of the day are read 
 - A passes told by 1.0, half a standard error; F and C, on fresh duels, do not rest on it.
 - W − F passes its line by 0.8, a fifth of a standard error. The gap is all at save_2 (+4.5 against +27.7), where W's null control is off by 2.9 se;
   at save_5 the two are equal (+39.8 and +37.4).
-- L − F is −9.4 for a 2 se of 9.2, two differences at once: the shape of the noise in time, and the elevation. What lowers L's reward is not
-  separated either; lasting noise on the elevation, absent from F, is a possible cause, not tested.
+- The elevation's cost is read on frozen agents: whether its lasting noise would teach the aim something in a training is not shown.
+- Y earns less than F (−0.042, 2.8 se), both lasting on left-right alone: the shape in time counts too, not looked into.
 - The credit counts each draw once, given the previous one. Scored as independent at each decision, as `533`–`537` were, it does not hold.
 - The network answers the noise: at the learned spread its mean command undoes −0.5 to −1.0 of a held draw within 1 s (64 duels, lead).
 - B: told without paid. A draw of 1 sd swings past the target; not looked into.

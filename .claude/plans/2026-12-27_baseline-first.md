@@ -40,7 +40,7 @@ The developer's message of 2026-12-27.
 | Without that false cue, the panorama does not learn the tank | `idle_duel_016`, births drawn over ± 700 m, one seed, 100 k: right side 0.49 ± 0.03 behind, tank alone +0.01, flat from save_5; hit per shell 0.71 | `.claude/knowledge/comparisons/2026-12-31_idle-duel-drawn-sites.md` |
 | Up to 50 k, a turret move toward a target behind gets almost no credit | `idle_duel_016` save_2 and save_5: told +0.009 ± 0.004, against +0.034 / +0.065 for `012`; paid +0.010 ± 0.007, undecided; gun ever on target in 0.06 / 0.16 of the duels, reserve emptied first | `.claude/knowledge/comparisons/2026-12-31_idle-duel-panorama-signal.md` |
 | The emptied reserve is not what takes that credit away | trigger held until the gun arrives, `idle_duel_016` save_2 and save_5: signal +3.5 ± 2.0, paid +2.1 ± 2.0, `012` at +29 to +38 | `.claude/knowledge/comparisons/2026-12-31_idle-duel-held-trigger.md` |
-| A noise that swings the gun further brings that credit | same saves, no training: one draw held 1 s, signal +32.5, paid +27.3 ± 3.3 in the duel as trained; a noise 3 times wider without duration, weaker: +22.5, paid +12.6 ± 3.2; the lasting form chosen for the training: +23.1, paid +17.8 ± 3.3, at a lower reward per duel (0.161 against 0.246 at save_5) | `.claude/knowledge/comparisons/2026-12-31_idle-duel-held-noise.md` |
+| A noise that swings the gun further brings that credit | same saves, no training: one draw held 1 s, signal +32.5, paid +27.3 ± 3.3 in the duel as trained; a noise 3 times wider without duration, weaker: +22.5, paid +12.6 ± 3.2; the lasting form a training can score: +23.1, paid +17.8 ± 3.3 on left-right and elevation, +28.1, paid +21.5 ± 3.3 on left-right alone; the lasting elevation costs the duel (reward 0.094 against 0.155) | `.claude/knowledge/comparisons/2026-12-31_idle-duel-held-noise.md` |
 
 Not established: whether the credit seen at save_10 reaches the panorama; what makes the image agent turn one way; whether the camera, too, reads the relief; the 0.80 bar of the angle agents
 on drawn sites.
@@ -66,7 +66,8 @@ On births drawn over the map the turret steers by the camera and hardly listens 
   (`.claude/knowledge/comparisons/2026-12-31_idle-duel-panorama-signal.md`).
 - It stays absent with the shells kept until the gun arrives (`2026-12-31_idle-duel-held-trigger.md`, same folder).
 - It appears when the turret noise swings the gun further, by lasting 1 s or by being 3 times wider (`2026-12-31_idle-duel-held-noise.md`, same
-  folder). The form for the training is the developer's, `docs/decisions.md` row 2026-12-31; it brings the credit without training (same note).
+  folder). The form for the training is the developer's, `docs/decisions.md` row 2026-12-31; left-right alone, it brings
+  the credit without training; on the elevation too, it costs the duel (same note).
   Left: its code in the learner (gate shared surface), then a training from zero (training gate). The wider noise comes second.
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.

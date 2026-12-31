@@ -43,14 +43,14 @@ Target 45–90° off, same saves: told +0.068 ± 0.019. The credit stops behind,
 | shells fired while over 90° off | 8.5 | 7.6 | 3.3 | 4.9 | 3.4 |
 | decisions in the duel | 25 | 27 | 51 | 33 | 46 |
 
-Early on the reserve is emptied before the gun gets there: the duel ends, and turning either way pays the same nothing.
+Early on the reserve is emptied before the gun gets there. That is not what takes the credit away (Leads).
 
 ## Leads
 
 - Reading outside the rule: the credit appears on the decisions of a turn already going the right way (save_5 +0.022 ± 0.009, save_10
   +0.030 ± 0.011), not on those of a turn going the wrong way (+0.001 ± 0.007, +0.004 ± 0.010); the gap is under 2 se on each save.
   About 40 % of the decisions behind are in a turn the wrong way.
-- Emptied reserve as the cause of the missing credit: seen together, not separated.
+- Emptied reserve as the cause of the missing credit: refuted, `2026-12-31_idle-duel-held-trigger.md`.
 
 ## Before the launch, free
 

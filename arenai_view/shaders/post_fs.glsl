@@ -16,14 +16,13 @@ layout(location = 0) in vec2 v_uv;
 
 layout(location = 0) out vec4 fragColor;
 
-// exposure applied in linear space, before tonemapping; the ACES curve lifts
-// mid-tones in the LDR range, so a value below 1 keeps the pass roughly
-// brightness-neutral (only the gentle filmic S-curve remains)
-const float EXPOSURE = 0.8;
+// exposure of the linear scene before tonemapping; the ACES curve lifts the
+// mid-tones, hence a value below 1
+const float EXPOSURE = 0.66;
 
 // color grading: gentle saturation boost, plus split toning pushing shadows
 // toward a cool blue and highlights toward a warm yellow
-const float SATURATION = 1.12;
+const float SATURATION = 1.25;
 const vec3 SHADOW_TONE = vec3(0.94, 0.98, 1.08);
 const vec3 HIGHLIGHT_TONE = vec3(1.06, 1.01, 0.94);
 
@@ -31,8 +30,8 @@ const vec3 HIGHLIGHT_TONE = vec3(1.06, 1.01, 0.94);
 const float ABERRATION = 0.004;
 
 // the glow sums six scales
-const float BLOOM_STRENGTH = 0.08;
-const vec3 SCATTERED_SUN = 0.12 * vec3(1.0, 0.92, 0.75);
+const float BLOOM_STRENGTH = 0.16;
+const vec3 SCATTERED_SUN = 0.07 * vec3(1.0, 0.92, 0.75);
 
 const float VIGNETTE = 0.22;
 // animated film grain; also acts as dithering, breaking the banding of the

@@ -214,18 +214,6 @@ namespace arenai::view {
         record_draw(context, context.output_format, context.output_samples, inputs, push_data);
     }
 
-    void VulkanPostEffect::ensure_target_readable(
-        const FrameContext &context, const size_t target_index) {
-        if (target_initialized_[target_index]) return;
-
-        record_image_barrier(
-            context.cmd, targets_[target_index]->image(), VK_IMAGE_ASPECT_COLOR_BIT,
-            VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, 0,
-            VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT,
-            VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-        target_initialized_[target_index] = true;
-    }
-
     const Target *VulkanPostEffect::target(const size_t index) const {
         return targets_[index].get();
     }

@@ -80,6 +80,8 @@ namespace arenai::view {
             VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
     }
 
+    const Target &VulkanShadowMap::target() const { return *depth_; }
+
     VkImageView VulkanShadowMap::view() const { return depth_->view(); }
 
     VkSampler VulkanShadowMap::sampler() const { return sampler_; }

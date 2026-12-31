@@ -90,6 +90,8 @@ namespace arenai::view {
         if (rings_[slot].buffer) rings_[slot].buffer->flush();
     }
 
+    const Target &ShadowPass::map() const { return map_->target(); }
+
     VkImageView ShadowPass::view() const { return map_->view(); }
 
     VkSampler ShadowPass::sampler() const { return map_->sampler(); }

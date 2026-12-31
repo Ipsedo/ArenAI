@@ -9,6 +9,7 @@
 #include "../core/descriptors.h"
 #include "../core/device.h"
 #include "../core/render_target.h"
+#include "../scene/scene_lighting.h"
 #include "../scene/scene_pipelines.h"
 #include "./effect.h"
 
@@ -38,7 +39,7 @@ namespace arenai::view {
 
         void run_effects(
             const VkCommandBuffer &cmd, const glm::mat4 &proj_matrix,
-            const glm::vec3 &sun_dir_view);
+            const SceneLighting &lighting);
 
         void composite_within(
             const VkCommandBuffer &cmd, VkFormat output_format, int output_width, int output_height,
@@ -48,8 +49,9 @@ namespace arenai::view {
 
     private:
         void create_scene_targets();
+        void clear_neutral_targets(const VkCommandBuffer &cmd);
         // stand-ins sampled by the composite for the effects left out
-        void provide_missing_inputs(const VkCommandBuffer &cmd);
+        void provide_missing_inputs();
 
         std::shared_ptr<VulkanDevice> device_;
         DescriptorAllocator *descriptors_;

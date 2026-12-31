@@ -1,22 +1,19 @@
-#ifndef ARENAI_VK_GOD_RAYS_H
-#define ARENAI_VK_GOD_RAYS_H
+#ifndef ARENAI_VK_VOLUMETRIC_ENLARGE_H
+#define ARENAI_VK_VOLUMETRIC_ENLARGE_H
 
 #include "./effect.h"
 
 namespace arenai::view {
 
-    class GodRaysEffect final : public VulkanPostEffect {
+    class VolumetricEnlargeEffect final : public VulkanPostEffect {
     public:
-        GodRaysEffect(
+        VolumetricEnlargeEffect(
             const std::shared_ptr<VulkanDevice> &device, DescriptorAllocator *descriptors,
             int width, int height);
 
         void render(FrameContext &context) override;
-
-    private:
-        static constexpr float RAY_STRENGTH = 0.4f;
     };
 
 }// namespace arenai::view
 
-#endif// ARENAI_VK_GOD_RAYS_H
+#endif// ARENAI_VK_VOLUMETRIC_ENLARGE_H

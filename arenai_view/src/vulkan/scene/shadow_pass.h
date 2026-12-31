@@ -46,6 +46,7 @@ namespace arenai::view {
         uint32_t push_matrix(int slot, uint32_t index, const glm::mat4 &shadow_mvp_matrix) const;
         void flush(int slot) const;
 
+        const Target &map() const;
         VkImageView view() const;
         VkSampler sampler() const;
 

@@ -67,9 +67,7 @@ namespace arenai::view {
     VulkanPlayerRenderer::on_end_frame(const glm::mat4 &view_matrix, const glm::mat4 &proj_matrix) {
         const VkCommandBuffer &cmd = scene_frame().cmd;
 
-        const glm::vec3 sun_dir_view =
-            glm::normalize(glm::mat3(view_matrix) * glm::normalize(light_position()));
-        post_process_->run_effects(cmd, proj_matrix, sun_dir_view);
+        post_process_->run_effects(cmd, proj_matrix, lighting());
 
         frame_context_->begin_swapchain_pass(false, false);
         post_process_->composite_within(

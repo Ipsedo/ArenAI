@@ -18,6 +18,7 @@
 #include "../../core/device.h"
 #include "../../core/retire_queue.h"
 #include "../drawables/drawable_context.h"
+#include "../scene_lighting.h"
 #include "../scene_pipelines.h"
 #include "../shadow_pass.h"
 
@@ -60,7 +61,7 @@ namespace arenai::view {
 
         virtual void on_end_frame(const glm::mat4 &view_matrix, const glm::mat4 &proj_matrix) = 0;
 
-        const glm::vec3 &light_position() const;
+        const SceneLighting &lighting() const;
         const std::shared_ptr<AbstractCamera> &camera() const;
         const glm::mat4 &last_view_proj_matrix() const;
 
@@ -97,6 +98,7 @@ namespace arenai::view {
         SlotResources slots_[FRAME_SLOTS];
         SceneFrame frame_;
         glm::mat4 last_view_proj_matrix_{1.f};
+        SceneLighting lighting_{};
     };
 
 }// namespace arenai::view

@@ -20,6 +20,7 @@ namespace arenai::view {
 
         void end_depth_pass(const VkCommandBuffer &cmd) const;
 
+        const Target &target() const;
         VkImageView view() const;
         VkSampler sampler() const;
 

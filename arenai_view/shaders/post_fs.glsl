@@ -3,11 +3,9 @@
 layout(set = 1, binding = 0) uniform sampler2D u_scene;
 layout(set = 1, binding = 1) uniform sampler2D u_ao;
 layout(set = 1, binding = 2) uniform sampler2D u_bloom;
-layout(set = 1, binding = 3) uniform sampler2D u_rays;
+layout(set = 1, binding = 3) uniform sampler2D u_volumetric;
 
 layout(push_constant) uniform Push {
-    // god-rays strength, faded on the CPU when the sun leaves the frame
-    float u_ray_strength;
     // frame counter animating the film grain
     float u_frame;
     // brightness curve on the display-encoded color, 1 = neutral
@@ -34,7 +32,7 @@ const float ABERRATION = 0.004;
 
 // the glow sums six scales
 const float BLOOM_STRENGTH = 0.08;
-const vec3 SUN_COLOR = vec3(1.0, 0.92, 0.75);
+const vec3 SCATTERED_SUN = 0.12 * vec3(1.0, 0.92, 0.75);
 
 const float VIGNETTE = 0.22;
 // animated film grain; also acts as dithering, breaking the banding of the
@@ -66,9 +64,10 @@ void main() {
     // half-res ambient occlusion (already faded by fog in the SSAO pass)
     color *= texture(u_ao, v_uv).r;
 
-    // bloom and volumetric sun rays, both accumulated in linear space
+    // sunlight scattered by the fog
+    color += SCATTERED_SUN * texture(u_volumetric, v_uv).r;
     color += BLOOM_STRENGTH * texture(u_bloom, v_uv).rgb;
-    color += u_ray_strength * texture(u_rays, v_uv).r * SUN_COLOR;
+
 
     color = aces(color * EXPOSURE);
 

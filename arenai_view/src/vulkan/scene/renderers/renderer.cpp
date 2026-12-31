@@ -127,13 +127,17 @@ namespace arenai::view {
 
         const glm::mat4 biased_light_vp_matrix = ShadowPass::biased(light_vp_matrix);
 
-        const glm::vec4 world_up(glm::mat3(view_matrix) * glm::vec3(0.f, 1.f, 0.f), camera_pos.y);
+        lighting_ = SceneLighting{
+            .sun_dir_view = glm::mat3(view_matrix) * glm::normalize(light_pos_),
+            .world_up = glm::vec4(glm::mat3(view_matrix) * glm::vec3(0.f, 1.f, 0.f), camera_pos.y),
+            .shadow_from_view = biased_light_vp_matrix * glm::inverse(view_matrix),
+            .shadow_map = with_shadows_ ? &shadow_pass_->map() : nullptr};
 
         const FrameGlobals globals{
             .light_pos = glm::vec4(light_pos_, 0.f),
-            .world_up = world_up,
+            .world_up = lighting_.world_up,
             .fog_color = glm::vec4(FOG_COLOR, 0.f),
-            .sun_dir_view = view_matrix * glm::vec4(glm::normalize(light_pos_), 0.f)};
+            .sun_dir_view = glm::vec4(lighting_.sun_dir_view, 0.f)};
         std::memcpy(slots_[slot].globals->data(), &globals, sizeof(FrameGlobals));
 
         on_begin_scene_pass();
@@ -152,7 +156,7 @@ namespace arenai::view {
                 shadow_index++;
 
                 shadow_drawable->draw_with_shadow(
-                    mvp_matrix, mv_matrix, light_pos_, camera_pos, world_up);
+                    mvp_matrix, mv_matrix, light_pos_, camera_pos, lighting_.world_up);
             } else drawable->draw(mvp_matrix, mv_matrix, light_pos_, camera_pos);
         }
 
@@ -176,7 +180,7 @@ namespace arenai::view {
 
     const ScenePipelines &VulkanRenderer::pipelines() const { return *pipelines_; }
 
-    const glm::vec3 &VulkanRenderer::light_position() const { return light_pos_; }
+    const SceneLighting &VulkanRenderer::lighting() const { return lighting_; }
 
     const std::shared_ptr<AbstractCamera> &VulkanRenderer::camera() const { return camera_; }
 

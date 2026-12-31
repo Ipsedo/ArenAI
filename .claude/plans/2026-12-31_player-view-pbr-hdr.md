@@ -80,13 +80,7 @@ Nothing.
 
 ## Steps left
 
-5. **← current. Volumetric light.** Replace `god_rays`. Half-resolution march along the view ray, shadow map
-   read at each step, start offset per pixel to hide the banding, then a depth-aware enlargement.
-   It adds only the sunlight scattered by the fog, with the fog density of the facet shader: the
-   facet shader already applies the extinction. The shadow map covers 500 units around the camera:
-   beyond, or with shadows off, the fog is lit uniformly.
-   Verified by: tests below; the effect remains with the sun out of frame.
-6. **Grading.** Recalibrate exposure, saturation, tints and bloom strength in `post_fs.glsl`; the
+6. **← current. Grading.** Recalibrate exposure, saturation, tints and bloom strength in `post_fs.glsl`; the
    brightness setting keeps 0 as neutral.
    Verified by: the developer, in game.
 7. **Cleanup and docs.** Delete `normal_map_vs.glsl` and `normal_map_fs.glsl`, loaded by no code.

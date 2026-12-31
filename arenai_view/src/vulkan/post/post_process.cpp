@@ -7,8 +7,9 @@
 #include "./bloom_enlarge.h"
 #include "./bloom_reduce.h"
 #include "./composite.h"
-#include "./god_rays.h"
 #include "./ssao.h"
+#include "./volumetric_enlarge.h"
+#include "./volumetric_light.h"
 
 namespace arenai::view {
 
@@ -26,8 +27,12 @@ namespace arenai::view {
             effects.push_back(
                 std::make_shared<BloomEnlargeEffect>(device, descriptors, width, height));
         }
-        if (settings.sun_rays)
-            effects.push_back(std::make_shared<GodRaysEffect>(device, descriptors, width, height));
+        if (settings.sun_rays) {
+            effects.push_back(
+                std::make_shared<VolumetricLightEffect>(device, descriptors, width, height));
+            effects.push_back(
+                std::make_shared<VolumetricEnlargeEffect>(device, descriptors, width, height));
+        }
         effects.push_back(
             std::make_shared<CompositeEffect>(
                 device, descriptors, width, height, std::exp2(-0.5f * settings.brightness)));
@@ -54,37 +59,38 @@ namespace arenai::view {
         create_scene_targets();
     }
 
-    void VulkanPostProcess::provide_missing_inputs(const VkCommandBuffer &cmd) {
-        if (!neutral_cleared_) {
-            const VkImageSubresourceRange range{
-                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
-                .baseMipLevel = 0,
-                .levelCount = 1,
-                .baseArrayLayer = 0,
-                .layerCount = 1};
-            const auto clear = [&](const Target &target, const float value) {
-                record_image_barrier(
-                    cmd, target.image(), VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
-                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
-                    VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
-                const VkClearColorValue color{{value, value, value, 1.f}};
-                vkCmdClearColorImage(
-                    cmd, target.image(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
-                record_image_barrier(
-                    cmd, target.image(), VK_IMAGE_ASPECT_COLOR_BIT,
-                    VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                    VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
-                    VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
-            };
-            clear(*neutral_white_, 1.f);
-            clear(*neutral_black_, 0.f);
-            neutral_cleared_ = true;
-        }
+    void VulkanPostProcess::clear_neutral_targets(const VkCommandBuffer &cmd) {
+        if (neutral_cleared_) return;
 
+        const VkImageSubresourceRange range{
+            .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT,
+            .baseMipLevel = 0,
+            .levelCount = 1,
+            .baseArrayLayer = 0,
+            .layerCount = 1};
+        const auto clear = [&](const Target &target, const float value) {
+            record_image_barrier(
+                cmd, target.image(), VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
+                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+            const VkClearColorValue color{{value, value, value, 1.f}};
+            vkCmdClearColorImage(
+                cmd, target.image(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &color, 1, &range);
+            record_image_barrier(
+                cmd, target.image(), VK_IMAGE_ASPECT_COLOR_BIT,
+                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
+        };
+        clear(*neutral_white_, 1.f);
+        clear(*neutral_black_, 0.f);
+        neutral_cleared_ = true;
+    }
+
+    void VulkanPostProcess::provide_missing_inputs() {
         context_.textures.try_emplace(PostTexture::ao, neutral_white_.get());
         context_.textures.try_emplace(PostTexture::bloom, neutral_black_.get());
-        context_.textures.try_emplace(PostTexture::god_rays, neutral_black_.get());
-        context_.scalars.try_emplace(PostScalar::god_ray_strength, 0.f);
+        context_.textures.try_emplace(PostTexture::volumetric, neutral_black_.get());
     }
 
     void VulkanPostProcess::create_scene_targets() {
@@ -221,7 +227,7 @@ namespace arenai::view {
     }
 
     void VulkanPostProcess::run_effects(
-        const VkCommandBuffer &cmd, const glm::mat4 &proj_matrix, const glm::vec3 &sun_dir_view) {
+        const VkCommandBuffer &cmd, const glm::mat4 &proj_matrix, const SceneLighting &lighting) {
         vkCmdEndRendering(cmd);
 
         record_image_barrier(
@@ -247,20 +253,24 @@ namespace arenai::view {
             .proj_matrix = proj_matrix,
             .proj_info = glm::vec4(
                 proj_matrix[0][0], proj_matrix[1][1], proj_matrix[2][2], proj_matrix[3][2]),
-            .sun_dir_view = sun_dir_view,
+            .lighting = lighting,
             .frame = frame_,
             .textures = {},
-            .scalars = {},
+
             .bloom_levels = {},
             .output_format = VK_FORMAT_UNDEFINED,
             .output_samples = VK_SAMPLE_COUNT_1_BIT,
             .output_width = 0,
             .output_height = 0};
 
+        clear_neutral_targets(cmd);
+        // the farthest depth everywhere: nothing casts a shadow
+        if (!context_.lighting.shadow_map) context_.lighting.shadow_map = neutral_white_.get();
+
         for (size_t i = 0; i + 1 < ordered_effects_.size(); i++)
             ordered_effects_[i]->render(context_);
 
-        provide_missing_inputs(cmd);
+        provide_missing_inputs();
     }
 
     void VulkanPostProcess::composite_within(

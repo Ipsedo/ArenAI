@@ -20,6 +20,10 @@ namespace {
     constexpr int WIDTH = 64, HEIGHT = 64;
     constexpr int SQUARE = 8;
 
+    // every view-space position falls in the middle of the shadow map
+    constexpr glm::mat4 MIDDLE_OF_MAP(
+        0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.f, 0.5f, 0.5f, 0.5f, 1.f);
+
     // one row above the bright square, by its middle
     int beside_square(const std::vector<uint8_t> &pixels) {
         constexpr int row = HEIGHT / 2 - SQUARE / 2 - 6;
@@ -44,9 +48,16 @@ namespace {
                   SceneFormat{
                       .color = VK_FORMAT_R16G16B16A16_SFLOAT,
                       .depth = device_->find_depth_format(true),
-                      .samples = device_->clamp_sample_count(4)}) {}
+                      .samples = device_->clamp_sample_count(4)}),
+              covered_map_(
+                  device_, 1, 1, VK_FORMAT_R8G8B8A8_UNORM,
+                  VK_IMAGE_USAGE_SAMPLED_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT,
+                  VK_IMAGE_ASPECT_COLOR_BIT) {}
 
         VulkanPostProcess &post_process() { return post_process_; }
+
+        void put_in_shadow() { in_shadow_ = true; }
+        void turn_away_from_sun() { sun_dir_view_ = glm::normalize(glm::vec3(0.f, 0.3f, 1.f)); }
 
         // records one full frame over a scene of the given radiance, with a bright square at its
         // centre when lit above it; returns the output pixels, RGBA rows
@@ -56,8 +67,6 @@ namespace {
             const glm::mat4 proj_matrix = glm::perspectiveRH_ZO(
                 glm::quarter_pi<float>(), static_cast<float>(width) / static_cast<float>(height),
                 1.f, 2000.f * std::sqrt(3.f));
-            // sun in front of the camera, so the god-rays pass runs too
-            const glm::vec3 sun_dir_view = glm::normalize(glm::vec3(0.1f, 0.3f, -1.f));
 
             const Target output(
                 device_, width, height, VK_FORMAT_R8G8B8A8_UNORM,
@@ -67,13 +76,19 @@ namespace {
                 device_, static_cast<size_t>(width) * height * 4, VK_BUFFER_USAGE_TRANSFER_DST_BIT);
 
             device_->immediate_submit(pool_, [&](const VkCommandBuffer &cmd) {
+                cover(cmd);
                 post_process_.begin_scene_pass(cmd);
                 fill(cmd, {{0, 0}, extent(width, height)}, radiance);
                 fill(
                     cmd,
                     {{width / 2 - SQUARE / 2, height / 2 - SQUARE / 2}, extent(SQUARE, SQUARE)},
                     square_radiance);
-                post_process_.run_effects(cmd, proj_matrix, sun_dir_view);
+                post_process_.run_effects(
+                    cmd, proj_matrix,
+                    {.sun_dir_view = sun_dir_view_,
+                     .world_up = glm::vec4(0.f, 1.f, 0.f, 0.f),
+                     .shadow_from_view = MIDDLE_OF_MAP,
+                     .shadow_map = in_shadow_ ? &covered_map_ : nullptr});
 
                 record_image_barrier(
                     cmd, output.image(), VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
@@ -138,7 +153,7 @@ namespace {
         }
 
         long run_frame(const int width, const int height) {
-            const auto pixels = render(width, height);
+            const auto pixels = render(width, height, 0.2f, 0.2f);
             return std::accumulate(pixels.begin(), pixels.end(), 0L);
         }
 
@@ -150,6 +165,23 @@ namespace {
     private:
         static VkExtent2D extent(const int width, const int height) {
             return {static_cast<uint32_t>(width), static_cast<uint32_t>(height)};
+        }
+
+        void cover(const VkCommandBuffer &cmd) const {
+            record_image_barrier(
+                cmd, covered_map_.image(), VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_UNDEFINED,
+                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 0, VK_ACCESS_TRANSFER_WRITE_BIT,
+                VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT);
+            constexpr VkClearColorValue near{{0.f, 0.f, 0.f, 1.f}};
+            constexpr VkImageSubresourceRange range{
+                .aspectMask = VK_IMAGE_ASPECT_COLOR_BIT, .levelCount = 1, .layerCount = 1};
+            vkCmdClearColorImage(
+                cmd, covered_map_.image(), VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, &near, 1, &range);
+            record_image_barrier(
+                cmd, covered_map_.image(), VK_IMAGE_ASPECT_COLOR_BIT,
+                VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+                VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT);
         }
 
         static void fill(const VkCommandBuffer &cmd, const VkRect2D &area, const float radiance) {
@@ -166,6 +198,11 @@ namespace {
         DescriptorAllocator descriptors_;
         VkCommandPool pool_;
         VulkanPostProcess post_process_;
+
+        glm::vec3 sun_dir_view_ = glm::normalize(glm::vec3(0.1f, 0.3f, -1.f));
+        bool in_shadow_ = false;
+        // a shadow map whose every texel is nearer to the sun than the scene
+        Target covered_map_;
     };
 
 }// namespace
@@ -213,4 +250,22 @@ TEST(TestPostProcess, SceneBelowOneDoesNotGlow) {
 
     // same frame index, same grain
     ASSERT_EQ(a, b);
+}
+
+TEST(TestPostProcess, ShadowedRayScattersLessSunlight) {
+    constexpr PostProcessSettings volumetric_only{.ambient_occlusion = false, .bloom = false};
+    PostProcessHarness lit(volumetric_only), shadowed(volumetric_only);
+    shadowed.put_in_shadow();
+
+    ASSERT_GT(
+        lit.run_frame(WIDTH, HEIGHT),
+        shadowed.run_frame(WIDTH, HEIGHT) + static_cast<long>(WIDTH) * HEIGHT);
+}
+
+TEST(TestPostProcess, SunlightScattersWithTheSunBehind) {
+    PostProcessHarness with({.ambient_occlusion = false, .bloom = false});
+    PostProcessHarness without({.ambient_occlusion = false, .bloom = false, .sun_rays = false});
+    with.turn_away_from_sun();
+
+    ASSERT_GT(with.run_frame(WIDTH, HEIGHT), without.run_frame(WIDTH, HEIGHT));
 }

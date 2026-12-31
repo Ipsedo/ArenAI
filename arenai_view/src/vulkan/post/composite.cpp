@@ -4,7 +4,7 @@ namespace arenai::view {
 
     namespace {
         struct CompositePush {
-            float ray_strength;
+
             float frame;
             float gamma_exponent;
         };
@@ -19,13 +19,12 @@ namespace arenai::view {
 
     void CompositeEffect::render(FrameContext &context) {
         const CompositePush push{
-            .ray_strength = context.scalars.at(PostScalar::god_ray_strength),
-            .frame = static_cast<float>(context.frame),
-            .gamma_exponent = gamma_exponent_};
+
+            .frame = static_cast<float>(context.frame), .gamma_exponent = gamma_exponent_};
         run_inline(
             context,
             {context.scene, context.textures.at(PostTexture::ao),
-             context.textures.at(PostTexture::bloom), context.textures.at(PostTexture::god_rays)},
+             context.textures.at(PostTexture::bloom), context.textures.at(PostTexture::volumetric)},
             &push);
     }
 

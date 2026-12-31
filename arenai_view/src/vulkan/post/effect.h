@@ -14,18 +14,16 @@
 #include "../core/device.h"
 #include "../core/render_target.h"
 #include "../core/vk.h"
+#include "../scene/scene_lighting.h"
 
 namespace arenai::view {
 
     enum class PostTexture {
-        ao_raw,  // SsaoEffect -> AoBlurEffect
-        ao,      // AoBlurEffect -> CompositeEffect
-        bloom,   // BloomEnlargeEffect -> CompositeEffect
-        god_rays,// GodRaysEffect -> CompositeEffect
-    };
-
-    enum class PostScalar {
-        god_ray_strength,// GodRaysEffect -> CompositeEffect
+        ao_raw,        // SsaoEffect -> AoBlurEffect
+        ao,            // AoBlurEffect -> CompositeEffect
+        bloom,         // BloomEnlargeEffect -> CompositeEffect
+        volumetric_raw,// VolumetricLightEffect -> VolumetricEnlargeEffect
+        volumetric,    // VolumetricEnlargeEffect -> CompositeEffect
     };
 
     class VulkanPostEffect {
@@ -38,11 +36,12 @@ namespace arenai::view {
             int screen_height;
             glm::mat4 proj_matrix;
             glm::vec4 proj_info;
-            glm::vec3 sun_dir_view;
+            // the shadow map is always set
+            SceneLighting lighting;
             int frame;
 
             std::unordered_map<PostTexture, const Target *> textures;
-            std::unordered_map<PostScalar, float> scalars;
+
             // half size first; BloomReduceEffect -> BloomEnlargeEffect
             std::vector<const Target *> bloom_levels;
 
@@ -76,8 +75,6 @@ namespace arenai::view {
         void run_inline(
             const FrameContext &context, const std::vector<const Target *> &inputs,
             const void *push_data);
-
-        void ensure_target_readable(const FrameContext &context, size_t target_index);
 
         const Target *target(size_t index) const;
 

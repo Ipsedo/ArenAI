@@ -68,7 +68,23 @@ On births drawn over the map the turret steers by the camera and hardly listens 
 - It appears when the turret noise swings the gun further, by lasting 1 s or by being 3 times wider (`2026-12-31_idle-duel-held-noise.md`, same
   folder). The form for the training is the developer's, `docs/decisions.md` row 2026-12-31; left-right alone, it brings
   the credit without training; on the elevation too, it costs the duel (same note).
-  Left: a training from zero with `--noise_persistence "[0,0,0.82,0]"` (training gate). The wider noise comes second.
+  The wider noise comes second.
+- Training `idle_duel_017`, launched by the developer: `idle_duel_016` with `--noise_persistence "[0,0,0.82,0]"`, the one difference; seed 1, stopped
+  at 100 k index, about 6 h. Question: does the turret then learn to turn toward a target behind?
+- Read at save_9 and save_10, 128 duels each, deterministic, drawn sites (`--shooter saved`, seeds 9101–9104, `--min_offset_deg 30`), against
+  `016` (0.49 ± 0.03). Right side = share of the duels born 90–170° off whose turret turns toward the target over the first 10 decisions,
+  mean of the two sides, the two saves together.
+
+| in this order | says | next |
+|---|---|---|
+| under 0.40 hit per shell at save_10 | it did not learn to aim, nothing is said on the turn | where the missed shells come from |
+| right side ≥ 0.80 | it turns to the target behind | seeds 2 and 3 |
+| right side between 0.60 and 0.80 | undecided | seed 2 |
+| right side ≤ 0.60 | it does not learn the turn | the credit of the turn at save_2 and save_5 of `017`, under its own noise, 3584 duels: told ≥ 15, the panorama does not learn from it; under 15, the noise or the early stop (`skip` against 0.02 for `016`) |
+
+- Seeds with images were never compared: one yes is confirmed by seeds 2 and 3.
+- Reading scripts, outside the repo, under `~/.config/Claude/side-session-notes/`: `local_b4bd716c-098c-41fd-a6b7-043a57ccbf3b/drawn-site-scripts/turn.py`,
+  `local_8b84cbb3-cb48-457f-9923-b9636f313fea/yaw-only/` (its binary to rebuild on the current code).
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.
 

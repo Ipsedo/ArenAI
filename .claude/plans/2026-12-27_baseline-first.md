@@ -38,8 +38,9 @@ The developer's message of 2026-12-27.
 | With images, the panorama turns the turret by the relief, not by the tank | tank wiped out: same push (+0.42 → +0.40 at 45°, −0.28 → −0.29 at 135°, `014` save_5); tank alone: +0.06 | `.claude/knowledge/comparisons/2026-12-30_idle-duel-scenery.md` |
 | The single 60 m birth square makes that false cue: open sky toward the target and half a turn away, hence the wrong turn behind | births moved over the map: push +0.31 → +0.04, contrast of the relief +8.3 → +0.2 | same note |
 | Without that false cue, the panorama does not learn the tank | `idle_duel_016`, births drawn over ± 700 m, one seed, 100 k: right side 0.49 ± 0.03 behind, tank alone +0.01, flat from save_5; hit per shell 0.71 | `.claude/knowledge/comparisons/2026-12-31_idle-duel-drawn-sites.md` |
+| Up to 50 k, a turret move toward a target behind gets no credit, and the duel pays none | `idle_duel_016` save_2 and save_5: told +0.008 ± 0.004, paid +0.004 ± 0.006, against +0.037 / +0.063 for `012`; gun ever on target in 0.06 / 0.16 of the duels, reserve emptied first | `.claude/knowledge/comparisons/2026-12-31_idle-duel-panorama-signal.md` |
 
-Not established: why the panorama does not learn the tank; what makes the image agent turn one way; whether the camera, too, reads the relief; the 0.80 bar of the angle agents
+Not established: whether the emptied reserve is what takes the credit away; whether the credit seen at save_10 reaches the panorama; what makes the image agent turn one way; whether the camera, too, reads the relief; the 0.80 bar of the angle agents
 on drawn sites.
 
 ## Open
@@ -59,9 +60,9 @@ on drawn sites.
 On births drawn over the map the turret steers by the camera and hardly listens to the panorama: a target behind gets a turn to the right side one time in two
 (`.claude/knowledge/comparisons/2026-12-31_idle-duel-drawn-sites.md`).
 
-- Next by the rule of `idle_duel_016`: the learning signal the panorama gets. What it is, measured on the existing saves, before any
-  change is put to the developer (formulation gate).
-- Not to be read as a cause: the signal has not been measured.
+- The panorama has nothing to learn from early on: no credit for turning toward a target behind up to 50 k index
+  (`.claude/knowledge/comparisons/2026-12-31_idle-duel-panorama-signal.md`).
+- Next by that measurement's rule: how the turn is tried and paid (formulation gate, the developer's).
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): a turret gesture held 1 s; births that open outward
   from the gun axis, which would teach the false cue first on the single square.
 

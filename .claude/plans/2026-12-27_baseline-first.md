@@ -52,7 +52,6 @@ on drawn sites.
 | the number of seeds of the later rungs (proposed: 3) | 3 | training |
 | the reward of the baseline (proposed: hit, kill, death, nothing else) | 3 | formulation |
 | the panorama: added only if a target outside the camera's view is not found without it | 4 | formulation |
-| the turret noise in training: held 1 s and scored given the previous draw, wider, or as it is | 2 | formulation |
 | the memory cell: kept only if it beats the memoryless network on a rung | 3 | formulation |
 | the plan `2026-12-25_one-solution-per-game-problem.md`: deleted, or kept beside this one | now | — |
 
@@ -67,8 +66,9 @@ On births drawn over the map the turret steers by the camera and hardly listens 
   (`.claude/knowledge/comparisons/2026-12-31_idle-duel-panorama-signal.md`).
 - It stays absent with the shells kept until the gun arrives (`2026-12-31_idle-duel-held-trigger.md`, same folder).
 - It appears when the turret noise swings the gun further, by lasting 1 s or by being 3 times wider (`2026-12-31_idle-duel-held-noise.md`, same
-  folder). Next: the turret noise in training (formulation gate, the developer's). The hold comes first, the
-  width second. Not measured: whether a training then learns the turn.
+  folder). The form for the training is the
+  developer's, `docs/decisions.md` row 2026-12-31. Left: the credit under that form, without training; then a training (training gate).
+  The wider noise comes second.
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.
 

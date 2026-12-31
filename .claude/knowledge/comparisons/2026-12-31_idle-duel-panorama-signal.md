@@ -5,11 +5,11 @@ off, sampled play, no training. Rule written before the launch: `outputs/idle_du
 
 ## Verdict
 
-**Up to 50 k index, a turret move toward a target behind is worth nothing: neither to the learner (+0.008 ± 0.004) nor in what the duel pays
-(+0.004 ± 0.006), against +0.037 to +0.063 for an agent that gets the angle and learns the turn. There is no signal for the panorama to learn
-from, before any question of network. By the rule: next, how the turn is tried and paid (formulation gate).**
+**Up to 50 k index, a turret move toward a target behind is worth almost nothing to the learner (+0.009 ± 0.004), against +0.034 to +0.065 for
+an agent that gets the angle and learns the turn. What the duel pays (+0.010 ± 0.007) is undecided by the rule: its upper bound passes the
+threshold. The way the turn is tried was then measured: `2026-12-31_idle-duel-held-noise.md`.**
 
-At save_10 the credit is there (+0.020 ± 0.007, just over the threshold): the path from it to the panorama's weights was not measured.
+At save_10 the credit is there (+0.021 ± 0.007, just over the threshold): the path from it to the panorama's weights was not measured.
 
 ## Credit
 
@@ -18,21 +18,22 @@ advantage (GAE 0.95). Paid: the same with λ = 1, the critic as a baseline only.
 
 | | told | paid | decisions |
 |---|---|---|---|
-| 016 save_2 | 0.000 ± 0.007 | −0.004 ± 0.010 | 17 426 |
-| 016 save_5 | +0.014 ± 0.006 | +0.011 ± 0.008 | 15 850 |
-| **016 save_2 and save_5** | **+0.008 ± 0.004** | **+0.004 ± 0.006** | 33 276 |
-| 016 save_10 | +0.020 ± 0.007 | +0.024 ± 0.013 | 17 081 |
-| 012 save_1, angle as numbers | +0.037 ± 0.010 | +0.020 ± 0.013 | 3 856 |
-| 012 save_2, angle as numbers | +0.063 ± 0.015 | +0.061 ± 0.025 | 4 388 |
+| 016 save_2 | +0.003 ± 0.006 | +0.007 ± 0.010 | 17 426 |
+| 016 save_5 | +0.014 ± 0.006 | +0.013 ± 0.009 | 15 850 |
+| **016 save_2 and save_5** | **+0.009 ± 0.004** | **+0.010 ± 0.007** | 33 276 |
+| 016 save_10 | +0.021 ± 0.007 | +0.026 ± 0.014 | 17 081 |
+| 012 save_1, angle as numbers | +0.034 ± 0.009 | +0.039 ± 0.020 | 3 856 |
+| 012 save_2, angle as numbers | +0.065 ± 0.014 | +0.075 ± 0.027 | 4 388 |
 
 | rule, in this order | read on save_2 and save_5 | |
 |---|---|---|
 | side dealt at random beyond 2.5 se: reader at fault | −0.001 ± 0.004 | no |
-| told ≥ +0.018: the credit arrives, look at its path in the network | +0.008 | no |
-| paid ≥ +0.018, told under: the critic loses it | +0.004 | no |
-| both under: how the turn is tried and paid | upper bounds +0.017 and +0.016 | **yes** |
+| told ≥ +0.018: the credit arrives, look at its path in the network | +0.009 | no |
+| paid ≥ +0.018, told under: the critic loses it | +0.010 | no |
+| both under: how the turn is tried and paid | upper bounds +0.017 and +0.023 | told only |
+| an upper bound over +0.018: undecided, more duels | paid, +0.023 | **yes** |
 
-Target 45–90° off, same saves: told +0.068 ± 0.019. The credit stops behind, not outside the camera's view as a whole.
+Target 45–90° off, same saves: told +0.077 ± 0.018. The credit stops behind, not outside the camera's view as a whole.
 
 ## What the duel looks like, born behind
 
@@ -47,24 +48,26 @@ Early on the reserve is emptied before the gun gets there. That is not what take
 
 ## Leads
 
-- Reading outside the rule: the credit appears on the decisions of a turn already going the right way (save_5 +0.022 ± 0.009, save_10
-  +0.030 ± 0.011), not on those of a turn going the wrong way (+0.001 ± 0.007, +0.004 ± 0.010); the gap is under 2 se on each save.
+- Reading outside the rule: the credit appears on the decisions of a turn already going the right way (save_5 +0.023 ± 0.008, save_10
+  +0.032 ± 0.011), not on those of a turn going the wrong way (0.000 ± 0.007, +0.003 ± 0.009); the gap is under 2 se on each save.
   About 40 % of the decisions behind are in a turn the wrong way.
 - Emptied reserve as the cause of the missing credit: refuted, `2026-12-31_idle-duel-held-trigger.md`.
 
 ## Before the launch, free
 
-`014` / `015` save_10, the 2304 duels of `2026-12-30_idle-duel-turn-pay.md`, agent as saved: 90–135° +0.001 ± 0.014 / +0.002 ± 0.018,
-45–90° +0.046 ± 0.017 / +0.030 ± 0.020.
+`014` / `015` save_10, the 2304 duels of `2026-12-30_idle-duel-turn-pay.md`, agent as saved: 90–135° +0.006 ± 0.014 / −0.001 ± 0.018,
+45–90° +0.049 ± 0.017 / +0.027 ± 0.020.
 
 ## Controls
 
-- Known answer: 012, which learns the turn, gives +0.037 and +0.063. A credit of +0.040 added to the advantage raises the reading by 0.040.
+- Known answer: 012, which learns the turn, gives +0.034 and +0.065. A credit of +0.040 added to the advantage raises the reading by 0.040.
+- Rewards are weighed by the return sd saved with each checkpoint, as the learner does; a factor fitted on the exports falls to about 0 with the
+  trigger held and hides the hits (`2026-12-31_idle-duel-held-noise.md`).
 - Noise read back from the played command: mean 0.00, sd 1.00.
 
 ## Limits
 
-- One seed. The upper bounds pass under the threshold by 0.001–0.002: near the line.
+- One seed. Told passes under the threshold by 0.001: near the line.
 - 012 is blind and on the single birth square: a scale for the credit, not a twin of 016.
 - In the arena (571), the same credit was already near nothing out of view (archive, M46–M50), under another reward.
 

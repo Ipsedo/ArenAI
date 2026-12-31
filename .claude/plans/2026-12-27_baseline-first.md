@@ -38,8 +38,9 @@ The developer's message of 2026-12-27.
 | With images, the panorama turns the turret by the relief, not by the tank | tank wiped out: same push (+0.42 → +0.40 at 45°, −0.28 → −0.29 at 135°, `014` save_5); tank alone: +0.06 | `.claude/knowledge/comparisons/2026-12-30_idle-duel-scenery.md` |
 | The single 60 m birth square makes that false cue: open sky toward the target and half a turn away, hence the wrong turn behind | births moved over the map: push +0.31 → +0.04, contrast of the relief +8.3 → +0.2 | same note |
 | Without that false cue, the panorama does not learn the tank | `idle_duel_016`, births drawn over ± 700 m, one seed, 100 k: right side 0.49 ± 0.03 behind, tank alone +0.01, flat from save_5; hit per shell 0.71 | `.claude/knowledge/comparisons/2026-12-31_idle-duel-drawn-sites.md` |
-| Up to 50 k, a turret move toward a target behind gets no credit, and the duel pays none | `idle_duel_016` save_2 and save_5: told +0.008 ± 0.004, paid +0.004 ± 0.006, against +0.037 / +0.063 for `012`; gun ever on target in 0.06 / 0.16 of the duels, reserve emptied first | `.claude/knowledge/comparisons/2026-12-31_idle-duel-panorama-signal.md` |
-| The emptied reserve is not what takes that credit away | trigger held until the gun arrives, `idle_duel_016` save_2 and save_5: signal +1.8 ± 2.0, paid −0.9 ± 2.0, `012` at +27 to +37 | `.claude/knowledge/comparisons/2026-12-31_idle-duel-held-trigger.md` |
+| Up to 50 k, a turret move toward a target behind gets almost no credit | `idle_duel_016` save_2 and save_5: told +0.009 ± 0.004, against +0.034 / +0.065 for `012`; paid +0.010 ± 0.007, undecided; gun ever on target in 0.06 / 0.16 of the duels, reserve emptied first | `.claude/knowledge/comparisons/2026-12-31_idle-duel-panorama-signal.md` |
+| The emptied reserve is not what takes that credit away | trigger held until the gun arrives, `idle_duel_016` save_2 and save_5: signal +3.5 ± 2.0, paid +2.1 ± 2.0, `012` at +29 to +38 | `.claude/knowledge/comparisons/2026-12-31_idle-duel-held-trigger.md` |
+| A noise that swings the gun further brings that credit | same saves, no training: one draw held 1 s, signal +32.5, paid +27.3 ± 3.3 in the duel as trained; trigger held, a noise 3 times wider without duration does as much as the hold (+18.1 against +16.0 ± 2.1) | `.claude/knowledge/comparisons/2026-12-31_idle-duel-held-noise.md` |
 
 Not established: whether the credit seen at save_10 reaches the panorama; what makes the image agent turn one way; whether the camera, too, reads the relief; the 0.80 bar of the angle agents
 on drawn sites.
@@ -51,6 +52,7 @@ on drawn sites.
 | the number of seeds of the later rungs (proposed: 3) | 3 | training |
 | the reward of the baseline (proposed: hit, kill, death, nothing else) | 3 | formulation |
 | the panorama: added only if a target outside the camera's view is not found without it | 4 | formulation |
+| the turret noise in training: held 1 s and scored given the previous draw, wider, or as it is | 2 | formulation |
 | the memory cell: kept only if it beats the memoryless network on a rung | 3 | formulation |
 | the plan `2026-12-25_one-solution-per-game-problem.md`: deleted, or kept beside this one | now | — |
 
@@ -61,11 +63,13 @@ on drawn sites.
 On births drawn over the map the turret steers by the camera and hardly listens to the panorama: a target behind gets a turn to the right side one time in two
 (`.claude/knowledge/comparisons/2026-12-31_idle-duel-drawn-sites.md`).
 
-- The panorama has nothing to learn from early on: no credit for turning toward a target behind up to 50 k index
+- The panorama has almost nothing to learn from early on: hardly any credit for turning toward a target behind up to 50 k index
   (`.claude/knowledge/comparisons/2026-12-31_idle-duel-panorama-signal.md`).
-- It stays absent with the shells kept until the gun arrives (`2026-12-31_idle-duel-held-trigger.md`, same folder). Next by that
-  measurement's rule: how the turn is tried, one decision of noise being too little (formulation gate, the developer's).
-- Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): a turret gesture held 1 s; births that open outward
+- It stays absent with the shells kept until the gun arrives (`2026-12-31_idle-duel-held-trigger.md`, same folder).
+- It appears when the turret noise swings the gun further, by lasting 1 s or by being 3 times wider (`2026-12-31_idle-duel-held-noise.md`, same
+  folder). Next: the turret noise in training (formulation gate, the developer's). Not measured: whether a training then learns the turn;
+  the wide noise with the trigger free.
+- Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.
 
 ### 3. The bare baseline

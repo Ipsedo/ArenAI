@@ -6,9 +6,9 @@ remedy. Rule written before the launch: `outputs/idle_duel_held_trigger_2026-12-
 
 ## Verdict
 
-**With all its shells kept and seven times longer to turn, a turret move toward the target behind is still worth nothing: signal +1.8 ± 2.0
-in the learner's advantage, −0.9 ± 2.0 in what the duel pays. The lead of `2026-12-31_idle-duel-panorama-signal.md` (reserve emptied before
-the gun arrives) is refuted. By the rule: next, how the turn is tried, one decision of noise being too little (formulation gate).**
+**With all its shells kept and seven times longer to turn, a turret move toward the target behind is still worth next to nothing: signal +3.5 ± 2.0
+in the learner's advantage, +2.1 ± 2.0 in what the duel pays. The lead of `2026-12-31_idle-duel-panorama-signal.md` (reserve emptied before
+the gun arrives) is refuted. By the rule: next, how the turn is tried, one decision of noise being too little: `2026-12-31_idle-duel-held-noise.md`.**
 
 ## Signal
 
@@ -17,22 +17,24 @@ square root of the live decisions. Comparable between duels of different lengths
 
 | | told | paid | gun arrived | duels that pay | decisions | shells before arrival |
 |---|---|---|---|---|---|---|
-| 016 save_2 and save_5, trigger free | +7.1 ± 4.5 | +2.7 ± 4.5 | 0.06 / 0.16 | 0.03 / 0.11 | 25 / 27 | about 9 |
-| **016 save_2 and save_5, trigger held** | **+1.8 ± 2.0** | **−0.9 ± 2.0** | 0.59 / 0.55 | 0.43 / 0.46 | 190 / 186 | 0 |
-| 012 save_1 / save_2, angle as numbers | +37.1 / +26.9 | +14.9 / +15.9 | 0.52 / 0.81 | 0.19 / 0.61 | 33 / 46 | |
+| 016 save_2 and save_5, trigger free | +9.5 ± 4.5 | +7.0 ± 4.5 | 0.06 / 0.16 | 0.03 / 0.11 | 25 / 27 | about 9 |
+| **016 save_2 and save_5, trigger held** | **+3.5 ± 2.0** | **+2.1 ± 2.0** | 0.59 / 0.55 | 0.43 / 0.46 | 190 / 186 | 0 |
+| 012 save_1 / save_2, angle as numbers | +38.2 / +29.3 | +19.4 / +17.9 | 0.52 / 0.81 | 0.19 / 0.61 | 33 / 46 | |
 
 | rule, in this order | read | |
 |---|---|---|
-| gun arrived under 0.40, or random side beyond 2.5 se: test at fault | 0.57; +2.3 ± 2.0 | no |
-| told ≥ 15 and paid ≥ 8: the emptied reserve takes the credit away | +1.8, −0.9 | no |
-| told + 2 se < 15 and paid + 2 se < 8: it does not; how the turn is tried | +5.8, +3.1 | **yes** |
+| gun arrived under 0.40, or null control beyond 2.5 se: test at fault | 0.57; +1.4 ± 2.0 | no |
+| told ≥ 15 and paid ≥ 8: the emptied reserve takes the credit away | +3.5, +2.1 | no |
+| told + 2 se < 15 and paid + 2 se < 8: it does not; how the turn is tried | +7.5, +6.1 | **yes** |
 
-Trigger held, by save: told −1.0 / +4.4, paid −2.5 / +0.5, ± 2.9.
+Trigger held, by save: told +3.1 / +3.8, paid +2.2 / +2.0, ± 2.9.
 
 ## Controls
 
 - A credit of strength 20 added to the advantage raises the reading by 20.0 on both saves.
-- 012, which learns the turn, is read at +27 to +37.
+- 012, which learns the turn, is read at +29 to +38.
+- Rewards are weighed by the return sd saved with each checkpoint, as the learner does; a factor fitted on the exports falls to about 0 with the
+  trigger held and hides the hits (`2026-12-31_idle-duel-held-noise.md`).
 - A slice of 128 duels before the launch gave +14.5 ± 6.6; not counted, not confirmed.
 
 ## Limits

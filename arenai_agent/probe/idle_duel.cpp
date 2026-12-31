@@ -322,6 +322,10 @@ namespace {
         make_hatched(const std::shared_ptr<view::AbstractMesh> &, glm::vec4) override {
             return nullptr;
         }
+        std::unique_ptr<view::AbstractDrawable>
+        make_pbr(const std::shared_ptr<view::AbstractMesh> &, const view::PbrMaterial &) override {
+            return nullptr;
+        }
     };
 
     class BlindBackend final : public view::AbstractGraphicBackend {

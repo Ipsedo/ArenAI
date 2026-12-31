@@ -95,6 +95,9 @@ function(arenai_compile_shaders shaders_dir gen_dir out_header sources_var)
         message(FATAL_ERROR "no *.glsl file found in ${shaders_dir}")
     endif ()
 
+    # files the shaders #include
+    file(GLOB included_files CONFIGURE_DEPENDS "${shaders_dir}/include/*.glsl")
+
     set(spv_dir "${gen_dir}/spv")
     # Ninja creates OUTPUT directories itself but Makefiles does not: create it
     # at configure time so glslangValidator can write there under both.
@@ -115,7 +118,7 @@ function(arenai_compile_shaders shaders_dir gen_dir out_header sources_var)
                 OUTPUT "${spv_file}"
                 COMMAND Vulkan::glslangValidator -V --target-env vulkan1.2 --quiet
                 -S ${stage} -o "${spv_file}" "${shader_file}"
-                DEPENDS "${shader_file}"
+                DEPENDS "${shader_file}" ${included_files}
                 COMMENT "Compiling ${name}.glsl to SPIR-V"
         )
         list(APPEND spv_files "${spv_file}")

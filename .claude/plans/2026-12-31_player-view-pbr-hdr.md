@@ -17,6 +17,10 @@ shadows, and a recalibrated grading. The agents' vision keeps the same pixels.
 | bloom | multi-scale halo replaces the current blur, under the same menu switch (`bloom`) | behaviour |
 | grading | one palette, recalibrated for HDR, no menu setting | behaviour |
 | budget | at most 2 ms more per frame, all effects on, developer's machine and resolution | behaviour |
+| sun on the player's facets | the true sun, the one of the sky, shadows and volumetric light; `FrameGlobals.light_pos` stays as is for the agents (world position read as view space) | behaviour |
+| shadowed variant of `VulkanDiffuse` | removed; `test_shadow` and `test_vk_offscreen` use the PBR drawable | shared surface |
+| lighting handed to the effects | a `SceneLighting` value held by `VulkanRenderer` | shared surface |
+| sun of the sky image | the player's sky shader raises the bright pixels near the light direction above 1 | behaviour |
 
 Validated signature, `arenai_view/include/arenai_view/drawable.h`:
 
@@ -32,35 +36,53 @@ make_pbr(const std::shared_ptr<AbstractMesh> &mesh, const PbrMaterial &material)
 ```
 
 Implemented by `VulkanDrawableFactory` and the stub factory of `arenai_agent/probe/idle_duel.cpp`;
-called by `DesktopGameEnvironment` (shells, items, wrecks).
+called by `DesktopGameEnvironment` (shells, items, wrecks). `headless_windowed_backend.h` of the
+desktop tests implements it too.
+
+Validated signatures, `arenai_view/src/vulkan`:
+
+```cpp
+// scene/scene_pipelines.h, ScenePipelines: diffuse_shadowed() and diffuse_depth() removed;
+// a floating-point SceneFormat::color selects the linear sky shader
+const ScenePipeline &pbr() const;
+const ScenePipeline &pbr_shadowed() const;
+const ScenePipeline &depth() const;
+
+// scene/drawables/pbr.h; VulkanDiffuse becomes a VulkanDrawable without draw_depth, draw_with_shadow
+class VulkanPbr final : public VulkanShadowDrawable;
+VulkanPbr(std::shared_ptr<const VulkanMesh> mesh, const PbrMaterial &material);
+
+// scene/scene_lighting.h
+struct SceneLighting {
+    glm::vec3 sun_dir_view;     // unit, toward the sun
+    glm::vec4 world_up;         // view space, camera height (w)
+    glm::mat4 shadow_from_view; // view space -> map uv, depth
+    const Target *shadow_map;   // nullptr: shadows off
+};
+
+// scene/renderers/renderer.h, VulkanRenderer, protected; replaces light_position()
+const SceneLighting &lighting() const;
+
+// post/post_process.h, VulkanPostProcess
+void run_effects(
+    const VkCommandBuffer &cmd, const glm::mat4 &proj_matrix, const SceneLighting &lighting);
+
+// post/effect.h: FrameContext holds SceneLighting lighting, without sun_dir_view and scalars;
+// PostScalar removed; PostTexture: god_rays replaced by volumetric_raw, volumetric
+
+const Target &target() const; // VulkanShadowMap
+const Target &map() const;    // ShadowPass
+```
 
 ## Open
 
-| piece | gate | options | before step |
-|---|---|---|---|
-| shadowed variant of `VulkanDiffuse` (`draw_with_shadow`, `diffuse_shadowed` pipeline, `diffuse_shadow_*.glsl`), without a product caller once the player uses `make_pbr` | shared surface | remove it and move `test_shadow`, `test_vk_offscreen` to the PBR drawable (recommended); keep it | 3 |
-| how the volumetric effect receives the shadow map, the light matrix and the inverse view (`VulkanPostEffect::FrameContext`, `VulkanPostProcess::run_effects`) | shared surface | exact signatures to draw with skill `design-gate` | 5 |
-| the sun of the sky image, capped at 1 by its 8-bit PNG: it glows no more than a white cloud | behaviour | brighten the sky around the sun's direction; leave it, only the glints exceed 1 | 4 |
+Nothing.
 
 ## Steps left
 
-1. **← current. Reference.** Save screenshots of the player's view at fixed poses (sun in frame, sun
-   behind, tank close, valley) and the GPU time per frame. No GPU timer exists in the code: use an
-   external tool, or a timestamp query kept out of the product.
-   Verified by: the same pose gives the same image twice, grain aside.
-2. **HDR scene.** `player_renderer.cpp`: scene format `R16G16B16A16_SFLOAT`. The player's shaders
-   write linear light; `post_fs.glsl` and `bloom_bright_fs.glsl` drop their `pow(2.2)` decoding.
-   `cube_fs.glsl` and `diffuse_fs.glsl` are shared with the agents: the player's sky, and its
-   objects when shadows are off, need their own linear output.
-   Verified by: screenshots close to the reference, agent goldens unchanged.
-3. **PBR material.** `drawable.h`, `drawable_factory`, a new drawable, its pipelines with and
-   without shadows (the menu can turn them off), its shaders, `game_environment.cpp`.
-   Facet normal from the screen derivatives, as today; GGX specular, Schlick Fresnel, Lambert
-   diffuse in linear space. Metal reflects an analytic sky/ground gradient, or it would be black
-   away from the glint. Keep: height fog, shadow filtering, cool/warm tint of the unlit facets.
-   Verified by: tests below, screenshots.
-4. **Bloom.** Replace `bloom_bright` and `bloom_blur` with a chain of successive half-size
-   reductions, then enlargements added back, in a floating-point format.
+4. **← current. Bloom.** Replace `bloom_bright` and `bloom_blur` with `BloomReduceEffect` and
+   `BloomEnlargeEffect`, exchanging `FrameContext::bloom_levels` (validated, shared surface): a chain of
+   successive half-size reductions, then enlargements added back, in a floating-point format.
    Verified by: tests below, screenshots.
 5. **Volumetric light.** Replace `god_rays`. Half-resolution march along the view ray, shadow map
    read at each step, start offset per pixel to hide the banding, then a depth-aware enlargement.
@@ -75,7 +97,7 @@ called by `DesktopGameEnvironment` (shells, items, wrecks).
    `docs/ARCHITECTURE.md`: `make_pbr`, the player's HDR scene, the effects. One row in
    `docs/decisions.md`. Skill `final-check`.
 
-Each of steps 2 to 6 is one commit and leaves the game playable.
+Each step is one commit and leaves the game playable.
 
 ## Tests
 

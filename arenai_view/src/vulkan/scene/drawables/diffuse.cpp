@@ -1,6 +1,7 @@
 #include "./diffuse.h"
 
 #include <cstring>
+#include <span>
 #include <utility>
 
 #include "../../core/descriptors.h"
@@ -34,45 +35,19 @@ namespace arenai::view {
             material_->handle(), 0, sizeof(DiffuseMaterial));
     }
 
-    void VulkanDiffuse::record_draw(
-        const ScenePipeline &pipeline, const VkDescriptorSet frame_set,
-        const std::span<const uint32_t> dynamic_offsets, const glm::mat4 &mvp_matrix,
-        const glm::mat4 &mv_matrix) {
+    void VulkanDiffuse::draw(
+        const glm::mat4 mvp_matrix, const glm::mat4 mv_matrix, glm::vec3, glm::vec3) {
         ensure_material();
         const auto &frame = context_->scene_frame();
+        const auto &pipeline = context_->pipelines().diffuse();
 
-        const VkDescriptorSet sets[2] = {frame_set, material_set_};
-        pipeline.bind(frame.cmd, sets, dynamic_offsets);
+        const VkDescriptorSet sets[2] = {frame.set0_plain, material_set_};
+        pipeline.bind(frame.cmd, sets, {});
 
         const ScenePush push{.mvp_matrix = mvp_matrix, .mv_matrix = mv_matrix};
         pipeline.push(frame.cmd, std::as_bytes(std::span(&push, 1)));
 
         mesh_->record_draw(frame.cmd);
-    }
-
-    void VulkanDiffuse::draw(
-        const glm::mat4 mvp_matrix, const glm::mat4 mv_matrix, glm::vec3, glm::vec3) {
-        record_draw(
-            context_->pipelines().diffuse(), context_->scene_frame().set0_plain, {}, mvp_matrix,
-            mv_matrix);
-    }
-
-    void VulkanDiffuse::draw_depth(const glm::mat4 &light_mvp_matrix) {
-        const auto &frame = context_->scene_frame();
-        const auto &pipeline = context_->pipelines().diffuse_depth();
-
-        pipeline.bind(frame.cmd, {}, {});
-        pipeline.push(frame.cmd, std::as_bytes(std::span(&light_mvp_matrix, 1)));
-
-        mesh_->record_draw(frame.cmd);
-    }
-
-    void VulkanDiffuse::draw_with_shadow(
-        const glm::mat4 mvp_matrix, const glm::mat4 mv_matrix, glm::vec3, glm::vec3, glm::vec4) {
-        const auto &frame = context_->scene_frame();
-        record_draw(
-            context_->pipelines().diffuse_shadowed(), frame.set0_shadow,
-            std::span(&frame.shadow_dynamic_offset, 1), mvp_matrix, mv_matrix);
     }
 
 }// namespace arenai::view

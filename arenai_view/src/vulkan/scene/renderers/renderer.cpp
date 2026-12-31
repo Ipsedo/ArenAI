@@ -20,6 +20,7 @@ namespace arenai::view {
             glm::vec4 light_pos;
             glm::vec4 world_up;
             glm::vec4 fog_color;
+            glm::vec4 sun_dir_view;
         };
     }// namespace
 
@@ -131,7 +132,8 @@ namespace arenai::view {
         const FrameGlobals globals{
             .light_pos = glm::vec4(light_pos_, 0.f),
             .world_up = world_up,
-            .fog_color = glm::vec4(FOG_COLOR, 0.f)};
+            .fog_color = glm::vec4(FOG_COLOR, 0.f),
+            .sun_dir_view = view_matrix * glm::vec4(glm::normalize(light_pos_), 0.f)};
         std::memcpy(slots_[slot].globals->data(), &globals, sizeof(FrameGlobals));
 
         on_begin_scene_pass();

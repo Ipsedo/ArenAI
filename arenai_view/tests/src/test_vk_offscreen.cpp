@@ -171,9 +171,9 @@ TEST(VkOffscreenTest, ShadowRendererSmoke) {
     const std::vector<std::tuple<float, float, float>> vertices{
         {-5.f, -5.f, 0.f}, {0.f, 5.f, 0.f}, {5.f, -5.f, 0.f}};
     renderer->add_drawable(
-        "tri",
-        backend->drawable_factory()->make_diffuse(
-            backend->drawable_factory()->make_mesh(vertices), glm::vec4(1.f, 1.f, 1.f, 1.f)));
+        "tri", backend->drawable_factory()->make_pbr(
+                   backend->drawable_factory()->make_mesh(vertices),
+                   {.color = glm::vec4(1.f), .metalness = 0.f, .roughness = 0.85f}));
 
     const auto matrices = std::vector<std::tuple<std::string, glm::mat4>>{{"tri", glm::mat4(1.f)}};
 

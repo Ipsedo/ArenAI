@@ -51,8 +51,9 @@ namespace {
         auto [vertices, normals] = make_cube(1.f);
         const auto mesh = backend->drawable_factory()->make_mesh(vertices);
         const auto make_drawable = [&] {
-            return backend->drawable_factory()->make_diffuse(
-                mesh, glm::vec4(0.8f, 0.8f, 0.8f, 1.f));
+            return backend->drawable_factory()->make_pbr(
+                mesh,
+                {.color = glm::vec4(0.8f, 0.8f, 0.8f, 1.f), .metalness = 0.f, .roughness = 0.85f});
         };
         renderer->add_drawable("floor", make_drawable());
         renderer->add_drawable("occluder", make_drawable());

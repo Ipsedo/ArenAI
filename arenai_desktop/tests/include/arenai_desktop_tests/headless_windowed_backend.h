@@ -48,6 +48,12 @@ public:
     make_hatched(const std::shared_ptr<view::AbstractMesh> &mesh, glm::vec4 color) override {
         return std::make_unique<NoopDrawable>();
     }
+
+    std::unique_ptr<view::AbstractDrawable> make_pbr(
+        const std::shared_ptr<view::AbstractMesh> &mesh,
+        const view::PbrMaterial &material) override {
+        return std::make_unique<NoopDrawable>();
+    }
 };
 
 class NoopPlayerRenderer final : public view::AbstractPlayerRenderer {

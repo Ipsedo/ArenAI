@@ -53,16 +53,14 @@ float hash(vec2 p) {
     return fract((p3.x + p3.y) * p3.z);
 }
 
-// the scene is rendered sRGB-encoded: decode to linear before any math
-vec3 scene_linear(vec2 uv) { return pow(texture(u_scene, uv).rgb, vec3(2.2)); }
-
 void main() {
     vec2 from_center = v_uv - 0.5;
 
     // chromatic aberration: red pushed outward, blue inward
     vec2 shift = from_center * dot(from_center, from_center) * ABERRATION;
     vec3 color = vec3(
-        scene_linear(v_uv + shift).r, scene_linear(v_uv).g, scene_linear(v_uv - shift).b);
+        texture(u_scene, v_uv + shift).r, texture(u_scene, v_uv).g,
+        texture(u_scene, v_uv - shift).b);
 
     // half-res ambient occlusion (already faded by fog in the SSAO pass)
     color *= texture(u_ao, v_uv).r;

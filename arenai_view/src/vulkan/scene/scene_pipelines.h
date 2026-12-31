@@ -54,8 +54,9 @@ namespace arenai::view {
         VkDescriptorSetLayout sky_layout() const;
 
         const ScenePipeline &diffuse() const;
-        const ScenePipeline &diffuse_shadowed() const;
-        const ScenePipeline &diffuse_depth() const;
+        const ScenePipeline &pbr() const;
+        const ScenePipeline &pbr_shadowed() const;
+        const ScenePipeline &depth() const;
         const ScenePipeline &sky() const;
 
         ~ScenePipelines();
@@ -70,8 +71,9 @@ namespace arenai::view {
         VkDescriptorSetLayout sky_layout_;
 
         std::unique_ptr<ScenePipeline> diffuse_;
-        std::unique_ptr<ScenePipeline> diffuse_shadowed_;
-        std::unique_ptr<ScenePipeline> diffuse_depth_;
+        std::unique_ptr<ScenePipeline> pbr_;
+        std::unique_ptr<ScenePipeline> pbr_shadowed_;
+        std::unique_ptr<ScenePipeline> depth_;
         std::unique_ptr<ScenePipeline> sky_;
     };
 

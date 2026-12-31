@@ -29,6 +29,13 @@ namespace arenai::view {
         virtual ~AbstractCubeTexture() = default;
     };
 
+    // a single colour over flat facets
+    struct PbrMaterial {
+        glm::vec4 color;
+        float metalness;// [0, 1]
+        float roughness;// [0, 1]
+    };
+
     class AbstractDrawableFactory {
     public:
         virtual ~AbstractDrawableFactory() = default;
@@ -49,6 +56,10 @@ namespace arenai::view {
         // diffuse color crossed by dark screen-space hatching
         virtual std::unique_ptr<AbstractDrawable>
         make_hatched(const std::shared_ptr<AbstractMesh> &mesh, glm::vec4 color) = 0;
+
+        // physically based facets, lit by the sun in linear light
+        virtual std::unique_ptr<AbstractDrawable>
+        make_pbr(const std::shared_ptr<AbstractMesh> &mesh, const PbrMaterial &material) = 0;
     };
 
 }// namespace arenai::view

@@ -15,7 +15,7 @@ const int NB_TAPS = 10;
 const float RADIUS = 4.0;
 const float BIAS = 0.06;
 const float INTENSITY = 0.9;
-// AO fades out where the fog takes over (must match diffuse_shadow_fs.glsl)
+// AO fades out where the fog takes over (must match include/fog.glsl)
 const float FOG_DENSITY = 0.0014;
 // beyond this view-space distance everything counts as sky/background
 const float SKY_DISTANCE = 900.0;

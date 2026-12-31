@@ -195,6 +195,7 @@ classDiagram
         +make_cube_map(texture) AbstractDrawable
         +make_diffuse(mesh, color) AbstractDrawable
         +make_hatched(mesh, color) AbstractDrawable
+        +make_pbr(mesh, material) AbstractDrawable
     }
     class AbstractMesh {
         <<interface>>
@@ -260,7 +261,9 @@ classDiagram
 - Internally, the pipelines of a scene format (`ScenePipelines`) are built once and injected into
   the renderers: one set for all offscreen renderers, one per player renderer.
 - `AbstractPlayerRenderer` draws the player's view in the window, with shadows, MSAA and
-  post-processing driven by `PlayerRendererSettings`.
+  post-processing driven by `PlayerRendererSettings`. Its scene holds linear HDR light and is made
+  of `make_pbr` drawables (metalness and roughness per object); the agents' renderers draw
+  `make_diffuse` and `make_hatched` drawables in display colours.
 - `AbstractWindow` receives the callbacks of `arenai_controller`: the view owns the devices, the
   controller module owns their meaning.
 - `CollisionCamera` decorates another camera and pulls it forward when an obstacle hides the
@@ -381,7 +384,8 @@ classDiagram
   model matrix. The name is the key that links a physics body to its drawable. The parts of a dead
   enemy tank are published under `wreck_drawable_name(name)` (`arenai_core`). The agents' renderers
   draw that name with a `make_hatched` drawable of the same mesh and colour, so a wreck is visible as
-  such to an agent; the player renderer draws it with a plain `make_diffuse` drawable.
+  such to an agent; the player renderer draws it with the same `make_pbr` drawable as
+  the living tank.
 - `EnemyTank` is the agent's body. It exposes what an agent observes (proprioception, shells,
   cooldown, cameras) and what training needs (reward and its detail). `tick()` resolves its
   shells against the other tanks.

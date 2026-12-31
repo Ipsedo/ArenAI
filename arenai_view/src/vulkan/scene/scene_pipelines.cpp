@@ -22,6 +22,10 @@ namespace arenai::view {
         VkPushConstantRange vertex_push(const uint32_t size) {
             return {.stageFlags = VK_SHADER_STAGE_VERTEX_BIT, .offset = 0, .size = size};
         }
+
+        bool holds_linear_light(const VkFormat color_format) {
+            return color_format == VK_FORMAT_R16G16B16A16_SFLOAT;
+        }
     }// namespace
 
     ScenePipeline::ScenePipeline(
@@ -95,17 +99,27 @@ namespace arenai::view {
                 .depth_format(format_.depth)
                 .samples(format_.samples));
 
-        diffuse_shadowed_ = make(
+        pbr_ = make(
             make_pipeline_layout(
-                handle, {shadowed_frame_layout_, material_layout_}, {vertex_push(SCENE_PUSH_SIZE)}),
+                handle, {frame_layout_, material_layout_}, {vertex_push(SCENE_PUSH_SIZE)}),
             PipelineBuilder()
-                .shaders("diffuse_shadow_vs.glsl", "diffuse_shadow_fs.glsl")
+                .shaders("diffuse_vs.glsl", "pbr_fs.glsl")
                 .vertex_input(POSITION_BINDING, POSITION_ATTRIBUTE)
                 .color_format(format_.color)
                 .depth_format(format_.depth)
                 .samples(format_.samples));
 
-        diffuse_depth_ = make(
+        pbr_shadowed_ = make(
+            make_pipeline_layout(
+                handle, {shadowed_frame_layout_, material_layout_}, {vertex_push(SCENE_PUSH_SIZE)}),
+            PipelineBuilder()
+                .shaders("pbr_shadow_vs.glsl", "pbr_shadow_fs.glsl")
+                .vertex_input(POSITION_BINDING, POSITION_ATTRIBUTE)
+                .color_format(format_.color)
+                .depth_format(format_.depth)
+                .samples(format_.samples));
+
+        depth_ = make(
             make_pipeline_layout(handle, {}, {vertex_push(sizeof(glm::mat4))}),
             PipelineBuilder()
                 .shaders("shadow_depth_vs.glsl", "shadow_depth_fs.glsl")
@@ -117,7 +131,9 @@ namespace arenai::view {
             make_pipeline_layout(
                 handle, {frame_layout_, sky_layout_}, {vertex_push(sizeof(glm::mat4))}),
             PipelineBuilder()
-                .shaders("cube_vs.glsl", "cube_fs.glsl")
+                .shaders(
+                    "cube_vs.glsl",
+                    holds_linear_light(format_.color) ? "cube_linear_fs.glsl" : "cube_fs.glsl")
                 .vertex_input(POSITION_BINDING, POSITION_ATTRIBUTE)
                 .color_format(format_.color)
                 .depth_format(format_.depth)
@@ -138,16 +154,19 @@ namespace arenai::view {
 
     const ScenePipeline &ScenePipelines::diffuse() const { return *diffuse_; }
 
-    const ScenePipeline &ScenePipelines::diffuse_shadowed() const { return *diffuse_shadowed_; }
+    const ScenePipeline &ScenePipelines::pbr() const { return *pbr_; }
 
-    const ScenePipeline &ScenePipelines::diffuse_depth() const { return *diffuse_depth_; }
+    const ScenePipeline &ScenePipelines::pbr_shadowed() const { return *pbr_shadowed_; }
+
+    const ScenePipeline &ScenePipelines::depth() const { return *depth_; }
 
     const ScenePipeline &ScenePipelines::sky() const { return *sky_; }
 
     ScenePipelines::~ScenePipelines() {
         diffuse_.reset();
-        diffuse_shadowed_.reset();
-        diffuse_depth_.reset();
+        pbr_.reset();
+        pbr_shadowed_.reset();
+        depth_.reset();
         sky_.reset();
         const VkDevice handle = device_->handle();
         vkDestroyDescriptorSetLayout(handle, sky_layout_, nullptr);

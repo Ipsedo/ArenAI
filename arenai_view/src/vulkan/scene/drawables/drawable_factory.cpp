@@ -8,6 +8,7 @@
 #include "./cube_texture.h"
 #include "./diffuse.h"
 #include "./mesh.h"
+#include "./pbr.h"
 
 namespace arenai::view {
 
@@ -59,6 +60,11 @@ namespace arenai::view {
             as_vulkan<VulkanMesh>(mesh),
             DiffuseMaterial{
                 .color = color, .hatch = glm::vec4(HATCH_BAND_LIGHT, HATCH_PERIOD, 0.f, 0.f)});
+    }
+
+    std::unique_ptr<AbstractDrawable> VulkanDrawableFactory::make_pbr(
+        const std::shared_ptr<AbstractMesh> &mesh, const PbrMaterial &material) {
+        return std::make_unique<VulkanPbr>(as_vulkan<VulkanMesh>(mesh), material);
     }
 
     VulkanDrawableFactory::~VulkanDrawableFactory() {

@@ -30,6 +30,16 @@ namespace arenai::desktop {
                 .brightness = static_cast<float>(settings.brightness) / 10.f};
         }
 
+        // tanks and shells
+        view::PbrMaterial metallic(const glm::vec4 color) {
+            return {.color = color, .metalness = 0.75f, .roughness = 0.4f};
+        }
+
+        // terrain and scenery
+        view::PbrMaterial matte(const glm::vec4 color) {
+            return {.color = color, .metalness = 0.f, .roughness = 0.85f};
+        }
+
     }// namespace
 
     DesktopGameEnvironment::DesktopGameEnvironment(
@@ -266,8 +276,8 @@ namespace arenai::desktop {
             const glm::vec4 color(u_dist(rng) * 0.8f, u_dist(rng) * 0.8f, u_dist(rng) * 0.8f, 1.f);
 
             player_renderer->add_drawable(
-                name, drawable_factory->make_diffuse(
-                          drawable_factory->make_mesh(shape->get_vertices()), color));
+                name, drawable_factory->make_pbr(
+                          drawable_factory->make_mesh(shape->get_vertices()), metallic(color)));
         }
 
         const auto enemy_parts = apply_on_enemies<std::set<std::string>>([](const auto &tanks) {
@@ -277,17 +287,22 @@ namespace arenai::desktop {
             return parts;
         });
 
+        std::set<std::string> tank_parts = enemy_parts;
+        for (const auto &item: player_tank->get_items()) tank_parts.insert(item->get_name());
+
         for (const auto &item: engine_->get_items()) {
             const glm::vec4 color(u_dist(rng) * 0.8f, u_dist(rng) * 0.8f, u_dist(rng) * 0.8f, 1.f);
             const auto mesh = drawable_factory->make_mesh(item->get_shape()->get_vertices());
 
+            const auto material =
+                tank_parts.contains(item->get_name()) ? metallic(color) : matte(color);
             player_renderer->add_drawable(
-                item->get_name(), drawable_factory->make_diffuse(mesh, color));
+                item->get_name(), drawable_factory->make_pbr(mesh, material));
             // the player sees wrecks unhatched
             if (enemy_parts.contains(item->get_name()))
                 player_renderer->add_drawable(
                     core::wreck_drawable_name(item->get_name()),
-                    drawable_factory->make_diffuse(mesh, color));
+                    drawable_factory->make_pbr(mesh, material));
         }
 
         player_renderer->release_current();

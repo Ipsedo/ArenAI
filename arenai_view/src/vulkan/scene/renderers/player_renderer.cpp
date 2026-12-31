@@ -11,7 +11,7 @@ namespace arenai::view {
             const std::shared_ptr<VulkanDevice> &device, const PlayerRendererSettings &settings) {
             return std::make_shared<const ScenePipelines>(
                 device, SceneFormat{
-                            .color = VK_FORMAT_R8G8B8A8_UNORM,
+                            .color = VK_FORMAT_R16G16B16A16_SFLOAT,
                             .depth = device->find_depth_format(true),
                             .samples = device->clamp_sample_count(settings.msaa_samples)});
         }

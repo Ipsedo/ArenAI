@@ -14,7 +14,8 @@ The developer's message of 2026-12-27.
   proprioception and tank state) and the actions (drive, turret and canon, fire, zoom). Same meaning, origin, form.
 - RL only, no supervision.
 - A rung passes at hit per shell and killed ≥ 0.80 on two consecutive saves, for every seed trained (training gate, step 2).
-- The rung of step 2 also asks that the turret turn to the side the target is on: a sweep always the same way does not pass it.
+- The rung of step 2 also asks that the turret turn to the side the target is on, ≥ 0.80 of the time for a target born 90–170° off, on the
+  same two saves: a sweep always the same way does not pass it.
 - Everything else is in question: panorama, reward, memory cell, network, spawn, reserve handling in training,
   opponents, episode end, hyperparameters. A past « validated » is not an argument for a piece.
 
@@ -54,7 +55,6 @@ on drawn sites.
 | the reward of the baseline (proposed: hit, kill, death, nothing else) | 3 | formulation |
 | the panorama: added only if a target outside the camera's view is not found without it | 4 | formulation |
 | the memory cell: kept only if it beats the memoryless network on a rung | 3 | formulation |
-| the threshold of the right side of the turn, target born 90–170° off (the readings so far took ≥ 0.80) | 2 | training |
 | the plan `2026-12-25_one-solution-per-game-problem.md`: deleted, or kept beside this one | now | — |
 
 ## Steps left
@@ -87,7 +87,7 @@ On births drawn over the map the turret steers by the camera and hardly listens 
 | in this order | says | next |
 |---|---|---|
 | at save_10, hit per shell over 0.15 away from `016`'s 0.71 | two draws of one configuration differ that much: every one-seed reading with images is weakened | to the developer with both curves, before any other line |
-| hit per shell and killed ≥ 0.80 on two consecutive saves | `016` was cut while climbing; the hits no longer hold the rung | the right side of the turn read on those saves: at its threshold (Open) the rung passes, seeds 2 and 3; under it, leads 4, 5 and 6 of the note |
+| hit per shell and killed ≥ 0.80 on two consecutive saves | `016` was cut while climbing; the hits no longer hold the rung | the right side of the turn read on those saves, target born 90–170° off: ≥ 0.80 the rung passes, seeds 2 and 3; under it, leads 4, 5 and 6 of the note |
 | under 0.80 at save_19 and save_20, 10 or more duels of 128 emptied with the gun never within 18° on both | a floor: the reserve emptied from birth | the probe of lead 2: the site against the memory cell's birth draw |
 | under 0.80 at save_19 and save_20, fewer than 10 such duels | something else holds it | the recount by kind, then lead 3 |
 

@@ -14,6 +14,7 @@ The developer's message of 2026-12-27.
   proprioception and tank state) and the actions (drive, turret and canon, fire, zoom). Same meaning, origin, form.
 - RL only, no supervision.
 - A rung passes at hit per shell and killed ≥ 0.80 on two consecutive saves, for every seed trained (training gate, step 2).
+- The rung of step 2 also asks that the turret turn to the side the target is on: a sweep always the same way does not pass it.
 - Everything else is in question: panorama, reward, memory cell, network, spawn, reserve handling in training,
   opponents, episode end, hyperparameters. A past « validated » is not an argument for a piece.
 
@@ -53,6 +54,7 @@ on drawn sites.
 | the reward of the baseline (proposed: hit, kill, death, nothing else) | 3 | formulation |
 | the panorama: added only if a target outside the camera's view is not found without it | 4 | formulation |
 | the memory cell: kept only if it beats the memoryless network on a rung | 3 | formulation |
+| the threshold of the right side of the turn, target born 90–170° off (the readings so far took ≥ 0.80) | 2 | training |
 | the plan `2026-12-25_one-solution-per-game-problem.md`: deleted, or kept beside this one | now | — |
 
 ## Steps left
@@ -72,7 +74,23 @@ On births drawn over the map the turret steers by the camera and hardly listens 
 - Trained from zero (`idle_duel_017`), the lasting left-right noise keeps the agent from learning to aim: 0.16 hit per shell against 0.71, its
   shells gone before the gun arrives (`2026-12-31_idle-duel-lasting-noise-training.md`, same folder). Nothing is said on the turn.
   The early stop is not the cause: without it (`idle_duel_018`), 0.14 at 50 k index against 0.28 for `016`, same note. This noise is dropped.
-- Next, the developer's choice: the wider noise, or another lead.
+- At 100 k index the side of the turn is not what holds `016` under the bar: a gun arrived by the long way kills as much (0.89 against 0.81);
+  the lost duels are those where the reserve is emptied with the gun never within 18° of the target (17 of 128) and those cut at 300 decisions
+  (6 of 128); without the first kind, killed 0.865 and 0.80 hit per shell. In training that kind was still falling at the stop
+  (`.claude/knowledge/comparisons/2027-01-01_rival-causes-image-duel.md`, with the 13 leads standing).
+- Training `idle_duel_019`, launched by the developer: `idle_duel_016` with `--nb_steps 200000`, the one difference; seed 1, about 12 h
+  (`016`: 5 h 58 for 100 k). Resuming is not supported: it starts from zero, and the sites are drawn unseeded, so its first 100 k are a second
+  draw of `016`, not a copy. Its binary is `017`'s: the trainer of `9770bb8d` at persistence 0, read as scoring like `016`'s, never run.
+- Read from save_10 on: 128 duels, deterministic, drawn sites (`--shooter saved`, seeds 9101–9104, `--min_offset_deg 30`), hit per shell,
+  killed, and the duels by how they end. The run may be stopped at the first line met.
+
+| in this order | says | next |
+|---|---|---|
+| at save_10, hit per shell over 0.15 away from `016`'s 0.71 | two draws of one configuration differ that much: every one-seed reading with images is weakened | to the developer with both curves, before any other line |
+| hit per shell and killed ≥ 0.80 on two consecutive saves | `016` was cut while climbing; the hits no longer hold the rung | the right side of the turn read on those saves: at its threshold (Open) the rung passes, seeds 2 and 3; under it, leads 4, 5 and 6 of the note |
+| under 0.80 at save_19 and save_20, 10 or more duels of 128 emptied with the gun never within 18° on both | a floor: the reserve emptied from birth | the probe of lead 2: the site against the memory cell's birth draw |
+| under 0.80 at save_19 and save_20, fewer than 10 such duels | something else holds it | the recount by kind, then lead 3 |
+
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.
 

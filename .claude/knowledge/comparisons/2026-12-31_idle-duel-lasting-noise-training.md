@@ -48,12 +48,26 @@ Sampled play, births at any angle, by tenth of the run.
 | `alpha_canon_x`, 016 | 0.0009 | 0.0008 | 0.0007 | 0.0007 | 0.0007 |
 | `alpha_canon_x`, 017 | 0.0009 | 0.0009 | 0.0012 | 0.0015 | 0.0020 |
 
+## When the gap opens
+
+Same bench (deterministic, 128 duels per case), read after the rule, 2027-01-01. Raw data: `outputs/idle_duel_bench_early_2027-01-01/`.
+
+| hit per shell | save_2 | save_5 | save_10 |
+|---|---|---|---|
+| 016 | 0.11 ± 0.03 | 0.28 ± 0.03 | 0.71 ± 0.03 |
+| 017 | 0.11 ± 0.03 | 0.10 ± 0.02 | 0.16 ± 0.03 |
+| gap | 0.00 ± 0.04 | +0.19 ± 0.04 | +0.55 ± 0.04 |
+| 016 / 017, born 30–90° off | 0.23 / 0.22 | 0.48 / 0.20 | — |
+
+At 20 k index both aim alike: the lower hits of `017` in sampled play before that are the noise shaking the gun as it plays, not a worse
+policy. From 20 k on, as the early stop sets in (0.08 of the updates over 20–30 k, 0.24 over 40–50 k), `017` stops progressing.
+
 ## Not established
 
-Two causes fit, and this run does not separate them:
+Two causes fit, and this run does not separate them; the timing points to the first:
 
 - the early stop: on the turret's conditional law the KL of a one-decision shift counts ×5, so the updates are cut and learning stalls;
-- the noise itself: it costs the aim, and the agent shrinks it. `alpha_canon_x` doubles, alone of the axes: the left-right noise sits
+- the noise itself, once the agent has started to aim: `alpha_canon_x` doubles, alone of the axes, the left-right noise sits
   under its entropy target. Its σ was not read.
 
 ## Limits

@@ -71,7 +71,17 @@ On births drawn over the map the turret steers by the camera and hardly listens 
   The wider noise comes second.
 - Trained from zero (`idle_duel_017`), the lasting left-right noise keeps the agent from learning to aim: 0.16 hit per shell against 0.71, its
   shells gone before the gun arrives (`2026-12-31_idle-duel-lasting-noise-training.md`, same folder). Nothing is said on the turn.
-  Open: is it the early stop, which cuts 46 % of the updates, or the noise itself?
+  Without noise it aims as `016` at 20 k index, then stalls as the early stop sets in: the stop, or the noise itself?
+- Training `idle_duel_018`, launched by the developer: `idle_duel_017` with `--target_kl 0` (no early stop), the one difference; seed 1, about 3 h 20 to
+  50 k index, 7 h to 100 k.
+- Read at save_5: 128 duels, deterministic, drawn sites (`--shooter saved`, seeds 9101–9104, `--min_offset_deg 30`), hit per shell. The line is the
+  middle between `016` (0.28 ± 0.03) and `017` (0.10 ± 0.02).
+
+| at save_5 | says | next |
+|---|---|---|
+| ≥ 0.19 | the early stop kept it from aiming | on to 100 k, read at save_9 and save_10: right side of the turn to a target born 90–170° off, ≥ 0.80 it turns, seeds 2 and 3; 0.60–0.80 undecided, seed 2; ≤ 0.60 it does not learn the turn, its credit at save_2 and save_5 |
+| < 0.19, mean `kl` over 40–50 k ≤ 0.15 | the noise itself | stop the run, this noise is dropped |
+| < 0.19, mean `kl` over 40–50 k > 0.15 | undecided, the steps run away | the size of the steps |
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.
 

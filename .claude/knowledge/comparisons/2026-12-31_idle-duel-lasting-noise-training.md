@@ -62,17 +62,37 @@ Same bench (deterministic, 128 duels per case), read after the rule, 2027-01-01.
 At 20 k index both aim alike: the lower hits of `017` in sampled play before that are the noise shaking the gun as it plays, not a worse
 policy. From 20 k on, as the early stop sets in (0.08 of the updates over 20–30 k, 0.24 over 40–50 k), `017` stops progressing.
 
+## The early stop is not the cause
+
+2027-01-01, `idle_duel_018`: `017` with `--target_kl 0` (no early stop), the one difference; same seed. Rule written before the run
+(`a8eb9333`), applied as written at save_5: **0.14 hit per shell, under the 0.19 line, with a mean `kl` of 0.084 over 40–50 k, under 0.15: the
+noise itself keeps the agent from aiming, and it is dropped.**
+
+Same bench (deterministic, 128 duels per run), save_5; training figures over 40–50 k index.
+
+| | 016, no lasting noise | 017, lasting noise | 018, lasting noise, no early stop |
+|---|---|---|---|
+| hit per shell | 0.28 ± 0.03 | 0.10 ± 0.02 | 0.14 ± 0.03 |
+| hit per shell, born 30–90° off | 0.48 | 0.20 | 0.19 |
+| hit per shell, born over 90° off | 0.12 | 0.01 | 0.09 |
+| killed | 0.32 | 0.09 | 0.14 |
+| shells fired with the gun over 18° off | 0.65 | 0.84 | 0.79 |
+| hit per shell in training, sampled play | 0.33 | 0.20 | 0.20 |
+| `skip` | 0.004 | 0.24 | 0.00 |
+| mean `kl` | 0.020 | 0.037 | 0.084 |
+| `alpha_canon_x` | 0.0007 | 0.0012 | 0.0015 |
+
+018 over 017: +0.04 ± 0.04, within noise. The 95 % interval of 018 is 0.08–0.19: it touches the line, and stays under `016`.
+
 ## Not established
 
-Two causes fit, and this run does not separate them; the timing points to the first:
-
-- the early stop: on the turret's conditional law the KL of a one-decision shift counts ×5, so the updates are cut and learning stalls;
-- the noise itself, once the agent has started to aim: `alpha_canon_x` doubles, alone of the axes, the left-right noise sits
-  under its entropy target. Its σ was not read.
+By what the noise keeps the agent from aiming. `alpha_canon_x` rises in both runs, alone of the axes in `017`: the left-right noise sits
+under its entropy target. Its σ was not read.
 
 ## Limits
 
-- One seed; the spread between seeds with images was never measured.
+- One seed per run; the spread between seeds with images was never measured.
+- `018` is read at 50 k index only: a late start is not excluded.
 - Credit measured on the frozen `016` (`2026-12-31_idle-duel-held-noise.md`) did not foretell what the training did with it.
 
 `ev=9770bb8d on=noise,loss,observation`

@@ -83,6 +83,8 @@ namespace {
         // rad, from the gun to the launch toward the target
         float yaw;
         float pitch;
+        // rad above the horizon
+        float elevation;
     };
 
     struct Decision {
@@ -122,11 +124,12 @@ namespace {
             const std::shared_ptr<view::AbstractGraphicBackend> &graphics_backend,
             const std::filesystem::path &resources_folder, const int max_episode_steps,
             const float discount_factor, const std::optional<float> shell_discount,
-            const float site_reach)
+            const float site_reach, const std::optional<float> held_elevation)
             : env(graphics_backend, TANKS_PER_ARENA, resources_folder, WANTED_FREQUENCY,
                   max_episode_steps, TANKS_PER_ARENA, ACTION_REPEAT, discount_factor),
-              shell_discount(shell_discount), site_rng(std::random_device{}()),
-              site_distribution(-site_reach, site_reach), over(false), result() {}
+              shell_discount(shell_discount), held_elevation(held_elevation),
+              site_rng(std::random_device{}()), site_distribution(-site_reach, site_reach),
+              over(false), result() {}
 
         // redraws the arena and its site until the target stands in range on a clear line of fire
         core::State reset(const float side, const float lay_offset) {
@@ -152,10 +155,13 @@ namespace {
         }
 
         // a duel already over returns its last state, done, without reward
-        TankStep step(const core::Action &action) {
+        TankStep step(const core::Action &asked) {
             if (over) return {last_state, 0.f, true, false};
 
             const auto gun = gun_pose();
+            auto action = asked;
+            if (held_elevation && std::abs(gun.yaw) > *held_elevation)
+                action.right_joystick.y = 0.f;
             const auto steps = env.step(WANTED_FREQUENCY, {action, IDLE});
             const auto &[state, game_reward, lost, dry] = steps[SHOOTER];
             const auto detail = env.last_step_reward_details()[SHOOTER];
@@ -212,6 +218,8 @@ namespace {
         TrainTankEnvironment env;
         // empty: the shooter gets the environment's reward
         std::optional<float> shell_discount;
+        // rad, the yaw to the target past which the elevation command is replaced by 0
+        std::optional<float> held_elevation;
         std::mt19937 site_rng;
         // m, from the centre of the map to the centre of the spawn square, on each axis
         std::uniform_real_distribution<float> site_distribution;
@@ -248,9 +256,11 @@ namespace {
                     geometry.yaw
                         + turned(last_action.right_joystick.x, model::ENEMY_TURRET_RADIAL_VELOCITY),
                     2.f * std::numbers::pi_v<float>),
-                .pitch =
-                    geometry.pitch + shell_drop(geometry.distance)
-                    + turned(last_action.right_joystick.y, model::ENEMY_CANON_RADIAL_VELOCITY)};
+                .pitch = geometry.pitch + shell_drop(geometry.distance)
+                         + turned(last_action.right_joystick.y, model::ENEMY_CANON_RADIAL_VELOCITY),
+                .elevation =
+                    geometry.canon_elevation
+                    - turned(last_action.right_joystick.y, model::ENEMY_CANON_RADIAL_VELOCITY)};
         }
 
         // the environment lays a gun only on a target its shells can reach
@@ -494,7 +504,8 @@ namespace {
     public:
         explicit AimCsv(const std::filesystem::path &output_folder)
             : aim(output_folder / "aim.csv"), shots(output_folder / "shots.csv") {
-            aim << "episode;duel;decision;distance;yaw_deg;pitch_deg;aim_x;aim_y;fired\n";
+            aim << "episode;duel;decision;distance;yaw_deg;pitch_deg;elevation_deg;"
+                   "aim_x;aim_y;fired;zoom\n";
             shots << "episode;duel;offset_deg;rank;decision;distance;yaw_deg;pitch_deg;landed;hit;"
                      "miss_distance\n";
         }
@@ -505,7 +516,8 @@ namespace {
                 const auto &[gun, action, fired] = decisions[d];
                 aim << episode << ';' << duel_index << ';' << d << ';' << gun.distance << ';'
                     << gun.yaw * TO_DEGREES << ';' << gun.pitch * TO_DEGREES << ';'
-                    << action.right_joystick.x << ';' << action.right_joystick.y << ';' << fired
+                    << gun.elevation * TO_DEGREES << ';' << action.right_joystick.x << ';'
+                    << action.right_joystick.y << ';' << fired << ';' << action.zoom_button.pressed
                     << '\n';
             }
 
@@ -555,6 +567,7 @@ int main(const int argc, char **argv) {
     parser.add_argument("--given_angle").default_value(false).implicit_value(true);
     parser.add_argument("--scaled_state").default_value(false).implicit_value(true);
     parser.add_argument("--shell_discount").scan<'g', float>();
+    parser.add_argument("--held_elevation_deg").scan<'g', float>();
     parser.add_argument("--cuda").default_value(false).implicit_value(true);
     for (const auto &[name, subparser, create_agent]: algorithms) parser.add_subparser(*subparser);
     parser.parse_args(argc, argv);
@@ -580,6 +593,11 @@ int main(const int argc, char **argv) {
     const auto shell_discount = parser.present<float>("--shell_discount");
     if (shell_discount && (*shell_discount <= 0.f || *shell_discount > 1.f))
         throw std::runtime_error("--shell_discount must be in ]0, 1]");
+    const auto held_elevation_deg = parser.present<float>("--held_elevation_deg");
+    if (held_elevation_deg && learning)
+        throw std::runtime_error("--held_elevation_deg holds the gun of a shooter that only plays");
+    const auto held_elevation =
+        held_elevation_deg ? std::optional(*held_elevation_deg / TO_DEGREES) : std::nullopt;
 
     // a save is loaded, and played, on the CPU
     const auto device = parser.get<bool>("--cuda") && shooter != "saved"
@@ -641,6 +659,7 @@ int main(const int argc, char **argv) {
     if (given_angle) config["environment"]["given_angle"] = true;
     if (state_scale) config["environment"]["scaled_state"] = true;
     if (shell_discount) config["environment"]["shell_discount"] = *shell_discount;
+    if (held_elevation_deg) config["environment"]["held_elevation_deg"] = *held_elevation_deg;
     std::ofstream(output_folder / "config.json") << config.dump(4) << std::endl;
 
     std::shared_ptr<view::AbstractGraphicBackend> graphics_backend;
@@ -651,7 +670,7 @@ int main(const int argc, char **argv) {
         duels.push_back(
             std::make_unique<IdleDuel>(
                 graphics_backend, resources_folder, max_episode_steps, factory->discount_factor(),
-                shell_discount, site_reach));
+                shell_discount, site_reach, held_elevation));
 
     auto metrics = trainer->get_metrics();
     const auto csv_only_metrics = trainer->get_csv_only_metrics();

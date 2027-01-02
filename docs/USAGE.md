@@ -454,8 +454,9 @@ Writes `duels.csv` (one row per duel), `config.json`, in training `metrics.csv` 
 other shooters:
 
 - `aim.csv`, one row per decision: `distance` (m), `yaw_deg` and `pitch_deg` from the gun to the launch that
-  hits the target, on the pose a shell fired by that decision leaves from; `aim_x`, `aim_y` the gun command;
-  `fired`. A last row holds the gun at the end of the duel when the target is still alive.
+  hits the target, in the gun's own frame, on the pose a shell fired by that decision leaves from;
+  `elevation_deg` of the gun above the horizon; `aim_x`, `aim_y` the gun command as applied; `fired`; `zoom`
+  the zoom command. A last row holds the gun at the end of the duel when the target is still alive.
 - `shots.csv`, one row per shell: `offset_deg` the angle at birth, `rank` the firing order, `decision` and
   the gun's angles at the shot, `landed` (`0`: still in flight at the end of the duel), `hit`,
   `miss_distance` (m, closest pass to the target's centre, empty when not landed).
@@ -472,6 +473,7 @@ other shooters:
 | `--given_angle` | off | `ppo_liquid`: the learner gets the angle from the gun to the launch that hits as numbers, beside a scaled state vector, and no image; to pass again to play its saves. `perfect` then reads those numbers only |
 | `--scaled_state` | off | each component of the state vector is centred on its usual value and divided by its usual spread, the images unchanged; to pass again to play its saves; refused with `--given_angle`, which already scales |
 | `--shell_discount <x>` | off | the shooter's reward is 1 per hit, times x once per shell fired before the one that hits, and nothing else; without it, the game's training reward |
+| `--held_elevation_deg <angle>` | off | a shooter that only plays has its elevation command replaced by 0 while `yaw_deg` is over this angle: the stabilised gun keeps its height; refused with `learning` |
 | `--spawn_side` | `60` | side of the square the two tanks are drawn in, metres |
 | `--site_reach` | `0` | the centre of that square is drawn uniformly within ± this distance of the map's centre on each axis, for each duel, metres; `0`: every duel on the same square. A tank dies past 2000 m, the props stop at 1000 m |
 | `--max_episode_steps` | `900` | step cap per duel, physics frames |

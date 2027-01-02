@@ -82,8 +82,12 @@ On births drawn over the map the turret steers by the camera and hardly listens 
   every save from 100 k to 200 k, flat; the turret turns one way whatever the side (right side 0.46–0.51); the reserve emptied without
   approaching the target fades (13 → 2 duels of 128) and the missed shells move to guns fired 3–10° beside the target and to duels that
   sweep past it until the cut (`.claude/knowledge/comparisons/2027-01-02_idle-duel-200k.md`). The two draws agree at 100 k.
-- Next by the rule written before that run: lead 3 of the rival-causes note, the gun that drops during the sweep (a diagnostic probe,
-  elevation held at 0 while the target is over 40° off).
+- The gun's height during the sweep is not what holds it either (lead 3 of the rival-causes note): elevation command held at 0 while the
+  target is over 40° off, save_19 and save_20, 512 duels per condition, the gun arrives at the target's height (0.91 within 4° against
+  0.67) and killed stays at 0.82, hit per shell 0.78 against 0.76, duels cut at 300 decisions 53 against 45; the zoom is always on
+  (`.claude/knowledge/comparisons/2027-01-02_idle-duel-held-elevation.md`).
+- Next: the developer's choice. Standing: leads 2, 4, 5, 6 and 13 of the rival-causes note; the missed shells fired 3–10° beside the
+  target in duels that kill; the duels that sweep past the target until the cut with the gun at its height.
 
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.

@@ -78,18 +78,12 @@ On births drawn over the map the turret steers by the camera and hardly listens 
   the lost duels are those where the reserve is emptied with the gun never within 18° of the target (17 of 128) and those cut at 300 decisions
   (6 of 128); without the first kind, killed 0.865 and 0.80 hit per shell. In training that kind was still falling at the stop
   (`.claude/knowledge/comparisons/2027-01-01_rival-causes-image-duel.md`, with the 13 leads standing).
-- Training `idle_duel_019`, launched by the developer: `idle_duel_016` with `--nb_steps 200000`, the one difference; seed 1, about 12 h
-  (`016`: 5 h 58 for 100 k). Resuming is not supported: it starts from zero, and the sites are drawn unseeded, so its first 100 k are a second
-  draw of `016`, not a copy. Its binary is `017`'s: the trainer of `9770bb8d` at persistence 0, read as scoring like `016`'s, never run.
-- Read from save_10 on: 128 duels, deterministic, drawn sites (`--shooter saved`, seeds 9101–9104, `--min_offset_deg 30`), hit per shell,
-  killed, and the duels by how they end. The run may be stopped at the first line met.
-
-| in this order | says | next |
-|---|---|---|
-| at save_10, hit per shell over 0.15 away from `016`'s 0.71 | two draws of one configuration differ that much: every one-seed reading with images is weakened | to the developer with both curves, before any other line |
-| hit per shell and killed ≥ 0.80 on two consecutive saves | `016` was cut while climbing; the hits no longer hold the rung | the right side of the turn read on those saves, target born 90–170° off: ≥ 0.80 the rung passes, seeds 2 and 3; under it, leads 4, 5 and 6 of the note |
-| under 0.80 at save_19 and save_20, 10 or more duels of 128 emptied with the gun never within 18° on both | a floor: the reserve emptied from birth | the probe of lead 2: the site against the memory cell's birth draw |
-| under 0.80 at save_19 and save_20, fewer than 10 such duels | something else holds it | the recount by kind, then lead 3 |
+- Pushed to 200 k index (`idle_duel_019`, a second draw of `016`'s sites), the rung does not pass: played, 0.70–0.79 hit per shell on
+  every save from 100 k to 200 k, flat; the turret turns one way whatever the side (right side 0.46–0.51); the reserve emptied without
+  approaching the target fades (13 → 2 duels of 128) and the missed shells move to guns fired 3–10° beside the target and to duels that
+  sweep past it until the cut (`.claude/knowledge/comparisons/2027-01-02_idle-duel-200k.md`). The two draws agree at 100 k.
+- Next by the rule written before that run: lead 3 of the rival-causes note, the gun that drops during the sweep (a diagnostic probe,
+  elevation held at 0 while the target is over 40° off).
 
 - Still untested (`2026-12-30_ideas-turn-to-target-behind.md`, same folder): births that open outward
   from the gun axis, which would teach the false cue first on the single square.
